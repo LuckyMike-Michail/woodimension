@@ -1,0 +1,96 @@
+package com.woodimension.app
+
+import android.graphics.Color
+import android.os.Bundle
+import android.view.View
+import android.view.ViewTreeObserver
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.woodimension.app.data.model.ThemeMode
+import com.woodimension.app.designsystem.LocalHapticsEnabled
+import com.woodimension.app.designsystem.theme.ButtonBorderWidths
+import com.woodimension.app.designsystem.theme.WoodimensionTheme
+import com.woodimension.app.designsystem.theme.rememberSystemAnimationsOff
+import com.woodimension.app.ui.AppViewModel
+import com.woodimension.app.ui.AppViewModelProvider
+import com.woodimension.app.ui.WoodimensionApp
+
+class MainActivity : ComponentActivity() {
+    private val appViewModel: AppViewModel by viewModels { AppViewModelProvider.Factory }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+
+        // Hold the first frame until saved settings have loaded (a few milliseconds), so the
+        // app never flashes the default theme, colours or text size before switching to yours.
+        val content = findViewById<View>(android.R.id.content)
+        content.viewTreeObserver.addOnPreDrawListener(
+            object : ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    if (appViewModel.preferences.value == null) return false
+                    content.viewTreeObserver.removeOnPreDrawListener(this)
+                    return true
+                }
+            },
+        )
+
+        setContent {
+            val loaded by appViewModel.preferences.collectAsStateWithLifecycle()
+            val prefs = loaded ?: return@setContent
+            val darkTheme = when (prefs.themeMode) {
+                ThemeMode.System -> isSystemInDarkTheme()
+                ThemeMode.Light -> false
+                ThemeMode.Dark -> true
+            }
+
+            // Keep status/navigation bar icons readable when the in-app theme differs from the system.
+            val pureBlack = darkTheme && prefs.oledBlack
+            DisposableEffect(darkTheme, pureBlack) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme },
+                    navigationBarStyle = SystemBarStyle.auto(LightScrim, if (pureBlack) BlackScrim else DarkScrim) { darkTheme },
+                )
+                onDispose { }
+            }
+
+            WoodimensionTheme(
+                darkTheme = darkTheme,
+                colorTheme = prefs.colorTheme,
+                customMain = ComposeColor(prefs.customMainColor),
+                customAccent = ComposeColor(prefs.customAccentColor),
+                highContrast = prefs.highContrast,
+                // The in-app setting, or the system's "Remove animations" accessibility setting.
+                reducedMotion = prefs.reducedMotion || rememberSystemAnimationsOff(),
+                textScale = prefs.textScale.factor,
+                pureBlack = prefs.oledBlack,
+                buttonBorderWidth = if (prefs.buttonBorders) ButtonBorderWidths[prefs.buttonBorderLevel] else null,
+                highlightLevel = prefs.highlightLevel,
+            ) {
+                CompositionLocalProvider(LocalHapticsEnabled provides prefs.hapticsEnabled) {
+                    WoodimensionApp(
+                        unlockEvents = appViewModel.unlockEvents,
+                        navBarStyle = prefs.navBarStyle,
+                        landscapeNavPosition = prefs.landscapeNavPosition,
+                        showLabels = prefs.navLabels,
+                    )
+                }
+            }
+        }
+    }
+
+    private companion object {
+        val LightScrim = Color.argb(0xE6, 0xFA, 0xF0, 0xE2)
+        val DarkScrim = Color.argb(0x80, 0x1B, 0x13, 0x0E)
+        val BlackScrim = Color.argb(0x99, 0x00, 0x00, 0x00)
+    }
+}

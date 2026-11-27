@@ -1,0 +1,129 @@
+# Woodimension changelog
+
+The same changes are shown in the app under **Profile › About › What's new**
+(`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
+
+## 0.1.3
+
+Everything below is new since 0.1.2.
+
+### Short release notes (fits a 500-character store limit)
+
+Copy this block into the APK / store "What's new" field:
+
+```
+• Colour themes: Woodimension, your wallpaper, six ready-made themes, or your own colours
+• Choose your bar: Classic (now the default) or the floating Pill, with or without tab names
+• New title bar and smoother, direction-aware screen transitions
+• Content fades in faster as you scroll
+• Fixes: switching bar style no longer resets the page you're on; Studio fits small phones sideways
+```
+
+### Added
+
+- **Colour themes.** Appearance › Colour theme: Woodimension (default), Wallpaper (Material You), six ready-made themes (Forest, Ocean, Lavender, Rose, Honey, Slate), or Custom with your own main and accent colours. Text stays readable whatever you pick, in light and dark.
+- **Bar style: Classic or Pill.** Appearance › Navigation bar › Bar style. Classic is the full-width bar with names under the icons; the bubble behind the selected icon slides to the tab you tap with a springy stretch. Switches straight away.
+- **Title bar.** The five tabs share a title bar that stays still while the page slides underneath. Titles and each tab's own buttons crossfade, and Home greets you before changing to the app name. Long titles shrink or shorten instead of running under the buttons.
+- **Show tab labels.** Turn off for icons only: the names fade away and the bar smoothly gets shorter (Classic) or the capsule holds just the icon (Pill). Screen readers still hear every tab's name.
+
+### Changed
+
+- **Classic bar is the default again.** The floating pill is still there as an optional style.
+- **Pill navigation bar.** The selected tab gets a capsule with its name. When you switch, the old capsule squashes away where it is, the new one grows out of the icon with a little bounce to reveal the name, and the bar springs to its new width.
+- **Screen transitions.** Switching tabs slides the new page in from the side of the tab you tapped while the old one drifts away and fades, settling with a slight bounce. A quick second tap redirects smoothly. Reduce motion, or the system's Remove animations setting, uses a plain crossfade.
+- **Faster scroll fade-ins.** On Home and in Creative Studio, content fades in over half a second as it scrolls into view, with no pause before it starts.
+- **Highlight strength and accent-tinted cards** now work with every colour theme except Woodimension's own, as well as with pure black.
+- **Floating headers.** The Home and Profile header cards now sit below the title bar.
+
+### Fixed
+
+- **Switching bar style or turning the phone** no longer rebuilds the screens, so the page you're on, its scroll position and anything you've typed are kept.
+- **Creative Studio on smaller phones held sideways.** The preview and controls now sit side by side, so the controls are never squeezed out of view.
+
+### Behind the scenes
+
+- **Signed releases.** Release builds are signed with the Woodimension key (read from a private `keystore.properties` or environment variables, never committed).
+- **Named APKs.** Builds also produce `Woodimension-0.1.3.apk` and `Woodimension-0.1.3-demo.apk` in `app/build/outputs/woodimension/`.
+- **More checks.** A new automatic test makes sure every generated colour theme keeps text readable.
+- **One place for motion values.** Animation timings and springs live in `Motion.kt` for easy tuning.
+
+## 0.1.2
+
+Everything below is new since 0.1.1 (the original prototype).
+
+### Short release notes (fits a 500-character store limit)
+
+Copy this block into the APK / store "What's new" field:
+
+```
+• New floating navigation pill, with an icons-only option and a landscape side bar that sits next to the camera
+• New Appearance screen: pure black (OLED), highlight strength, button borders
+• Creative Studio autosaves your work and asks before anything is lost
+• Smoother, faster screen changes, especially into Studio
+• Lots of fixes: haptics, launch theme flash, code entry, favourites and more
+```
+
+### Added
+
+- **Floating navigation pill.** A rounded bar that floats above the screen with your content visible around it. The bubble behind the selected tab flows to the next one like a liquid and settles with a little bounce.
+- **Navigation bar settings.** Appearance › Navigation bar: turn the floating pill on or off, show or hide labels, and choose where the bar sits in landscape.
+- **Icons-only bar.** Hide the names under the icons for a slimmer bar with a bolder selection bubble.
+- **Side bar in landscape.** Stand the bar upright next to the camera: on the left when you turn your phone left, on the right when you turn it right.
+- **Appearance screen.** Theme, colours, layout, buttons, motion and text size together in Profile › Settings › Appearance.
+- **Pure black (OLED).** True black backgrounds in dark theme to save battery on OLED screens.
+- **Highlight strength.** With Material You or pure black, cards and the bar take on your accent colour. Choose from five strengths.
+- **Button borders.** Outline cards, settings and the navigation bar, with five thicknesses on a dotted slider.
+- **Studio autosave.** Unsaved designs are kept automatically and restored when you come back, even after closing the app.
+- **Save, Discard or Keep editing.** Opening a different design or product while you have unsaved work now asks what to do with it.
+- **Confirm before deleting.** Deleting a design, or discarding unsaved changes, asks first.
+- **Send diagnostics.** Email the developer a report about your phone and app settings. You see everything first, nothing personal is included, and you send it from your own email app.
+- **What's new.** A page listing these changes, in Profile › About.
+- **A livelier empty shelf.** An empty collection shows a turning shape that twists through circles, cookies and clovers, a new one every couple of seconds.
+- **Content fades in as you scroll.** On Home and in Creative Studio, only what's on screen is built at first; the rest fades in as you reach it.
+
+### Changed
+
+- **New logo animation.** The logo is now an 8-leaf clover with a "W", turning once every 26 seconds.
+- **Livelier icon shapes.** The shapes behind icons now turn and twist through circles, cookies and clovers, in a new random order each time you see them.
+- **Screen transitions.** Screens slide with a light fade and settle with a gentle bounce. Tabs slide toward the one you tap.
+- **Settings redesigned.** Clear tiles with colourful icons, bigger titles and each setting's current value shown underneath.
+- **Settings moved.** Theme, motion and accessibility settings moved from the Profile page to the Appearance screen.
+- **Floating headers.** The Home and Profile headers are now rounded cards that float below the status bar.
+- **Accent-tinted cards.** With Material You or pure black on, cards and the navigation bar pick up your accent colour.
+- **Bars on phones and tablets.** Phones keep the bottom bar in landscape. The side rail is now only used on tablets and unfolded foldables.
+- **Explore spruce button.** Now forest green with cream text, so it's easy to read in every theme.
+- **Registration example.** The example code shown on the Register screen now only shows the format.
+
+### Fixed
+
+- **Settings highlight.** Tapping a setting now highlights the whole tile, not a square in the middle.
+- **Haptic feedback setting.** Turning haptics off now stops every vibration straight away, including badge pop-ups and "Design saved".
+- **Theme flash on launch.** The app opens in your chosen theme and text size, without flashing the defaults first.
+- **Removing a product.** No more brief "no longer in your collection" message while the screen closes.
+- **Entering codes.** Fixing a character in the middle of a code no longer jumps the cursor to the end.
+- **"Unsaved" label.** A design started from a product no longer says "unsaved" before you've changed anything.
+- **Deleted designs.** A design deleted from Profile can no longer come back when you save in Studio.
+- **Saving.** Changes made while a save is in progress are kept, and designs always get a name.
+- **Curator badge.** Progress now goes down correctly when you remove products.
+- **Home greeting.** "Good morning" changes to afternoon and evening while the app is open.
+- **Keyboard in Studio.** Text fields stay above the keyboard while you type.
+- **Favourite heart.** Quick taps on the heart always end up where you expect.
+- **Cut-off labels.** Long tab names like "Collection" always fit in the bar.
+- **Lag when switching screens.** Switching screens is smoother, and Creative Studio no longer pauses as it opens.
+- **Dragging text in Studio.** Moving your text around the preview is much smoother.
+
+### Removed
+
+- **Morphing logo.** Replaced by the turning clover.
+- **Circle-to-cookie wobble.** The old back-and-forth morph behind icons, replaced by the new turning shapes.
+- **Settings on the Profile page.** Moved to the Appearance screen rather than removed.
+- **Arrows on settings rows.** For a cleaner look, in line with the new tiles.
+- **Squeezed side rail on phones.** Phones in landscape no longer switch to the tablet rail with the logo.
+- **Demo codes in public builds.** Demonstration registration codes are no longer included in release versions. Registration opens when secure online verification launches.
+
+### Behind the scenes
+
+- **Safer updates.** Your collection, designs and badges are set up to carry over safely through future app updates (database schema export and migrations).
+- **Faster start-up of screens.** The app's code is prepared ahead of time (baseline profile), fonts load in the background and artwork is reused instead of redrawn.
+- **Testing build.** A separate `demo` build for testing, with sample registration codes, that installs alongside the app.
+- **More checks.** New automatic tests make sure diagnostics reports never include personal details.

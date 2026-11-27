@@ -1,0 +1,338 @@
+package com.woodimension.app.ui.profile
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Label
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.BorderStyle
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.CallToAction
+import androidx.compose.material.icons.rounded.CollectionsBookmark
+import androidx.compose.material.icons.rounded.ColorLens
+import androidx.compose.material.icons.rounded.ConfirmationNumber
+import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.NewReleases
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.RemoveCircle
+import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.ScreenRotation
+import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.SwipeLeft
+import androidx.compose.material.icons.rounded.Tablet
+import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.Title
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+
+/** One change, as shown to users. */
+private data class Change(val icon: ImageVector, val tone: IconTone, val title: String, val detail: String)
+
+private data class ChangeSection(val title: String, val changes: List<Change>)
+
+/** One version's changes. */
+private data class Release(val version: String, val sections: List<ChangeSection>)
+
+/**
+ * What changed in each version, newest first, grouped as Added / Changed / Fixed / Removed.
+ *
+ * Keep this in step with CHANGELOG.md in the project root (the copy used for APK release notes).
+ */
+private val Releases: List<Release> by lazy {
+    listOf(Release("0.1.3", Changes013), Release("0.1.2", Changes012))
+}
+
+private val Changes013 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.ColorLens, IconTone.Purple, "Colour themes",
+                "Appearance › Colour theme: Woodimension, Wallpaper (Material You), six ready-made themes, or Custom with your own main and accent colours. Text stays readable whatever you pick."),
+            Change(Icons.Rounded.Tune, IconTone.Blue, "Bar style: Classic or Pill",
+                "Appearance › Navigation bar › Bar style. Classic is the full-width bar with names under the icons; the bubble behind the selected icon slides to the tab you tap with a springy stretch. Switches straight away."),
+            Change(Icons.Rounded.Title, IconTone.Teal, "Title bar",
+                "The five tabs share a title bar that stays still while the page slides underneath. Titles and each tab's own buttons crossfade, and Home greets you before changing to the app name."),
+            Change(Icons.AutoMirrored.Rounded.Label, IconTone.Lavender, "Show tab labels",
+                "Turn off for icons only: the names fade away and the bar smoothly gets shorter (Classic) or the capsule holds just the icon (Pill). Screen readers still hear every tab's name."),
+        ),
+    ),
+    ChangeSection(
+        "Changed",
+        listOf(
+            Change(Icons.Rounded.CallToAction, IconTone.Blue, "Classic bar is the default again",
+                "The floating pill is still there as an optional style."),
+            Change(Icons.Rounded.CallToAction, IconTone.Cyan, "Pill navigation bar",
+                "The selected tab gets a capsule with its name. When you switch, the old capsule squashes away where it is, the new one grows out of the icon with a little bounce, and the bar springs to its new width."),
+            Change(Icons.Rounded.SwipeLeft, IconTone.Teal, "Screen transitions",
+                "Switching tabs slides the new page in from the side of the tab you tapped while the old one drifts away and fades, settling with a slight bounce. Reduce motion, or the system's Remove animations setting, uses a plain crossfade."),
+            Change(Icons.Rounded.Visibility, IconTone.Green, "Faster scroll fade-ins",
+                "On Home and in Creative Studio, content fades in over half a second as it scrolls into view, with no pause before it starts."),
+            Change(Icons.Rounded.AutoAwesome, IconTone.Peach, "Highlight strength for every theme",
+                "Highlight strength and accent-tinted cards now work with every colour theme except Woodimension's own, as well as with pure black."),
+        ),
+    ),
+    ChangeSection(
+        "Fixed",
+        listOf(
+            Change(Icons.Rounded.ScreenRotation, IconTone.Cyan, "Switching bar style or turning the phone",
+                "No longer rebuilds the screens, so the page you're on, its scroll position and anything you've typed are kept."),
+            Change(Icons.Rounded.Palette, IconTone.Purple, "Creative Studio held sideways",
+                "On smaller phones the preview and controls now sit side by side, so the controls are never squeezed out of view."),
+        ),
+    ),
+)
+
+private val Changes012 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.CallToAction, IconTone.Blue, "Floating navigation pill",
+                "A rounded bar that floats above the screen with your content visible around it. The bubble behind the selected tab flows to the next one like a liquid and settles with a little bounce."),
+            Change(Icons.Rounded.Tune, IconTone.Periwinkle, "Navigation bar settings",
+                "Appearance › Navigation bar: turn the floating pill on or off, show or hide labels, and choose where the bar sits in landscape."),
+            Change(Icons.AutoMirrored.Rounded.Label, IconTone.Lavender, "Icons-only bar",
+                "Hide the names under the icons for a slimmer bar with a bolder selection bubble."),
+            Change(Icons.Rounded.ScreenRotation, IconTone.Cyan, "Side bar in landscape",
+                "Stand the bar upright next to the camera: on the left when you turn your phone left, on the right when you turn it right."),
+            Change(Icons.Rounded.Palette, IconTone.Purple, "Appearance screen",
+                "Theme, colours, layout, buttons, motion and text size together in Profile › Settings › Appearance."),
+            Change(Icons.Rounded.DarkMode, IconTone.Periwinkle, "Pure black (OLED)",
+                "True black backgrounds in dark theme to save battery on OLED screens."),
+            Change(Icons.Rounded.AutoAwesome, IconTone.Peach, "Highlight strength",
+                "With Material You or pure black, cards and the bar take on your accent colour. Choose from five strengths."),
+            Change(Icons.Rounded.BorderStyle, IconTone.Cyan, "Button borders",
+                "Outline cards, settings and the navigation bar, with five thicknesses on a dotted slider."),
+            Change(Icons.Rounded.Restore, IconTone.Green, "Studio autosave",
+                "Unsaved designs are kept automatically and restored when you come back, even after closing the app."),
+            Change(Icons.Rounded.Save, IconTone.Blue, "Save, Discard or Keep editing",
+                "Opening a different design or product while you have unsaved work now asks what to do with it."),
+            Change(Icons.Rounded.Delete, IconTone.Red, "Confirm before deleting",
+                "Deleting a design, or discarding unsaved changes, asks first."),
+            Change(Icons.Rounded.BugReport, IconTone.Red, "Send diagnostics",
+                "Email the developer a report about your phone and app settings. You see everything first, nothing personal is included, and you send it from your own email app."),
+            Change(Icons.Rounded.NewReleases, IconTone.Green, "What's new",
+                "This page, in Profile › About."),
+            Change(Icons.Rounded.CollectionsBookmark, IconTone.Lavender, "A livelier empty shelf",
+                "An empty collection shows a turning shape that twists through circles, cookies and clovers, a new one every couple of seconds."),
+            Change(Icons.Rounded.Visibility, IconTone.Teal, "Content fades in as you scroll",
+                "On Home and in Creative Studio, only what's on screen is built at first; the rest fades in as you reach it."),
+        ),
+    ),
+    ChangeSection(
+        "Changed",
+        listOf(
+            Change(Icons.Rounded.LightMode, IconTone.Peach, "New logo animation",
+                "The logo is now an 8-leaf clover with a \"W\", turning once every 26 seconds."),
+            Change(Icons.Rounded.AutoAwesome, IconTone.Purple, "Livelier icon shapes",
+                "The shapes behind icons now turn and twist through circles, cookies and clovers, in a new random order each time you see them."),
+            Change(Icons.Rounded.SwipeLeft, IconTone.Teal, "Screen transitions",
+                "Screens slide with a light fade and settle with a gentle bounce. Tabs slide toward the one you tap."),
+            Change(Icons.Rounded.Tune, IconTone.Lavender, "Settings redesigned",
+                "Clear tiles with colourful icons, bigger titles and each setting's current value shown underneath."),
+            Change(Icons.Rounded.Palette, IconTone.Purple, "Settings moved",
+                "Theme, motion and accessibility settings moved from the Profile page to the Appearance screen."),
+            Change(Icons.Rounded.Dashboard, IconTone.Green, "Floating headers",
+                "The Home and Profile headers are now rounded cards that float below the status bar."),
+            Change(Icons.Rounded.ColorLens, IconTone.Purple, "Accent-tinted cards",
+                "With Material You or pure black on, cards and the navigation bar pick up your accent colour."),
+            Change(Icons.Rounded.Tablet, IconTone.Blue, "Bars on phones and tablets",
+                "Phones keep the bottom bar in landscape. The side rail is now only used on tablets and unfolded foldables."),
+            Change(Icons.Rounded.TouchApp, IconTone.Cyan, "Explore spruce button",
+                "Now forest green with cream text, so it's easy to read in every theme."),
+            Change(Icons.Rounded.ConfirmationNumber, IconTone.Peach, "Registration example",
+                "The example code shown on the Register screen now only shows the format."),
+        ),
+    ),
+    ChangeSection(
+        "Fixed",
+        listOf(
+            Change(Icons.Rounded.TouchApp, IconTone.Blue, "Settings highlight",
+                "Tapping a setting now highlights the whole tile, not a square in the middle."),
+            Change(Icons.Rounded.Vibration, IconTone.Pink, "Haptic feedback setting",
+                "Turning haptics off now stops every vibration straight away, including badge pop-ups and \"Design saved\"."),
+            Change(Icons.Rounded.DarkMode, IconTone.Periwinkle, "Theme flash on launch",
+                "The app opens in your chosen theme and text size, without flashing the defaults first."),
+            Change(Icons.Rounded.CollectionsBookmark, IconTone.Lavender, "Removing a product",
+                "No more brief \"no longer in your collection\" message while the screen closes."),
+            Change(Icons.Rounded.ConfirmationNumber, IconTone.Peach, "Entering codes",
+                "Fixing a character in the middle of a code no longer jumps the cursor to the end."),
+            Change(Icons.Rounded.Edit, IconTone.Green, "\"Unsaved\" label",
+                "A design started from a product no longer says \"unsaved\" before you've changed anything."),
+            Change(Icons.Rounded.Delete, IconTone.Red, "Deleted designs",
+                "A design deleted from Profile can no longer come back when you save in Studio."),
+            Change(Icons.Rounded.Save, IconTone.Blue, "Saving",
+                "Changes made while a save is in progress are kept, and designs always get a name."),
+            Change(Icons.Rounded.EmojiEvents, IconTone.Peach, "Curator badge",
+                "Progress now goes down correctly when you remove products."),
+            Change(Icons.Rounded.WbSunny, IconTone.Peach, "Home greeting",
+                "\"Good morning\" changes to afternoon and evening while the app is open."),
+            Change(Icons.Rounded.Keyboard, IconTone.Teal, "Keyboard in Studio",
+                "Text fields stay above the keyboard while you type."),
+            Change(Icons.Rounded.Favorite, IconTone.Red, "Favourite heart",
+                "Quick taps on the heart always end up where you expect."),
+            Change(Icons.AutoMirrored.Rounded.Label, IconTone.Lavender, "Cut-off labels",
+                "Long tab names like \"Collection\" always fit in the bar."),
+            Change(Icons.Rounded.Speed, IconTone.Teal, "Lag when switching screens",
+                "Switching screens is smoother, and Creative Studio no longer pauses as it opens."),
+            Change(Icons.Rounded.Edit, IconTone.Pink, "Dragging text in Studio",
+                "Moving your text around the preview is much smoother."),
+        ),
+    ),
+    ChangeSection(
+        "Removed",
+        listOf(
+            Change(Icons.Rounded.RemoveCircle, IconTone.Red, "Morphing logo",
+                "Replaced by the turning clover."),
+            Change(Icons.Rounded.RemoveCircle, IconTone.Red, "Circle-to-cookie wobble",
+                "The old back-and-forth morph behind icons, replaced by the new turning shapes."),
+            Change(Icons.Rounded.RemoveCircle, IconTone.Red, "Settings on the Profile page",
+                "Moved to the Appearance screen rather than removed."),
+            Change(Icons.Rounded.RemoveCircle, IconTone.Red, "Arrows on settings rows",
+                "For a cleaner look, in line with the new tiles."),
+            Change(Icons.Rounded.RemoveCircle, IconTone.Red, "Squeezed side rail on phones",
+                "Phones in landscape no longer switch to the tablet rail with the logo."),
+            Change(Icons.Rounded.RemoveCircle, IconTone.Red, "Demo codes in public builds",
+                "Demonstration registration codes are no longer included in release versions. Registration opens when secure online verification launches."),
+        ),
+    ),
+    ChangeSection(
+        "Behind the scenes",
+        listOf(
+            Change(Icons.Rounded.Storage, IconTone.Blue, "Safer updates",
+                "Your collection, designs and badges are set up to carry over safely through future app updates."),
+            Change(Icons.Rounded.Bolt, IconTone.Peach, "Faster start-up of screens",
+                "The app's code is prepared ahead of time, fonts load in the background and artwork is reused instead of redrawn."),
+            Change(Icons.Rounded.Science, IconTone.Green, "Testing build",
+                "A separate demo build for testing, with sample registration codes, that installs alongside the app."),
+            Change(Icons.Rounded.Verified, IconTone.Teal, "More checks",
+                "New automatic tests make sure diagnostics reports never include personal details."),
+        ),
+    ),
+)
+
+@Composable
+fun WhatsNewScreen(onBack: () -> Unit) {
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val context = LocalContext.current
+    val version = remember(context) {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
+    }
+
+    Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        topBar = {
+            LargeTopAppBar(
+                title = { Text("What's new", fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") }
+                },
+                scrollBehavior = scrollBehavior,
+            )
+        },
+    ) { padding ->
+        // Lazy: a long list, so sections are only built as you scroll to them.
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 40.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (version.isNotBlank()) {
+                item(key = "version") {
+                    Text(
+                        "You have version $version",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .widthIn(max = 640.dp)
+                            .fillMaxWidth()
+                            .padding(start = 28.dp, end = 28.dp, top = 4.dp),
+                    )
+                }
+            }
+            Releases.forEach { release ->
+                item(key = "release-${release.version}") {
+                    Text(
+                        "Version ${release.version}",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .widthIn(max = 640.dp)
+                            .fillMaxWidth()
+                            .padding(start = 28.dp, end = 28.dp, top = 28.dp)
+                            .semantics { heading() },
+                    )
+                }
+                release.sections.forEach { section ->
+                    item(key = "header-${release.version}-${section.title}") {
+                        Column(Modifier.widthIn(max = 640.dp).fillMaxWidth()) { SettingsSectionHeader(section.title) }
+                    }
+                    item(key = "group-${release.version}-${section.title}") {
+                        Column(Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
+                            SettingsGroup {
+                                section.changes.forEach { change -> tile { ChangeTile(change) } }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChangeTile(change: Change) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = GroupPadding, vertical = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SettingIcon(change.icon, change.tone)
+        Spacer(Modifier.width(18.dp))
+        Column(Modifier.weight(1f)) {
+            Text(change.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold))
+            Text(change.detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}

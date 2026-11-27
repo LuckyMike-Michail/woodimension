@@ -1,0 +1,14 @@
+Optional brand font
+===================
+
+Google Sans Flex is published on Google Fonts under the SIL Open Font License 1.1.
+
+1. Download it from https://fonts.google.com/specimen/Google+Sans+Flex
+2. Take the variable font file (it is named like
+   GoogleSansFlex-VariableFont_GRAD,ROND,opsz,slnt,wdth,wght.ttf)
+3. Rename it to exactly:  GoogleSansFlex.ttf
+4. Put it in this folder (app/src/main/assets/fonts/) and rebuild.
+
+The app detects the file at start-up and uses it with the rounded axis (ROND = 100).
+Without it, the app falls back to the system sans-serif font. Nothing else needs changing.
+Keep the OFL licence text with the font if you redistribute the source.

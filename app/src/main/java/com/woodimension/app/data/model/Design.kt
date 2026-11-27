@@ -1,0 +1,105 @@
+package com.woodimension.app.data.model
+
+import java.time.Instant
+
+/** Outlines available in Creative Studio. [aspect] is width / height. */
+enum class DesignShape(
+    val id: String,
+    val displayName: String,
+    val aspect: Float,
+    val categories: Set<ProductCategory>,
+) {
+    Tag("tag", "Rounded tag", 1.55f, setOf(ProductCategory.Keychain)),
+    Circle("circle", "Circle", 1f, setOf(ProductCategory.Keychain, ProductCategory.Coaster)),
+    Hexagon("hexagon", "Hexagon", 1.1f, setOf(ProductCategory.Keychain, ProductCategory.Coaster)),
+    Shield("shield", "Shield", 0.86f, setOf(ProductCategory.Keychain)),
+    Heart("heart", "Heart", 1.08f, setOf(ProductCategory.Keychain)),
+    Flower("flower", "Flower", 1f, setOf(ProductCategory.Keychain, ProductCategory.Coaster)),
+    Square("square", "Soft square", 1f, setOf(ProductCategory.Coaster)),
+    Bookmark("bookmark", "Classic", 0.3f, setOf(ProductCategory.Bookmark)),
+    ArchBookmark("arch_bookmark", "Arched", 0.3f, setOf(ProductCategory.Bookmark));
+
+    companion object {
+        fun fromId(id: String): DesignShape = entries.firstOrNull { it.id == id } ?: Tag
+        fun forCategory(category: ProductCategory): List<DesignShape> = entries.filter { category in it.categories }
+        fun defaultFor(category: ProductCategory): DesignShape = forCategory(category).firstOrNull() ?: Tag
+    }
+}
+
+enum class EngravingFont(val id: String, val displayName: String) {
+    Rounded("rounded", "Rounded"),
+    Classic("classic", "Classic serif"),
+    Modern("modern", "Modern sans"),
+    Typewriter("typewriter", "Typewriter"),
+    Script("script", "Script");
+
+    companion object {
+        fun fromId(id: String): EngravingFont = entries.firstOrNull { it.id == id } ?: Rounded
+    }
+}
+
+enum class DecorativePattern(val id: String, val displayName: String) {
+    None("none", "None"),
+    Border("border", "Border"),
+    Stars("stars", "Stars"),
+    Leaves("leaves", "Leaves"),
+    Waves("waves", "Waves"),
+    Dots("dots", "Dots");
+
+    companion object {
+        fun fromId(id: String): DecorativePattern = entries.firstOrNull { it.id == id } ?: None
+    }
+}
+
+enum class EngravingDepth(val id: String, val displayName: String, val alpha: Float, val glow: Float) {
+    Light("light", "Light", 0.55f, 0f),
+    Medium("medium", "Medium", 0.78f, 2f),
+    Deep("deep", "Deep", 0.95f, 5f);
+
+    companion object {
+        fun fromId(id: String): EngravingDepth = entries.firstOrNull { it.id == id } ?: Medium
+    }
+}
+
+enum class TextSize(val id: String, val label: String, val scale: Float) {
+    Small("s", "S", 0.72f),
+    Medium("m", "M", 1f),
+    Large("l", "L", 1.3f),
+    ExtraLarge("xl", "XL", 1.6f);
+
+    companion object {
+        fun fromId(id: String): TextSize = entries.firstOrNull { it.id == id } ?: Medium
+    }
+}
+
+/** A Creative Studio design. Offsets are fractions of the product width/height from centre. */
+data class Design(
+    val id: Long = 0,
+    val name: String = "My keychain",
+    val category: ProductCategory = ProductCategory.Keychain,
+    val wood: WoodType = WoodType.Birch,
+    val shape: DesignShape = DesignShape.Tag,
+    val text: String = "",
+    val font: EngravingFont = EngravingFont.Rounded,
+    val pattern: DecorativePattern = DecorativePattern.None,
+    val depth: EngravingDepth = EngravingDepth.Medium,
+    val textSize: TextSize = TextSize.Medium,
+    val textOffsetX: Float = 0f,
+    val textOffsetY: Float = 0f,
+    val isComplete: Boolean = false,
+    val createdAt: Instant = Instant.now(),
+    val updatedAt: Instant = Instant.now(),
+) {
+    val isSaved: Boolean get() = id > 0
+
+    companion object {
+        /** Categories with a working Creative Studio preview. Others are shown as coming soon. */
+        val studioCategories: List<ProductCategory> = listOf(
+            ProductCategory.Keychain,
+            ProductCategory.Bookmark,
+            ProductCategory.Coaster,
+        )
+        const val MAX_TEXT_LENGTH = 18
+        const val MAX_OFFSET = 0.38f
+    }
+}

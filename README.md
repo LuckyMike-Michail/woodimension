@@ -1,0 +1,142 @@
+# Woodimension
+
+*Your Ideas. Our Wood. Endless Possibilities.*
+
+Woodimension is a free Android companion app for a personalised wooden products business.
+Register the pieces you own, design your own engraved keychains, bookmarks and coasters,
+learn about woods and how to care for them, and collect badges along the way.
+
+It works fully offline, needs no account, and keeps everything on your device.
+
+**Current version: 0.1.3** · Android 8.0 or newer · [Download](https://github.com/LuckyMike-Michail/woodimension/releases/latest) · [What's new](CHANGELOG.md)
+
+---
+
+## Download
+
+Get the APKs from the [latest release](https://github.com/LuckyMike-Michail/woodimension/releases/latest):
+
+| File | For | Product registration |
+|---|---|---|
+| `Woodimension-<version>.apk` | Everyday use | Switched off until secure online verification launches |
+| `Woodimension-<version>-demo.apk` | Trying every feature | Works with the sample codes shown on the Register screen |
+
+The demo build installs as a separate app, so you can keep both. Updates install over the
+previous version and keep your collection, designs and settings.
+
+## Features
+
+- **My collection.** Register Woodimension products with the code on their certificate, sort them onto shelves and mark favourites.
+- **Creative Studio.** Design a personalised keychain, bookmark or coaster: wood, shape, text, font, size, engraving depth and pattern, with a live preview you can drag the text around in. Unsaved work is kept automatically. Export a design as a shareable specification.
+- **Discover.** A wood library, care guides with step-by-step checklists, a product catalogue and Woodimension Labs.
+- **Badges.** Earned by registering, designing, learning and exploring. No streaks, no pressure.
+- **Make it yours.** Colour themes (Woodimension, your wallpaper with Material You, six ready-made themes, or your own colours), light/dark/pure black, classic or floating pill navigation bar, text size, high contrast, reduce motion and haptics.
+- **Expressive motion.** Material 3 Expressive springs, shape morphing, direction-aware screen transitions and a sliding navigation bubble, all of which fall back to simple fades with Reduce motion.
+
+## Build from source
+
+| Tool | Version |
+|---|---|
+| Android Studio | A 2026 release supporting Android Gradle Plugin 9.5 |
+| JDK | 17 or newer (Android Studio's bundled JDK is fine) |
+| Android SDK Platform | API 37 |
+
+```bash
+./gradlew assembleDebug        # debug build: com.woodimension.app.debug
+./gradlew assembleDemo         # release-optimised build with demo codes: com.woodimension.app.demo
+./gradlew assembleRelease      # release build: com.woodimension.app
+./gradlew testDebugUnitTest    # unit tests
+```
+
+`assembleRelease` and `assembleDemo` also copy shareable APKs to
+`app/build/outputs/woodimension/` as `Woodimension-<version>.apk` and `Woodimension-<version>-demo.apk`.
+
+### Release signing
+
+Release builds are signed only when signing details are provided. Create `keystore.properties`
+in the project root (it is git-ignored and must never be committed):
+
+```properties
+storeFile=C:/path/to/your.jks
+storePassword=...
+keyAlias=...
+keyPassword=...
+```
+
+Or set the environment variables `WOODIMENSION_STORE_FILE`, `WOODIMENSION_STORE_PASSWORD`,
+`WOODIMENSION_KEY_ALIAS` and `WOODIMENSION_KEY_PASSWORD`. Without them, release APKs are built unsigned.
+
+### Optional: Google Sans Flex
+
+Google Sans Flex (SIL Open Font License 1.1) is not included. To use it, download it from
+<https://fonts.google.com/specimen/Google+Sans+Flex>, rename the variable font to
+`GoogleSansFlex.ttf` and put it in `app/src/main/assets/fonts/`. Without it, the app uses the
+system sans-serif font.
+
+## Architecture
+
+Single-activity MVVM with Jetpack Compose, Navigation Compose, Room and DataStore.
+Dependencies are wired by hand in `AppContainer`, with no DI framework.
+
+```
+app/src/main/java/com/woodimension/app/
+├── MainActivity.kt              Edge-to-edge, theme from preferences, system bar styling
+├── AppContainer.kt              Manual dependency container (swap implementations here)
+├── data/
+│   ├── model/                   Catalogue, collection, designs, achievements, preferences
+│   ├── content/                 Bundled content: catalogue, wood library, care guides
+│   ├── local/                   Room entities, DAOs, database and migrations
+│   ├── preferences/             DataStore settings and the Studio draft
+│   ├── diagnostics/             Privacy-safe diagnostics report
+│   └── repository/              Catalog, Collection, Registration, Design and Achievement repositories
+├── designsystem/
+│   ├── theme/                   Colours and colour themes, typography, shapes, Motion.kt (all motion values)
+│   ├── shapes/                  Organic polygons and morphing shapes (androidx.graphics.shapes)
+│   └── component/               Buttons, cards, badges, wood art, scroll reveal
+└── ui/
+    ├── navigation/              Routes, tab destinations, NavHost and transitions
+    ├── home/ collection/ register/ catalog/ studio/ discover/ profile/
+    ├── ClassicNavBar.kt         Classic bottom bar with the sliding bubble
+    ├── FloatingNavBar.kt        Floating pill (bottom and landscape side)
+    ├── TabTitleBar.kt           Shared tab title bar with crossfading titles
+    └── WoodimensionApp.kt       Adaptive navigation layout and achievement toasts
+```
+
+### Registration (ready for server verification)
+
+```
+RegistrationRepository ──► ProductCodeVerifier (interface)
+        │                     ├── DemoProductCodeVerifier   (sample codes, debug and demo builds only)
+        │                     └── RemoteProductCodeVerifier (future: HTTPS, atomic redemption)
+        └──► Room (unique index on registration_code prevents local duplicates)
+```
+
+The sample codes live in `app/src/demoData` and are compiled into debug and demo builds only,
+never into release builds.
+
+## Prototype vs production
+
+| Area | Now | Needed for production |
+|---|---|---|
+| Product registration | Sample codes in debug/demo builds; off in release | Server-side verification with one-time redemption and rate limiting |
+| Product images | Drawn placeholder artwork | Official photography |
+| Catalogue content | Bundled sample catalogue | Remote catalogue cached in Room |
+| Design export | Share sheet with a summary and JSON spec | Order submission (not planned yet) |
+| Data | On-device only, backup disabled | Optional account sync with clear consent |
+
+## Roadmap
+
+- [ ] Secure online product registration
+- [ ] Optional account sync
+- [ ] Custom order tracking
+- [ ] Interactive 3D product previews
+- [ ] Official product photography, logo and splash screen
+- [ ] Move UI strings to resources and add translations
+- [ ] Enable R8 minification for release builds
+- [ ] Compose UI tests
+
+## Licence notes
+
+- Google Sans Flex, if you add it: SIL Open Font License 1.1.
+- Material icons (`material-icons-extended`): Apache License 2.0.
+- All product names and sample certificates in this project are fictional sample data.

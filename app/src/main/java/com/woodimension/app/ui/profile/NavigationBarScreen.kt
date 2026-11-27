@@ -1,0 +1,206 @@
+package com.woodimension.app.ui.profile
+
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.CallToAction
+import androidx.compose.material.icons.rounded.ScreenRotation
+import androidx.compose.material.icons.automirrored.rounded.Label
+import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.woodimension.app.data.model.LandscapeNavPosition
+import com.woodimension.app.data.model.NavBarStyle
+import com.woodimension.app.designsystem.component.SectionHeader
+import com.woodimension.app.designsystem.rememberWoodHaptics
+import com.woodimension.app.designsystem.theme.LocalReducedMotion
+import com.woodimension.app.ui.AppViewModelProvider
+
+/** Appearance › Navigation bar: bar style (classic or pill), tab labels and where the bar sits in landscape. */
+@Composable
+fun NavigationBarScreen(
+    onBack: () -> Unit,
+    viewModel: ProfileViewModel = viewModel(factory = AppViewModelProvider.Factory),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val prefs = state.preferences
+    val haptics = rememberWoodHaptics()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
+    Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        topBar = {
+            LargeTopAppBar(
+                title = { Text("Navigation bar", fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") }
+                },
+                scrollBehavior = scrollBehavior,
+            )
+        },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+            Column(
+                Modifier
+                    .widthIn(max = 640.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.Top,
+            ) {
+                SettingsSectionHeader("Style")
+                SettingsGroup {
+                    tile {
+                        // Switches straight away; saved with the other settings.
+                        SettingControl(
+                            Icons.Rounded.CallToAction, IconTone.Blue, "Bar style",
+                            when (prefs.navBarStyle) {
+                                NavBarStyle.Classic -> "Classic: full-width bar along the bottom"
+                                NavBarStyle.Pill -> "Pill: rounded bar floating above the screen"
+                            },
+                        ) {
+                            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                                NavBarStyle.entries.forEachIndexed { index, style ->
+                                    SegmentedButton(
+                                        selected = prefs.navBarStyle == style,
+                                        onClick = {
+                                            haptics.tick()
+                                            viewModel.setNavBarStyle(style)
+                                        },
+                                        shape = SegmentedButtonDefaults.itemShape(index, NavBarStyle.entries.size),
+                                    ) { Text(style.label) }
+                                }
+                            }
+                        }
+                    }
+                    tile {
+                        SettingSwitch(
+                            icon = Icons.AutoMirrored.Rounded.Label,
+                            tone = IconTone.Lavender,
+                            title = "Show tab labels",
+                            subtitle = when {
+                                !prefs.navLabels -> "Icons only"
+                                prefs.navBarStyle == NavBarStyle.Pill -> "Name shown in the selected tab"
+                                else -> "Names under the icons"
+                            },
+                            checked = prefs.navLabels,
+                            onCheckedChange = viewModel::setNavLabels,
+                        )
+                    }
+                }
+
+                SettingsSectionHeader("Landscape")
+                SettingsGroup {
+                    tile {
+                        SettingControl(
+                            Icons.Rounded.ScreenRotation, IconTone.Cyan, "Position when sideways",
+                            if (prefs.landscapeNavPosition == LandscapeNavPosition.Side) "Side, next to the camera" else "Bottom",
+                        ) {
+                            Column {
+                                LandscapePreview(
+                                    position = prefs.landscapeNavPosition,
+                                    modifier = Modifier.padding(vertical = 8.dp),
+                                )
+                                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                                    LandscapeNavPosition.entries.forEachIndexed { index, position ->
+                                        SegmentedButton(
+                                            selected = prefs.landscapeNavPosition == position,
+                                            onClick = {
+                                                haptics.tick()
+                                                viewModel.setLandscapeNavPosition(position)
+                                            },
+                                            shape = SegmentedButtonDefaults.itemShape(index, LandscapeNavPosition.entries.size),
+                                        ) { Text(position.label) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Text(
+                    "Side stands the bar upright next to the camera, so it's on the left when you turn your phone left " +
+                        "and on the right when you turn it right. Tablets always use the side rail.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 28.dp, end = 28.dp, top = 12.dp),
+                )
+                Spacer(Modifier.height(32.dp))
+            }
+        }
+    }
+}
+
+/** A small sideways phone showing where the bar will sit; the bar glides between the two spots. */
+@Composable
+private fun LandscapePreview(position: LandscapeNavPosition, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val side = position == LandscapeNavPosition.Side
+    val reduced = LocalReducedMotion.current
+    val spec = spring<androidx.compose.ui.unit.Dp>(dampingRatio = 0.7f, stiffness = 400f)
+    // Bar size and position inside a 240 x 120 dp phone.
+    val barWidth by animateDpAsState(if (side) 18.dp else 120.dp, if (reduced) spring(1f, 10_000f) else spec, label = "previewW")
+    val barHeight by animateDpAsState(if (side) 76.dp else 18.dp, if (reduced) spring(1f, 10_000f) else spec, label = "previewH")
+    // Side: just inside the camera (the dot on the left edge of the sketch).
+    val barX by animateDpAsState(if (side) 22.dp else 60.dp, if (reduced) spring(1f, 10_000f) else spec, label = "previewX")
+    val barY by animateDpAsState(if (side) 22.dp else 94.dp, if (reduced) spring(1f, 10_000f) else spec, label = "previewY")
+
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Box(
+            modifier
+                .size(width = 240.dp, height = 120.dp)
+                .aspectRatio(2f)
+                .clip(RoundedCornerShape(20.dp))
+                .background(colors.surfaceContainerHighest),
+        ) {
+            // Camera cutout, so the sketch shows the bar sitting next to it.
+            Box(
+                Modifier
+                    .offset(x = 7.dp, y = 55.dp)
+                    .size(10.dp)
+                    .clip(RoundedCornerShape(percent = 50))
+                    .background(colors.onSurfaceVariant.copy(alpha = 0.6f)),
+            )
+            Box(
+                Modifier
+                    .offset(x = barX, y = barY)
+                    .size(width = barWidth, height = barHeight)
+                    .clip(RoundedCornerShape(percent = 50))
+                    .background(colors.primary),
+            )
+        }
+    }
+}

@@ -1,0 +1,274 @@
+package com.woodimension.app.ui.profile
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BorderStyle
+import androidx.compose.material.icons.rounded.CallToAction
+import androidx.compose.material.icons.rounded.ColorLens
+import androidx.compose.material.icons.rounded.Contrast
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.FormatSize
+import androidx.compose.material.icons.rounded.LineWeight
+import androidx.compose.material.icons.rounded.SlowMotionVideo
+import androidx.compose.material.icons.rounded.Tonality
+import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.woodimension.app.data.model.LandscapeNavPosition
+import com.woodimension.app.data.model.MAX_BORDER_LEVEL
+import com.woodimension.app.data.model.NavBarStyle
+import com.woodimension.app.data.model.MAX_HIGHLIGHT_LEVEL
+import com.woodimension.app.data.model.TextScale
+import com.woodimension.app.data.model.ThemeMode
+import com.woodimension.app.designsystem.rememberWoodHaptics
+import com.woodimension.app.designsystem.theme.ButtonBorderWidths
+import com.woodimension.app.designsystem.theme.LocalDarkTheme
+import com.woodimension.app.designsystem.theme.isAvailable
+import com.woodimension.app.data.model.ColorTheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import com.woodimension.app.ui.AppViewModelProvider
+
+private val HighlightNames = listOf("Subtle", "Soft", "Medium", "Bold", "Strong")
+
+/** Appearance settings: theme, colours, layout, buttons, motion and accessibility. Opened from Profile. */
+@Composable
+fun AppearanceScreen(
+    onBack: () -> Unit,
+    onOpenNavigationBar: () -> Unit,
+    viewModel: ProfileViewModel = viewModel(factory = AppViewModelProvider.Factory),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val prefs = state.preferences
+    val haptics = rememberWoodHaptics()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    // The accent tint applies to every colour theme except Woodimension's own, and to pure black.
+    val dark = LocalDarkTheme.current
+    val tintActive = (prefs.colorTheme != ColorTheme.Woodimension && prefs.colorTheme.isAvailable()) ||
+        (prefs.oledBlack && dark)
+
+    Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        topBar = {
+            LargeTopAppBar(
+                title = { Text("Appearance", fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") }
+                },
+                scrollBehavior = scrollBehavior,
+            )
+        },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+            Column(
+                Modifier
+                    .widthIn(max = 640.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                SettingsSectionHeader("Theme and colours")
+                SettingsGroup {
+                    tile {
+                        SettingControl(Icons.Rounded.Contrast, IconTone.Lavender, "App theme", prefs.themeMode.label) {
+                            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                                ThemeMode.entries.forEachIndexed { index, mode ->
+                                    SegmentedButton(
+                                        selected = prefs.themeMode == mode,
+                                        onClick = {
+                                            haptics.tick()
+                                            viewModel.setThemeMode(mode)
+                                        },
+                                        shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size),
+                                    ) { Text(mode.label) }
+                                }
+                            }
+                        }
+                    }
+                    tile {
+                        // Woodimension, Wallpaper (Material You), ready-made themes or Custom.
+                        SettingControl(Icons.Rounded.ColorLens, IconTone.Purple, "Colour theme", prefs.colorTheme.description()) {
+                            ColorThemeSettings(
+                                selected = prefs.colorTheme,
+                                customMain = Color(prefs.customMainColor),
+                                customAccent = Color(prefs.customAccentColor),
+                                onSelect = { theme ->
+                                    haptics.tick()
+                                    viewModel.setColorTheme(theme)
+                                },
+                                onCustomColorsChange = { main, accent ->
+                                    viewModel.setCustomColors(main.toArgb(), accent.toArgb())
+                                },
+                            )
+                        }
+                    }
+                    tile {
+                        SettingSwitch(
+                            icon = Icons.Rounded.DarkMode,
+                            tone = IconTone.Periwinkle,
+                            title = "Pure black (OLED)",
+                            subtitle = if (dark) "True black in dark theme, saves battery" else "Applies when the dark theme shows",
+                            checked = prefs.oledBlack,
+                            onCheckedChange = viewModel::setOledBlack,
+                        )
+                    }
+                }
+
+                SettingsSectionHeader("Layout")
+                SettingsGroup {
+                    tile {
+                        NavigationRow(
+                            title = "Navigation bar",
+                            subtitle = buildString {
+                                append(if (prefs.navBarStyle == NavBarStyle.Pill) "Pill" else "Classic")
+                                if (!prefs.navLabels) append(", icons only")
+                                append(" · landscape ")
+                                append(if (prefs.landscapeNavPosition == LandscapeNavPosition.Side) "side" else "bottom")
+                            },
+                            onClick = {
+                                haptics.click()
+                                onOpenNavigationBar()
+                            },
+                            leading = { SettingIcon(Icons.Rounded.CallToAction, IconTone.Blue) },
+                        )
+                    }
+                }
+
+                SettingsSectionHeader("Buttons")
+                SettingsGroup {
+                    tile {
+                        SettingControl(
+                            Icons.Rounded.AutoAwesome, IconTone.Peach, "Highlight strength",
+                            if (tintActive) HighlightNames[prefs.highlightLevel] else "Pick a colour theme or turn on Pure black to use",
+                        ) {
+                            StepSlider(
+                                level = prefs.highlightLevel,
+                                maxLevel = MAX_HIGHLIGHT_LEVEL,
+                                onLevelChange = { level ->
+                                    haptics.tick()
+                                    viewModel.setHighlightLevel(level)
+                                },
+                                startLabel = "Subtle",
+                                endLabel = "Strong",
+                                contentDescription = "Highlight strength",
+                                enabled = tintActive,
+                            )
+                        }
+                    }
+                    tile {
+                        SettingSwitch(
+                            icon = Icons.Rounded.BorderStyle,
+                            tone = IconTone.Cyan,
+                            title = "Button borders",
+                            subtitle = "Outline cards, settings and the navigation bar",
+                            checked = prefs.buttonBorders,
+                            onCheckedChange = viewModel::setButtonBorders,
+                        )
+                    }
+                    tile {
+                        val width = ButtonBorderWidths[prefs.buttonBorderLevel].value
+                        val widthLabel = if (width % 1f == 0f) "${width.toInt()} dp" else "$width dp"
+                        SettingControl(
+                            Icons.Rounded.LineWeight, IconTone.Teal, "Border thickness",
+                            if (prefs.buttonBorders) widthLabel else "Turn on Button borders to use",
+                        ) {
+                            StepSlider(
+                                level = prefs.buttonBorderLevel,
+                                maxLevel = MAX_BORDER_LEVEL,
+                                onLevelChange = { level ->
+                                    haptics.tick()
+                                    viewModel.setButtonBorderLevel(level)
+                                },
+                                startLabel = "Thinner",
+                                endLabel = "Thicker",
+                                contentDescription = "Border thickness",
+                                enabled = prefs.buttonBorders,
+                            )
+                        }
+                    }
+                }
+
+                SettingsSectionHeader("Motion and feedback")
+                SettingsGroup {
+                    tile {
+                        SettingSwitch(
+                            icon = Icons.Rounded.SlowMotionVideo,
+                            tone = IconTone.Green,
+                            title = "Reduce motion",
+                            subtitle = "Instant changes instead of springy animations",
+                            checked = prefs.reducedMotion,
+                            onCheckedChange = viewModel::setReducedMotion,
+                        )
+                    }
+                    tile {
+                        SettingSwitch(
+                            icon = Icons.Rounded.Vibration,
+                            tone = IconTone.Pink,
+                            title = "Haptic feedback",
+                            subtitle = "Subtle vibrations for taps and toggles",
+                            checked = prefs.hapticsEnabled,
+                            onCheckedChange = viewModel::setHaptics,
+                        )
+                    }
+                }
+
+                SettingsSectionHeader("Accessibility")
+                SettingsGroup {
+                    tile {
+                        SettingControl(Icons.Rounded.FormatSize, IconTone.Blue, "Text size", "${prefs.textScale.label} · on top of your system size") {
+                            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                                TextScale.entries.forEachIndexed { index, scale ->
+                                    SegmentedButton(
+                                        selected = prefs.textScale == scale,
+                                        onClick = {
+                                            haptics.tick()
+                                            viewModel.setTextScale(scale)
+                                        },
+                                        shape = SegmentedButtonDefaults.itemShape(index, TextScale.entries.size),
+                                    ) { Text(scale.label) }
+                                }
+                            }
+                        }
+                    }
+                    tile {
+                        SettingSwitch(
+                            icon = Icons.Rounded.Tonality,
+                            tone = IconTone.Red,
+                            title = "High contrast",
+                            subtitle = "Stronger text and outlines",
+                            checked = prefs.highContrast,
+                            onCheckedChange = viewModel::setHighContrast,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(40.dp))
+            }
+        }
+    }
+}

@@ -1,0 +1,260 @@
+package com.woodimension.app.ui.collection
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Spa
+import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.woodimension.app.data.model.RegisteredProduct
+import com.woodimension.app.data.model.Shelf
+import com.woodimension.app.designsystem.component.DemoNotice
+import com.woodimension.app.designsystem.component.ExpandableCard
+import com.woodimension.app.designsystem.component.InfoRow
+import com.woodimension.app.designsystem.component.MorphingIconBlob
+import com.woodimension.app.designsystem.component.ProductImage
+import com.woodimension.app.designsystem.component.Tag
+import com.woodimension.app.designsystem.component.WoodLoadingIndicator
+import com.woodimension.app.designsystem.rememberWoodHaptics
+import com.woodimension.app.ui.AppViewModelProvider
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+/** Plain (non-observable) holder for the last product shown on screen. */
+private class LastShown { var product: RegisteredProduct? = null }
+
+private val dateFormatter: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+
+@Composable
+fun OwnedProductScreen(
+    onBack: () -> Unit,
+    viewModel: OwnedProductViewModel = viewModel(factory = AppViewModelProvider.Factory),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    val haptics = rememberWoodHaptics()
+    // While removing, keep showing the last product as the screen closes instead of
+    // flashing "no longer in your collection".
+    val lastShown = remember { LastShown() }
+    state.product?.let { lastShown.product = it }
+    val product = state.product ?: if (state.isRemoving) lastShown.product else null
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Product details") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    if (product != null && !state.isRemoving) {
+                        IconButton(onClick = {
+                            haptics.toggle(!product.isFavourite)
+                            viewModel.toggleFavourite()
+                        }) {
+                            Icon(
+                                if (product.isFavourite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                contentDescription = if (product.isFavourite) "Remove from favourites" else "Add to favourites",
+                            )
+                        }
+                        IconButton(onClick = { confirmDelete = true }) {
+                            Icon(Icons.Rounded.Delete, contentDescription = "Remove from collection")
+                        }
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        when {
+            state.isLoading -> Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                WoodLoadingIndicator()
+            }
+            product == null -> Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                Text("This product is no longer in your collection.")
+            }
+            else -> ProductDetailsContent(
+                product = product,
+                onShelfSelected = {
+                    haptics.tick()
+                    viewModel.setShelf(it)
+                },
+                modifier = Modifier.padding(padding),
+            )
+        }
+    }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Remove from collection?") },
+            text = { Text("The product will be removed from this device. You can register it again later with its certificate code.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    viewModel.remove(onRemoved = onBack)
+                }) { Text("Remove") }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+        )
+    }
+}
+
+@Composable
+private fun ProductDetailsContent(
+    product: RegisteredProduct,
+    onShelfSelected: (Shelf?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Column(Modifier.widthIn(max = 640.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            ProductImage(
+                category = product.category,
+                shape = RoundedCornerShape(40.dp),
+                showPlaceholderLabel = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1.4f),
+            )
+            Text(product.productName, style = MaterialTheme.typography.headlineMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Tag(product.category.shortName)
+                Tag(
+                    product.woodType.displayName,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+                Tag(
+                    if (product.isDemo) "Demo registration" else "Verified",
+                    icon = Icons.Rounded.VerifiedUser,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+
+            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                Column(Modifier.padding(20.dp)) {
+                    Text("Certificate", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(8.dp))
+                    InfoRow("Registration code", product.registrationCode)
+                    InfoRow("Model number", product.modelNumber)
+                    InfoRow("Category", product.category.displayName)
+                    InfoRow("Wood type", product.woodType.displayName)
+                    InfoRow("Manufactured", product.manufacturingDate?.format(dateFormatter) ?: "Not recorded")
+                    InfoRow(
+                        "Registered",
+                        product.registeredAt.atZone(ZoneId.systemDefault()).toLocalDate().format(dateFormatter),
+                    )
+                    InfoRow("Personalisation", product.personalisation)
+                }
+            }
+
+            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                Column(Modifier.padding(20.dp)) {
+                    Text("Virtual shelf", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Organise your collection. Placing products on shelves helps unlock the Curator badge.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Shelf.entries.forEach { shelf ->
+                            val selected = product.shelf == shelf
+                            FilterChip(
+                                selected = selected,
+                                onClick = { onShelfSelected(if (selected) null else shelf) },
+                                label = { Text(shelf.label) },
+                                leadingIcon = if (selected) {
+                                    { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                                } else {
+                                    null
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+
+            ExpandableCard(
+                title = "Care instructions",
+                subtitle = "Made for this ${product.category.shortName.lowercase()}",
+                leading = { MorphingIconBlob(Icons.Rounded.Spa, size = 44.dp) },
+            ) {
+                product.careInstructions.forEach { line ->
+                    Text("•  $line", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 3.dp))
+                }
+            }
+
+            val passport = product.passport
+            ExpandableCard(
+                title = "Digital product passport",
+                subtitle = passport.passportId,
+                initiallyExpanded = false,
+                leading = { MorphingIconBlob(Icons.Rounded.VerifiedUser, size = 44.dp) },
+            ) {
+                InfoRow("Passport ID", passport.passportId)
+                InfoRow("Material", passport.material)
+                InfoRow("Finish", passport.finish)
+                InfoRow("Made by", passport.maker)
+                InfoRow("Manufactured", passport.manufactured)
+                InfoRow("Care", passport.careSummary)
+                InfoRow("Repair", passport.repair)
+                InfoRow("End of life", passport.endOfLife)
+                InfoRow("Verification", passport.verification)
+            }
+
+            if (product.isDemo) {
+                DemoNotice("Prototype: this product was registered with a demonstration code and verified only on this device.")
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}

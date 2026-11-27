@@ -1,0 +1,298 @@
+package com.woodimension.app.ui.navigation
+
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.navArgument
+import com.woodimension.app.designsystem.theme.LocalReducedMotion
+import com.woodimension.app.designsystem.theme.NavMotion
+import com.woodimension.app.ui.LocalTabTitleBar
+import com.woodimension.app.ui.LocalTopBarInset
+import com.woodimension.app.ui.TabTitleBar
+import com.woodimension.app.ui.TabTitleBarHeight
+import com.woodimension.app.ui.TabTitleBarState
+import com.woodimension.app.ui.catalog.CatalogueScreen
+import com.woodimension.app.ui.catalog.ProductDetailScreen
+import com.woodimension.app.ui.collection.CollectionScreen
+import com.woodimension.app.ui.collection.OwnedProductScreen
+import com.woodimension.app.ui.discover.CareGuideScreen
+import com.woodimension.app.ui.discover.DiscoverScreen
+import com.woodimension.app.ui.discover.LabsScreen
+import com.woodimension.app.ui.discover.WoodDetailScreen
+import com.woodimension.app.ui.home.HomeScreen
+import com.woodimension.app.ui.profile.AboutScreen
+import com.woodimension.app.ui.profile.AppearanceScreen
+import com.woodimension.app.ui.profile.DiagnosticsScreen
+import com.woodimension.app.ui.profile.NavigationBarScreen
+import com.woodimension.app.ui.profile.WhatsNewScreen
+import com.woodimension.app.ui.profile.PrivacyScreen
+import com.woodimension.app.ui.profile.ProfileScreen
+import com.woodimension.app.ui.register.RegisterScreen
+import com.woodimension.app.ui.studio.StudioScreen
+
+/** Navigates to a top-level tab, keeping one copy of each tab and restoring its state. */
+fun NavHostController.navigateToTopLevel(destination: TopLevelDestination) {
+    navigate(destination.route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+private val NavBackStackEntry.isTopLevel: Boolean
+    get() = destination.baseRoute?.let { it in topLevelRoutes } == true
+
+/** Position of a tab in the navigation bar, or -1 for deeper screens. */
+private val NavBackStackEntry.tabIndex: Int
+    get() = TopLevelDestination.entries.indexOfFirst { it.route == destination.baseRoute }
+
+private val deepFadeSpec = tween<Float>(durationMillis = NavMotion.DeepFadeInMillis)
+
+private typealias NavScope = AnimatedContentTransitionScope<NavBackStackEntry>
+
+/** True when moving between two tabs; then [tabForward] says whether the new tab is to the right. */
+private val NavScope.isTabSwitch: Boolean get() = initialState.isTopLevel && targetState.isTopLevel
+private val NavScope.tabForward: Boolean get() = targetState.tabIndex > initialState.tabIndex
+
+/**
+ * Switching tabs: the new page comes in from 75% of the width on the side of the tab you
+ * tapped, fading in, while the old page drifts only 18% the other way and fades out fast, so
+ * the two show through each other for a moment. Springs (not tweens) so a quick second tap
+ * redirects the motion from where it is instead of queueing or snapping.
+ */
+private fun NavScope.tabEnter(): EnterTransition {
+    val sign = if (tabForward) 1 else -1
+    return slideInHorizontally(NavMotion.pageSlide) { w -> sign * (w * NavMotion.PageEnterOffset).toInt() } +
+        fadeIn(NavMotion.pageFadeIn)
+}
+
+private fun NavScope.tabExit(): ExitTransition {
+    val sign = if (tabForward) -1 else 1
+    return slideOutHorizontally(NavMotion.pageSlide) { w -> sign * (w * NavMotion.PageExitOffset).toInt() } +
+        fadeOut(NavMotion.pageFadeOut)
+}
+
+/**
+ * The app's screens plus the tab title bar. The title bar lives outside the NavHost so it
+ * stays still (and crossfades) while the pages slide underneath it.
+ */
+@Composable
+fun WoodimensionNavHost(navController: NavHostController, modifier: Modifier = Modifier) {
+    val titleBar = remember { TabTitleBarState() }
+    val backStackEntry by navController.currentBackStackEntryAsState()
+
+    Box(modifier) {
+        CompositionLocalProvider(
+            LocalTabTitleBar provides titleBar,
+            LocalTopBarInset provides TabTitleBarHeight,
+        ) {
+            WoodimensionNavGraph(navController, Modifier.fillMaxSize())
+        }
+        TabTitleBar(
+            currentRoute = backStackEntry?.destination?.baseRoute,
+            state = titleBar,
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
+    }
+}
+
+@Composable
+private fun WoodimensionNavGraph(navController: NavHostController, modifier: Modifier = Modifier) {
+    val reducedMotion = LocalReducedMotion.current
+    val start = AnimatedContentTransitionScope.SlideDirection.Start
+    val end = AnimatedContentTransitionScope.SlideDirection.End
+    val slide = NavMotion.deepSlide
+
+    // - Switching tabs: see tabEnter / tabExit. The whole page (cards, chips, the floating
+    //   button) moves as one layer; the title bar and the navigation pill stay put.
+    // - Opening a deeper screen slides it in from the right over the current one, which
+    //   shifts a little to the left and dims slightly behind it. Going back reverses this.
+    // These also drive predictive back: the screen follows your finger during the gesture.
+    // Reduce motion (in-app or the system's "Remove animations") keeps a plain crossfade.
+    val enter: NavScope.() -> EnterTransition = {
+        when {
+            reducedMotion -> fadeIn(NavMotion.reducedFade)
+            isTabSwitch -> tabEnter()
+            else -> slideIntoContainer(start, slide) + fadeIn(deepFadeSpec, initialAlpha = 0.4f)
+        }
+    }
+    val exit: NavScope.() -> ExitTransition = {
+        when {
+            reducedMotion -> fadeOut(NavMotion.reducedFade)
+            isTabSwitch -> tabExit()
+            else -> slideOutOfContainer(start, slide, targetOffset = { it / 4 }) + fadeOut(deepFadeSpec, targetAlpha = 0.6f)
+        }
+    }
+    val popEnter: NavScope.() -> EnterTransition = {
+        when {
+            reducedMotion -> fadeIn(NavMotion.reducedFade)
+            isTabSwitch -> tabEnter()
+            else -> slideIntoContainer(end, slide, initialOffset = { it / 4 }) + fadeIn(deepFadeSpec, initialAlpha = 0.6f)
+        }
+    }
+    val popExit: NavScope.() -> ExitTransition = {
+        when {
+            reducedMotion -> fadeOut(NavMotion.reducedFade)
+            isTabSwitch -> tabExit()
+            else -> slideOutOfContainer(end, slide) + fadeOut(deepFadeSpec, targetAlpha = 0.4f)
+        }
+    }
+
+    val back: () -> Unit = { navController.navigateUp() }
+
+    NavHost(
+        navController = navController,
+        startDestination = Routes.HOME,
+        // Theme background behind the screens, so the bounce never shows the window colour.
+        modifier = modifier.background(MaterialTheme.colorScheme.background),
+        enterTransition = enter,
+        exitTransition = exit,
+        popEnterTransition = popEnter,
+        popExitTransition = popExit,
+    ) {
+        composable(Routes.HOME) {
+            HomeScreen(
+                onRegisterProduct = { navController.navigate(Routes.REGISTER) },
+                onOpenStudio = { navController.navigateToTopLevel(TopLevelDestination.Studio) },
+                onOpenCollection = { navController.navigateToTopLevel(TopLevelDestination.Collection) },
+                onOpenProfile = { navController.navigateToTopLevel(TopLevelDestination.Profile) },
+                onOpenCatalogProduct = { navController.navigate(Routes.product(it)) },
+                onOpenOwnedProduct = { navController.navigate(Routes.owned(it)) },
+                onOpenWood = { navController.navigate(Routes.wood(it)) },
+            )
+        }
+        composable(Routes.COLLECTION) {
+            CollectionScreen(
+                onRegisterProduct = { navController.navigate(Routes.REGISTER) },
+                onOpenProduct = { navController.navigate(Routes.owned(it)) },
+            )
+        }
+        composable(
+            route = Routes.STUDIO_PATTERN,
+            arguments = listOf(
+                navArgument(Routes.ARG_DESIGN_ID) {
+                    type = NavType.LongType
+                    defaultValue = -1L
+                },
+                navArgument(Routes.ARG_CATEGORY) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+        ) {
+            StudioScreen()
+        }
+        composable(Routes.DISCOVER) {
+            DiscoverScreen(
+                onOpenWood = { navController.navigate(Routes.wood(it)) },
+                onOpenGuide = { navController.navigate(Routes.care(it)) },
+                onOpenProduct = { navController.navigate(Routes.product(it)) },
+                onOpenCatalogue = { navController.navigate(Routes.CATALOGUE) },
+                onOpenLabs = { navController.navigate(Routes.LABS) },
+            )
+        }
+        composable(Routes.PROFILE) {
+            ProfileScreen(
+                onEditDesign = { id ->
+                    navController.navigate(Routes.studio(designId = id)) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                    }
+                },
+                onOpenAbout = { navController.navigate(Routes.ABOUT) },
+                onOpenPrivacy = { navController.navigate(Routes.PRIVACY) },
+                onOpenAppearance = { navController.navigate(Routes.APPEARANCE) },
+                onOpenDiagnostics = { navController.navigate(Routes.DIAGNOSTICS) },
+                onOpenWhatsNew = { navController.navigate(Routes.WHATS_NEW) },
+            )
+        }
+
+        composable(Routes.REGISTER) {
+            RegisterScreen(
+                onBack = back,
+                onViewProduct = { id ->
+                    navController.navigate(Routes.owned(id)) {
+                        popUpTo(Routes.REGISTER) { inclusive = true }
+                    }
+                },
+            )
+        }
+        composable(
+            Routes.OWNED_PATTERN,
+            arguments = listOf(navArgument(Routes.ARG_PRODUCT_ID) { type = NavType.LongType }),
+        ) {
+            OwnedProductScreen(onBack = back)
+        }
+        composable(
+            Routes.PRODUCT_PATTERN,
+            arguments = listOf(navArgument(Routes.ARG_PRODUCT_ID) { type = NavType.StringType }),
+        ) {
+            ProductDetailScreen(
+                onBack = back,
+                onDesign = { category ->
+                    navController.navigate(Routes.studio(category = category)) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                    }
+                },
+                onRegister = { navController.navigate(Routes.REGISTER) },
+            )
+        }
+        composable(Routes.CATALOGUE) {
+            CatalogueScreen(
+                onBack = back,
+                onOpenProduct = { navController.navigate(Routes.product(it)) },
+            )
+        }
+        composable(
+            Routes.WOOD_PATTERN,
+            arguments = listOf(navArgument(Routes.ARG_WOOD_ID) { type = NavType.StringType }),
+        ) { entry ->
+            WoodDetailScreen(
+                woodId = entry.arguments?.getString(Routes.ARG_WOOD_ID).orEmpty(),
+                onBack = back,
+            )
+        }
+        composable(
+            Routes.CARE_PATTERN,
+            arguments = listOf(navArgument(Routes.ARG_GUIDE_ID) { type = NavType.StringType }),
+        ) { entry ->
+            CareGuideScreen(
+                guideId = entry.arguments?.getString(Routes.ARG_GUIDE_ID).orEmpty(),
+                onBack = back,
+            )
+        }
+        composable(Routes.LABS) { LabsScreen(onBack = back) }
+        composable(Routes.ABOUT) { AboutScreen(onBack = back) }
+        composable(Routes.PRIVACY) { PrivacyScreen(onBack = back) }
+        composable(Routes.APPEARANCE) {
+            AppearanceScreen(onBack = back, onOpenNavigationBar = { navController.navigate(Routes.NAVIGATION_BAR) })
+        }
+        composable(Routes.NAVIGATION_BAR) { NavigationBarScreen(onBack = back) }
+        composable(Routes.WHATS_NEW) { WhatsNewScreen(onBack = back) }
+        composable(Routes.DIAGNOSTICS) { DiagnosticsScreen(onBack = back) }
+    }
+}

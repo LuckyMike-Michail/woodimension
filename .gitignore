@@ -1,0 +1,21 @@
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build/
+/app/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+.kotlin/
+*.apk
+*.aab
+# Android Studio "Generate Signed APK" output folders (not the app/src/release source set).
+/app/release/
+/app/demo/
+
+# Release signing: passwords and keys never go into version control.
+keystore.properties
+*.jks
+*.keystore

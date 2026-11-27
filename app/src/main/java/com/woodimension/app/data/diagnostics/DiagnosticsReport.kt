@@ -1,0 +1,144 @@
+package com.woodimension.app.data.diagnostics
+
+import android.content.Context
+import android.content.res.Configuration
+import android.os.Build
+import androidx.core.content.pm.PackageInfoCompat
+import com.woodimension.app.data.model.UserPreferences
+import java.time.Instant
+import java.time.temporal.ChronoUnit
+import java.util.Locale
+import kotlin.random.Random
+
+/** Facts about the phone and the installed app. Nothing here identifies the person. */
+data class DeviceSnapshot(
+    val appVersionName: String,
+    val appVersionCode: Long,
+    val buildType: String,
+    val manufacturer: String,
+    val model: String,
+    val androidVersion: String,
+    val sdkInt: Int,
+    val screenWidthDp: Int,
+    val screenHeightDp: Int,
+    val density: Float,
+    val fontScale: Float,
+    val language: String,
+    val systemDarkMode: Boolean,
+    val materialYouSupported: Boolean,
+) {
+    companion object {
+        fun capture(context: Context): DeviceSnapshot {
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            val config = context.resources.configuration
+            return DeviceSnapshot(
+                appVersionName = info.versionName.orEmpty(),
+                appVersionCode = PackageInfoCompat.getLongVersionCode(info),
+                buildType = when {
+                    context.packageName.endsWith(".debug") -> "debug"
+                    context.packageName.endsWith(".demo") -> "demo"
+                    else -> "release"
+                },
+                manufacturer = Build.MANUFACTURER.orEmpty(),
+                model = Build.MODEL.orEmpty(),
+                androidVersion = Build.VERSION.RELEASE.orEmpty(),
+                sdkInt = Build.VERSION.SDK_INT,
+                screenWidthDp = config.screenWidthDp,
+                screenHeightDp = config.screenHeightDp,
+                density = context.resources.displayMetrics.density,
+                fontScale = config.fontScale,
+                language = Locale.getDefault().language,
+                systemDarkMode = (config.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES,
+                materialYouSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+            )
+        }
+    }
+}
+
+/** Collection totals only: never names, codes or anything the user typed. */
+data class UsageCounts(
+    val products: Int,
+    val designs: Int,
+    val badgesUnlocked: Int,
+    val badgesTotal: Int,
+)
+
+/**
+ * Builds the plain-text diagnostics email. The user sees exactly this text before sending.
+ * Deliberately excluded: display name, registration codes, product names, personalisation,
+ * design names and text, and anything else typed in the app (except the optional note).
+ */
+object DiagnosticsReport {
+
+    private const val ID_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" // no 0/O or 1/I
+
+    /** A random reference like "7F3K-92QD", so replies can mention a specific report. */
+    fun newReportId(random: Random = Random.Default): String =
+        (1..8).map { ID_ALPHABET[random.nextInt(ID_ALPHABET.length)] }
+            .joinToString("")
+            .let { "${it.take(4)}-${it.drop(4)}" }
+
+    fun subject(device: DeviceSnapshot, reportId: String): String =
+        "${DiagnosticsConfig.SUBJECT_TAG} ${device.appVersionName} · Report $reportId"
+
+    fun body(
+        reportId: String,
+        createdAt: Instant,
+        device: DeviceSnapshot,
+        prefs: UserPreferences,
+        usage: UsageCounts,
+        note: String,
+    ): String = buildString {
+        appendLine(DiagnosticsConfig.BODY_START)
+        appendLine("Report ID: $reportId")
+        appendLine("Created: ${createdAt.truncatedTo(ChronoUnit.SECONDS)}")
+        appendLine()
+        appendLine("[App]")
+        appendLine("Version: ${device.appVersionName} (${device.appVersionCode})")
+        appendLine("Build: ${device.buildType}")
+        appendLine()
+        appendLine("[Device]")
+        appendLine("Model: ${device.manufacturer} ${device.model}")
+        appendLine("Android: ${device.androidVersion} (API ${device.sdkInt})")
+        appendLine("Screen: ${device.screenWidthDp} x ${device.screenHeightDp} dp, density ${device.density}")
+        appendLine("System font scale: ${device.fontScale}")
+        appendLine("Language: ${device.language}")
+        appendLine("System dark mode: ${onOff(device.systemDarkMode)}")
+        appendLine("Material You supported: ${yesNo(device.materialYouSupported)}")
+        appendLine()
+        appendLine("[App settings]")
+        appendLine("Theme: ${prefs.themeMode.label}")
+        appendLine("Colour theme: ${prefs.colorTheme.label}")
+        appendLine("Pure black (OLED): ${onOff(prefs.oledBlack)}")
+        appendLine("Navigation bar: ${prefs.navBarStyle.label}, tab labels ${onOff(prefs.navLabels)}")
+        appendLine("Reduce motion: ${onOff(prefs.reducedMotion)}")
+        appendLine("Haptic feedback: ${onOff(prefs.hapticsEnabled)}")
+        appendLine("Text size: ${prefs.textScale.label}")
+        appendLine("High contrast: ${onOff(prefs.highContrast)}")
+        appendLine()
+        appendLine("[Usage, totals only]")
+        appendLine("Registered products: ${usage.products}")
+        appendLine("Saved designs: ${usage.designs}")
+        appendLine("Badges unlocked: ${usage.badgesUnlocked} of ${usage.badgesTotal}")
+        appendLine()
+        appendLine("[Note from the user]")
+        appendLine(cleanNote(note).ifBlank { "(none)" })
+        appendLine()
+        appendLine("Not included: name, registration codes, product details, designs or anything else typed in the app.")
+        append(DiagnosticsConfig.BODY_END)
+    }
+
+    /**
+     * Trims the note and "defangs" web links (http:// becomes hxxp://), so a genuine report
+     * never contains a clickable link. That lets the developer treat any "diagnostics" email
+     * with a live link as junk.
+     */
+    fun cleanNote(note: String): String =
+        note.take(DiagnosticsConfig.MAX_NOTE_LENGTH)
+            .trim()
+            .replace(Regex("(?i)\\bhttp(s?)://"), "hxxp$1://")
+            .replace(Regex("(?i)\\bwww\\."), "www[.]")
+
+    private fun onOff(value: Boolean) = if (value) "on" else "off"
+    private fun yesNo(value: Boolean) = if (value) "yes" else "no"
+}

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window theme only. All in-app styling is done by the Compose WoodimensionTheme. -->
+    <style name="Theme.Woodimension" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/birch_cream</item>
+    </style>
+</resources>

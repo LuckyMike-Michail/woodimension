@@ -1,0 +1,438 @@
+package com.woodimension.app.ui.profile
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.NewReleases
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.CollectionsBookmark
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.ViewModule
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.foundation.selection.toggleable
+import com.woodimension.app.data.model.AchievementState
+import com.woodimension.app.data.model.Design
+import com.woodimension.app.data.preferences.UserPreferencesRepository
+import com.woodimension.app.designsystem.component.AchievementBadge
+import com.woodimension.app.designsystem.component.CloverIcon
+import com.woodimension.app.designsystem.component.MorphingIconBlob
+import com.woodimension.app.designsystem.component.SectionHeader
+import com.woodimension.app.designsystem.component.StatTile
+import com.woodimension.app.designsystem.component.Tag
+import com.woodimension.app.designsystem.rememberWoodHaptics
+import com.woodimension.app.designsystem.shapes.OrganicShape
+import com.woodimension.app.designsystem.shapes.OrganicShapes
+import com.woodimension.app.ui.AppViewModelProvider
+import com.woodimension.app.ui.common.DeleteDesignDialog
+import androidx.compose.ui.platform.LocalContext
+import com.woodimension.app.designsystem.theme.LocalButtonBorder
+import com.woodimension.app.ui.tabScreenInsets
+import com.woodimension.app.ui.TabTitle
+import com.woodimension.app.ui.navigation.TopLevelDestination
+import com.woodimension.app.ui.studio.DesignPreview
+
+@Composable
+fun ProfileScreen(
+    onEditDesign: (Long) -> Unit,
+    onOpenAbout: () -> Unit,
+    onOpenPrivacy: () -> Unit,
+    onOpenAppearance: () -> Unit,
+    onOpenDiagnostics: () -> Unit,
+    onOpenWhatsNew: () -> Unit,
+    viewModel: ProfileViewModel = viewModel(factory = AppViewModelProvider.Factory),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val prefs = state.preferences
+    val haptics = rememberWoodHaptics()
+    var editingName by rememberSaveable { mutableStateOf(false) }
+    var confirmReset by rememberSaveable { mutableStateOf(false) }
+    var selectedAchievement by remember { mutableStateOf<AchievementState?>(null) }
+    var designToDelete by remember { mutableStateOf<Design?>(null) }
+
+    TabTitle(destination = TopLevelDestination.Profile, title = "Profile")
+
+    Scaffold(contentWindowInsets = tabScreenInsets()) { padding ->
+        LazyColumn(contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 32.dp)) {
+            item(key = "header") {
+                ProfileHeader(
+                    name = prefs.displayName,
+                    unlocked = state.achievements.count { it.isUnlocked },
+                    total = state.achievements.size,
+                    onEditName = { editingName = true },
+                )
+            }
+
+            item(key = "statsHeader") { SectionHeader("Collection") }
+            item(key = "stats") {
+                Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        StatTile(state.stats.products.toString(), "Products", Icons.Rounded.CollectionsBookmark, Modifier.weight(1f))
+                        StatTile(
+                            state.stats.categories.toString(), "Categories", Icons.Rounded.Category, Modifier.weight(1f),
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        StatTile(
+                            state.stats.favourites.toString(), "Favourites", Icons.Rounded.Favorite, Modifier.weight(1f),
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                        StatTile(
+                            state.stats.shelved.toString(), "On shelves", Icons.Rounded.ViewModule, Modifier.weight(1f),
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+
+            item(key = "achievementsHeader") { SectionHeader("Achievement gallery") }
+            item(key = "achievements") {
+                Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    state.achievements.chunked(3).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            row.forEach { achievement ->
+                                AchievementTile(achievement, Modifier.weight(1f)) {
+                                    haptics.click()
+                                    selectedAchievement = achievement
+                                }
+                            }
+                            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                }
+            }
+
+            item(key = "designsHeader") { SectionHeader("Saved designs") }
+            if (state.designs.isEmpty()) {
+                item(key = "noDesigns") {
+                    Text(
+                        "Designs you save in Creative Studio appear here.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                    )
+                }
+            }
+            items(state.designs, key = { "design-${it.id}" }) { design ->
+                SavedDesignRow(design, onEdit = { onEditDesign(design.id) }, onDelete = { designToDelete = design })
+            }
+
+            item(key = "settingsHeader") { SettingsSectionHeader("Settings") }
+            item(key = "settings") {
+                SettingsGroup {
+                    tile {
+                        NavigationRow(
+                            title = "Appearance",
+                            subtitle = "Theme, colours, buttons, motion and text size",
+                            onClick = {
+                                haptics.click()
+                                onOpenAppearance()
+                            },
+                            // The palette on a clover keeps its own shape.
+                            leading = {
+                                CloverIcon(
+                                    Icons.Rounded.Palette, size = 48.dp,
+                                    containerColor = IconTone.Purple.container, contentColor = IconTone.Purple.content,
+                                )
+                            },
+                        )
+                    }
+                    tile {
+                        NavigationRow(
+                            title = "Send diagnostics",
+                            subtitle = "Email a device and app report to the developer",
+                            onClick = onOpenDiagnostics,
+                            leading = { SettingIcon(Icons.Rounded.BugReport, IconTone.Red) },
+                        )
+                    }
+                }
+            }
+
+            item(key = "aboutHeader") { SettingsSectionHeader("About") }
+            item(key = "about") {
+                SettingsGroup {
+                    tile {
+                        NavigationRow(
+                            title = "What's new",
+                            subtitle = "Everything that's changed in this version",
+                            onClick = {
+                                haptics.click()
+                                onOpenWhatsNew()
+                            },
+                            leading = { SettingIcon(Icons.Rounded.NewReleases, IconTone.Green) },
+                        )
+                    }
+                    tile {
+                        NavigationRow(
+                            title = "About Woodimension",
+                            subtitle = "Our story, this app and the typeface",
+                            onClick = onOpenAbout,
+                            leading = { SettingIcon(Icons.Rounded.Info, IconTone.Blue) },
+                        )
+                    }
+                    tile {
+                        NavigationRow(
+                            title = "Privacy information",
+                            subtitle = "What's stored, where, and what's shared",
+                            onClick = onOpenPrivacy,
+                            leading = { SettingIcon(Icons.Rounded.Lock, IconTone.Teal) },
+                        )
+                    }
+                    tile {
+                        NavigationRow(
+                            title = "Reset demo data",
+                            subtitle = "Clear products, designs and badges",
+                            onClick = { confirmReset = true },
+                            leading = { SettingIcon(Icons.Rounded.Refresh, IconTone.Peach) },
+                        )
+                    }
+                }
+            }
+            item(key = "version") {
+                // Read from the installed app, so it always matches versionName in build.gradle.kts.
+                val context = LocalContext.current
+                val version = remember(context) {
+                    runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
+                }
+                Text(
+                    "Woodimension prototype $version · demonstration features are labelled",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(24.dp),
+                )
+            }
+        }
+    }
+
+    if (editingName) {
+        NameDialog(
+            initial = prefs.displayName,
+            onDismiss = { editingName = false },
+            onSave = {
+                viewModel.setDisplayName(it)
+                editingName = false
+            },
+        )
+    }
+
+    selectedAchievement?.let { achievement ->
+        AlertDialog(
+            onDismissRequest = { selectedAchievement = null },
+            icon = { AchievementBadge(achievement.definition, unlocked = achievement.isUnlocked, progress = achievement.fraction, size = 64.dp) },
+            title = { Text(achievement.definition.title) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(achievement.definition.description)
+                    if (achievement.isUnlocked) {
+                        Text("Unlocked", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                    } else {
+                        Text("How: ${achievement.definition.hint}", style = MaterialTheme.typography.bodySmall)
+                        Text("Progress: ${achievement.progress}/${achievement.definition.target}", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { selectedAchievement = null }) { Text("Close") } },
+        )
+    }
+
+    designToDelete?.let { design ->
+        DeleteDesignDialog(
+            name = design.name,
+            onConfirm = {
+                viewModel.deleteDesign(design.id)
+                designToDelete = null
+            },
+            onDismiss = { designToDelete = null },
+        )
+    }
+
+    if (confirmReset) {
+        AlertDialog(
+            onDismissRequest = { confirmReset = false },
+            title = { Text("Reset demo data?") },
+            text = { Text("This removes your registered products, saved designs, achievements and learning progress from this device. Appearance and accessibility settings are kept.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.resetDemoData()
+                    confirmReset = false
+                }) { Text("Reset") }
+            },
+            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel") } },
+        )
+    }
+}
+
+@Composable
+private fun ProfileHeader(name: String, unlocked: Int, total: Int, onEditName: () -> Unit) {
+    // Free-standing card, matching the Home header: 32dp corners all round, with a margin.
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        shape = RoundedCornerShape(32.dp),
+        modifier = Modifier
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp)
+            .fillMaxWidth(),
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Surface(
+                shape = OrganicShape(OrganicShapes.Cookie),
+                color = MaterialTheme.colorScheme.secondary,
+                contentColor = MaterialTheme.colorScheme.onSecondary,
+                modifier = Modifier.size(96.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        name.trim().firstOrNull()?.uppercase() ?: "W",
+                        style = MaterialTheme.typography.displaySmall,
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(name.ifBlank { "Woodimension maker" }, style = MaterialTheme.typography.headlineMedium)
+                IconButton(onClick = onEditName) { Icon(Icons.Rounded.Edit, contentDescription = "Edit display name") }
+            }
+            Text("$unlocked of $total badges · no account needed", style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@Composable
+private fun AchievementTile(achievement: AchievementState, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick, modifier = modifier, shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow, border = LocalButtonBorder.current,
+    ) {
+        Column(Modifier.padding(vertical = 14.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            AchievementBadge(achievement.definition, unlocked = achievement.isUnlocked, progress = achievement.fraction, size = 64.dp)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                achievement.definition.title,
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!achievement.isUnlocked && achievement.definition.target > 1) {
+                Text(
+                    "${achievement.progress}/${achievement.definition.target}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SavedDesignRow(design: Design, onEdit: () -> Unit, onDelete: () -> Unit) {
+    Surface(
+        onClick = onEdit,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = LocalButtonBorder.current,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 5.dp),
+    ) {
+        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                DesignPreview(design, Modifier.size(68.dp), holeColor = MaterialTheme.colorScheme.surfaceContainer)
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(design.name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "${design.category.shortName} · ${design.shape.displayName}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (design.isComplete) {
+                    Spacer(Modifier.height(4.dp))
+                    Tag("Complete")
+                }
+            }
+            IconButton(onClick = onEdit) { Icon(Icons.Rounded.Palette, contentDescription = "Edit ${design.name} in Creative Studio") }
+            IconButton(onClick = onDelete) { Icon(Icons.Rounded.Delete, contentDescription = "Delete ${design.name}") }
+        }
+    }
+}
+
+@Composable
+private fun NameDialog(initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var name by rememberSaveable { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Display name") },
+        text = {
+            Column {
+                Text(
+                    "Optional. Stored only on this device and used to greet you.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.take(UserPreferencesRepository.MAX_NAME_LENGTH) },
+                    singleLine = true,
+                    label = { Text("Name") },
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(name) }) { Text("Save") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}

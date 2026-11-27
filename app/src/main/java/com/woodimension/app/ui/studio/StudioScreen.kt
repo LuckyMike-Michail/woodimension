@@ -1,0 +1,650 @@
+package com.woodimension.app.ui.studio
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CenterFocusStrong
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.woodimension.app.data.model.DecorativePattern
+import com.woodimension.app.data.model.Design
+import com.woodimension.app.data.model.DesignShape
+import com.woodimension.app.data.model.EngravingDepth
+import com.woodimension.app.data.model.EngravingFont
+import com.woodimension.app.data.model.TextSize
+import com.woodimension.app.data.model.WoodType
+import com.woodimension.app.designsystem.component.DemoNotice
+import com.woodimension.app.designsystem.component.EmptyState
+import com.woodimension.app.designsystem.component.ExpressiveButton
+import com.woodimension.app.designsystem.component.ExpressiveButtonStyle
+import com.woodimension.app.designsystem.component.Tag
+import com.woodimension.app.designsystem.component.WoodSwatch
+import com.woodimension.app.designsystem.component.rememberRevealOnScrollState
+import com.woodimension.app.designsystem.component.revealItem
+import com.woodimension.app.designsystem.rememberWoodHaptics
+import com.woodimension.app.designsystem.theme.WoodBrand
+import com.woodimension.app.designsystem.theme.rememberBrandFontFamily
+import com.woodimension.app.ui.AppViewModelProvider
+import com.woodimension.app.ui.common.DeleteDesignDialog
+import com.woodimension.app.ui.tabScreenInsets
+import com.woodimension.app.ui.TabTitle
+import com.woodimension.app.ui.navigation.TopLevelDestination
+import kotlinx.coroutines.launch
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+private const val NUDGE = 0.04f
+
+@Composable
+fun StudioScreen(viewModel: StudioViewModel = viewModel(factory = AppViewModelProvider.Factory)) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val savedDesigns by viewModel.savedDesigns.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val snackbar = remember { SnackbarHostState() }
+
+    val haptics = rememberWoodHaptics()
+    val currentHaptics by rememberUpdatedState(haptics)
+    var showDesigns by rememberSaveable { mutableStateOf(false) }
+    // An action (new design / open another) waiting for the user to confirm discarding changes.
+    var pendingDiscard by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var designToDelete by remember { mutableStateOf<Design?>(null) }
+    val runOrConfirm: (() -> Unit) -> Unit = { action ->
+        if (state.hasUnsavedChanges) pendingDiscard = action else action()
+    }
+
+    LaunchedEffect(viewModel) {
+        viewModel.eventFlow.collect { event ->
+            when (event) {
+                is StudioEvent.Saved -> {
+                    currentHaptics.confirm()
+                    launch { snackbar.showSnackbar(event.message) }
+                }
+                is StudioEvent.Export -> DesignSpecExporter.share(context, event.design)
+                StudioEvent.DraftRestored -> launch { snackbar.showSnackbar("Picked up your unsaved design where you left off") }
+            }
+        }
+    }
+
+    // Title, current design and Studio's own buttons, in the shared tab title bar. The buttons
+    // exist only on this tab, so they fade in and out with the title.
+    TabTitle(
+        destination = TopLevelDestination.Studio,
+        title = "Creative Studio",
+        subtitle = state.design.name + if (state.hasUnsavedChanges) " · unsaved" else "",
+        actions = {
+            IconButton(onClick = { showDesigns = true }) {
+                Icon(Icons.Rounded.FolderOpen, contentDescription = "My designs")
+            }
+            IconButton(onClick = {
+                haptics.click()
+                runOrConfirm(viewModel::newDesign)
+            }) {
+                Icon(Icons.Rounded.Add, contentDescription = "New design")
+            }
+        },
+    )
+
+    Scaffold(
+        contentWindowInsets = tabScreenInsets(),
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { padding ->
+        // Only the top padding is applied here; the bottom padding goes inside the scrolling
+        // controls so they can scroll behind the floating navigation pill.
+        val bottomPadding = padding.calculateBottomPadding()
+        BoxWithConstraints(
+            Modifier
+                .fillMaxSize()
+                .padding(top = padding.calculateTopPadding())
+                // Shrink above the keyboard so the text fields can scroll into view while typing.
+                .imePadding(),
+        ) {
+            // Side by side on wide screens, and on short ones (a phone turned sideways), where a
+            // preview on top would leave the controls little or no room.
+            val wide = maxWidth >= 720.dp || (maxWidth > maxHeight && maxHeight < 480.dp)
+            // Read here: inside Column, the BoxWithConstraintsScope receiver is hidden
+            // by Compose's @LayoutScopeMarker DSL marker.
+            // Never more than half the height, so the controls below always keep room.
+            val previewHeight = (maxHeight * 0.42f).coerceIn(220.dp, 380.dp).coerceAtMost(maxHeight * 0.5f)
+            if (wide) {
+                Row(Modifier.fillMaxSize().padding(bottom = bottomPadding).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    PreviewCard(state.design, viewModel::moveText, Modifier.weight(1f).fillMaxHeight())
+                    StudioControls(
+                        state = state,
+                        viewModel = viewModel,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            } else {
+                Column(Modifier.fillMaxSize()) {
+                    PreviewCard(
+                        state.design,
+                        viewModel::moveText,
+                        Modifier
+                            .fillMaxWidth()
+                            .height(previewHeight)
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                    StudioControls(
+                        state = state,
+                        viewModel = viewModel,
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomPadding),
+                    )
+                }
+            }
+        }
+    }
+
+    if (showDesigns) {
+        ModalBottomSheet(
+            onDismissRequest = { showDesigns = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) {
+            SavedDesignsSheet(
+                designs = savedDesigns,
+                currentId = state.design.id,
+                onOpen = { design ->
+                    showDesigns = false
+                    if (design.id != state.design.id) runOrConfirm { viewModel.load(design.id) }
+                },
+                onDelete = { designToDelete = it },
+            )
+        }
+    }
+
+    // Studio was opened to show something else ("Design yours" or Profile › Edit) while
+    // unsaved work existed: ask before replacing it.
+    state.pendingRequest?.let { request ->
+        val target = when (request) {
+            is StudioRequest.Open -> "the design you chose"
+            is StudioRequest.Start -> "a new ${request.category.shortName.lowercase()} design"
+        }
+        AlertDialog(
+            onDismissRequest = viewModel::keepEditing,
+            title = { Text("You have unsaved changes") },
+            text = { Text("\"${state.design.name}\" has changes that haven't been saved. Save them before opening $target?") },
+            confirmButton = {
+                Row {
+                    TextButton(onClick = viewModel::discardAndContinue) { Text("Discard") }
+                    TextButton(onClick = viewModel::saveAndContinue) { Text("Save") }
+                }
+            },
+            dismissButton = { TextButton(onClick = viewModel::keepEditing) { Text("Keep editing") } },
+        )
+    }
+
+    designToDelete?.let { design ->
+        DeleteDesignDialog(
+            name = design.name,
+            onConfirm = {
+                viewModel.delete(design.id)
+                designToDelete = null
+            },
+            onDismiss = { designToDelete = null },
+        )
+    }
+
+    pendingDiscard?.let { action ->
+        AlertDialog(
+            onDismissRequest = { pendingDiscard = null },
+            title = { Text("Discard unsaved changes?") },
+            text = { Text("Your changes to \"${state.design.name}\" haven't been saved.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingDiscard = null
+                    action()
+                }) { Text("Discard") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDiscard = null }) { Text("Keep editing") }
+            },
+        )
+    }
+}
+
+@Composable
+private fun PreviewCard(design: Design, onDrag: (Float, Float) -> Unit, modifier: Modifier = Modifier) {
+    val color = MaterialTheme.colorScheme.surfaceContainer
+    Surface(modifier = modifier, shape = RoundedCornerShape(40.dp), color = color) {
+        Box {
+            DesignPreview(
+                design = design,
+                holeColor = color,
+                onDragText = onDrag,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(12.dp),
+            )
+            Tag(
+                "${design.wood.displayName} · live preview",
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(16.dp),
+            )
+            Text(
+                "Drag the text to move it",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(12.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ControlHeader(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier
+            .padding(top = 16.dp, bottom = 6.dp)
+            .semantics { heading() },
+    )
+}
+
+@Composable
+private fun StudioControls(
+    state: StudioUiState,
+    viewModel: StudioViewModel,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+) {
+    val design = state.design
+    val haptics = rememberWoodHaptics()
+    val brandFamily = rememberBrandFontFamily()
+    // Sections fade in quickly as they scroll into view (RevealMotion in Motion.kt).
+    val reveal = rememberRevealOnScrollState()
+
+    // Lazy: only the sections on screen are built when Studio opens; the rest are built as
+    // you scroll. Building every chip, swatch and button up front caused a pause on entry.
+    LazyColumn(modifier, contentPadding = contentPadding) {
+      revealItem(reveal, "name") {
+        OutlinedTextField(
+            value = design.name,
+            onValueChange = viewModel::setName,
+            label = { Text("Design name") },
+            singleLine = true,
+            shape = RoundedCornerShape(18.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp),
+        )
+      }
+
+      revealItem(reveal, "product") {
+       Column {
+        ControlHeader("Product")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Design.studioCategories.forEach { category ->
+                FilterChip(
+                    selected = design.category == category,
+                    onClick = {
+                        haptics.tick()
+                        viewModel.selectCategory(category)
+                    },
+                    label = { Text(category.shortName) },
+                )
+            }
+            FilterChip(selected = false, onClick = {}, enabled = false, label = { Text("More products coming soon") })
+        }
+       }
+      }
+
+      revealItem(reveal, "wood") {
+       Column {
+        ControlHeader("Wood")
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            WoodType.entries.forEach { wood ->
+                WoodOption(
+                    wood = wood,
+                    selected = design.wood == wood,
+                    onClick = {
+                        haptics.tick()
+                        viewModel.selectWood(wood)
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+       }
+      }
+
+      revealItem(reveal, "shape") {
+       Column {
+        ControlHeader("Shape")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DesignShape.forCategory(design.category).forEach { shape ->
+                FilterChip(
+                    selected = design.shape == shape,
+                    onClick = {
+                        haptics.tick()
+                        viewModel.selectShape(shape)
+                    },
+                    label = { Text(shape.displayName) },
+                    leadingIcon = { ShapeGlyph(shape) },
+                )
+            }
+        }
+       }
+      }
+
+      revealItem(reveal, "text") {
+       Column {
+        ControlHeader("Personalised text")
+        OutlinedTextField(
+            value = design.text,
+            onValueChange = viewModel::setText,
+            label = { Text("Name, initials or a short message") },
+            singleLine = true,
+            supportingText = { Text("${design.text.length}/${Design.MAX_TEXT_LENGTH}") },
+            shape = RoundedCornerShape(18.dp),
+            modifier = Modifier.fillMaxWidth(),
+        )
+       }
+      }
+
+      revealItem(reveal, "font") {
+       Column {
+        ControlHeader("Engraving font")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            EngravingFont.entries.forEach { font ->
+                FilterChip(
+                    selected = design.font == font,
+                    onClick = {
+                        haptics.tick()
+                        viewModel.selectFont(font)
+                    },
+                    label = { Text(font.displayName, fontFamily = font.toFontFamily(brandFamily)) },
+                )
+            }
+        }
+       }
+      }
+
+      revealItem(reveal, "sizeDepth") {
+       Column {
+        ControlHeader("Text size")
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            TextSize.entries.forEachIndexed { index, size ->
+                SegmentedButton(
+                    selected = design.textSize == size,
+                    onClick = {
+                        haptics.tick()
+                        viewModel.selectTextSize(size)
+                    },
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = TextSize.entries.size),
+                ) { Text(size.label) }
+            }
+        }
+
+        ControlHeader("Engraving depth")
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            EngravingDepth.entries.forEachIndexed { index, depth ->
+                SegmentedButton(
+                    selected = design.depth == depth,
+                    onClick = {
+                        haptics.tick()
+                        viewModel.selectDepth(depth)
+                    },
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = EngravingDepth.entries.size),
+                ) { Text(depth.displayName) }
+            }
+        }
+       }
+      }
+
+      revealItem(reveal, "pattern") {
+       Column {
+        ControlHeader("Decorative pattern")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DecorativePattern.entries.forEach { pattern ->
+                FilterChip(
+                    selected = design.pattern == pattern,
+                    onClick = {
+                        haptics.tick()
+                        viewModel.selectPattern(pattern)
+                    },
+                    label = { Text(pattern.displayName) },
+                )
+            }
+        }
+       }
+      }
+
+      revealItem(reveal, "position") {
+       Column {
+        ControlHeader("Text position")
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NudgeButton(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Move text left") { viewModel.moveText(-NUDGE, 0f) }
+            NudgeButton(Icons.Rounded.KeyboardArrowUp, "Move text up") { viewModel.moveText(0f, -NUDGE) }
+            NudgeButton(Icons.Rounded.KeyboardArrowDown, "Move text down") { viewModel.moveText(0f, NUDGE) }
+            NudgeButton(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Move text right") { viewModel.moveText(NUDGE, 0f) }
+            TextButton(onClick = viewModel::centreText) {
+                Icon(Icons.Rounded.CenterFocusStrong, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Centre")
+            }
+        }
+       }
+      }
+
+      revealItem(reveal, "actions") {
+       Column {
+        Spacer(Modifier.height(24.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ExpressiveButton(
+                text = "Save",
+                onClick = viewModel::save,
+                icon = Icons.Rounded.Save,
+                style = ExpressiveButtonStyle.Tonal,
+                enabled = !state.isSaving,
+                modifier = Modifier.weight(1f),
+            )
+            ExpressiveButton(
+                text = "Finish & export",
+                onClick = viewModel::finishAndExport,
+                icon = Icons.Rounded.Share,
+                enabled = !state.isSaving && design.text.isNotBlank(),
+                modifier = Modifier.weight(1.4f),
+            )
+        }
+        if (design.text.isBlank()) {
+            Text(
+                "Add personalised text to finish your design.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+        DemoNotice("Designs are saved on this device. Ordering and payments aren't available yet; export shares a design specification only.")
+        Spacer(Modifier.height(24.dp))
+       }
+      }
+    }
+}
+
+@Composable
+private fun NudgeButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    val haptics = rememberWoodHaptics()
+    FilledTonalIconButton(onClick = {
+        haptics.tick()
+        onClick()
+    }) {
+        Icon(icon, contentDescription = label)
+    }
+}
+
+@Composable
+private fun WoodOption(wood: WoodType, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val (base, grain) = when (wood) {
+        WoodType.Birch -> WoodBrand.BirchWood to WoodBrand.BirchGrain
+        WoodType.Spruce -> WoodBrand.SpruceWood to WoodBrand.SpruceGrain
+    }
+    val border = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+    Surface(
+        onClick = onClick,
+        enabled = wood.isAvailable,
+        modifier = modifier,
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = androidx.compose.foundation.BorderStroke(if (selected) 3.dp else 1.dp, border),
+    ) {
+        Column(Modifier.padding(10.dp)) {
+            WoodSwatch(base, grain, seed = wood.ordinal + 21, modifier = Modifier.fillMaxWidth().height(56.dp))
+            Spacer(Modifier.height(8.dp))
+            Text(wood.displayName, style = MaterialTheme.typography.titleSmall)
+            Text(
+                if (wood.isAvailable) "Available" else "Coming soon",
+                style = MaterialTheme.typography.labelMedium,
+                color = if (wood.isAvailable) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ShapeGlyph(shape: DesignShape) {
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    Canvas(Modifier.size(18.dp)) {
+        val box = size.minDimension
+        val w = if (shape.aspect >= 1f) box else box * shape.aspect
+        val h = if (shape.aspect >= 1f) box / shape.aspect else box
+        val left = (size.width - w) / 2f
+        val top = (size.height - h) / 2f
+        drawPath(shape.outline(Rect(left, top, left + w, top + h)), color, style = Stroke(width = 1.5.dp.toPx()))
+    }
+}
+
+private val updatedFormatter: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+
+@Composable
+private fun SavedDesignsSheet(
+    designs: List<Design>,
+    currentId: Long,
+    onOpen: (Design) -> Unit,
+    onDelete: (Design) -> Unit,
+) {
+    Column(Modifier.navigationBarsPadding()) {
+        Text(
+            "My designs",
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+        )
+        if (designs.isEmpty()) {
+            EmptyState(
+                icon = Icons.Rounded.FolderOpen,
+                title = "No saved designs yet",
+                message = "Tap Save in Creative Studio to keep a design here.",
+            )
+        } else {
+            LazyColumn(Modifier.heightIn(max = 520.dp)) {
+                items(designs, key = { it.id }) { design ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpen(design) }
+                            .padding(horizontal = 20.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                            DesignPreview(design, Modifier.size(72.dp), holeColor = MaterialTheme.colorScheme.surfaceContainer)
+                        }
+                        Spacer(Modifier.width(16.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(design.name, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "${design.category.shortName} · ${design.updatedAt.atZone(ZoneId.systemDefault()).toLocalDate().format(updatedFormatter)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
+                                if (design.isComplete) Tag("Complete")
+                                if (design.id == currentId) {
+                                    Tag(
+                                        "Open",
+                                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    )
+                                }
+                            }
+                        }
+                        IconButton(onClick = { onDelete(design) }) {
+                            Icon(Icons.Rounded.Delete, contentDescription = "Delete ${design.name}")
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+}

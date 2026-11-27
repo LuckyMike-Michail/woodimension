@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="birch_cream">#FAF0E2</color>
+    <color name="warm_beige">#E8C49C</color>
+    <color name="spruce_cream">#F3E4BD</color>
+    <color name="terracotta">#B96B42</color>
+    <color name="dark_wood">#50301F</color>
+    <color name="forest_green">#566B3D</color>
+    <color name="night_wood">#1B130E</color>
+    <color name="ic_launcher_background">#566B3D</color>
+</resources>

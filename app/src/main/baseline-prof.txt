@@ -1,0 +1,9 @@
+# Baseline profile: asks Android to compile the app's own code ahead of time, so screens
+# (Creative Studio especially) don't stutter the first time they open while that code is
+# still running in the slower interpreted mode. Libraries such as Compose ship their own
+# profiles; this file covers the Woodimension code.
+#
+# These broad rules are a starting point. A generated profile (Macrobenchmark's
+# BaselineProfileRule, recording real journeys like Home -> Studio) is more precise.
+HSPLcom/woodimension/app/**;->**(**)**
+Lcom/woodimension/app/**;

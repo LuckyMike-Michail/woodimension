@@ -1,0 +1,86 @@
+package com.woodimension.app.data.repository
+
+import com.woodimension.app.data.local.DesignDao
+import com.woodimension.app.data.local.DesignEntity
+import com.woodimension.app.data.model.AchievementId
+import com.woodimension.app.data.model.DecorativePattern
+import com.woodimension.app.data.model.Design
+import com.woodimension.app.data.model.DesignShape
+import com.woodimension.app.data.model.EngravingDepth
+import com.woodimension.app.data.model.EngravingFont
+import com.woodimension.app.data.model.ProductCategory
+import com.woodimension.app.data.model.TextSize
+import com.woodimension.app.data.model.WoodType
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.map
+import java.time.Instant
+
+class DesignRepository(
+    private val dao: DesignDao,
+    private val achievements: AchievementRepository,
+) {
+    val designs: Flow<List<Design>> = dao.observeAll().map { list -> list.map { it.toDomain() } }
+
+    suspend fun get(id: Long): Design? = dao.getById(id)?.toDomain()
+
+    /** Saves the design and returns it with its database id and updated timestamp. */
+    suspend fun save(design: Design): Design {
+        val now = Instant.now()
+        val toSave = design.copy(updatedAt = now, createdAt = if (design.isSaved) design.createdAt else now)
+        val id = dao.save(toSave.toEntity())
+        achievements.unlock(AchievementId.CreativeMind)
+        if (toSave.isComplete) achievements.unlock(AchievementId.Designer)
+        return toSave.copy(id = id)
+    }
+
+    suspend fun delete(id: Long) = dao.delete(id)
+
+    private val _resets = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Emits when all designs are cleared (Reset demo data), so Studio can start over. */
+    val resets: SharedFlow<Unit> = _resets.asSharedFlow()
+
+    suspend fun clear() {
+        dao.clear()
+        _resets.tryEmit(Unit)
+    }
+}
+
+private fun Design.toEntity() = DesignEntity(
+    id = id,
+    name = name,
+    categoryId = category.id,
+    woodTypeId = wood.id,
+    shapeId = shape.id,
+    text = text,
+    fontId = font.id,
+    patternId = pattern.id,
+    depthId = depth.id,
+    textSizeId = textSize.id,
+    textOffsetX = textOffsetX,
+    textOffsetY = textOffsetY,
+    isComplete = isComplete,
+    createdAt = createdAt.toEpochMilli(),
+    updatedAt = updatedAt.toEpochMilli(),
+)
+
+private fun DesignEntity.toDomain() = Design(
+    id = id,
+    name = name,
+    category = ProductCategory.fromId(categoryId) ?: ProductCategory.Keychain,
+    wood = WoodType.fromId(woodTypeId),
+    shape = DesignShape.fromId(shapeId),
+    text = text,
+    font = EngravingFont.fromId(fontId),
+    pattern = DecorativePattern.fromId(patternId),
+    depth = EngravingDepth.fromId(depthId),
+    textSize = TextSize.fromId(textSizeId),
+    textOffsetX = textOffsetX,
+    textOffsetY = textOffsetY,
+    isComplete = isComplete,
+    createdAt = Instant.ofEpochMilli(createdAt),
+    updatedAt = Instant.ofEpochMilli(updatedAt),
+)
