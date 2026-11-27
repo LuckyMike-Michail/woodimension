@@ -3,7 +3,29 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
-## Unreleased (next version)
+## 0.1.5
+
+Everything below is new since 0.1.4.
+
+### Short release notes (fits a 500-character store limit)
+
+Copy this block into the APK / store "What's new" field:
+
+```
+• New Updates section in Profile: check for new versions and see what's new
+• Fixed: going to Home could show the previous tab or a blank screen
+• Fixed: tabs no longer reopen a product page you'd left
+• Colour theme names fit, and right-to-left languages slide the right way
+```
+
+### Added
+
+- **Updates section** in Profile, with **Check for updates** and **What's new** (moved here from About).
+- **Updater screen.** Shows the version you have and the latest one on GitHub, with a squiggly line between them that wiggles while checking. If there's a newer version: **Download** it (opens your browser; Android asks before installing) or read **What's new** in it. Checks when you open the screen, and again whenever you tap **Check for updates**.
+
+### Changed
+
+- **Internet, for updates only.** The app now has internet permission, used only to ask GitHub for the latest version when you open Updates or tap Check for updates. Nothing about you is sent, it never checks in the background, and everything else still works offline. The Privacy page explains this.
 
 ### Fixed
 
@@ -17,6 +39,7 @@ The same changes are shown in the app under **Profile › About › What's new**
 - **No device transfers:** on Android 12 and newer, app data is now also excluded from device-to-device transfers, as the Privacy page promises (it was already excluded from cloud backups).
 - **Smoother settings sliders and side bar:** the stepped sliders use the current Slider API, and two animated positions no longer rebuild the layout every frame.
 - **Updated icon:** the announcement icon uses the newer, mirrored-for-RTL version.
+- **Update check tests:** new unit tests cover version comparison, picking the right APK (release or demo) and friendly error messages.
 
 ## 0.1.4
 

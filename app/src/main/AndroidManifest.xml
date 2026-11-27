@@ -2,7 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- No INTERNET permission: the prototype is fully offline and needs no account. -->
+    <!--
+        Internet is used for one thing only: asking GitHub for the latest Woodimension release,
+        when the user opens Profile > Updates or taps Check for updates. Nothing about the user
+        is sent, and everything else in the app works offline with no account.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:name=".WoodimensionApplication"

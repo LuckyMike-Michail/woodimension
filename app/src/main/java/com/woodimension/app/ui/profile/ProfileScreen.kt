@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.ViewModule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -84,6 +85,7 @@ fun ProfileScreen(
     onOpenPrivacy: () -> Unit,
     onOpenAppearance: () -> Unit,
     onOpenPerformance: () -> Unit,
+    onOpenUpdates: () -> Unit,
     onOpenDiagnostics: () -> Unit,
     onOpenWhatsNew: () -> Unit,
     viewModel: ProfileViewModel = viewModel(factory = AppViewModelProvider.Factory),
@@ -209,13 +211,29 @@ fun ProfileScreen(
                 }
             }
 
-            item(key = "aboutHeader") { SettingsSectionHeader("About") }
-            item(key = "about") {
+            item(key = "updatesHeader") { SettingsSectionHeader("Updates") }
+            item(key = "updates") {
+                // Read from the installed app, so it always matches versionName in build.gradle.kts.
+                val context = LocalContext.current
+                val version = remember(context) {
+                    runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
+                }
                 SettingsGroup {
                     tile {
                         NavigationRow(
+                            title = "Check for updates",
+                            subtitle = if (version.isBlank()) "See if a newer version is out" else "You have version $version",
+                            onClick = {
+                                haptics.click()
+                                onOpenUpdates()
+                            },
+                            leading = { SettingIcon(Icons.Rounded.SystemUpdate, IconTone.Cyan) },
+                        )
+                    }
+                    tile {
+                        NavigationRow(
                             title = "What's new",
-                            subtitle = "Everything that's changed in this version",
+                            subtitle = "Everything that's changed in each version",
                             onClick = {
                                 haptics.click()
                                 onOpenWhatsNew()
@@ -223,6 +241,12 @@ fun ProfileScreen(
                             leading = { SettingIcon(Icons.Rounded.NewReleases, IconTone.Green) },
                         )
                     }
+                }
+            }
+
+            item(key = "aboutHeader") { SettingsSectionHeader("About") }
+            item(key = "about") {
+                SettingsGroup {
                     tile {
                         NavigationRow(
                             title = "About Woodimension",

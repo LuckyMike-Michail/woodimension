@@ -15,6 +15,7 @@ import com.woodimension.app.ui.collection.OwnedProductViewModel
 import com.woodimension.app.ui.discover.DiscoverViewModel
 import com.woodimension.app.ui.home.HomeViewModel
 import com.woodimension.app.ui.profile.ProfileViewModel
+import com.woodimension.app.ui.profile.UpdaterViewModel
 import com.woodimension.app.ui.register.RegisterViewModel
 import com.woodimension.app.ui.studio.StudioViewModel
 
@@ -38,6 +39,12 @@ object AppViewModelProvider {
             DiagnosticsViewModel(
                 this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as Application,
                 container().preferences, container().collection, container().designs, container().achievements,
+            )
+        }
+        initializer {
+            UpdaterViewModel(
+                this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as Application,
+                container().updates,
             )
         }
         initializer {

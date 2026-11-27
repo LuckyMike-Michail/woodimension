@@ -15,6 +15,7 @@ import com.woodimension.app.data.repository.DesignRepository
 import com.woodimension.app.data.repository.LocalCatalogRepository
 import com.woodimension.app.data.repository.ProductCodeVerifier
 import com.woodimension.app.data.repository.RegistrationRepository
+import com.woodimension.app.data.update.UpdateChecker
 
 /**
  * Simple manual dependency container. Swap implementations here (for example a
@@ -39,6 +40,9 @@ class AppContainer(context: Context) {
     private val codeVerifier: ProductCodeVerifier by lazy {
         if (DemoCodes.records.isEmpty()) UnavailableProductCodeVerifier() else DemoProductCodeVerifier()
     }
+
+    /** Checks GitHub for a newer release (only when the user asks). */
+    val updates: UpdateChecker by lazy { UpdateChecker() }
 
     /** Autosaved, unsaved Creative Studio work. */
     val studioDrafts: StudioDraftStore by lazy { StudioDraftStore(appContext) }

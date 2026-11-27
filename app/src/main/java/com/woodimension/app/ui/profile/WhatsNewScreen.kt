@@ -39,6 +39,8 @@ import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SwipeLeft
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Tablet
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Title
@@ -80,8 +82,43 @@ private data class Release(val version: String, val sections: List<ChangeSection
  * Keep this in step with CHANGELOG.md in the project root (the copy used for APK release notes).
  */
 private val Releases: List<Release> by lazy {
-    listOf(Release("0.1.4", Changes014), Release("0.1.3", Changes013), Release("0.1.2", Changes012))
+    listOf(
+        Release("0.1.5", Changes015),
+        Release("0.1.4", Changes014),
+        Release("0.1.3", Changes013),
+        Release("0.1.2", Changes012),
+    )
 }
+
+private val Changes015 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.SystemUpdate, IconTone.Cyan, "Check for updates",
+                "Profile › Updates shows the version you have and the latest one, with a squiggle that wiggles while it checks. Download a new version in one tap."),
+            Change(Icons.Rounded.NewReleases, IconTone.Green, "Updates section",
+                "Check for updates and What's new now live together in Profile › Updates."),
+        ),
+    ),
+    ChangeSection(
+        "Changed",
+        listOf(
+            Change(Icons.Rounded.Lock, IconTone.Teal, "Internet, for updates only",
+                "The app only goes online to ask GitHub for the latest version when you check. Nothing about you is sent."),
+        ),
+    ),
+    ChangeSection(
+        "Fixed",
+        listOf(
+            Change(Icons.Rounded.SwipeLeft, IconTone.Blue, "Going to Home",
+                "Going from Profile or any tab to Home always shows Home now, never the previous tab or a blank screen."),
+            Change(Icons.Rounded.Palette, IconTone.Purple, "Tabs after Design yours",
+                "Tapping a tab after Design yours shows the tab, not the product page you'd left."),
+            Change(Icons.Rounded.ColorLens, IconTone.Lavender, "Colour theme names",
+                "\"Woodimension\" fits under its swatch."),
+        ),
+    ),
+)
 
 private val Changes014 = listOf(
     ChangeSection(

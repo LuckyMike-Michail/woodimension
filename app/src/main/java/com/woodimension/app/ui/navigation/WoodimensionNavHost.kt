@@ -50,6 +50,7 @@ import com.woodimension.app.ui.profile.AppearanceScreen
 import com.woodimension.app.ui.profile.DiagnosticsScreen
 import com.woodimension.app.ui.profile.NavigationBarScreen
 import com.woodimension.app.ui.profile.PerformanceScreen
+import com.woodimension.app.ui.profile.UpdaterScreen
 import com.woodimension.app.ui.profile.WhatsNewScreen
 import com.woodimension.app.ui.profile.PrivacyScreen
 import com.woodimension.app.ui.profile.ProfileScreen
@@ -271,6 +272,7 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
                 onOpenPrivacy = { navController.navigate(Routes.PRIVACY) },
                 onOpenAppearance = { navController.navigate(Routes.APPEARANCE) },
                 onOpenPerformance = { navController.navigate(Routes.PERFORMANCE) },
+                onOpenUpdates = { navController.navigate(Routes.UPDATES) },
                 onOpenDiagnostics = { navController.navigate(Routes.DIAGNOSTICS) },
                 onOpenWhatsNew = { navController.navigate(Routes.WHATS_NEW) },
             )
@@ -351,6 +353,7 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
         }
         composable(Routes.NAVIGATION_BAR) { NavigationBarScreen(onBack = back) }
         composable(Routes.PERFORMANCE) { PerformanceScreen(onBack = back) }
+        composable(Routes.UPDATES) { UpdaterScreen(onBack = back) }
         composable(Routes.WHATS_NEW) { WhatsNewScreen(onBack = back) }
         composable(Routes.DIAGNOSTICS) { DiagnosticsScreen(onBack = back) }
     }

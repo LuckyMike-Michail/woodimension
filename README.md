@@ -6,9 +6,10 @@ Woodimension is a free Android companion app for a personalised wooden products 
 Register the pieces you own, design your own engraved keychains, bookmarks and coasters,
 learn about woods and how to care for them, and collect badges along the way.
 
-It works fully offline, needs no account, and keeps everything on your device.
+It works offline, needs no account, and keeps everything on your device. The only time it
+goes online is when you ask it to check for updates.
 
-**Current version: 0.1.4** · Android 8.0 or newer · [Download](https://github.com/LuckyMike-Michail/woodimension/releases/latest) · [What's new](CHANGELOG.md) · [Licence](LICENSE)
+**Current version: 0.1.5** · Android 8.0 or newer · [Download](https://github.com/LuckyMike-Michail/woodimension/releases/latest) · [What's new](CHANGELOG.md) · [Licence](LICENSE)
 
 ---
 
@@ -25,7 +26,8 @@ The app is the companion to those pieces:
 - **Look after your wood.** The wood library and step-by-step care guides explain each wood and how to keep it looking its best.
 - **Explore what's new.** Browse the catalogue, upcoming woods and Woodimension Labs projects.
 
-No account, no ads, no tracking: everything stays on your phone.
+No account, no ads, no tracking: everything stays on your phone. New versions can be found
+right in the app, in Profile › Updates.
 
 ## Screenshots
 

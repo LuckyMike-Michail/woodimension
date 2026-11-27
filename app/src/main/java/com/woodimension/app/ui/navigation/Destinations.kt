@@ -55,6 +55,7 @@ object Routes {
     const val PRIVACY = "privacy"
     const val APPEARANCE = "appearance"
     const val PERFORMANCE = "performance"
+    const val UPDATES = "updates"
     const val DIAGNOSTICS = "diagnostics"
     const val NAVIGATION_BAR = "navigation_bar"
     const val WHATS_NEW = "whats_new"

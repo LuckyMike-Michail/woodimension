@@ -112,7 +112,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
     InfoScaffold("Privacy information", onBack) {
         InfoSection(
             "No account, no tracking",
-            "You don't need an account. The app contains no advertising, analytics or tracking libraries and does not request internet access.",
+            "You don't need an account. The app contains no advertising, analytics or tracking libraries. It only uses the internet to check for updates (see below).",
         )
         InfoSection(
             "What is stored, and where",
@@ -120,7 +120,13 @@ fun PrivacyScreen(onBack: () -> Unit) {
         )
         InfoSection(
             "Sharing",
-            "Nothing leaves your device unless you choose to export a design. Exporting opens Android's share sheet, and you decide which app receives the design specification.",
+            "Nothing about you leaves your device unless you choose to export a design. Exporting opens Android's share sheet, and you decide which app receives the design specification.",
+        )
+        InfoSection(
+            "Checking for updates",
+            "When you open Profile › Updates or tap Check for updates, the app asks Woodimension's public page on GitHub which version is the latest. " +
+                "Like any website visit, GitHub sees your internet address; the app sends nothing else (no name, products, designs or settings). " +
+                "It never checks in the background, and downloading an update opens your browser.",
         )
         InfoSection(
             "Diagnostics",
