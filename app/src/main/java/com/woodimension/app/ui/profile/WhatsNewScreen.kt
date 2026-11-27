@@ -83,6 +83,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("0.2.1", Changes021),
         Release("0.2.0", Changes020),
         Release("0.1.5", Changes015),
         Release("0.1.4", Changes014),
@@ -90,6 +91,18 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes021 = listOf(
+    ChangeSection(
+        "Fixed",
+        listOf(
+            Change(Icons.Rounded.SystemUpdate, IconTone.Cyan, "Check for updates shape",
+                "Shapes no longer look stretched, and when checking ends the shape turns upright and rests in its original form."),
+            Change(Icons.Rounded.Restore, IconTone.Teal, "Smoother turning",
+                "The slow spin no longer stops each time the shape changes."),
+        ),
+    ),
+)
 
 private val Changes020 = listOf(
     ChangeSection(

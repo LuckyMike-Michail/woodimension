@@ -9,7 +9,7 @@ plugins {
 }
 
 /** App version shown to users; also used in the APK file names (Woodimension-<version>.apk). */
-val appVersionName = "0.2.0"
+val appVersionName = "0.2.1"
 
 // ---- Release signing ----------------------------------------------------------------------
 // Read from keystore.properties in the project root (git-ignored). Any value that's missing
@@ -54,7 +54,7 @@ android {
         minSdk = 26
         targetSdk = 36
         // Raise versionCode by 1 for every APK you publish, or phones won't install it as an update.
-        versionCode = 6
+        versionCode = 7
         versionName = appVersionName
     }
 

@@ -3,6 +3,25 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.2.1
+
+The first bug-fix update for 0.2.x. Everything below is new since 0.2.0.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Fixed: the shape on Check for updates now rests in its true form, upright, instead of looking stretched
+```
+
+### Fixed
+
+- **Check for updates shape.** Each morph eased slightly past its target, so shapes looked stretched, and the shape could stop at a slant. Morphs now land exactly on the next shape, and when checking ends the shape finishes its morph and turns back upright, resting in its original form.
+- **Smoother turning while checking.** The steady spin and the quarter turn per shape were driving the same value, so each quarter turn cancelled the spin. They're now separate and add together.
+
+### Behind the scenes
+
+- **Version:** `versionName` 0.2.1, `versionCode` 7.
+
 ## 0.2.0
 
 Everything below is new since 0.1.5. Prepared for school beta testing.

@@ -1,8 +1,8 @@
 package com.woodimension.app.designsystem.component
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -73,8 +73,14 @@ internal class ShapePlaylist(private val size: Int, private val random: Random =
 /** Time for one shape to morph into the next. */
 private const val MorphMillis = 650
 
-/** Springy settle, like the Material 3 Expressive loading indicator: quick start, slight overshoot. */
-private val MorphEasing = androidx.compose.animation.core.CubicBezierEasing(0.34f, 1.3f, 0.64f, 1f)
+/**
+ * Quick start, gentle landing, and no overshoot: going past the end would stretch the shape
+ * beyond its real outline, so each morph lands exactly on the next shape.
+ */
+private val MorphEasing = FastOutSlowInEasing
+
+/** Time to settle back upright, on a whole shape, when checking stops. */
+private const val SettleMillis = 400
 
 /** Extra quarter turn each shape adds as it morphs, on top of the slow steady spin. */
 private const val TurnPerMorph = 90f
@@ -84,8 +90,10 @@ private const val TurnPerMorph = 90f
  * a shape that keeps morphing into another, inside a round highlight in the theme's colours.
  *
  * It plays all 35 expressive shapes in a random order, then reshuffles and starts again.
- * Each morph springs in about 0.65 s while the shape turns. When [active] is false (or with
- * Reduce motion) it rests on a single shape, so it can stand in for an icon when idle.
+ * Each morph takes about 0.65 s and lands exactly on the next shape (no overshoot) while the
+ * shape turns. When [active] goes false it finishes the morph and turns back upright, so it
+ * rests on one shape in its original form and can stand in for an icon. With Reduce motion
+ * it's a still, upright shape.
  *
  * As a loading indicator it keeps running in Performance mode and while the app is idle
  * (only decorative loops pause then), but it only runs while [active].
@@ -106,27 +114,44 @@ fun ShapeShuffleIndicator(
     // The morph being played. Starts as a still shape (a shape "morphing" into itself).
     var morph by remember { mutableStateOf(ExpressiveShapes[showing[0]].let { Morph(it, it) }) }
     val progress = remember { Animatable(1f) }
-    val rotation = remember { Animatable(0f) }
+    // Two separate turns, added together when drawing: a slow steady spin, and a quarter turn
+    // per morph. (Driving one value from both made each quarter turn cancel the spin.)
+    val spin = remember { Animatable(0f) }
+    val turn = remember { Animatable(0f) }
     val path = remember { Path() }
 
     LaunchedEffect(active, reduced) {
-        if (!active || reduced) {
-            // Stopped: let the current morph finish, so it rests on a whole shape.
-            progress.animateTo(1f, tween(if (reduced) 0 else 200))
+        if (reduced) {
+            // Reduce motion: a still, upright shape.
+            progress.snapTo(1f)
+            spin.snapTo(0f)
+            turn.snapTo(0f)
+            return@LaunchedEffect
+        }
+        if (!active) {
+            // Stopped: finish the current morph and turn on to the next upright position, so
+            // the shape rests in its original form, the right way up.
+            val total = spin.value + turn.value
+            val upright = kotlin.math.ceil(total / 360f) * 360f
+            coroutineScope {
+                launch { progress.animateTo(1f, tween(SettleMillis, easing = MorphEasing)) }
+                turn.animateTo(upright - spin.value, tween(SettleMillis, easing = MorphEasing))
+            }
             return@LaunchedEffect
         }
         coroutineScope {
-            // A slow, steady turn underneath the morphs.
             launch {
-                while (true) rotation.animateTo(rotation.value + 360f, tween(6_000, easing = LinearEasing))
+                while (true) spin.animateTo(spin.value + 360f, tween(6_000, easing = LinearEasing))
             }
             while (true) {
                 val next = playlist.next()
                 morph = Morph(ExpressiveShapes[showing[0]], ExpressiveShapes[next])
                 showing[0] = next
                 progress.snapTo(0f)
-                launch { rotation.animateTo(rotation.value + TurnPerMorph, spring(dampingRatio = 0.7f, stiffness = 200f)) }
-                progress.animateTo(1f, tween(MorphMillis, easing = MorphEasing))
+                coroutineScope {
+                    launch { turn.animateTo(turn.value + TurnPerMorph, tween(MorphMillis, easing = MorphEasing)) }
+                    progress.animateTo(1f, tween(MorphMillis, easing = MorphEasing))
+                }
             }
         }
     }
@@ -139,8 +164,9 @@ fun ShapeShuffleIndicator(
     ) {
         // The shape fills about 70% of the circle, so its points never reach the edge.
         Canvas(Modifier.size(size * 0.7f)) {
-            val p = progress.value
-            rotate(rotation.value) {
+            // Never past either end, so the outline is always a real shape or a blend of two.
+            val p = progress.value.coerceIn(0f, 1f)
+            rotate(spin.value + turn.value) {
                 drawPath(morph.toPath(p, Rect(0f, 0f, this.size.width, this.size.height), path), shapeColor)
             }
         }
