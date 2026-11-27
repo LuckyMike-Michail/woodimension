@@ -23,6 +23,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -138,7 +141,7 @@ private fun ThemeSwatch(
     val ring = MaterialTheme.colorScheme.primary
     Column(
         Modifier
-            .width(68.dp)
+            .width(84.dp) // room for "Woodimension", even with larger text
             .selectable(selected = selected, enabled = available, role = Role.RadioButton, onClick = onClick)
             .alpha(if (available) 1f else 0.38f)
             .padding(vertical = 4.dp)
@@ -172,12 +175,15 @@ private fun ThemeSwatch(
             }
         }
         Spacer(Modifier.height(6.dp))
-        Text(
-            theme.label,
-            style = MaterialTheme.typography.labelMedium,
-            textAlign = TextAlign.Center,
+        // Long names like "Woodimension" shrink slightly to fit instead of being cut off.
+        val labelStyle = MaterialTheme.typography.labelMedium
+        BasicText(
+            text = theme.label,
+            style = labelStyle.copy(color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = labelStyle.fontSize),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
         )
     }
 }

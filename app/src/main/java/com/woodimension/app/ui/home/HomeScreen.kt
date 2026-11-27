@@ -29,7 +29,7 @@ import com.woodimension.app.ui.navigation.TopLevelDestination
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AddCircle
-import androidx.compose.material.icons.rounded.Announcement
+import androidx.compose.material.icons.automirrored.rounded.Announcement
 import androidx.compose.material.icons.rounded.CollectionsBookmark
 import androidx.compose.material.icons.rounded.ConfirmationNumber
 import androidx.compose.material.icons.rounded.EmojiEvents
@@ -438,7 +438,7 @@ private fun AnnouncementCard(announcement: Announcement, modifier: Modifier = Mo
         leading = {
             Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                 MorphingIconBlob(
-                    Icons.Rounded.Announcement, size = 44.dp,
+                    Icons.AutoMirrored.Rounded.Announcement, size = 44.dp,
                     containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                     contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                 )

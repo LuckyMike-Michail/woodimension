@@ -18,6 +18,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -57,18 +59,25 @@ import com.woodimension.app.ui.studio.StudioScreen
 /** Navigates to a top-level tab, keeping one copy of each tab and restoring its state. */
 fun NavHostController.navigateToTopLevel(destination: TopLevelDestination) {
     navigate(destination.route) {
-        // Home is the start screen, so plainly navigating back to it counts as a "back" move:
-        // the navigation library then draws Home underneath the screen being left, which
-        // covered Home and made it jump into view. Popping Home too (saving its state) and
-        // re-opening it with that state restored makes it a forward move like every other tab:
-        // it slides in on top, with its scroll position and everything else kept.
-        popUpTo(graph.findStartDestination().id) {
-            saveState = true
-            inclusive = destination == TopLevelDestination.Home
-        }
+        // Home is the start screen, so going to it is a "back" move (the tab you're on is
+        // popped). Don't pop Home itself to make it a forward move: its saved state would then
+        // include the tab you left, and restoring it brought that tab back (or showed a blank
+        // screen). Instead, the back transition (tabBackExit) slides the page you leave fully
+        // out of the way, so Home is never covered and then suddenly revealed.
+        popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
         restoreState = true
     }
+}
+
+/**
+ * Pops back to the tab the current screen belongs to (the nearest tab screen below it), without
+ * animating through the screens in between. Used before shortcuts from deeper screens to
+ * another tab, so the tab being left is saved at its own screen.
+ */
+fun NavHostController.popToCurrentTab() {
+    val tab = currentBackStack.value.lastOrNull { it.isTopLevel } ?: return
+    if (currentBackStackEntry?.id != tab.id) popBackStack(tab.destination.id, inclusive = false)
 }
 
 private val NavBackStackEntry.isTopLevel: Boolean
@@ -92,8 +101,9 @@ private val NavScope.tabForward: Boolean get() = targetState.tabIndex > initialS
  * the two show through each other for a moment. Springs (not tweens) so a quick second tap
  * redirects the motion from where it is instead of queueing or snapping.
  */
-private fun NavScope.tabEnter(performance: Boolean): EnterTransition {
-    val sign = if (tabForward) 1 else -1
+private fun NavScope.tabEnter(performance: Boolean, rtl: Boolean): EnterTransition {
+    // In right-to-left languages the tabs run right to left, so "forward" is to the left.
+    val sign = if (tabForward != rtl) 1 else -1
     // Performance mode: a plain push from the full width. No fade, so neither page needs
     // drawing into an extra off-screen buffer on every frame.
     if (performance) {
@@ -104,19 +114,19 @@ private fun NavScope.tabEnter(performance: Boolean): EnterTransition {
 }
 
 /**
- * Leaving a tab with the system Back gesture/button. That's always a "back" move, and the
- * navigation library then draws the leaving page on top of the one returning. So the leaving
- * page slides fully off the side (instead of drifting a little) and never covers the page
- * coming in underneath.
+ * Leaving a tab by going back to Home: tapping Home in the bar, or the system Back gesture.
+ * Both are "back" moves, and the navigation library then draws the leaving page on top of
+ * Home. So the leaving page slides fully off the side (instead of drifting a little) and
+ * never covers Home, which slides in underneath as usual.
  */
-private fun NavScope.tabBackExit(performance: Boolean): ExitTransition {
-    val sign = if (tabForward) -1 else 1
+private fun NavScope.tabBackExit(performance: Boolean, rtl: Boolean): ExitTransition {
+    val sign = if (tabForward != rtl) -1 else 1
     val slide = slideOutHorizontally(if (performance) NavMotion.snappyPageSlide else NavMotion.pageSlide) { w -> sign * w }
     return if (performance) slide else slide + fadeOut(NavMotion.pageFadeOut)
 }
 
-private fun NavScope.tabExit(performance: Boolean): ExitTransition {
-    val sign = if (tabForward) -1 else 1
+private fun NavScope.tabExit(performance: Boolean, rtl: Boolean): ExitTransition {
+    val sign = if (tabForward != rtl) -1 else 1
     if (performance) {
         return slideOutHorizontally(NavMotion.snappyPageSlide) { w -> sign * (w * NavMotion.SnappyPageExitOffset).toInt() }
     }
@@ -152,6 +162,7 @@ fun WoodimensionNavHost(navController: NavHostController, modifier: Modifier = M
 private fun WoodimensionNavGraph(navController: NavHostController, modifier: Modifier = Modifier) {
     val reducedMotion = LocalReducedMotion.current
     val performance = isPerformanceMode
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val start = AnimatedContentTransitionScope.SlideDirection.Start
     val end = AnimatedContentTransitionScope.SlideDirection.End
     val slide = if (performance) NavMotion.snappyPageSlide else NavMotion.deepSlide
@@ -168,28 +179,28 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
     val enter: NavScope.() -> EnterTransition = {
         when {
             reducedMotion -> fadeIn(NavMotion.reducedFade)
-            isTabSwitch -> tabEnter(performance)
+            isTabSwitch -> tabEnter(performance, rtl)
             else -> slideIntoContainer(start, slide) + deepFadeIn(0.4f)
         }
     }
     val exit: NavScope.() -> ExitTransition = {
         when {
             reducedMotion -> fadeOut(NavMotion.reducedFade)
-            isTabSwitch -> tabExit(performance)
+            isTabSwitch -> tabExit(performance, rtl)
             else -> slideOutOfContainer(start, slide, targetOffset = { it / 4 }) + deepFadeOut(0.6f)
         }
     }
     val popEnter: NavScope.() -> EnterTransition = {
         when {
             reducedMotion -> fadeIn(NavMotion.reducedFade)
-            isTabSwitch -> tabEnter(performance)
+            isTabSwitch -> tabEnter(performance, rtl)
             else -> slideIntoContainer(end, slide, initialOffset = { it / 4 }) + deepFadeIn(0.6f)
         }
     }
     val popExit: NavScope.() -> ExitTransition = {
         when {
             reducedMotion -> fadeOut(NavMotion.reducedFade)
-            isTabSwitch -> tabBackExit(performance)
+            isTabSwitch -> tabBackExit(performance, rtl)
             else -> slideOutOfContainer(end, slide) + deepFadeOut(0.4f)
         }
     }
@@ -296,6 +307,10 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
             ProductDetailScreen(
                 onBack = back,
                 onDesign = { category ->
+                    // Step back to this tab's own screen first, so the tab is saved without the
+                    // product page on top. Otherwise tapping that tab later restored the product
+                    // page (with no navigation bar) instead of showing the tab.
+                    navController.popToCurrentTab()
                     navController.navigate(Routes.studio(category = category)) {
                         popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                         launchSingleTop = true

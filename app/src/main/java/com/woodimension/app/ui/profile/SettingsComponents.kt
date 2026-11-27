@@ -19,12 +19,13 @@ import androidx.compose.material3.MaterialShapes
 import com.woodimension.app.designsystem.shapes.OrganicShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -260,22 +261,28 @@ internal fun StepSlider(
     contentDescription: String,
     enabled: Boolean = true,
 ) {
-    var position by remember(level) { mutableFloatStateOf(level.toFloat()) }
-    var lastSent by remember(level) { mutableIntStateOf(level) }
+    // One state for the slider's life, so saving each new step never interrupts a drag.
+    val state = remember(maxLevel) {
+        SliderState(value = level.toFloat(), steps = maxLevel - 1, trackRange = 0f..maxLevel.toFloat()) // dots between the ends
+    }
+    var lastSent by remember { mutableIntStateOf(level) }
+    // Follow changes made elsewhere (e.g. the saved value loading) without fighting a drag.
+    LaunchedEffect(level) {
+        lastSent = level
+        if (state.value.roundToInt() != level) state.value = level.toFloat()
+    }
     val alpha = if (enabled) 1f else 0.38f
     Column {
         Slider(
-            value = position,
+            state = state,
             onValueChange = { value ->
-                position = value
+                state.value = value
                 val step = value.roundToInt()
                 if (step != lastSent) {
                     lastSent = step
                     onLevelChange(step)
                 }
             },
-            valueRange = 0f..maxLevel.toFloat(),
-            steps = maxLevel - 1, // dots between the two ends
             enabled = enabled,
             modifier = Modifier.semantics { this.contentDescription = contentDescription },
         )

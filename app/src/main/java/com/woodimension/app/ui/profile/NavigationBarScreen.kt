@@ -41,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -196,7 +197,7 @@ private fun LandscapePreview(position: LandscapeNavPosition, modifier: Modifier 
             )
             Box(
                 Modifier
-                    .offset(x = barX, y = barY)
+                    .offset { IntOffset(barX.roundToPx(), barY.roundToPx()) }
                     .size(width = barWidth, height = barHeight)
                     .clip(RoundedCornerShape(percent = 50))
                     .background(colors.primary),

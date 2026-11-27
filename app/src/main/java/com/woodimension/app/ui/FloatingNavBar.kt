@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
@@ -429,7 +430,8 @@ internal fun FloatingSideNavigationBar(
 
                 Box(
                     Modifier
-                        .offset(x = (SidePillWidth - SideBubbleWidth) / 2, y = top)
+                        // Lambda form: the moving bubble is re-placed each frame, not recomposed.
+                        .offset { IntOffset(((SidePillWidth - SideBubbleWidth) / 2).roundToPx(), top.roundToPx()) }
                         .width(SideBubbleWidth)
                         .height((bottom - top).coerceAtLeast(m.bubbleHeight))
                         .clip(RoundedCornerShape(percent = 50))

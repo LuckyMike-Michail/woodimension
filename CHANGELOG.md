@@ -3,6 +3,21 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## Unreleased (next version)
+
+### Fixed
+
+- **Going from Profile (or any tab) to Home** could show the same tab again, or a blank screen (introduced in 0.1.4). Home now always appears; the screen you leave slides fully out of the way so Home is never covered.
+- **Tapping a tab after "Design yours"** brought back the product page you'd left (with no navigation bar) instead of the tab. The tab now shows its own screen, where you left it.
+- **"Woodimension" colour theme name** was cut off under its swatch.
+- **Right-to-left languages:** tab changes now slide in the direction the tabs are laid out.
+
+### Behind the scenes
+
+- **No device transfers:** on Android 12 and newer, app data is now also excluded from device-to-device transfers, as the Privacy page promises (it was already excluded from cloud backups).
+- **Smoother settings sliders and side bar:** the stepped sliders use the current Slider API, and two animated positions no longer rebuild the layout every frame.
+- **Updated icon:** the announcement icon uses the newer, mirrored-for-RTL version.
+
 ## 0.1.4
 
 Everything below is new since 0.1.3.
