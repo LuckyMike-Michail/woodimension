@@ -40,6 +40,14 @@ enum class ColorTheme(val label: String) {
 const val DEFAULT_CUSTOM_MAIN: Int = 0xFFB5651D.toInt()
 const val DEFAULT_CUSTOM_ACCENT: Int = 0xFF3D6B35.toInt()
 
+/** How the app balances visual quality against speed (Profile › Settings › Performance). */
+enum class PerformanceMode(val label: String) {
+    /** Every effect: cross-fading pages, soft-focus title changes, springy bars, living shapes. */
+    HighQuality("High quality"),
+    /** Lighter and snappier: pages slide without fading, quicker springs, no background animations. */
+    Performance("Performance"),
+}
+
 /** Look of the bottom navigation bar on phones. */
 enum class NavBarStyle(val label: String) {
     /** Full-width bar along the bottom, with a bubble that slides between tabs. */
@@ -61,6 +69,8 @@ data class UserPreferences(
     val hapticsEnabled: Boolean = true,
     val textScale: TextScale = TextScale.Default,
     val highContrast: Boolean = false,
+    /** High quality (default) or Performance. */
+    val performanceMode: PerformanceMode = PerformanceMode.HighQuality,
     /** Bottom navigation style on phones: the classic full-width bar, or the floating pill. */
     val navBarStyle: NavBarStyle = NavBarStyle.Classic,
     /** Show tab names: under the icons (classic bar, rail) or in the selected capsule (pill). */

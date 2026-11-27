@@ -75,6 +75,7 @@ class MainActivity : ComponentActivity() {
                 pureBlack = prefs.oledBlack,
                 buttonBorderWidth = if (prefs.buttonBorders) ButtonBorderWidths[prefs.buttonBorderLevel] else null,
                 highlightLevel = prefs.highlightLevel,
+                performanceMode = prefs.performanceMode,
             ) {
                 CompositionLocalProvider(LocalHapticsEnabled provides prefs.hapticsEnabled) {
                     WoodimensionApp(

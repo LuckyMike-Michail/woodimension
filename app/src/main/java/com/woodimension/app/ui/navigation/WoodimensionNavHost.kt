@@ -28,6 +28,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navArgument
 import com.woodimension.app.designsystem.theme.LocalReducedMotion
 import com.woodimension.app.designsystem.theme.NavMotion
+import com.woodimension.app.designsystem.theme.isPerformanceMode
 import com.woodimension.app.ui.LocalTabTitleBar
 import com.woodimension.app.ui.LocalTopBarInset
 import com.woodimension.app.ui.TabTitleBar
@@ -46,6 +47,7 @@ import com.woodimension.app.ui.profile.AboutScreen
 import com.woodimension.app.ui.profile.AppearanceScreen
 import com.woodimension.app.ui.profile.DiagnosticsScreen
 import com.woodimension.app.ui.profile.NavigationBarScreen
+import com.woodimension.app.ui.profile.PerformanceScreen
 import com.woodimension.app.ui.profile.WhatsNewScreen
 import com.woodimension.app.ui.profile.PrivacyScreen
 import com.woodimension.app.ui.profile.ProfileScreen
@@ -82,14 +84,22 @@ private val NavScope.tabForward: Boolean get() = targetState.tabIndex > initialS
  * the two show through each other for a moment. Springs (not tweens) so a quick second tap
  * redirects the motion from where it is instead of queueing or snapping.
  */
-private fun NavScope.tabEnter(): EnterTransition {
+private fun NavScope.tabEnter(performance: Boolean): EnterTransition {
     val sign = if (tabForward) 1 else -1
+    // Performance mode: a plain push from the full width. No fade, so neither page needs
+    // drawing into an extra off-screen buffer on every frame.
+    if (performance) {
+        return slideInHorizontally(NavMotion.snappyPageSlide) { w -> sign * (w * NavMotion.SnappyPageEnterOffset).toInt() }
+    }
     return slideInHorizontally(NavMotion.pageSlide) { w -> sign * (w * NavMotion.PageEnterOffset).toInt() } +
         fadeIn(NavMotion.pageFadeIn)
 }
 
-private fun NavScope.tabExit(): ExitTransition {
+private fun NavScope.tabExit(performance: Boolean): ExitTransition {
     val sign = if (tabForward) -1 else 1
+    if (performance) {
+        return slideOutHorizontally(NavMotion.snappyPageSlide) { w -> sign * (w * NavMotion.SnappyPageExitOffset).toInt() }
+    }
     return slideOutHorizontally(NavMotion.pageSlide) { w -> sign * (w * NavMotion.PageExitOffset).toInt() } +
         fadeOut(NavMotion.pageFadeOut)
 }
@@ -121,9 +131,13 @@ fun WoodimensionNavHost(navController: NavHostController, modifier: Modifier = M
 @Composable
 private fun WoodimensionNavGraph(navController: NavHostController, modifier: Modifier = Modifier) {
     val reducedMotion = LocalReducedMotion.current
+    val performance = isPerformanceMode
     val start = AnimatedContentTransitionScope.SlideDirection.Start
     val end = AnimatedContentTransitionScope.SlideDirection.End
-    val slide = NavMotion.deepSlide
+    val slide = if (performance) NavMotion.snappyPageSlide else NavMotion.deepSlide
+    // Performance mode drops the fades on deeper screens too (slide only).
+    val deepFadeIn: (Float) -> EnterTransition = { from -> if (performance) EnterTransition.None else fadeIn(deepFadeSpec, initialAlpha = from) }
+    val deepFadeOut: (Float) -> ExitTransition = { to -> if (performance) ExitTransition.None else fadeOut(deepFadeSpec, targetAlpha = to) }
 
     // - Switching tabs: see tabEnter / tabExit. The whole page (cards, chips, the floating
     //   button) moves as one layer; the title bar and the navigation pill stay put.
@@ -134,29 +148,29 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
     val enter: NavScope.() -> EnterTransition = {
         when {
             reducedMotion -> fadeIn(NavMotion.reducedFade)
-            isTabSwitch -> tabEnter()
-            else -> slideIntoContainer(start, slide) + fadeIn(deepFadeSpec, initialAlpha = 0.4f)
+            isTabSwitch -> tabEnter(performance)
+            else -> slideIntoContainer(start, slide) + deepFadeIn(0.4f)
         }
     }
     val exit: NavScope.() -> ExitTransition = {
         when {
             reducedMotion -> fadeOut(NavMotion.reducedFade)
-            isTabSwitch -> tabExit()
-            else -> slideOutOfContainer(start, slide, targetOffset = { it / 4 }) + fadeOut(deepFadeSpec, targetAlpha = 0.6f)
+            isTabSwitch -> tabExit(performance)
+            else -> slideOutOfContainer(start, slide, targetOffset = { it / 4 }) + deepFadeOut(0.6f)
         }
     }
     val popEnter: NavScope.() -> EnterTransition = {
         when {
             reducedMotion -> fadeIn(NavMotion.reducedFade)
-            isTabSwitch -> tabEnter()
-            else -> slideIntoContainer(end, slide, initialOffset = { it / 4 }) + fadeIn(deepFadeSpec, initialAlpha = 0.6f)
+            isTabSwitch -> tabEnter(performance)
+            else -> slideIntoContainer(end, slide, initialOffset = { it / 4 }) + deepFadeIn(0.6f)
         }
     }
     val popExit: NavScope.() -> ExitTransition = {
         when {
             reducedMotion -> fadeOut(NavMotion.reducedFade)
-            isTabSwitch -> tabExit()
-            else -> slideOutOfContainer(end, slide) + fadeOut(deepFadeSpec, targetAlpha = 0.4f)
+            isTabSwitch -> tabExit(performance)
+            else -> slideOutOfContainer(end, slide) + deepFadeOut(0.4f)
         }
     }
 
@@ -225,6 +239,7 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
                 onOpenAbout = { navController.navigate(Routes.ABOUT) },
                 onOpenPrivacy = { navController.navigate(Routes.PRIVACY) },
                 onOpenAppearance = { navController.navigate(Routes.APPEARANCE) },
+                onOpenPerformance = { navController.navigate(Routes.PERFORMANCE) },
                 onOpenDiagnostics = { navController.navigate(Routes.DIAGNOSTICS) },
                 onOpenWhatsNew = { navController.navigate(Routes.WHATS_NEW) },
             )
@@ -300,6 +315,7 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
             AppearanceScreen(onBack = back, onOpenNavigationBar = { navController.navigate(Routes.NAVIGATION_BAR) })
         }
         composable(Routes.NAVIGATION_BAR) { NavigationBarScreen(onBack = back) }
+        composable(Routes.PERFORMANCE) { PerformanceScreen(onBack = back) }
         composable(Routes.WHATS_NEW) { WhatsNewScreen(onBack = back) }
         composable(Routes.DIAGNOSTICS) { DiagnosticsScreen(onBack = back) }
     }

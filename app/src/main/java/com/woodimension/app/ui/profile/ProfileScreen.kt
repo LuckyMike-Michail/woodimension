@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.ViewModule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -82,6 +83,7 @@ fun ProfileScreen(
     onOpenAbout: () -> Unit,
     onOpenPrivacy: () -> Unit,
     onOpenAppearance: () -> Unit,
+    onOpenPerformance: () -> Unit,
     onOpenDiagnostics: () -> Unit,
     onOpenWhatsNew: () -> Unit,
     viewModel: ProfileViewModel = viewModel(factory = AppViewModelProvider.Factory),
@@ -183,6 +185,17 @@ fun ProfileScreen(
                                     containerColor = IconTone.Purple.container, contentColor = IconTone.Purple.content,
                                 )
                             },
+                        )
+                    }
+                    tile {
+                        NavigationRow(
+                            title = "Performance",
+                            subtitle = prefs.performanceMode.description(),
+                            onClick = {
+                                haptics.click()
+                                onOpenPerformance()
+                            },
+                            leading = { SettingIcon(Icons.Rounded.Speed, IconTone.Green) },
                         )
                     }
                     tile {

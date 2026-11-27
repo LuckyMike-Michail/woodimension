@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavDestination
 import com.woodimension.app.designsystem.theme.LocalReducedMotion
 import com.woodimension.app.designsystem.theme.NavMotion
+import com.woodimension.app.designsystem.theme.isPerformanceMode
 import com.woodimension.app.designsystem.theme.WoodMotion
 import com.woodimension.app.ui.navigation.TopLevelDestination
 import com.woodimension.app.ui.navigation.isTopLevel
@@ -122,10 +123,13 @@ internal fun ClassicNavigationBar(
             val targetLeft = itemWidth * selectedIndex + (itemWidth - bubbleWidth) / 2
 
             // Moving forward, the right edge leads and the left edge trails; backward, the reverse.
+            // Performance mode: both edges move together, quickly and without overshoot.
+            val snappy = isPerformanceMode
             val left by animateDpAsState(
                 targetLeft,
                 when {
                     reduced -> snap()
+                    snappy -> NavMotion.snappyBubble
                     tracker.movingForward -> NavMotion.bubbleTrailing
                     else -> NavMotion.bubbleLeading
                 },
@@ -135,6 +139,7 @@ internal fun ClassicNavigationBar(
                 targetLeft + bubbleWidth,
                 when {
                     reduced -> snap()
+                    snappy -> NavMotion.snappyBubble
                     tracker.movingForward -> NavMotion.bubbleLeading
                     else -> NavMotion.bubbleTrailing
                 },

@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.woodimension.app.data.model.PerformanceMode
 
 /** True when the user (in Appearance) or the system ("Remove animations") asked for reduced motion. */
 val LocalReducedMotion = staticCompositionLocalOf { false }
@@ -35,6 +36,18 @@ val LocalReducedMotion = staticCompositionLocalOf { false }
  * next touch. Only those decorative loops read it; transitions and loading indicators don't.
  */
 val LocalAmbientMotion = compositionLocalOf { true }
+
+/**
+ * Profile › Settings › Performance. In [PerformanceMode.Performance] the app trades its
+ * heavier effects for speed: pages slide without cross-fading (fading two full screens
+ * needs extra off-screen drawing every frame), title changes skip the blur and scale, bars
+ * use quicker springs without overshoot, and decorative loops and scroll fade-ins are off.
+ */
+val LocalPerformanceMode = staticCompositionLocalOf { PerformanceMode.HighQuality }
+
+/** True in Performance mode (see [LocalPerformanceMode]). */
+val isPerformanceMode: Boolean
+    @Composable @ReadOnlyComposable get() = LocalPerformanceMode.current == PerformanceMode.Performance
 
 object AmbientMotion {
     /** How long after the last touch decorative animations keep running. */
@@ -159,6 +172,19 @@ object NavMotion {
     const val LabelToggleDamping = 1f
     const val LabelToggleStiffness = 400f
 
+    // ---- Performance mode (Profile › Settings › Performance) -------------------------------
+
+    /** Pages slide in from the full width (no fade, so no off-screen drawing), no overshoot, ~190 ms. */
+    const val SnappyPageStiffness = 1200f
+    const val SnappyPageEnterOffset = 1f
+    const val SnappyPageExitOffset = 0.25f
+
+    /** Title change: a quick plain crossfade (no blur, scale or drift). */
+    const val SnappyTitleFadeStiffness = 1500f
+
+    /** Navigation bar capsule and bubble: quick, without overshoot. */
+    const val SnappyBarStiffness = 1000f
+
     // ---- Ready-made specs -----------------------------------------------------------------
 
     val pageSlide: SpringSpec<IntOffset> =
@@ -183,6 +209,11 @@ object NavMotion {
     val bubbleLeading: SpringSpec<Dp> = spring(BubbleLeadingDamping, BubbleLeadingStiffness, Dp.VisibilityThreshold)
     val bubbleTrailing: SpringSpec<Dp> = spring(BubbleTrailingDamping, BubbleTrailingStiffness, Dp.VisibilityThreshold)
     val labelToggle: SpringSpec<Float> = spring(LabelToggleDamping, LabelToggleStiffness, 0.001f)
+
+    val snappyPageSlide: SpringSpec<IntOffset> = spring(1f, SnappyPageStiffness, IntOffset.VisibilityThreshold)
+    val snappyTitleFade: SpringSpec<Float> = spring(1f, SnappyTitleFadeStiffness)
+    val snappyBar: SpringSpec<Float> = spring(1f, SnappyBarStiffness)
+    val snappyBubble: SpringSpec<Dp> = spring(1f, SnappyBarStiffness, Dp.VisibilityThreshold)
 }
 
 /**

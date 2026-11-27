@@ -18,6 +18,7 @@ import com.woodimension.app.data.model.DEFAULT_CUSTOM_ACCENT
 import com.woodimension.app.data.model.DEFAULT_CUSTOM_MAIN
 import com.woodimension.app.data.model.LandscapeNavPosition
 import com.woodimension.app.data.model.NavBarStyle
+import com.woodimension.app.data.model.PerformanceMode
 import com.woodimension.app.data.model.TextScale
 import com.woodimension.app.data.model.ThemeMode
 import com.woodimension.app.data.model.UserPreferences
@@ -47,6 +48,7 @@ class UserPreferencesRepository(context: Context) {
         val HighContrast = booleanPreferencesKey("high_contrast")
         // Replaces the old "floating_nav_bar" switch, so everyone starts on the classic bar.
         val NavBarStyle = stringPreferencesKey("nav_bar_style")
+        val PerformanceMode = stringPreferencesKey("performance_mode")
         val OledBlack = booleanPreferencesKey("oled_black")
         val ButtonBorders = booleanPreferencesKey("button_borders")
         val HighlightLevel = intPreferencesKey("highlight_level")
@@ -75,6 +77,8 @@ class UserPreferencesRepository(context: Context) {
                 highContrast = p[Keys.HighContrast] ?: false,
                 navBarStyle = p[Keys.NavBarStyle]?.let { name -> NavBarStyle.entries.firstOrNull { it.name == name } }
                     ?: NavBarStyle.Classic,
+                performanceMode = p[Keys.PerformanceMode]?.let { name -> PerformanceMode.entries.firstOrNull { it.name == name } }
+                    ?: PerformanceMode.HighQuality,
                 oledBlack = p[Keys.OledBlack] ?: false,
                 navLabels = p[Keys.NavLabels] ?: true,
                 buttonBorders = p[Keys.ButtonBorders] ?: false,
@@ -106,6 +110,7 @@ class UserPreferencesRepository(context: Context) {
     suspend fun setTextScale(scale: TextScale) { store.edit { it[Keys.TextScale] = scale.name } }
     suspend fun setHighContrast(enabled: Boolean) { store.edit { it[Keys.HighContrast] = enabled } }
     suspend fun setNavBarStyle(style: NavBarStyle) { store.edit { it[Keys.NavBarStyle] = style.name } }
+    suspend fun setPerformanceMode(mode: PerformanceMode) { store.edit { it[Keys.PerformanceMode] = mode.name } }
     suspend fun setOledBlack(enabled: Boolean) { store.edit { it[Keys.OledBlack] = enabled } }
     suspend fun setNavLabels(enabled: Boolean) { store.edit { it[Keys.NavLabels] = enabled } }
     suspend fun setButtonBorders(enabled: Boolean) { store.edit { it[Keys.ButtonBorders] = enabled } }

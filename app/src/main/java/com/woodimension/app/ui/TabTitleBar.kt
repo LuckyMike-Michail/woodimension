@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.woodimension.app.designsystem.theme.LocalReducedMotion
 import com.woodimension.app.designsystem.theme.NavMotion
+import com.woodimension.app.designsystem.theme.isPerformanceMode
 import com.woodimension.app.ui.navigation.Routes
 import com.woodimension.app.ui.navigation.TopLevelDestination
 import com.woodimension.app.ui.navigation.topLevelRoutes
@@ -133,7 +134,14 @@ internal fun TabTitleBar(currentRoute: String?, state: TabTitleBarState, modifie
     val shownRoute = last.route
 
     val reduced = LocalReducedMotion.current
+    val performance = isPerformanceMode
     val offsetPx = with(LocalDensity.current) { NavMotion.TitleOffset.roundToPx() }
+    // Reduce motion: plain crossfade. Performance mode: quick plain crossfade, no blur.
+    val style = when {
+        reduced -> TitleCrossfade.Reduced
+        performance -> TitleCrossfade.Snappy
+        else -> TitleCrossfade.Full
+    }
 
     AnimatedVisibility(
         visible = isTab,
@@ -152,16 +160,16 @@ internal fun TabTitleBar(currentRoute: String?, state: TabTitleBarState, modifie
             ) {
                 AnimatedContent(
                     targetState = shownRoute,
-                    transitionSpec = { titleTransform(reduced, offsetPx) },
+                    transitionSpec = { titleTransform(style, offsetPx) },
                     contentAlignment = Alignment.Center,
                     label = "tabTitleBar",
                     modifier = Modifier.fillMaxSize(),
                 ) { route ->
                     TitleBarRow(
                         entry = state.entry(route),
-                        reduced = reduced,
+                        style = style,
                         offsetPx = offsetPx,
-                        modifier = Modifier.fillMaxSize().then(crossBlur(enabled = !reduced)),
+                        modifier = Modifier.fillMaxSize().then(crossBlur(enabled = style == TitleCrossfade.Full)),
                     )
                 }
             }
@@ -169,9 +177,17 @@ internal fun TabTitleBar(currentRoute: String?, state: TabTitleBarState, modifie
     }
 }
 
-/** Fade, a few dp of vertical drift and a slight scale; a plain crossfade with reduced motion. */
-private fun titleTransform(reduced: Boolean, offsetPx: Int): ContentTransform {
-    if (reduced) return ContentTransform(fadeIn(NavMotion.reducedFade), fadeOut(NavMotion.reducedFade), sizeTransform = null)
+/** How titles cross: the full effect, a quick plain fade (Performance) or a plain fade (Reduce motion). */
+private enum class TitleCrossfade { Full, Snappy, Reduced }
+
+/** Fade, a few dp of vertical drift and a slight scale; plain crossfades for the lighter styles. */
+private fun titleTransform(style: TitleCrossfade, offsetPx: Int): ContentTransform {
+    if (style == TitleCrossfade.Reduced) {
+        return ContentTransform(fadeIn(NavMotion.reducedFade), fadeOut(NavMotion.reducedFade), sizeTransform = null)
+    }
+    if (style == TitleCrossfade.Snappy) {
+        return ContentTransform(fadeIn(NavMotion.snappyTitleFade), fadeOut(NavMotion.snappyTitleFade), sizeTransform = null)
+    }
     val enter = fadeIn(NavMotion.titleFade) +
         slideInVertically(NavMotion.titleOffset) { offsetPx } +
         scaleIn(NavMotion.titleScale, initialScale = NavMotion.TitleScale)
@@ -203,12 +219,12 @@ private fun AnimatedVisibilityScope.crossBlur(enabled: Boolean): Modifier {
  * overlapping an icon.
  */
 @Composable
-private fun TitleBarRow(entry: TabBarContent, reduced: Boolean, offsetPx: Int, modifier: Modifier = Modifier) {
+private fun TitleBarRow(entry: TabBarContent, style: TitleCrossfade, offsetPx: Int, modifier: Modifier = Modifier) {
     Layout(
         content = {
             Box(contentAlignment = Alignment.Center) { entry.leading?.invoke() }
             Row(verticalAlignment = Alignment.CenterVertically) { entry.actions?.invoke(this) }
-            TitleText(entry, reduced, offsetPx)
+            TitleText(entry, style, offsetPx)
         },
         modifier = modifier,
     ) { measurables, constraints ->
@@ -228,7 +244,7 @@ private fun TitleBarRow(entry: TabBarContent, reduced: Boolean, offsetPx: Int, m
 }
 
 @Composable
-private fun TitleText(entry: TabBarContent, reduced: Boolean, offsetPx: Int) {
+private fun TitleText(entry: TabBarContent, style: TitleCrossfade, offsetPx: Int) {
     val colors = MaterialTheme.colorScheme
     val titleStyle = MaterialTheme.typography.titleLarge.copy(color = colors.onSurface, textAlign = TextAlign.Center)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -241,7 +257,7 @@ private fun TitleText(entry: TabBarContent, reduced: Boolean, offsetPx: Int) {
                 if (initialState.isEmpty() || targetState.isEmpty()) {
                     ContentTransform(EnterTransition.None, ExitTransition.None, sizeTransform = null)
                 } else {
-                    titleTransform(reduced, offsetPx)
+                    titleTransform(style, offsetPx)
                 }
             },
             contentAlignment = Alignment.Center,
@@ -256,7 +272,7 @@ private fun TitleText(entry: TabBarContent, reduced: Boolean, offsetPx: Int) {
                 autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = titleStyle.fontSize),
                 modifier = Modifier
                     .semantics { heading() }
-                    .then(crossBlur(enabled = !reduced)),
+                    .then(crossBlur(enabled = style == TitleCrossfade.Full)),
             )
         }
         entry.subtitle?.let {

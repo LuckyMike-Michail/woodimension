@@ -13,6 +13,7 @@ import androidx.compose.material3.Shapes
 import com.woodimension.app.data.model.ColorTheme
 import com.woodimension.app.data.model.DEFAULT_CUSTOM_ACCENT
 import com.woodimension.app.data.model.DEFAULT_CUSTOM_MAIN
+import com.woodimension.app.data.model.PerformanceMode
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -105,6 +106,8 @@ fun WoodimensionTheme(
     buttonBorderWidth: Dp? = null,
     /** Accent tint strength step (0 to 4) used with Material You / pure black. */
     highlightLevel: Int = 2,
+    /** High quality or Performance (Profile › Settings › Performance). */
+    performanceMode: PerformanceMode = PerformanceMode.HighQuality,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -134,6 +137,7 @@ fun WoodimensionTheme(
 
     CompositionLocalProvider(
         LocalReducedMotion provides reducedMotion,
+        LocalPerformanceMode provides performanceMode,
         LocalDarkTheme provides darkTheme,
         LocalDensity provides scaledDensity,
         LocalButtonBorder provides buttonBorder,

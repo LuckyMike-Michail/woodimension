@@ -66,6 +66,7 @@ import androidx.navigation.NavDestination
 import com.woodimension.app.designsystem.theme.LocalButtonBorder
 import com.woodimension.app.designsystem.theme.LocalReducedMotion
 import com.woodimension.app.designsystem.theme.NavMotion
+import com.woodimension.app.designsystem.theme.isPerformanceMode
 import com.woodimension.app.ui.navigation.TopLevelDestination
 import com.woodimension.app.ui.navigation.isTopLevel
 import kotlinx.coroutines.coroutineScope
@@ -205,6 +206,8 @@ private fun PillTab(
     val reduced = LocalReducedMotion.current
     val colors = MaterialTheme.colorScheme
     val target = if (selected) 1f else 0f
+    // Performance mode: quicker, without the springy overshoot.
+    val barSpring = if (isPerformanceMode) NavMotion.snappyBar else NavMotion.pill
 
     // 0 = a circle around the icon, 1 = the full capsule. Springs past 1 as it opens.
     val expand = remember { Animatable(target) }
@@ -221,11 +224,11 @@ private fun PillTab(
         // Each animateTo continues from the current value and speed, so quick taps redirect
         // the motion smoothly instead of snapping or queueing.
         if (selected) {
-            launch { expand.animateTo(1f, NavMotion.pill) }
-            launch { capsuleSquash.animateTo(1f, NavMotion.pill) }
+            launch { expand.animateTo(1f, barSpring) }
+            launch { capsuleSquash.animateTo(1f, barSpring) }
             launch { capsuleAlpha.animateTo(1f, NavMotion.pillFade) }
         } else {
-            launch { expand.animateTo(0f, NavMotion.pill) }
+            launch { expand.animateTo(0f, barSpring) }
             coroutineScope {
                 launch { capsuleSquash.animateTo(NavMotion.PillSquashScale, NavMotion.pillSquash) }
                 launch { capsuleAlpha.animateTo(0f, NavMotion.pillFade) }
@@ -402,8 +405,9 @@ internal fun FloatingSideNavigationBar(
             Box(Modifier.padding(vertical = SidePillPadding)) {
                 val targetTop = m.sideItemHeight * selectedIndex + m.sideItemTop
                 val reduced = LocalReducedMotion.current
-                val leading = NavMotion.bubbleLeading
-                val trailing = NavMotion.bubbleTrailing
+                val snappy = isPerformanceMode
+                val leading = if (snappy) NavMotion.snappyBubble else NavMotion.bubbleLeading
+                val trailing = if (snappy) NavMotion.snappyBubble else NavMotion.bubbleTrailing
                 val top by animateDpAsState(
                     targetTop,
                     when {

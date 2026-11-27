@@ -5,7 +5,13 @@ The same changes are shown in the app under **Profile › About › What's new**
 
 ## Unreleased (next version)
 
+### Added
+
+- **Performance setting.** Profile › Settings › Performance: **High quality** (default: every effect, smoother animations) or **Performance** (pages slide without cross-fading, quick plain title fades, quicker bars without overshoot, background animations and scroll fade-ins off). Switches straight away. Measured on a 120 Hz phone, Performance halves the slowest frames during tab switches (99th percentile about 32 ms → 16 ms).
+
 ### Changed
+
+- **Faster, much smaller app.** Release and demo builds are now optimised with R8: the APK shrinks from 13.9 MB to 1.9 MB and the slowest frames are shorter.
 
 - **Playful icon shapes.** The pastel icons in Profile, Appearance, Navigation bar settings and What's new now sit on Material 3 Expressive shapes (cookies, clovers, flower, sunny, gem, puffy and more) instead of plain rounded squares. Each setting always keeps the same shape.
 - **Profile initial.** The circle with your initial is now a slanted pill.

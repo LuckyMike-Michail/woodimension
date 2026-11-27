@@ -7,6 +7,7 @@ import com.woodimension.app.data.model.ColorTheme
 import com.woodimension.app.data.model.Design
 import com.woodimension.app.data.model.LandscapeNavPosition
 import com.woodimension.app.data.model.NavBarStyle
+import com.woodimension.app.data.model.PerformanceMode
 import com.woodimension.app.data.model.TextScale
 import com.woodimension.app.data.model.ThemeMode
 import com.woodimension.app.data.model.UserPreferences
@@ -71,6 +72,7 @@ class ProfileViewModel(
     fun setTextScale(scale: TextScale) = runAsync { preferences.setTextScale(scale) }
     fun setHighContrast(enabled: Boolean) = runAsync { preferences.setHighContrast(enabled) }
     fun setNavBarStyle(style: NavBarStyle) = runAsync { preferences.setNavBarStyle(style) }
+    fun setPerformanceMode(mode: PerformanceMode) = runAsync { preferences.setPerformanceMode(mode) }
     fun setOledBlack(enabled: Boolean) = runAsync { preferences.setOledBlack(enabled) }
     fun setNavLabels(enabled: Boolean) = runAsync { preferences.setNavLabels(enabled) }
     fun setButtonBorders(enabled: Boolean) = runAsync { preferences.setButtonBorders(enabled) }

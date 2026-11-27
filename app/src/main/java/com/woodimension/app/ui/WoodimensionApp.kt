@@ -86,6 +86,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import com.woodimension.app.designsystem.theme.AmbientMotion
 import com.woodimension.app.designsystem.theme.LocalAmbientMotion
+import com.woodimension.app.designsystem.theme.isPerformanceMode
 import kotlinx.coroutines.flow.Flow
 
 /** Where the navigation sits around the screens. */
@@ -150,7 +151,8 @@ fun WoodimensionApp(
         }
     }
 
-    CompositionLocalProvider(LocalAmbientMotion provides idle.active) {
+    // Performance mode keeps the decorative loops (turning logo and shapes) still all the time.
+    CompositionLocalProvider(LocalAmbientMotion provides (idle.active && !isPerformanceMode)) {
     BoxWithConstraints(
         Modifier
             .fillMaxSize()

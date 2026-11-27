@@ -112,6 +112,7 @@ object DiagnosticsReport {
         appendLine("Pure black (OLED): ${onOff(prefs.oledBlack)}")
         appendLine("Navigation bar: ${prefs.navBarStyle.label}, tab labels ${onOff(prefs.navLabels)}")
         appendLine("Reduce motion: ${onOff(prefs.reducedMotion)}")
+        appendLine("Performance mode: ${prefs.performanceMode.label}")
         appendLine("Haptic feedback: ${onOff(prefs.hapticsEnabled)}")
         appendLine("Text size: ${prefs.textScale.label}")
         appendLine("High contrast: ${onOff(prefs.highContrast)}")

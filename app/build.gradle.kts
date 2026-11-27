@@ -63,9 +63,11 @@ android {
             versionNameSuffix = "-debug"
         }
         release {
-            // Kept off for the prototype so release builds are easy to debug.
-            // Turn on (and test) before any public release.
-            isMinifyEnabled = false
+            // R8 optimises and shrinks the code. Compose runs noticeably faster with it (fewer
+            // slow frames on tab switches and scrolling), and the APK gets smaller.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
         }
         // Release-optimised build WITH the demonstration codes, for testing on a phone

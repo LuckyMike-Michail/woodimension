@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onPlaced
 import com.woodimension.app.designsystem.theme.LocalReducedMotion
 import com.woodimension.app.designsystem.theme.RevealMotion
+import com.woodimension.app.designsystem.theme.isPerformanceMode
 import kotlinx.coroutines.launch
 
 /**
@@ -49,10 +50,11 @@ private class RevealStarted(var value: Boolean = false)
 /** Fades and lifts this item in the first time it is scrolled into view (see [RevealOnScrollState]). */
 @Composable
 fun Modifier.revealOnScroll(state: RevealOnScrollState, key: Any): Modifier {
-    val reduced = LocalReducedMotion.current
+    // Reduce motion and Performance mode: items simply appear.
+    val plain = LocalReducedMotion.current || isPerformanceMode
     val animate = remember(key) {
         val firstTime = state.seen.add(key)
-        firstTime && state.settled && !reduced
+        firstTime && state.settled && !plain
     }
     if (!animate) return this
 
