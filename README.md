@@ -8,7 +8,24 @@ learn about woods and how to care for them, and collect badges along the way.
 
 It works fully offline, needs no account, and keeps everything on your device.
 
-**Current version: 0.1.3** · Android 8.0 or newer · [Download](https://github.com/LuckyMike-Michail/woodimension/releases/latest) · [What's new](CHANGELOG.md)
+**Current version: 0.1.3** · Android 8.0 or newer · [Download](https://github.com/LuckyMike-Michail/woodimension/releases/latest) · [What's new](CHANGELOG.md) · [Licence](LICENSE)
+
+---
+
+## What is Woodimension for?
+
+Woodimension makes personalised wooden products: engraved keychains, bookmarks, coasters,
+phone stands, name stands, ornaments and layered wall art. Every piece comes with a printed
+certificate and a unique code.
+
+The app is the companion to those pieces:
+
+- **Keep your collection in one place.** Register each piece with its certificate code to see its details, wood and care tips, and arrange your pieces on virtual shelves.
+- **Design before you order.** Creative Studio lets you try out wood, shape, text and engraving for your own piece, see it in a live preview, and share the design specification.
+- **Look after your wood.** The wood library and step-by-step care guides explain each wood and how to keep it looking its best.
+- **Explore what's new.** Browse the catalogue, upcoming woods and Woodimension Labs projects.
+
+No account, no ads, no tracking: everything stays on your phone.
 
 ---
 
@@ -34,6 +51,10 @@ previous version and keep your collection, designs and settings.
 - **Expressive motion.** Material 3 Expressive springs, shape morphing, direction-aware screen transitions and a sliding navigation bubble, all of which fall back to simple fades with Reduce motion.
 
 ## Build from source
+
+> The source is published so you can see how the app works. Building or publishing your own
+> versions is not allowed without permission (see the [Licence](LICENSE)). These notes are for
+> Woodimension's own development.
 
 | Tool | Version |
 |---|---|
@@ -135,8 +156,16 @@ never into release builds.
 - [ ] Enable R8 minification for release builds
 - [ ] Compose UI tests
 
-## Licence notes
+## Licence
 
-- Google Sans Flex, if you add it: SIL Open Font License 1.1.
-- Material icons (`material-icons-extended`): Apache License 2.0.
-- All product names and sample certificates in this project are fictional sample data.
+Copyright © 2026 Woodimension. **All rights reserved.** This is not open-source software.
+You may view the code here and install the official APKs from Releases for personal use. You
+may not copy, modify, build, redistribute or publish the code or the app without written
+permission. See [LICENSE](LICENSE) for the full terms.
+
+Third-party components keep their own licences:
+
+- Android Jetpack libraries and Material icons (`material-icons-extended`): Apache License 2.0.
+- Google Sans Flex, if added: SIL Open Font License 1.1.
+
+All product names and sample certificates in this project are fictional sample data.
