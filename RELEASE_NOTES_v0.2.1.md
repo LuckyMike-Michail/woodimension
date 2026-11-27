@@ -2,6 +2,10 @@
 
 The first bug-fix update for 0.2.x.
 
+## Changed
+
+- **Updates screen:** the squiggle between your version and the button is now the welcome tour's wavy progress line. It slides along while checking and slides to the end when the check finishes.
+
 ## Fixed
 
 - **Check for updates shape:** shapes no longer look stretched while they morph, and when checking ends the shape turns back upright and rests in its original form.

@@ -29,6 +29,12 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.NewReleases
 import com.woodimension.app.designsystem.component.ShapeShuffleIndicator
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.ProgressIndicatorDefaults
+import androidx.compose.ui.semantics.contentDescription
+import com.woodimension.app.designsystem.theme.isPerformanceMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.material3.Icon
@@ -150,8 +156,7 @@ fun UpdaterScreen(
                             status = status,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
-                                .padding(vertical = 8.dp),
+                                .padding(horizontal = 8.dp, vertical = 20.dp),
                         )
 
                         StatusText(status)
@@ -255,65 +260,58 @@ private fun StatusText(status: UpdateStatus) {
 }
 
 /**
- * A squiggly line. It ripples along quickly while checking, drifts gently while you're using
- * the screen, grows bolder in the accent colour when an update is found, and lies still when
- * the app is resting, with Reduce motion, or in Performance mode.
+ * The same wavy progress line as the welcome tour, between the version and the button.
+ *
+ * - Checking: it slides along, most of the way across, while GitHub is asked.
+ * - Done: it slides to the end (0.65 s, easing in and out, as between tour steps) and stays
+ *   full and wavy: the error colour if the check failed, the usual colour otherwise.
+ * - Reduce motion or Performance mode: the plain line, as in the tour, and changes are instant
+ *   with Reduce motion.
  */
 @Composable
 private fun Squiggle(status: UpdateStatus, modifier: Modifier = Modifier) {
     val reduced = LocalReducedMotion.current
-    val ambient = LocalAmbientMotion.current // false when idle or in Performance mode
     val checking = status is UpdateStatus.Checking
-    val colors = MaterialTheme.colorScheme
-
-    val amplitude by animateFloatAsState(
-        when (status) {
-            is UpdateStatus.Available -> 1f
-            is UpdateStatus.Failed -> 0.35f
-            else -> 0.7f
-        },
-        label = "squiggleAmplitude",
-    )
-    val color by animateColorAsState(
-        when (status) {
-            is UpdateStatus.Available -> colors.primary
-            is UpdateStatus.Failed -> colors.outline
-            else -> colors.tertiary
-        },
-        label = "squiggleColor",
-    )
-
-    // Phase of the wave in turns (1 = one full wavelength).
-    val phase = remember { Animatable(0f) }
-    LaunchedEffect(checking, ambient, reduced) {
-        if (reduced || !(checking || ambient)) return@LaunchedEffect
-        val millisPerWave = if (checking) 450 else 2_400
-        while (true) {
-            phase.animateTo(phase.value + 1f, tween(millisPerWave, easing = LinearEasing))
-            phase.snapTo(phase.value % 1f)
+    val progress = remember { Animatable(if (checking) 0f else 1f) }
+    LaunchedEffect(checking, reduced) {
+        if (reduced) {
+            progress.snapTo(1f)
+        } else if (checking) {
+            // A new check starts from the beginning and eases most of the way across. Just
+            // above 0, because at exactly 0 the line goes flat and takes a moment to wave again.
+            progress.snapTo(0.02f)
+            progress.animateTo(0.85f, tween(CheckingSlideMillis, easing = FastOutSlowInEasing))
+        } else {
+            progress.animateTo(1f, tween(ProgressSlideMillis, easing = FastOutSlowInEasing))
         }
     }
 
-    val path = remember { Path() }
-    Canvas(modifier) {
-        val strokePx = 4.dp.toPx()
-        val wavelength = 28.dp.toPx()
-        val mid = size.height / 2f
-        val maxAmp = (size.height / 2f - strokePx).coerceAtLeast(0f)
-        val amp = maxAmp * amplitude
-        val shift = phase.value * wavelength
-        path.reset()
-        var x = 0f
-        val step = 3f
-        path.moveTo(0f, mid + amp * sin(((0f - shift) / wavelength) * 2f * PI.toFloat()))
-        while (x <= size.width) {
-            x += step
-            val y = mid + amp * sin(((x - shift) / wavelength) * 2f * PI.toFloat())
-            path.lineTo(x.coerceAtMost(size.width), y)
-        }
-        drawPath(path, color, style = Stroke(width = strokePx, cap = StrokeCap.Round))
+    val colors = MaterialTheme.colorScheme
+    val indicatorColor = if (status is UpdateStatus.Failed) colors.error else ProgressIndicatorDefaults.linearColor
+    val description = when (status) {
+        UpdateStatus.Checking -> "Checking for updates"
+        is UpdateStatus.Failed -> "Check didn't finish"
+        else -> "Check finished"
+    }
+    val lineModifier = modifier.semantics { contentDescription = description }
+    if (reduced || isPerformanceMode) {
+        LinearProgressIndicator(progress = { progress.value }, modifier = lineModifier, color = indicatorColor)
+    } else {
+        LinearWavyProgressIndicator(
+            progress = { progress.value },
+            modifier = lineModifier,
+            color = indicatorColor,
+            // Stays wavy when full (by default it flattens at the end), so it reads as a squiggle.
+            amplitude = { p -> if (p <= 0f) 0f else 1f },
+        )
     }
 }
+
+/** Same slide as between welcome tour steps. */
+private const val ProgressSlideMillis = 650
+
+/** How long the line takes to ease most of the way across while a check runs. */
+private const val CheckingSlideMillis = 1_400
 
 /** Opens a link in the browser (or whichever app handles it). */
 private fun Context.openLink(url: String) {

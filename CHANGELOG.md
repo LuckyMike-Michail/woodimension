@@ -11,7 +11,12 @@ The first bug-fix update for 0.2.x. Everything below is new since 0.2.0.
 
 ```
 • Fixed: the shape on Check for updates now rests in its true form, upright, instead of looking stretched
+• The Updates screen uses the welcome tour's wavy progress line
 ```
+
+### Changed
+
+- **Updates screen line.** The squiggle between your version and the button is now the same wavy progress line as the welcome tour. It slides most of the way across while checking, then slides to the end in 0.65 seconds when the check finishes, staying wavy. It turns the error colour if the check fails, and is a plain line with Reduce motion or in Performance mode.
 
 ### Fixed
 

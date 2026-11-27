@@ -94,6 +94,13 @@ private val Releases: List<Release> by lazy {
 
 private val Changes021 = listOf(
     ChangeSection(
+        "Changed",
+        listOf(
+            Change(Icons.Rounded.SystemUpdate, IconTone.Green, "Updates screen line",
+                "The squiggle on the Updates screen is now the welcome tour's wavy progress line, sliding along while it checks."),
+        ),
+    ),
+    ChangeSection(
         "Fixed",
         listOf(
             Change(Icons.Rounded.SystemUpdate, IconTone.Cyan, "Check for updates shape",
