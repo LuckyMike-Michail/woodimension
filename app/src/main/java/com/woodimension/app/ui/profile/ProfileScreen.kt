@@ -64,8 +64,8 @@ import com.woodimension.app.designsystem.component.SectionHeader
 import com.woodimension.app.designsystem.component.StatTile
 import com.woodimension.app.designsystem.component.Tag
 import com.woodimension.app.designsystem.rememberWoodHaptics
-import com.woodimension.app.designsystem.shapes.OrganicShape
-import com.woodimension.app.designsystem.shapes.OrganicShapes
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.toShape
 import com.woodimension.app.ui.AppViewModelProvider
 import com.woodimension.app.ui.common.DeleteDesignDialog
 import androidx.compose.ui.platform.LocalContext
@@ -328,7 +328,8 @@ private fun ProfileHeader(name: String, unlocked: Int, total: Int, onEditName: (
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Surface(
-                shape = OrganicShape(OrganicShapes.Cookie),
+                // The slanted pill from the Material 3 Expressive shapes.
+                shape = MaterialShapes.Pill.toShape(),
                 color = MaterialTheme.colorScheme.secondary,
                 contentColor = MaterialTheme.colorScheme.onSecondary,
                 modifier = Modifier.size(96.dp),

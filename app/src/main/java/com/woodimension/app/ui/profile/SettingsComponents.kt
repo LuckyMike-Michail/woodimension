@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
+import com.woodimension.app.designsystem.shapes.OrganicShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -116,9 +118,31 @@ internal fun SettingsSectionHeader(title: String) {
     )
 }
 
-/** The pastel rounded-square icon at the start of a tile. */
+/**
+ * Playful Material 3 Expressive shapes behind setting icons, instead of one plain rounded
+ * square. Only shapes with room in the middle for an icon are used.
+ */
+private val IconShapes: List<Shape> by lazy {
+    listOf(
+        MaterialShapes.Cookie4Sided, MaterialShapes.Cookie6Sided, MaterialShapes.Cookie7Sided,
+        MaterialShapes.Cookie9Sided, MaterialShapes.Cookie12Sided, MaterialShapes.Clover4Leaf,
+        MaterialShapes.Clover8Leaf, MaterialShapes.Sunny, MaterialShapes.VerySunny,
+        MaterialShapes.SoftBurst, MaterialShapes.Flower, MaterialShapes.Puffy,
+        MaterialShapes.PuffyDiamond, MaterialShapes.Gem, MaterialShapes.Pentagon,
+        MaterialShapes.Ghostish, MaterialShapes.Arch, MaterialShapes.Bun, MaterialShapes.Slanted,
+    ).map { OrganicShape(it) }
+}
+
+/**
+ * A shape for this icon, picked from [IconShapes]. It looks random, but each icon always gets
+ * the same one, so a setting keeps its look on every screen and never changes while you scroll.
+ */
+internal fun iconShapeFor(icon: ImageVector): Shape =
+    IconShapes[(icon.name.hashCode() and Int.MAX_VALUE) % IconShapes.size]
+
+/** The pastel icon at the start of a tile, on a playful shape. */
 @Composable
-internal fun SettingIcon(icon: ImageVector, tone: IconTone, shape: Shape = RoundedCornerShape(16.dp)) {
+internal fun SettingIcon(icon: ImageVector, tone: IconTone, shape: Shape = iconShapeFor(icon)) {
     Box(
         Modifier
             .size(48.dp)

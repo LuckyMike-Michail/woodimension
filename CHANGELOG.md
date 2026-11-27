@@ -3,6 +3,13 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## Unreleased (next version)
+
+### Changed
+
+- **Playful icon shapes.** The pastel icons in Profile, Appearance, Navigation bar settings and What's new now sit on Material 3 Expressive shapes (cookies, clovers, flower, sunny, gem, puffy and more) instead of plain rounded squares. Each setting always keeps the same shape.
+- **Profile initial.** The circle with your initial is now a slanted pill.
+
 ## 0.1.3
 
 Everything below is new since 0.1.2.

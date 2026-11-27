@@ -27,6 +27,23 @@ The app is the companion to those pieces:
 
 No account, no ads, no tracking: everything stays on your phone.
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/home.jpg" width="220" alt="Home screen"><br><sub>Home</sub></td>
+    <td align="center"><img src="docs/screenshots/collection.jpg" width="220" alt="My collection"><br><sub>My collection</sub></td>
+    <td align="center"><img src="docs/screenshots/studio.jpg" width="220" alt="Creative Studio"><br><sub>Creative Studio</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/discover.jpg" width="220" alt="Discover"><br><sub>Discover</sub></td>
+    <td align="center"><img src="docs/screenshots/profile.jpg" width="220" alt="Profile"><br><sub>Profile</sub></td>
+    <td align="center"><img src="docs/screenshots/appearance.jpg" width="220" alt="Appearance and colour themes"><br><sub>Colour themes</sub></td>
+  </tr>
+</table>
+
+<sub>Dark theme with pure black, floating pill navigation and Material You colours. Screenshots from the demo build.</sub>
+
 ---
 
 ## Download
