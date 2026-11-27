@@ -9,6 +9,15 @@ The same changes are shown in the app under **Profile › About › What's new**
 
 - **Playful icon shapes.** The pastel icons in Profile, Appearance, Navigation bar settings and What's new now sit on Material 3 Expressive shapes (cookies, clovers, flower, sunny, gem, puffy and more) instead of plain rounded squares. Each setting always keeps the same shape.
 - **Profile initial.** The circle with your initial is now a slanted pill.
+- **Release wording.** Release builds say "Reset app data" (it clears your real products and designs) and no longer call themselves a prototype with demonstration features; About and Privacy match. The demo build keeps its demo wording.
+- **Resting animations.** The turning logo and shapes pause after 10 seconds without a touch and carry on where they stopped, so the app can go fully idle and save battery.
+
+### Fixed
+
+- **"Unsaved" for no reason.** Tapping an option that's already selected in Creative Studio no longer marks the design unsaved or saves a pointless draft.
+- **Collection filter chips** now scroll right to the screen edges instead of being cut off 16dp in.
+- **Removing a product** while going back can no longer close two screens, and the removal always completes once confirmed.
+- **Smoother text dragging in Studio.** The title bar no longer redraws on every frame while you move the text.
 
 ## 0.1.3
 

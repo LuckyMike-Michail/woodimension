@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -115,8 +116,10 @@ fun StudioScreen(viewModel: StudioViewModel = viewModel(factory = AppViewModelPr
     // An action (new design / open another) waiting for the user to confirm discarding changes.
     var pendingDiscard by remember { mutableStateOf<(() -> Unit)?>(null) }
     var designToDelete by remember { mutableStateOf<Design?>(null) }
-    val runOrConfirm: (() -> Unit) -> Unit = { action ->
-        if (state.hasUnsavedChanges) pendingDiscard = action else action()
+    // Remembered, so it (and the title bar buttons that use it) stay the same object while the
+    // design changes, e.g. on every frame of dragging text. It still reads the latest state.
+    val runOrConfirm: (() -> Unit) -> Unit = remember {
+        { action -> if (state.hasUnsavedChanges) pendingDiscard = action else action() }
     }
 
     LaunchedEffect(viewModel) {
@@ -134,11 +137,10 @@ fun StudioScreen(viewModel: StudioViewModel = viewModel(factory = AppViewModelPr
 
     // Title, current design and Studio's own buttons, in the shared tab title bar. The buttons
     // exist only on this tab, so they fade in and out with the title.
-    TabTitle(
-        destination = TopLevelDestination.Studio,
-        title = "Creative Studio",
-        subtitle = state.design.name + if (state.hasUnsavedChanges) " · unsaved" else "",
-        actions = {
+    // The buttons are remembered: the shared title bar only redraws when the title or subtitle
+    // actually changes, not on every frame of dragging text around the preview.
+    val studioActions: @Composable RowScope.() -> Unit = remember(haptics, viewModel, runOrConfirm) {
+        {
             IconButton(onClick = { showDesigns = true }) {
                 Icon(Icons.Rounded.FolderOpen, contentDescription = "My designs")
             }
@@ -148,7 +150,13 @@ fun StudioScreen(viewModel: StudioViewModel = viewModel(factory = AppViewModelPr
             }) {
                 Icon(Icons.Rounded.Add, contentDescription = "New design")
             }
-        },
+        }
+    }
+    TabTitle(
+        destination = TopLevelDestination.Studio,
+        title = "Creative Studio",
+        subtitle = state.design.name + if (state.hasUnsavedChanges) " · unsaved" else "",
+        actions = studioActions,
     )
 
     Scaffold(

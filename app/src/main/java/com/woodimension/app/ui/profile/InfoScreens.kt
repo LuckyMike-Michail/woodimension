@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.woodimension.app.R
+import com.woodimension.app.data.content.isDemoBuild
 import com.woodimension.app.designsystem.component.BrandMark
 
 @Composable
@@ -88,10 +89,17 @@ fun AboutScreen(onBack: () -> Unit) {
             "This app",
             "A free companion for Woodimension customers. Register your products, keep a virtual collection, design your own pieces in Creative Studio and learn how to care for wood.",
         )
-        InfoSection(
-            "Prototype status",
-            "This is an early prototype. Product registration uses demonstration codes checked on your device, product images are placeholder artwork, and ordering and payments are not available yet. Demonstration features are labelled in the app.",
-        )
+        if (isDemoBuild) {
+            InfoSection(
+                "Prototype status",
+                "This is an early prototype. Product registration uses demonstration codes checked on your device, product images are placeholder artwork, and ordering and payments are not available yet. Demonstration features are labelled in the app.",
+            )
+        } else {
+            InfoSection(
+                "Early version",
+                "Product registration opens when secure online verification launches. Product images are placeholder artwork for now, and ordering and payments are not available yet.",
+            )
+        }
         InfoSection(
             "Typeface",
             "When the Google Sans Flex font file is included, the app uses it under the SIL Open Font License 1.1. Otherwise it uses your device's standard font.",
@@ -122,7 +130,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
         )
         InfoSection(
             "Deleting your data",
-            "Use Profile › Reset demo data to clear products, designs and achievements, or clear the app's storage in Android settings to remove everything.",
+            "Use Profile › ${if (isDemoBuild) "Reset demo data" else "Reset app data"} to clear products, designs and achievements, or clear the app's storage in Android settings to remove everything.",
         )
         InfoSection(
             "Future versions",

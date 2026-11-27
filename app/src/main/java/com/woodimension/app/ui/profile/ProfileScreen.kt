@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.foundation.selection.toggleable
+import com.woodimension.app.data.content.isDemoBuild
 import com.woodimension.app.data.model.AchievementState
 import com.woodimension.app.data.model.Design
 import com.woodimension.app.data.preferences.UserPreferencesRepository
@@ -226,8 +227,9 @@ fun ProfileScreen(
                         )
                     }
                     tile {
+                        // In release builds this clears the user's real data, so it isn't called "demo".
                         NavigationRow(
-                            title = "Reset demo data",
+                            title = if (isDemoBuild) "Reset demo data" else "Reset app data",
                             subtitle = "Clear products, designs and badges",
                             onClick = { confirmReset = true },
                             leading = { SettingIcon(Icons.Rounded.Refresh, IconTone.Peach) },
@@ -242,7 +244,7 @@ fun ProfileScreen(
                     runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
                 }
                 Text(
-                    "Woodimension prototype $version · demonstration features are labelled",
+                    if (isDemoBuild) "Woodimension prototype $version · demonstration features are labelled" else "Woodimension $version",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -297,8 +299,8 @@ fun ProfileScreen(
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
-            title = { Text("Reset demo data?") },
-            text = { Text("This removes your registered products, saved designs, achievements and learning progress from this device. Appearance and accessibility settings are kept.") },
+            title = { Text(if (isDemoBuild) "Reset demo data?" else "Reset app data?") },
+            text = { Text("This permanently removes your registered products, saved designs, achievements and learning progress from this device. Appearance and accessibility settings are kept.") },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.resetDemoData()

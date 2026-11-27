@@ -153,8 +153,16 @@ class StudioViewModel(
         persist(complete = _state.value.design.isComplete, export = false) { apply(request) }
     }
 
+    /**
+     * Applies an edit. Only a real change marks the design unsaved: re-picking the option that's
+     * already selected (or re-typing the same text) leaves it as it was, so it isn't flagged
+     * "unsaved" and no pointless draft is autosaved.
+     */
     private fun edit(transform: (Design) -> Design) {
-        _state.update { it.copy(design = transform(it.design), hasUnsavedChanges = true) }
+        _state.update { current ->
+            val edited = transform(current.design)
+            if (edited == current.design) current else current.copy(design = edited, hasUnsavedChanges = true)
+        }
     }
 
     private fun Design.withCategory(category: ProductCategory): Design {

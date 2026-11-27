@@ -79,6 +79,13 @@ import com.woodimension.app.ui.navigation.WoodimensionNavHost
 import com.woodimension.app.ui.navigation.isTopLevel
 import com.woodimension.app.ui.navigation.navigateToTopLevel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import android.os.SystemClock
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import com.woodimension.app.designsystem.theme.AmbientMotion
+import com.woodimension.app.designsystem.theme.LocalAmbientMotion
 import kotlinx.coroutines.flow.Flow
 
 /** Where the navigation sits around the screens. */
@@ -129,7 +136,34 @@ fun WoodimensionApp(
         navController.navigateToTopLevel(destination)
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    // Decorative endless animations pause after a while without touches (see LocalAmbientMotion).
+    val idle = remember { IdleTracker() }
+    LaunchedEffect(idle) {
+        while (true) {
+            val quietFor = SystemClock.uptimeMillis() - idle.lastTouch
+            if (quietFor >= AmbientMotion.IdleMillis) {
+                idle.active = false
+                snapshotFlow { idle.active }.first { it } // wait for the next touch
+            } else {
+                delay(AmbientMotion.IdleMillis - quietFor)
+            }
+        }
+    }
+
+    CompositionLocalProvider(LocalAmbientMotion provides idle.active) {
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            // Notes every touch anywhere in the app without taking it away from what's underneath.
+            .pointerInput(idle) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent(PointerEventPass.Initial)
+                        idle.onTouch()
+                    }
+                }
+            },
+    ) {
         // Side rail only on genuinely large screens (tablets, unfolded foldables). A phone
         // turned sideways is wide but short, so it keeps the bottom bar / floating pill
         // instead of a rail whose logo and icons get squeezed.
@@ -250,6 +284,18 @@ fun WoodimensionApp(
         ) {
             toast?.let { AchievementToast(it) }
         }
+    }
+    }
+}
+
+/** When the app was last touched, and whether decorative animations should be running. */
+private class IdleTracker {
+    var lastTouch: Long = SystemClock.uptimeMillis()
+    var active by mutableStateOf(true)
+
+    fun onTouch() {
+        lastTouch = SystemClock.uptimeMillis()
+        if (!active) active = true
     }
 }
 

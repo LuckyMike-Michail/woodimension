@@ -67,6 +67,8 @@ private val dateFormatter: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate
 @Composable
 fun OwnedProductScreen(
     onBack: () -> Unit,
+    /** Called once the product has been removed; closes the screen if it's still showing. */
+    onRemoved: () -> Unit = onBack,
     viewModel: OwnedProductViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -132,7 +134,7 @@ fun OwnedProductScreen(
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
-                    viewModel.remove(onRemoved = onBack)
+                    viewModel.remove(onRemoved = onRemoved)
                 }) { Text("Remove") }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },

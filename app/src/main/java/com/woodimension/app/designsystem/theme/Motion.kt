@@ -13,6 +13,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +27,19 @@ import androidx.compose.ui.unit.dp
 
 /** True when the user (in Appearance) or the system ("Remove animations") asked for reduced motion. */
 val LocalReducedMotion = staticCompositionLocalOf { false }
+
+/**
+ * False once nobody has touched the app for [AmbientMotion.IdleMillis]. Decorative endless
+ * animations (the turning logo, the turning and morphing shapes behind icons) pause then, so
+ * the app can go fully idle and save battery, and carry on from where they stopped at the
+ * next touch. Only those decorative loops read it; transitions and loading indicators don't.
+ */
+val LocalAmbientMotion = compositionLocalOf { true }
+
+object AmbientMotion {
+    /** How long after the last touch decorative animations keep running. */
+    const val IdleMillis = 10_000L
+}
 
 /**
  * Spring-based motion tokens in the spirit of the Material 3 Expressive motion scheme.

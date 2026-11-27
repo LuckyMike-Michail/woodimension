@@ -243,8 +243,16 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
         composable(
             Routes.OWNED_PATTERN,
             arguments = listOf(navArgument(Routes.ARG_PRODUCT_ID) { type = NavType.LongType }),
-        ) {
-            OwnedProductScreen(onBack = back)
+        ) { entry ->
+            OwnedProductScreen(
+                onBack = back,
+                // Removing finishes a moment after the confirmation. Close this screen only if it's
+                // still the one showing: if the user already went back, closing again would also
+                // close the screen underneath.
+                onRemoved = {
+                    if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack()
+                },
+            )
         }
         composable(
             Routes.PRODUCT_PATTERN,

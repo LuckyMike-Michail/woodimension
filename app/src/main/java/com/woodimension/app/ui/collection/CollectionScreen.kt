@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import com.woodimension.app.ui.TabTitle
 import com.woodimension.app.ui.navigation.TopLevelDestination
 import androidx.compose.ui.unit.dp
@@ -92,7 +93,7 @@ fun CollectionScreen(
             else -> LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 164.dp),
                 contentPadding = PaddingValues(
-                    start = 16.dp, end = 16.dp,
+                    start = GridSidePadding, end = GridSidePadding,
                     top = padding.calculateTopPadding(),
                     bottom = padding.calculateBottomPadding() + 120.dp,
                 ),
@@ -100,10 +101,21 @@ fun CollectionScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item(span = { GridItemSpan(maxLineSpan) }, key = "filters") {
-                    FilterRow(state.filter, onSelect = {
-                        haptics.tick()
-                        viewModel.setFilter(it)
-                    })
+                    FilterRow(
+                        state.filter,
+                        onSelect = {
+                            haptics.tick()
+                            viewModel.setFilter(it)
+                        },
+                        // The grid has 16dp side padding; stretch the chip row across it so the
+                        // chips scroll right to the screen edges instead of being cut off 16dp in.
+                        modifier = Modifier.layout { measurable, constraints ->
+                            val bleed = GridSidePadding.roundToPx()
+                            val width = constraints.maxWidth + bleed * 2
+                            val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+                            layout(constraints.maxWidth, placeable.height) { placeable.place(-bleed, 0) }
+                        },
+                    )
                 }
                 if (state.visible.isEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }, key = "noMatches") {
@@ -127,14 +139,22 @@ fun CollectionScreen(
     }
 }
 
+/** Side padding of the product grid. */
+private val GridSidePadding = 16.dp
+
 @Composable
-private fun FilterRow(selected: CollectionFilter, onSelect: (CollectionFilter) -> Unit) {
+private fun FilterRow(selected: CollectionFilter, onSelect: (CollectionFilter) -> Unit, modifier: Modifier = Modifier) {
     val options: List<Pair<CollectionFilter, String>> = buildList {
         add(CollectionFilter.All to "All")
         add(CollectionFilter.Favourites to "Favourites")
         Shelf.entries.forEach { add(CollectionFilter.OnShelf(it) to it.label) }
     }
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
+    LazyRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        // First and last chips line up with the cards below.
+        contentPadding = PaddingValues(horizontal = GridSidePadding, vertical = 4.dp),
+    ) {
         items(options, key = { it.second }) { (filter, label) ->
             FilterChip(
                 selected = filter == selected,

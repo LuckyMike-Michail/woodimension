@@ -3,9 +3,6 @@ package com.woodimension.app.designsystem.component
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -33,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
 import com.woodimension.app.designsystem.shapes.toPath
+import com.woodimension.app.designsystem.theme.LocalAmbientMotion
 import com.woodimension.app.designsystem.theme.LocalReducedMotion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -49,6 +47,9 @@ private const val SPIN_MILLIS = 6_000
 
 /** Extra clockwise twist during each morph, so the shape turns into the next one. */
 private const val TWIST_DEGREES = 90f
+
+/** Whether a shape's first (randomly delayed) turn has started. */
+private class StartedFlag(var value: Boolean = false)
 
 /** Material's emphasised easing: quick to start, long soft landing (no robotic linear blend). */
 private val Emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
@@ -132,13 +133,27 @@ fun ShapeCycleArt(
     val twist = remember { Animatable(random?.nextFloat()?.times(360f) ?: 0f) }
     val path = remember { Path() }
 
-    LaunchedEffect(reduced, sequence) {
+    // Pauses (where it is) while the app is idle, and carries on at the next touch.
+    val active = LocalAmbientMotion.current
+    val started = remember { StartedFlag() }
+    LaunchedEffect(reduced, sequence, active) {
         if (reduced) {
             morph.snapTo(0f)
             return@LaunchedEffect
         }
+        if (!active) return@LaunchedEffect
+        // Paused part-way through a morph: finish it first.
+        if (morph.value > 0f) {
+            morph.animateTo(1f, tween(((1f - morph.value) * MORPH_MILLIS).toInt().coerceAtLeast(1), easing = Emphasized))
+            sequence.advance()
+            morph.snapTo(0f)
+            twist.snapTo(twist.value % 360f)
+        }
         // Random shapes start part-way through a turn, so they don't all morph together.
-        random?.let { delay(it.nextLong(SHAPE_MILLIS.toLong())) }
+        if (!started.value) {
+            started.value = true
+            random?.let { delay(it.nextLong(SHAPE_MILLIS.toLong())) }
+        }
         while (true) {
             delay((SHAPE_MILLIS - MORPH_MILLIS).toLong()) // hold the current shape
             launch { twist.animateTo(twist.value + TWIST_DEGREES, tween(MORPH_MILLIS, easing = Emphasized)) }
@@ -150,16 +165,18 @@ fun ShapeCycleArt(
         }
     }
 
-    val spin = if (reduced) {
-        null
-    } else {
-        rememberInfiniteTransition(label = "shapeCycleSpin").animateFloat(
-            initialValue = 0f,
-            targetValue = 360f,
-            animationSpec = infiniteRepeatable(tween(SPIN_MILLIS, easing = LinearEasing)),
-            label = "shapeCycleSpinDegrees",
-        )
+    // Steady turn underneath everything; also pauses while the app is idle.
+    val spinAngle = remember { Animatable(0f) }
+    LaunchedEffect(reduced, active) {
+        if (reduced || !active) return@LaunchedEffect
+        while (true) {
+            val start = spinAngle.value % 360f
+            spinAngle.snapTo(start)
+            spinAngle.animateTo(360f, tween(((360f - start) / 360f * SPIN_MILLIS).toInt().coerceAtLeast(1), easing = LinearEasing))
+            spinAngle.snapTo(0f)
+        }
     }
+    val spin = if (reduced) null else spinAngle.asState()
 
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(

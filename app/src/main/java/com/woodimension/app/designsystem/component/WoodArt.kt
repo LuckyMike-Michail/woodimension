@@ -56,7 +56,10 @@ import com.woodimension.app.data.model.ProductCategory
 import com.woodimension.app.designsystem.shapes.OrganicShape
 import com.woodimension.app.designsystem.shapes.OrganicShapes
 import com.woodimension.app.designsystem.shapes.toPath
+import com.woodimension.app.designsystem.theme.LocalAmbientMotion
 import com.woodimension.app.designsystem.theme.LocalReducedMotion
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.LaunchedEffect
 import com.woodimension.app.designsystem.theme.WoodBrand
 import kotlin.math.PI
 import kotlin.math.max
@@ -238,16 +241,26 @@ fun WoodSwatch(base: Color, grain: Color, seed: Int, modifier: Modifier = Modifi
 // Brand mark and morphing blobs
 // ---------------------------------------------------------------------------------------
 
+/**
+ * A slow, endless turn (one full turn per [durationMillis]). Pauses where it is while the app
+ * is idle ([LocalAmbientMotion]) and carries on from the same angle at the next touch.
+ */
 @Composable
 private fun rememberSlowSpin(durationMillis: Int): State<Float>? {
     if (LocalReducedMotion.current) return null
-    val transition = rememberInfiniteTransition(label = "spin")
-    return transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(durationMillis, easing = LinearEasing)),
-        label = "spinDegrees",
-    )
+    val active = LocalAmbientMotion.current
+    val angle = remember { Animatable(0f) }
+    LaunchedEffect(active) {
+        if (!active) return@LaunchedEffect
+        while (true) {
+            val start = angle.value % 360f
+            angle.snapTo(start)
+            // The rest of this turn at the usual speed, so resuming mid-turn doesn't speed up.
+            angle.animateTo(360f, tween(((360f - start) / 360f * durationMillis).toInt().coerceAtLeast(1), easing = LinearEasing))
+            angle.snapTo(0f)
+        }
+    }
+    return angle.asState()
 }
 
 /** Woodimension mark: a slowly turning 8-leaf clover with an upright "W". Static when Reduce motion is on. */

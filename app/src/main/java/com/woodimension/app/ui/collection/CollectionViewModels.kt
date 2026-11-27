@@ -12,7 +12,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Collection filter: everything, favourites, or one shelf. */
 sealed interface CollectionFilter {
@@ -77,7 +79,9 @@ class OwnedProductViewModel(
         if (removing.value) return
         removing.value = true
         viewModelScope.launch {
-            collection.remove(productId)
+            // Finish the removal even if the user leaves the screen meanwhile (which clears this
+            // ViewModel): they confirmed it, so it shouldn't be silently cancelled.
+            withContext(NonCancellable) { collection.remove(productId) }
             onRemoved()
         }
     }
