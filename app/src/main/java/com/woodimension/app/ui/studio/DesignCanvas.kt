@@ -1,7 +1,12 @@
 package com.woodimension.app.ui.studio
 
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -102,34 +107,57 @@ fun DesignPreview(
         Modifier
     }
 
-    Spacer(
+    // The wood itself (shadow, cord, grain, vignette) depends only on the shape, product and
+    // wood. It's drawn into its own cached layer, so dragging or editing the text (and sliding
+    // the whole screen during a transition) just reuses the finished image instead of redrawing
+    // every grain line each frame.
+    val shape = design.shape
+    val category = design.category
+    val wood = design.wood
+    val woodLayer = remember(shape, category, wood) {
+        Modifier
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithCache {
+                val layout = layoutFor(design, size) // only the bounds and hole are used here
+                val grain = cachedWoodGrain(layout.bounds, seed = shape.ordinal * 13 + category.ordinal + 5)
+                val outline = shape.outline(layout.bounds)
+                val (base, grainColor) = wood.colors()
+                onDrawBehind { drawWoodBody(category, layout, grain, outline, base, grainColor) }
+            }
+    }
+
+    Box(
         modifier
             .semantics { contentDescription = description }
-            .then(gestureModifier)
-            .drawWithCache {
-                val layout = layoutFor(design, size)
-                // Cached: dragging the text or editing it no longer rebuilds the grain every frame.
-                val grain = cachedWoodGrain(layout.bounds, seed = design.shape.ordinal * 13 + design.category.ordinal + 5)
-                val outline = design.shape.outline(layout.bounds)
-                val text = design.text.ifBlank { "Your text" }
-                val textLayout = measurer.measure(
-                    text = text,
-                    style = TextStyle(
-                        fontFamily = fontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = (layout.fontPx * design.textSize.scale).toSp(),
-                        textAlign = TextAlign.Center,
-                    ),
-                    overflow = TextOverflow.Ellipsis,
-                    maxLines = 2,
-                    constraints = Constraints(maxWidth = max(1, layout.maxTextWidth.toInt())),
-                )
-                val (base, grainColor) = design.wood.colors()
-                onDrawBehind {
-                    drawDesign(design, layout, grain, outline, textLayout, base, grainColor, holeColor, placeholder = design.text.isBlank())
-                }
-            },
-    )
+            .then(gestureModifier),
+    ) {
+        Spacer(Modifier.fillMaxSize().then(woodLayer))
+        // Pattern, engraved text, charred edge, hole and ring: redrawn as the design changes.
+        Spacer(
+            Modifier
+                .fillMaxSize()
+                .drawWithCache {
+                    val layout = layoutFor(design, size)
+                    val outline = design.shape.outline(layout.bounds)
+                    val text = design.text.ifBlank { "Your text" }
+                    val textLayout = measurer.measure(
+                        text = text,
+                        style = TextStyle(
+                            fontFamily = fontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = (layout.fontPx * design.textSize.scale).toSp(),
+                            textAlign = TextAlign.Center,
+                        ),
+                        overflow = TextOverflow.Ellipsis,
+                        maxLines = 2,
+                        constraints = Constraints(maxWidth = max(1, layout.maxTextWidth.toInt())),
+                    )
+                    onDrawBehind {
+                        drawDetails(design, layout, outline, textLayout, holeColor, placeholder = design.text.isBlank())
+                    }
+                },
+        )
+    }
 }
 
 private class DesignLayout(
@@ -257,19 +285,16 @@ fun DesignShape.outline(bounds: Rect): Path {
     }
 }
 
-private fun DrawScope.drawDesign(
-    design: Design,
+/** The wood piece itself: drop shadow, bookmark cord, grain and vignette (the cached layer). */
+private fun DrawScope.drawWoodBody(
+    category: ProductCategory,
     layout: DesignLayout,
     grain: WoodGrain,
     outline: Path,
-    textLayout: TextLayoutResult,
     base: Color,
     grainColor: Color,
-    holeColor: Color,
-    placeholder: Boolean,
 ) {
     val bounds = layout.bounds
-    val burn = WoodBrand.Burn
 
     // Soft drop shadow.
     translate(top = 6.dp.toPx(), left = 2.dp.toPx()) {
@@ -278,7 +303,7 @@ private fun DrawScope.drawDesign(
 
     // Bookmark cord, drawn behind the wood.
     val hole = layout.hole
-    if (design.category == ProductCategory.Bookmark && hole != null) {
+    if (category == ProductCategory.Bookmark && hole != null) {
         val cord = Path().apply {
             moveTo(hole.x, hole.y)
             cubicTo(hole.x - bounds.width * 1.4f, hole.y - bounds.width * 1.6f, hole.x + bounds.width * 1.6f, hole.y - bounds.width * 2.2f, hole.x + bounds.width * 0.4f, hole.y - bounds.width * 2.6f)
@@ -298,6 +323,22 @@ private fun DrawScope.drawDesign(
             topLeft = bounds.topLeft,
             size = bounds.size,
         )
+    }
+}
+
+/** Everything on top of the wood: pattern, engraved text, charred edge, hole and ring. */
+private fun DrawScope.drawDetails(
+    design: Design,
+    layout: DesignLayout,
+    outline: Path,
+    textLayout: TextLayoutResult,
+    holeColor: Color,
+    placeholder: Boolean,
+) {
+    val burn = WoodBrand.Burn
+    val hole = layout.hole
+
+    clipPath(outline) {
         drawPattern(design, layout, burn.copy(alpha = design.depth.alpha * 0.55f))
         drawEngravedText(layout, textLayout, design, burn, placeholder)
     }

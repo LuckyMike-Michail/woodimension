@@ -5,10 +5,11 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.baselineprofile)
 }
 
 /** App version shown to users; also used in the APK file names (Woodimension-<version>.apk). */
-val appVersionName = "0.1.3"
+val appVersionName = "0.1.4"
 
 // ---- Release signing ----------------------------------------------------------------------
 // Read from keystore.properties in the project root (git-ignored). Any value that's missing
@@ -53,7 +54,7 @@ android {
         minSdk = 26
         targetSdk = 36
         // Raise versionCode by 1 for every APK you publish, or phones won't install it as an update.
-        versionCode = 3
+        versionCode = 4
         versionName = appVersionName
     }
 
@@ -82,10 +83,14 @@ android {
         }
     }
 
-    // Demonstration codes are compiled into debug and demo builds only, never release.
-    sourceSets {
-        getByName("debug").kotlin.srcDir("src/demoData/java")
-        getByName("demo").kotlin.srcDir("src/demoData/java")
+    // Demonstration codes are compiled into debug and demo builds only, never release. The
+    // baseline profile plugin adds "nonMinified…" and "benchmark…" copies of the demo and
+    // release build types; they get the same code as the build type they copy.
+    sourceSets.configureEach {
+        when (name) {
+            "debug", "demo", "nonMinifiedDemo", "benchmarkDemo" -> kotlin.srcDir("src/demoData/java")
+            "nonMinifiedRelease", "benchmarkRelease" -> kotlin.srcDir("src/release/java")
+        }
     }
 
     compileOptions {
@@ -132,6 +137,21 @@ kotlin {
     }
 }
 
+// Baseline profile: recorded by :baselineprofile driving the DEMO app (its own package and
+// sample data, never the real app) with `./gradlew :app:generateDemoBaselineProfile`. The
+// result is merged into src/main, so every build (release included) ships it.
+baselineProfile {
+    mergeIntoMain = true
+    // Only record when asked, not on every build.
+    automaticGenerationDuringBuild = false
+    // Recorded on the demo variant only; mergeIntoMain makes release ship the same profile.
+    variants {
+        create("demo") {
+            from(project(":baselineprofile"))
+        }
+    }
+}
+
 ksp {
     arg("room.generateKotlin", "true")
     // Exported database schemas (one JSON file per version). Commit this folder.
@@ -160,6 +180,9 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.datastore.preferences)
+
+    // Installs the baseline profile on phones that sideload the APK (e.g. from GitHub).
+    implementation(libs.androidx.profileinstaller)
 
     testImplementation(libs.junit)
 }

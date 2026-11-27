@@ -80,8 +80,46 @@ private data class Release(val version: String, val sections: List<ChangeSection
  * Keep this in step with CHANGELOG.md in the project root (the copy used for APK release notes).
  */
 private val Releases: List<Release> by lazy {
-    listOf(Release("0.1.3", Changes013), Release("0.1.2", Changes012))
+    listOf(Release("0.1.4", Changes014), Release("0.1.3", Changes013), Release("0.1.2", Changes012))
 }
+
+private val Changes014 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.Speed, IconTone.Green, "Performance setting",
+                "Profile › Settings › Performance: High quality with every effect, or Performance for a snappier, lighter feel. Switches straight away."),
+        ),
+    ),
+    ChangeSection(
+        "Changed",
+        listOf(
+            Change(Icons.Rounded.SwipeLeft, IconTone.Teal, "Smoother screen changes",
+                "Wood-grain artwork is drawn once and reused, Studio opens in two lighter steps, and the app's code is prepared ahead of time, so switching screens holds a steady 60 fps."),
+            Change(Icons.Rounded.Bolt, IconTone.Peach, "A much smaller app",
+                "Optimised to 1.9 MB instead of 13.9 MB."),
+            Change(Icons.Rounded.AutoAwesome, IconTone.Purple, "Playful icon shapes",
+                "Settings icons sit on cookies, clovers, flowers, gems and more. The Profile initial is a slanted pill."),
+            Change(Icons.Rounded.Visibility, IconTone.Lavender, "Resting animations",
+                "The turning logo and shapes pause after 10 seconds without a touch, saving battery."),
+        ),
+    ),
+    ChangeSection(
+        "Fixed",
+        listOf(
+            Change(Icons.Rounded.SwipeLeft, IconTone.Blue, "Going back to Home",
+                "Tapping Home now slides it in like every other tab, instead of it jumping into view."),
+            Change(Icons.Rounded.Edit, IconTone.Green, "\"Unsaved\" for no reason",
+                "Tapping an option that's already selected in Studio no longer marks the design unsaved."),
+            Change(Icons.Rounded.CollectionsBookmark, IconTone.Lavender, "Collection filter chips",
+                "They scroll right to the screen edges instead of being cut off."),
+            Change(Icons.Rounded.Delete, IconTone.Red, "Removing a product",
+                "Going back during removal can't close two screens, and the removal always completes."),
+            Change(Icons.Rounded.Palette, IconTone.Pink, "Dragging text in Studio",
+                "Smoother: the title bar and the wood grain no longer redraw on every frame."),
+        ),
+    ),
+)
 
 private val Changes013 = listOf(
     ChangeSection(

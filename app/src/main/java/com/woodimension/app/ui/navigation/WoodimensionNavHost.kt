@@ -57,7 +57,15 @@ import com.woodimension.app.ui.studio.StudioScreen
 /** Navigates to a top-level tab, keeping one copy of each tab and restoring its state. */
 fun NavHostController.navigateToTopLevel(destination: TopLevelDestination) {
     navigate(destination.route) {
-        popUpTo(graph.findStartDestination().id) { saveState = true }
+        // Home is the start screen, so plainly navigating back to it counts as a "back" move:
+        // the navigation library then draws Home underneath the screen being left, which
+        // covered Home and made it jump into view. Popping Home too (saving its state) and
+        // re-opening it with that state restored makes it a forward move like every other tab:
+        // it slides in on top, with its scroll position and everything else kept.
+        popUpTo(graph.findStartDestination().id) {
+            saveState = true
+            inclusive = destination == TopLevelDestination.Home
+        }
         launchSingleTop = true
         restoreState = true
     }
@@ -93,6 +101,18 @@ private fun NavScope.tabEnter(performance: Boolean): EnterTransition {
     }
     return slideInHorizontally(NavMotion.pageSlide) { w -> sign * (w * NavMotion.PageEnterOffset).toInt() } +
         fadeIn(NavMotion.pageFadeIn)
+}
+
+/**
+ * Leaving a tab with the system Back gesture/button. That's always a "back" move, and the
+ * navigation library then draws the leaving page on top of the one returning. So the leaving
+ * page slides fully off the side (instead of drifting a little) and never covers the page
+ * coming in underneath.
+ */
+private fun NavScope.tabBackExit(performance: Boolean): ExitTransition {
+    val sign = if (tabForward) -1 else 1
+    val slide = slideOutHorizontally(if (performance) NavMotion.snappyPageSlide else NavMotion.pageSlide) { w -> sign * w }
+    return if (performance) slide else slide + fadeOut(NavMotion.pageFadeOut)
 }
 
 private fun NavScope.tabExit(performance: Boolean): ExitTransition {
@@ -169,7 +189,7 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
     val popExit: NavScope.() -> ExitTransition = {
         when {
             reducedMotion -> fadeOut(NavMotion.reducedFade)
-            isTabSwitch -> tabExit(performance)
+            isTabSwitch -> tabBackExit(performance)
             else -> slideOutOfContainer(end, slide) + deepFadeOut(0.4f)
         }
     }

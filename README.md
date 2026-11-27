@@ -8,7 +8,7 @@ learn about woods and how to care for them, and collect badges along the way.
 
 It works fully offline, needs no account, and keeps everything on your device.
 
-**Current version: 0.1.3** · Android 8.0 or newer · [Download](https://github.com/LuckyMike-Michail/woodimension/releases/latest) · [What's new](CHANGELOG.md) · [Licence](LICENSE)
+**Current version: 0.1.4** · Android 8.0 or newer · [Download](https://github.com/LuckyMike-Michail/woodimension/releases/latest) · [What's new](CHANGELOG.md) · [Licence](LICENSE)
 
 ---
 
@@ -65,6 +65,7 @@ previous version and keep your collection, designs and settings.
 - **Discover.** A wood library, care guides with step-by-step checklists, a product catalogue and Woodimension Labs.
 - **Badges.** Earned by registering, designing, learning and exploring. No streaks, no pressure.
 - **Make it yours.** Colour themes (Woodimension, your wallpaper with Material You, six ready-made themes, or your own colours), light/dark/pure black, classic or floating pill navigation bar, text size, high contrast, reduce motion and haptics.
+- **Smooth on any phone.** Choose High quality for every effect, or Performance for a snappier, lighter feel.
 - **Expressive motion.** Material 3 Expressive springs, shape morphing, direction-aware screen transitions and a sliding navigation bubble, all of which fall back to simple fades with Reduce motion.
 
 ## Build from source

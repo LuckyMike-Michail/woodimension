@@ -35,6 +35,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
@@ -162,10 +163,13 @@ fun cachedWoodGrain(bounds: Rect, seed: Int): WoodGrain = synchronized(grainCach
 private fun cachedWoodGrain(size: Size, seed: Int): WoodGrain = cachedWoodGrain(Rect(Offset.Zero, size), seed)
 
 /**
- * Fills the element with simulated wood grain. The grain sits in its own graphics layer, so
- * animations elsewhere on the screen never make it redraw its many grain lines.
+ * Fills the element with simulated wood grain. The grain is drawn once into its own cached
+ * layer (an off-screen image), so screen transitions, scrolling and animations elsewhere just
+ * move that image instead of redrawing its many grain lines and knot rings every frame.
  */
-fun Modifier.woodGrain(base: Color, grainColor: Color, seed: Int): Modifier = graphicsLayer().drawWithCache {
+fun Modifier.woodGrain(base: Color, grainColor: Color, seed: Int): Modifier = graphicsLayer {
+    compositingStrategy = CompositingStrategy.Offscreen
+}.drawWithCache {
     val grain = cachedWoodGrain(size, seed)
     onDrawBehind { drawWoodGrain(grain, base, grainColor) }
 }

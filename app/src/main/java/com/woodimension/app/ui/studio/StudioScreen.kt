@@ -63,6 +63,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -176,6 +177,14 @@ fun StudioScreen(viewModel: StudioViewModel = viewModel(factory = AppViewModelPr
             // Side by side on wide screens, and on short ones (a phone turned sideways), where a
             // preview on top would leave the controls little or no room.
             val wide = maxWidth >= 720.dp || (maxWidth > maxHeight && maxHeight < 480.dp)
+            // Build the preview on Studio's first frame and the controls on the next, so opening
+            // Studio is split over two lighter frames instead of one heavy one. (During the
+            // screen change the page is still sliding in, so the one-frame wait isn't visible.)
+            var controlsReady by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                withFrameNanos { }
+                controlsReady = true
+            }
             // Read here: inside Column, the BoxWithConstraintsScope receiver is hidden
             // by Compose's @LayoutScopeMarker DSL marker.
             // Never more than half the height, so the controls below always keep room.
@@ -183,11 +192,15 @@ fun StudioScreen(viewModel: StudioViewModel = viewModel(factory = AppViewModelPr
             if (wide) {
                 Row(Modifier.fillMaxSize().padding(bottom = bottomPadding).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     PreviewCard(state.design, viewModel::moveText, Modifier.weight(1f).fillMaxHeight())
-                    StudioControls(
-                        state = state,
-                        viewModel = viewModel,
-                        modifier = Modifier.weight(1f),
-                    )
+                    if (controlsReady) {
+                        StudioControls(
+                            state = state,
+                            viewModel = viewModel,
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        Spacer(Modifier.weight(1f))
+                    }
                 }
             } else {
                 Column(Modifier.fillMaxSize()) {
@@ -199,12 +212,16 @@ fun StudioScreen(viewModel: StudioViewModel = viewModel(factory = AppViewModelPr
                             .height(previewHeight)
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                     )
-                    StudioControls(
-                        state = state,
-                        viewModel = viewModel,
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomPadding),
-                    )
+                    if (controlsReady) {
+                        StudioControls(
+                            state = state,
+                            viewModel = viewModel,
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomPadding),
+                        )
+                    } else {
+                        Spacer(Modifier.weight(1f))
+                    }
                 }
             }
         }

@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
 import com.woodimension.app.data.model.AchievementDefinition
+import com.woodimension.app.data.model.BadgeShape
 import com.woodimension.app.data.model.BadgeTone
 import com.woodimension.app.designsystem.shapes.OrganicShapes
 import com.woodimension.app.designsystem.shapes.toPath
@@ -42,6 +43,16 @@ private fun BadgeTone.colors(): Pair<Color, Color> = when (this) {
  * Organic achievement badge. Locked badges are a grey circle with a progress ring;
  * unlocking morphs the circle into the badge's own shape with a springy pop and spin.
  */
+/**
+ * Circle-to-badge morphs, built once per badge shape and shared. Building a Morph matches up
+ * the two outlines and is relatively expensive, and Profile and Home show several badges, so
+ * rebuilding them on every visit cost time on the first frame of those screens.
+ */
+private val badgeMorphs = java.util.concurrent.ConcurrentHashMap<BadgeShape, Morph>()
+
+private fun badgeMorph(shape: BadgeShape): Morph =
+    badgeMorphs.getOrPut(shape) { Morph(OrganicShapes.Circle, OrganicShapes.forBadge(shape)) }
+
 @Composable
 fun AchievementBadge(
     definition: AchievementDefinition,
@@ -51,7 +62,7 @@ fun AchievementBadge(
     size: Dp = 72.dp,
     animateEntrance: Boolean = false,
 ) {
-    val morph = remember(definition.shape) { Morph(OrganicShapes.Circle, OrganicShapes.forBadge(definition.shape)) }
+    val morph = badgeMorph(definition.shape)
     val target = if (unlocked) 1f else 0f
     val morphProgress = remember { Animatable(if (animateEntrance) 0f else target) }
     val spec = WoodMotion.spatialSlow<Float>()

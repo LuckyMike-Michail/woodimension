@@ -3,16 +3,34 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
-## Unreleased (next version)
+## 0.1.4
+
+Everything below is new since 0.1.3.
+
+### Short release notes (fits a 500-character store limit)
+
+Copy this block into the APK / store "What's new" field:
+
+```
+• New Performance setting: High quality or snappier Performance
+• Smoother screen changes and a much smaller, faster app (1.9 MB)
+• Going back to Home now slides in like every other tab
+• Playful new icon shapes in Profile and settings
+• Fixes: "unsaved" for no reason, collection filter chips, removing a product, and more
+```
 
 ### Added
 
-- **Performance setting.** Profile › Settings › Performance: **High quality** (default: every effect, smoother animations) or **Performance** (pages slide without cross-fading, quick plain title fades, quicker bars without overshoot, background animations and scroll fade-ins off). Switches straight away. Measured on a 120 Hz phone, Performance halves the slowest frames during tab switches (99th percentile about 32 ms → 16 ms).
+- **Performance setting.** Profile › Settings › Performance: **High quality** (default: every effect, smoother animations) or **Performance** (pages slide without cross-fading, quick plain title fades, quicker bars without overshoot, background animations and scroll fade-ins off). Switches straight away.
 
 ### Changed
 
-- **Faster, much smaller app.** Release and demo builds are now optimised with R8: the APK shrinks from 13.9 MB to 1.9 MB and the slowest frames are shorter.
-
+- **Smoother screen changes.** Measured on a 120 Hz phone, the slowest frames when switching tabs dropped from about 32 ms to 14–17 ms in High quality, and to about 15 ms in Performance, so screen changes now hold 60 fps. How:
+  - Wood-grain artwork (cards, Home header, Discover, the Studio preview) is drawn once into a cached image instead of redrawing every grain line on every frame.
+  - Creative Studio opens in two lighter steps: the preview first, the controls a frame later.
+  - Badge shapes are built once and reused instead of on every visit to Home and Profile.
+  - The app ships a recorded startup profile, so Android compiles the code behind each screen ahead of time.
+- **Faster, much smaller app.** Release and demo builds are now optimised with R8: the APK shrinks from 13.9 MB to 1.9 MB.
 - **Playful icon shapes.** The pastel icons in Profile, Appearance, Navigation bar settings and What's new now sit on Material 3 Expressive shapes (cookies, clovers, flower, sunny, gem, puffy and more) instead of plain rounded squares. Each setting always keeps the same shape.
 - **Profile initial.** The circle with your initial is now a slanted pill.
 - **Release wording.** Release builds say "Reset app data" (it clears your real products and designs) and no longer call themselves a prototype with demonstration features; About and Privacy match. The demo build keeps its demo wording.
@@ -20,10 +38,16 @@ The same changes are shown in the app under **Profile › About › What's new**
 
 ### Fixed
 
+- **Going back to Home.** Tapping Home in the navigation bar now slides Home in like every other tab. Before, Home was drawn underneath the screen you were leaving, which covered it and then made it jump into view. With the system Back gesture, the screen you leave now slides fully out of the way instead.
 - **"Unsaved" for no reason.** Tapping an option that's already selected in Creative Studio no longer marks the design unsaved or saves a pointless draft.
 - **Collection filter chips** now scroll right to the screen edges instead of being cut off 16dp in.
 - **Removing a product** while going back can no longer close two screens, and the removal always completes once confirmed.
-- **Smoother text dragging in Studio.** The title bar no longer redraws on every frame while you move the text.
+- **Smoother text dragging in Studio.** The title bar no longer redraws on every frame while you move the text, and neither does the wood grain under your text.
+
+### Behind the scenes
+
+- **Recorded baseline profile.** A new `baselineprofile` module drives the demo app through real journeys (tabs, scrolling, settings) on a connected phone and records which code to compile ahead of time: `./gradlew :app:generateBaselineProfile`. It only ever runs against the demo app.
+- **R8 rules** in `app/proguard-rules.pro`; the mapping file for crash reports is written to `app/build/outputs/mapping/`.
 
 ## 0.1.3
 
