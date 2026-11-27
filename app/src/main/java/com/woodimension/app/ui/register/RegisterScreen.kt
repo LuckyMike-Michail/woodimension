@@ -44,6 +44,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -132,16 +136,23 @@ private fun RegisterForm(viewModel: RegisterViewModel, state: RegisterUiState, o
                 style = MaterialTheme.typography.bodyLarge,
             )
             OutlinedTextField(
-                value = viewModel.code,
-                onValueChange = viewModel::onCodeChange,
+                state = viewModel.codeState,
+                inputTransformation = CodeInputTransformation,
+                outputTransformation = CodeOutputTransformation,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 label = { Text("Registration code") },
                 placeholder = { Text("WD-BK-1234") },
                 leadingIcon = { Icon(Icons.Rounded.ConfirmationNumber, contentDescription = null) },
-                singleLine = true,
                 enabled = !verifying,
-                isError = state is RegisterUiState.Failure,
+                isError = state is RegisterUiState.Failure || viewModel.problem != null,
                 supportingText = {
-                    Text((state as? RegisterUiState.Failure)?.message ?: "Letters and numbers only. Dashes are added for you.")
+                    Text(
+                        (state as? RegisterUiState.Failure)?.message
+                            ?: viewModel.problem?.message
+                            ?: "Letters and numbers only. Dashes are added for you.",
+                        // Read out when it changes, so screen reader users hear what went wrong.
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
                 },
                 textStyle = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Monospace),
                 keyboardOptions = KeyboardOptions(
@@ -150,7 +161,7 @@ private fun RegisterForm(viewModel: RegisterViewModel, state: RegisterUiState, o
                     autoCorrectEnabled = false,
                     imeAction = ImeAction.Done,
                 ),
-                keyboardActions = KeyboardActions(onDone = { if (viewModel.canSubmit) onSubmit() }),
+                onKeyboardAction = { if (viewModel.canSubmit) onSubmit() else viewModel.submit() },
                 shape = RoundedCornerShape(20.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -168,7 +179,7 @@ private fun RegisterForm(viewModel: RegisterViewModel, state: RegisterUiState, o
                     }
                 } else {
                     ExpressiveButton(
-                        text = "Register product",
+                        text = if (viewModel.waitSeconds > 0) "Try again in ${viewModel.waitSeconds} s" else "Register product",
                         onClick = onSubmit,
                         enabled = viewModel.canSubmit,
                         icon = Icons.Rounded.VerifiedUser,
@@ -177,19 +188,26 @@ private fun RegisterForm(viewModel: RegisterViewModel, state: RegisterUiState, o
                     )
                 }
             }
+            if (viewModel.waitSeconds > 0) {
+                Text(
+                    "Several codes weren't found in a row, so there's a short pause before the next try. Check the code against your certificate in the meantime.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             AnimatedVisibility(visible = !verifying) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (viewModel.demoCodes.isEmpty()) {
                         // Release builds: no demonstration codes are included.
                         DemoNotice(
-                            "Product registration isn't available in this version yet. " +
-                                "Certificates will be verified securely online in a future update.",
+                            "Verified product registration is still under development. Codes can't be registered in this version: " +
+                                "certificates will be checked securely by Woodimension online in a future update. You can still check that a code is typed correctly.",
                         )
                     } else {
                         DemoNotice(
-                            "Prototype: codes are checked against demonstration data stored on this device. " +
-                                "Real certificates will be verified securely online in a future version.",
+                            "Demo build: codes are checked against sample data stored on this device. This is not secure verification, " +
+                                "and real certificates can't be registered yet. Verified registration is still under development.",
                         )
                         Text("Demonstration codes", style = MaterialTheme.typography.titleSmall)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

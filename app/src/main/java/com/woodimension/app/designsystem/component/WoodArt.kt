@@ -1,6 +1,5 @@
 package com.woodimension.app.designsystem.component
 
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -54,6 +53,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
 import com.woodimension.app.data.model.ProductCategory
+import com.woodimension.app.data.model.ProductImageSource
 import com.woodimension.app.designsystem.shapes.OrganicShape
 import com.woodimension.app.designsystem.shapes.OrganicShapes
 import com.woodimension.app.designsystem.shapes.toPath
@@ -184,21 +184,36 @@ private val categoryPolygons = listOf(
 )
 
 /**
- * Product picture. Shows [imageRes] when an official photo is supplied; otherwise draws
- * replaceable placeholder artwork (wood grain plus the category icon in an organic shape).
+ * Reusable product picture for cards and detail screens.
+ *
+ * Shows the photograph from [source] when there is one ([ProductImageSource.Resource]). With
+ * no photograph, or a [ProductImageSource.Remote] one (no downloader yet), it draws placeholder
+ * artwork instead: wood grain plus the category icon in an organic shape. Placeholders are
+ * never presented as photos: [showPlaceholderLabel] adds a "Sample artwork" tag, and screen
+ * readers hear "placeholder artwork".
+ *
+ * @param contentDescription what the photo shows, for screen readers. Null for decorative use
+ * (e.g. a card whose title already names the product).
  */
 @Composable
 fun ProductImage(
     category: ProductCategory,
     modifier: Modifier = Modifier,
-    @DrawableRes imageRes: Int? = null,
+    source: ProductImageSource = ProductImageSource.None,
     shape: Shape = MaterialTheme.shapes.large,
     showPlaceholderLabel: Boolean = false,
+    contentDescription: String? = null,
 ) {
-    Box(modifier.clip(shape), contentAlignment = Alignment.Center) {
-        if (imageRes != null) {
+    val description = contentDescription?.let { if (source.isPhotograph) it else "$it, placeholder artwork" }
+    Box(
+        modifier
+            .clip(shape)
+            .then(if (description != null) Modifier.semantics { this.contentDescription = description } else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (source is ProductImageSource.Resource) {
             Image(
-                painter = painterResource(imageRes),
+                painter = painterResource(source.resId),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),

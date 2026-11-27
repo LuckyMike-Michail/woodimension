@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.woodimension.app.R
 import com.woodimension.app.data.content.isDemoBuild
+import com.woodimension.app.data.diagnostics.DiagnosticsConfig
 import com.woodimension.app.designsystem.component.BrandMark
 
 @Composable
@@ -97,7 +98,7 @@ fun AboutScreen(onBack: () -> Unit) {
         } else {
             InfoSection(
                 "Early version",
-                "Product registration opens when secure online verification launches. Product images are placeholder artwork for now, and ordering and payments are not available yet.",
+                "Verified product registration is still under development: it opens when secure online verification launches. Product images are placeholder artwork for now, and ordering and payments are not available yet.",
             )
         }
         InfoSection(
@@ -116,11 +117,18 @@ fun PrivacyScreen(onBack: () -> Unit) {
         )
         InfoSection(
             "What is stored, and where",
-            "Your display name, settings, registered products, saved designs, achievements and learning progress are stored only on this device, in the app's private storage.",
+            "Your display name, settings, registered products, saved designs (with their local references), achievements, learning progress and the news you dismissed are stored only on this device, in the app's private storage. " +
+                "Cloud backups and device-to-device transfers are switched off for this data.",
         )
         InfoSection(
             "Sharing",
-            "Nothing about you leaves your device unless you choose to export a design. Exporting opens Android's share sheet, and you decide which app receives the design specification.",
+            "Nothing about you leaves your device unless you choose to export a design. Exporting opens Android's share sheet, and you decide which app receives the design picture or specification. " +
+                "Saving or exporting a design is not an order: nothing is sent to Woodimension.",
+        )
+        InfoSection(
+            "Error log",
+            "To help with problem reports, the app keeps a short log of recent errors and the last crash on this device. Before anything is written, registration codes, design references, email addresses, links, file paths, long numbers and anything that looks like a password or key are removed. " +
+                "It keeps only the latest 20 errors, is never sent automatically, and you can clear it in Send diagnostics.",
         )
         InfoSection(
             "Checking for updates",
@@ -130,9 +138,14 @@ fun PrivacyScreen(onBack: () -> Unit) {
         )
         InfoSection(
             "Diagnostics",
-            "Profile › Settings › Send diagnostics creates a report about your phone model, Android version, screen, app version and app settings, plus totals such as how many products you've registered. " +
-                "It never includes your name, registration codes, product details, designs or anything you've typed (apart from a note you choose to add). " +
-                "You see the full report first, and it's sent from your own email app only if you press Send there. The app itself never sends it.",
+            "Profile › Settings › Send diagnostics is optional. You choose what to include: app version, Android version, device model and screen, app settings, usage totals, the error log and crash details, plus your own description of the problem. " +
+                "It never includes your name, registration codes, product details, designs, passwords, files or device identifiers such as serial numbers. " +
+                "You see the full report first. " +
+                if (DiagnosticsConfig.isEmailConfigured) {
+                    "It's sent from your own email app only if you press Send there. The app itself never sends it."
+                } else {
+                    "Reports aren't being sent at the moment: the diagnostics email address hasn't been set up yet, so sending is switched off. You can only copy the report."
+                },
         )
         InfoSection(
             "Deleting your data",

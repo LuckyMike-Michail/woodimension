@@ -73,6 +73,8 @@ class UpdateChecker(
     } catch (e: IOException) {
         UpdateCheckResult.Failed("Couldn't reach GitHub. Check your internet connection and try again.")
     } catch (e: Exception) {
+        // Unexpected (not just being offline): note it for an optional diagnostics report.
+        com.woodimension.app.data.diagnostics.AppErrorLog.record("Update check", e)
         UpdateCheckResult.Failed("Couldn't read the latest release. Please try again later.")
     }
 

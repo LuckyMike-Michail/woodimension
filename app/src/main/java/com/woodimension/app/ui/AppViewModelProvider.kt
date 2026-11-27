@@ -9,7 +9,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.woodimension.app.AppContainer
 import com.woodimension.app.WoodimensionApplication
+import com.woodimension.app.ui.catalog.CatalogueViewModel
 import com.woodimension.app.ui.catalog.ProductDetailViewModel
+import com.woodimension.app.ui.discover.LabsViewModel
 import com.woodimension.app.ui.collection.CollectionViewModel
 import com.woodimension.app.ui.collection.OwnedProductViewModel
 import com.woodimension.app.ui.discover.DiscoverViewModel
@@ -33,6 +35,8 @@ object AppViewModelProvider {
         initializer { OwnedProductViewModel(createSavedStateHandle(), container().collection) }
         initializer { RegisterViewModel(container().registration) }
         initializer { ProductDetailViewModel(createSavedStateHandle(), container().catalog) }
+        initializer { CatalogueViewModel(container().catalog) }
+        initializer { LabsViewModel(container().catalog, container().preferences) }
         initializer { StudioViewModel(createSavedStateHandle(), container().designs, container().studioDrafts) }
         initializer { DiscoverViewModel(container().catalog, container().preferences, container().achievements) }
         initializer {

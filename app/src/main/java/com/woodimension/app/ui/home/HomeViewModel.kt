@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 data class HomeUiState(
     val displayName: String = "",
@@ -25,8 +26,10 @@ data class HomeUiState(
     val totalAchievements: Int = 0,
     val designCount: Int = 0,
     val featuredProducts: List<CatalogProduct> = emptyList(),
-    val featuredAnnouncement: Announcement? = null,
+    /** Announcements still showing on Home (featured first). Dismissed ones are left out. */
     val announcements: List<Announcement> = emptyList(),
+    /** How many announcements were dismissed (they're kept in Woodimension Labs). */
+    val dismissedCount: Int = 0,
 )
 
 class HomeViewModel(
@@ -34,14 +37,12 @@ class HomeViewModel(
     achievements: AchievementRepository,
     designs: DesignRepository,
     catalog: CatalogRepository,
-    preferences: UserPreferencesRepository,
+    private val preferences: UserPreferencesRepository,
 ) : ViewModel() {
 
-    private val staticContent = HomeUiState(
-        featuredProducts = catalog.featuredProducts(),
-        featuredAnnouncement = catalog.announcements().firstOrNull { it.featured },
-        announcements = catalog.announcements().filterNot { it.featured },
-    )
+    private val allAnnouncements = catalog.announcements().sortedByDescending { it.featured }
+
+    private val staticContent = HomeUiState(featuredProducts = catalog.featuredProducts())
 
     val uiState: StateFlow<HomeUiState> = combine(
         collection.products,
@@ -50,6 +51,7 @@ class HomeViewModel(
         preferences.preferences,
     ) { products, achievementStates, savedDesigns, prefs ->
         val unlocked = achievementStates.filter { it.isUnlocked }
+        val dismissed = prefs.dismissedAnnouncements
         staticContent.copy(
             displayName = prefs.displayName,
             registeredCount = products.size,
@@ -58,6 +60,18 @@ class HomeViewModel(
             unlockedCount = unlocked.size,
             totalAchievements = achievementStates.size,
             designCount = savedDesigns.size,
+            announcements = allAnnouncements.filterNot { it.id in dismissed },
+            dismissedCount = allAnnouncements.count { it.id in dismissed },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), staticContent)
+
+    /** Hides an announcement from Home. It stays readable in Woodimension Labs. */
+    fun dismiss(id: String) {
+        viewModelScope.launch { preferences.setAnnouncementDismissed(id, dismissed = true) }
+    }
+
+    /** Brings back a just-dismissed announcement ("Undo"). */
+    fun restore(id: String) {
+        viewModelScope.launch { preferences.setAnnouncementDismissed(id, dismissed = false) }
+    }
 }

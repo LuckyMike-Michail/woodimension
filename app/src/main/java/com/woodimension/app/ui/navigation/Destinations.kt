@@ -59,6 +59,7 @@ object Routes {
     const val DIAGNOSTICS = "diagnostics"
     const val NAVIGATION_BAR = "navigation_bar"
     const val WHATS_NEW = "whats_new"
+    const val ONBOARDING = "onboarding"
 
     fun studio(designId: Long? = null, category: String? = null): String = buildString {
         append(STUDIO)

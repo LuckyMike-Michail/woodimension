@@ -4,11 +4,17 @@ import com.woodimension.app.data.model.Announcement
 import com.woodimension.app.data.model.CatalogProduct
 import com.woodimension.app.data.model.LabsProject
 import com.woodimension.app.data.model.LabsStatus
+import com.woodimension.app.data.model.ProductAvailability
 import com.woodimension.app.data.model.ProductCategory
 
 /**
- * Bundled sample content. Replace with a remote catalogue later by providing a new
+ * Bundled catalogue content. Replace with a remote catalogue later by providing a new
  * CatalogRepository implementation; screens only depend on the repository interface.
+ *
+ * Adding real product facts: put a photo in res/drawable and set
+ * `image = ProductImageSource.Resource(R.drawable.…)`, and set `dimensions` once the size is
+ * confirmed. Leave them unset rather than guessing: the app then shows labelled placeholder
+ * artwork and "Not published yet".
  */
 object SampleCatalog {
 
@@ -114,6 +120,7 @@ object SampleCatalog {
             description = "Snowflakes, baubles and stars engraved with names and years. A favourite for first Christmases and family sets.",
             personalisationOptions = listOf("Name and year", "Snowflake, bauble or star", "Ribbon colour"),
             featured = true,
+            availability = ProductAvailability.Seasonal,
         ),
     )
 

@@ -71,6 +71,9 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.toShape
 import com.woodimension.app.ui.AppViewModelProvider
 import com.woodimension.app.ui.common.DeleteDesignDialog
+import com.woodimension.app.ui.common.DesignMenu
+import com.woodimension.app.ui.common.RenameDesignDialog
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.ui.platform.LocalContext
 import com.woodimension.app.designsystem.theme.LocalButtonBorder
 import com.woodimension.app.ui.tabScreenInsets
@@ -88,6 +91,7 @@ fun ProfileScreen(
     onOpenUpdates: () -> Unit,
     onOpenDiagnostics: () -> Unit,
     onOpenWhatsNew: () -> Unit,
+    onReplayIntroduction: () -> Unit,
     viewModel: ProfileViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -97,6 +101,7 @@ fun ProfileScreen(
     var confirmReset by rememberSaveable { mutableStateOf(false) }
     var selectedAchievement by remember { mutableStateOf<AchievementState?>(null) }
     var designToDelete by remember { mutableStateOf<Design?>(null) }
+    var designToRename by remember { mutableStateOf<Design?>(null) }
 
     TabTitle(destination = TopLevelDestination.Profile, title = "Profile")
 
@@ -166,7 +171,13 @@ fun ProfileScreen(
                 }
             }
             items(state.designs, key = { "design-${it.id}" }) { design ->
-                SavedDesignRow(design, onEdit = { onEditDesign(design.id) }, onDelete = { designToDelete = design })
+                SavedDesignRow(
+                    design,
+                    onEdit = { onEditDesign(design.id) },
+                    onDelete = { designToDelete = design },
+                    onRename = { designToRename = design },
+                    onDuplicate = { viewModel.duplicateDesign(design.id) },
+                )
             }
 
             item(key = "settingsHeader") { SettingsSectionHeader("Settings") }
@@ -203,9 +214,20 @@ fun ProfileScreen(
                     tile {
                         NavigationRow(
                             title = "Send diagnostics",
-                            subtitle = "Email a device and app report to the developer",
+                            subtitle = "Optional problem report you review first",
                             onClick = onOpenDiagnostics,
                             leading = { SettingIcon(Icons.Rounded.BugReport, IconTone.Red) },
+                        )
+                    }
+                    tile {
+                        NavigationRow(
+                            title = "Replay introduction",
+                            subtitle = "See the welcome tour again",
+                            onClick = {
+                                haptics.click()
+                                onReplayIntroduction()
+                            },
+                            leading = { SettingIcon(Icons.Rounded.AutoAwesome, IconTone.Lavender) },
                         )
                     }
                 }
@@ -322,6 +344,17 @@ fun ProfileScreen(
         )
     }
 
+    designToRename?.let { design ->
+        RenameDesignDialog(
+            initial = design.name,
+            onDismiss = { designToRename = null },
+            onRename = { name ->
+                viewModel.renameDesign(design.id, name)
+                designToRename = null
+            },
+        )
+    }
+
     designToDelete?.let { design ->
         DeleteDesignDialog(
             name = design.name,
@@ -418,7 +451,13 @@ private fun AchievementTile(achievement: AchievementState, modifier: Modifier = 
 }
 
 @Composable
-private fun SavedDesignRow(design: Design, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun SavedDesignRow(
+    design: Design,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onRename: () -> Unit,
+    onDuplicate: () -> Unit,
+) {
     Surface(
         onClick = onEdit,
         shape = MaterialTheme.shapes.large,
@@ -434,7 +473,7 @@ private fun SavedDesignRow(design: Design, onEdit: () -> Unit, onDelete: () -> U
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(design.name, style = MaterialTheme.typography.titleMedium)
+                Text(design.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
                     "${design.category.shortName} · ${design.shape.displayName}",
                     style = MaterialTheme.typography.bodySmall,
@@ -446,7 +485,7 @@ private fun SavedDesignRow(design: Design, onEdit: () -> Unit, onDelete: () -> U
                 }
             }
             IconButton(onClick = onEdit) { Icon(Icons.Rounded.Palette, contentDescription = "Edit ${design.name} in Creative Studio") }
-            IconButton(onClick = onDelete) { Icon(Icons.Rounded.Delete, contentDescription = "Delete ${design.name}") }
+            DesignMenu(name = design.name, onRename = onRename, onDuplicate = onDuplicate, onDelete = onDelete)
         }
     }
 }

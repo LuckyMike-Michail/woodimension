@@ -9,7 +9,7 @@ learn about woods and how to care for them, and collect badges along the way.
 It works offline, needs no account, and keeps everything on your device. The only time it
 goes online is when you ask it to check for updates.
 
-**Current version: 0.1.5** · Android 8.0 or newer · [Download](https://github.com/LuckyMike-Michail/woodimension/releases/latest) · [What's new](CHANGELOG.md) · [Licence](LICENSE)
+**Current version: 0.2.0** · Android 8.0 or newer · [Download](https://github.com/LuckyMike-Michail/woodimension/releases/latest) · [What's new](CHANGELOG.md) · [Licence](LICENSE)
 
 ---
 
@@ -63,7 +63,9 @@ previous version and keep your collection, designs and settings.
 ## Features
 
 - **My collection.** Register Woodimension products with the code on their certificate, sort them onto shelves and mark favourites.
-- **Creative Studio.** Design a personalised keychain, bookmark or coaster: wood, shape, text, font, size, engraving depth and pattern, with a live preview you can drag the text around in. Unsaved work is kept automatically. Export a design as a shareable specification.
+- **Creative Studio.** Design a personalised keychain, bookmark or coaster: wood, shape, text, font, size, engraving depth and pattern, with a live preview you can drag the text around in. Unsaved work is kept automatically. Save, rename and duplicate designs, each with a local reference; see a full design summary; and export a preview image or a specification. Saving is never an order.
+- **Welcome tour.** A short, skippable introduction on first launch, replayable from Profile.
+- **Catalogue.** Every product with its starting price, materials, availability and Studio support. Real photos and dimensions are added as they're confirmed; until then the app says so.
 - **Discover.** A wood library, care guides with step-by-step checklists, a product catalogue and Woodimension Labs.
 - **Badges.** Earned by registering, designing, learning and exploring. No streaks, no pressure.
 - **Make it yours.** Colour themes (Woodimension, your wallpaper with Material You, six ready-made themes, or your own colours), light/dark/pure black, classic or floating pill navigation bar, text size, high contrast, reduce motion and haptics.
@@ -173,7 +175,9 @@ never into release builds.
 - [ ] Interactive 3D product previews
 - [ ] Official product photography, logo and splash screen
 - [ ] Move UI strings to resources and add translations
-- [ ] Enable R8 minification for release builds
+- [x] Enable R8 minification for release builds
+- [ ] Diagnostics email address (set `DiagnosticsConfig.EMAIL_ADDRESS`)
+- [ ] Design submissions to Woodimension (needs an ordering backend; see `DesignSubmissionService`)
 - [ ] Compose UI tests
 
 ## Licence

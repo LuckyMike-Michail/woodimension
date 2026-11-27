@@ -58,6 +58,8 @@ class UserPreferencesRepository(context: Context) {
         val LastDiagnosticsSentAt = longPreferencesKey("last_diagnostics_sent_at")
         val ExploredWoods = stringSetPreferencesKey("explored_woods")
         val CareSteps = stringSetPreferencesKey("care_steps")
+        val DismissedAnnouncements = stringSetPreferencesKey("dismissed_announcements")
+        val OnboardingCompleted = booleanPreferencesKey("onboarding_completed")
     }
 
     val preferences: Flow<UserPreferences> = store.data
@@ -90,6 +92,8 @@ class UserPreferencesRepository(context: Context) {
                 lastDiagnosticsSentAt = p[Keys.LastDiagnosticsSentAt] ?: 0L,
                 exploredWoods = p[Keys.ExploredWoods] ?: emptySet(),
                 completedCareSteps = p[Keys.CareSteps] ?: emptySet(),
+                dismissedAnnouncements = p[Keys.DismissedAnnouncements] ?: emptySet(),
+                onboardingCompleted = p[Keys.OnboardingCompleted],
             )
         }
 
@@ -124,6 +128,16 @@ class UserPreferencesRepository(context: Context) {
         store.edit { it[Keys.LandscapeNavPosition] = position.name }
     }
     suspend fun markDiagnosticsSent(atMillis: Long) { store.edit { it[Keys.LastDiagnosticsSentAt] = atMillis } }
+
+    suspend fun setOnboardingCompleted(completed: Boolean) { store.edit { it[Keys.OnboardingCompleted] = completed } }
+
+    /** Hides ([dismissed] = true) or shows again an announcement on Home. */
+    suspend fun setAnnouncementDismissed(id: String, dismissed: Boolean) {
+        store.edit { p ->
+            val current = p[Keys.DismissedAnnouncements] ?: emptySet()
+            p[Keys.DismissedAnnouncements] = if (dismissed) current + id else current - id
+        }
+    }
 
     /** Records that a wood entry was opened and returns how many distinct woods have been explored. */
     suspend fun markWoodExplored(woodId: String): Int {

@@ -11,7 +11,7 @@ import androidx.room.RoomDatabase
         DesignEntity::class,
         AchievementProgressEntity::class,
     ],
-    version = 1,
+    version = 2,
     // Each version's schema is exported to app/schemas (see room.schemaLocation in
     // app/build.gradle.kts). Commit those files; see WoodimensionMigrations before changing this.
     exportSchema = true,

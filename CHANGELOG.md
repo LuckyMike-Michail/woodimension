@@ -3,6 +3,63 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.2.0
+
+Everything below is new since 0.1.5. Prepared for school beta testing.
+
+### Short release notes (fits a 500-character store limit)
+
+Copy this block into the APK / store "What's new" field:
+
+```
+• New welcome tour on first launch (replay it in Profile)
+• Creative Studio: rename, duplicate, design summary, references and image export
+• Home puts Studio and the catalogue first; news cards are compact and dismissible
+• Catalogue shows materials, starting price, availability and Studio support
+• Clearer registration errors
+• Diagnostics: choose what to include; nothing is sent automatically
+```
+
+### Added
+
+- **Welcome tour.** Five short pages introduce Woodimension, the catalogue, Creative Studio, registering pieces and badges, and personalising the app. It appears once, on the first launch of a fresh install (not when updating), can be skipped at any time, and can be replayed from **Profile › Settings › Replay introduction**.
+- **Creative Studio: manage designs.** Rename, duplicate and delete (with confirmation) from **My designs** in Studio or **Saved designs** in Profile.
+- **Design references.** Every saved design gets a local reference such as `WDD-7F3K-92QD`. Existing designs are given one when you update. It's for your own records, not an order number.
+- **Design summary** in Studio: product, wood, shape, dimensions (confirmed by Woodimension when ordering), text, font, size, depth, pattern, text position, reference and whether it's saved.
+- **Export preview image.** Shares a PNG of the live preview with a caption that says it's a preview, not an order.
+- **Dismissible news on Home.** Announcements (including spruce) are compact cards: tap to expand, × to dismiss, with Undo. Dismissals are remembered, and everything stays readable in **Discover › Woodimension Labs › Workshop news**, where you can put an item back on Home.
+- **Catalogue details.** Cards show a short description, starting price, availability and whether you can design the product in Studio. Product pages list starting price, price range, materials, dimensions, availability and customisation. A filter shows only products you can design in Studio.
+- **Expressive loading shape on Check for updates.** The button's refresh icon is now a Material 3 Expressive loading indicator: while checking, a shape morphs into another inside a round, theme-coloured highlight, playing all 35 expressive shapes in a random order and reshuffling after each round. It rests on a single shape when idle and with Reduce motion.
+- **Diagnostics choices.** Choose what goes in a report (app version, Android version, device, settings, usage totals, error log, crash details), add a description, and review it before sharing. A small sanitised error log and the last crash are kept on the device for this, and can be cleared.
+
+### Changed
+
+- **Home** now leads with Creative Studio and the catalogue, with a more compact header and clearer spacing.
+- **Registration errors** say exactly what's wrong (doesn't start with WD, too short, unknown product letters) as you type. After five codes in a row aren't found, there's a 30-second pause.
+- **Clearer wording about registration:** verified product registration is still under development; demo codes are checked on the device only and are never called secure verification.
+- **Saving vs ordering:** Studio, the summary and exports all state that saving keeps the design on your phone and nothing is sent to Woodimension.
+- **Navigation bars:** each floating-pill tab is now a full 48 dp touch target, and the classic bar's selected tab name is bold as well as coloured.
+- **"Finish & export"** is now **"Finish & share spec"**, to tell it apart from image export.
+- **Privacy page** describes the error log, the diagnostics choices, and that reports aren't sent while no diagnostics address is configured.
+
+### Fixed
+
+- **Typing a registration code quickly dropped characters** (e.g. "WDBK1234" became "WD-BK-134"), because the field rewrote its text on every keystroke. The dashes are now display-only, so fast typing, hardware keyboards and pasting all work.
+- A quick double tap on a back arrow could go back two screens.
+- The navigation code used a restricted Android API (reported by lint as an error); it now uses public API only.
+- The access-token part of `Authorization: Bearer …` text is now removed from logs (found by the new sanitiser tests).
+- Long design names no longer push the buttons off saved-design rows.
+
+### Behind the scenes
+
+- **Database version 2** (adds design references), with a migration that keeps every existing design.
+- **Catalogue loading** goes through a loading / error / empty state, ready for an online catalogue.
+- **Product images** use one reusable component that takes a bundled photo, a future online photo, or labelled placeholder artwork.
+- **Design submission interface** prepared for future manufacturing requests; it reports "not available" and never sends anything.
+- **Diagnostics address** is one setting: `DiagnosticsConfig.EMAIL_ADDRESS`. Sending stays off until it's filled in.
+- **Tests:** 40 unit tests (including the shape playlist) (sanitiser, diagnostics options, design references, catalogue facts, registration format, introduction rules, updates).
+- **Version:** `versionName` 0.2.0, `versionCode` 6.
+
 ## 0.1.5
 
 Everything below is new since 0.1.4.

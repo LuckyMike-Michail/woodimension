@@ -3,6 +3,7 @@ package com.woodimension.app.ui.discover
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.woodimension.app.data.model.AchievementId
+import com.woodimension.app.data.model.Announcement
 import com.woodimension.app.data.model.CareGuide
 import com.woodimension.app.data.model.CatalogProduct
 import com.woodimension.app.data.model.LabsProject
@@ -63,5 +64,29 @@ class DiscoverViewModel(
                 achievements.unlock(AchievementId.WoodGuardian)
             }
         }
+    }
+}
+
+data class LabsUiState(
+    val labs: List<LabsProject> = emptyList(),
+    /** Every workshop announcement, so dismissed ones can still be read here. */
+    val announcements: List<Announcement> = emptyList(),
+    val dismissed: Set<String> = emptySet(),
+)
+
+/** Woodimension Labs: experiments, plus the workshop news archive (including dismissed news). */
+class LabsViewModel(
+    catalog: CatalogRepository,
+    private val preferences: UserPreferencesRepository,
+) : ViewModel() {
+    private val staticContent = LabsUiState(labs = catalog.labs(), announcements = catalog.announcements())
+
+    val uiState: StateFlow<LabsUiState> = preferences.preferences
+        .map { staticContent.copy(dismissed = it.dismissedAnnouncements) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), staticContent)
+
+    /** Shows a dismissed announcement on Home again. */
+    fun showOnHome(id: String) {
+        viewModelScope.launch { preferences.setAnnouncementDismissed(id, dismissed = false) }
     }
 }

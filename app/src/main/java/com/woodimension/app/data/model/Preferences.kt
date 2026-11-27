@@ -94,4 +94,11 @@ data class UserPreferences(
     val exploredWoods: Set<String> = emptySet(),
     /** Completed care guide steps, stored as "guideId:stepIndex". */
     val completedCareSteps: Set<String> = emptySet(),
+    /** Home announcements the user dismissed (by id). They stay listed in Woodimension Labs. */
+    val dismissedAnnouncements: Set<String> = emptySet(),
+    /**
+     * The first-launch introduction has been finished or skipped. Null when never recorded:
+     * the app then decides from whether this is a fresh install or an update (see AppViewModel).
+     */
+    val onboardingCompleted: Boolean? = null,
 )

@@ -63,6 +63,7 @@ class StudioDraftStore(context: Context) {
         put("complete", d.isComplete)
         put("createdAt", d.createdAt.toEpochMilli())
         put("updatedAt", d.updatedAt.toEpochMilli())
+        put("reference", d.reference)
     }
 
     private fun fromJson(o: JSONObject) = Design(
@@ -81,5 +82,7 @@ class StudioDraftStore(context: Context) {
         isComplete = o.getBoolean("complete"),
         createdAt = Instant.ofEpochMilli(o.getLong("createdAt")),
         updatedAt = Instant.ofEpochMilli(o.getLong("updatedAt")),
+        // Drafts saved by 0.1.x have no reference; it's given when the design is saved.
+        reference = o.optString("reference", ""),
     )
 }

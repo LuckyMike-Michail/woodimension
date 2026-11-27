@@ -1,5 +1,10 @@
 package com.woodimension.app.ui.home
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,38 +22,46 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import com.woodimension.app.designsystem.theme.NavMotion
-import com.woodimension.app.ui.TabTitle
-import com.woodimension.app.ui.navigation.TopLevelDestination
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Announcement
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AddCircle
-import androidx.compose.material.icons.automirrored.rounded.Announcement
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CollectionsBookmark
 import androidx.compose.material.icons.rounded.ConfirmationNumber
 import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import kotlinx.coroutines.delay
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,26 +71,38 @@ import com.woodimension.app.R
 import com.woodimension.app.data.model.Announcement
 import com.woodimension.app.designsystem.component.AchievementBadge
 import com.woodimension.app.designsystem.component.BrandMark
-import com.woodimension.app.designsystem.component.ExpandableCard
 import com.woodimension.app.designsystem.component.ExpressiveButton
-import com.woodimension.app.designsystem.component.ExpressiveButtonStyle
 import com.woodimension.app.designsystem.component.MorphingIconBlob
 import com.woodimension.app.designsystem.component.SectionHeader
 import com.woodimension.app.designsystem.component.StatTile
+import com.woodimension.app.designsystem.component.Tag
 import com.woodimension.app.designsystem.component.rememberRevealOnScrollState
 import com.woodimension.app.designsystem.component.revealItem
 import com.woodimension.app.designsystem.component.revealOnScroll
-import com.woodimension.app.designsystem.component.Tag
 import com.woodimension.app.designsystem.component.woodGrain
 import com.woodimension.app.designsystem.rememberWoodHaptics
 import com.woodimension.app.designsystem.theme.LocalButtonBorder
+import com.woodimension.app.designsystem.theme.LocalReducedMotion
+import com.woodimension.app.designsystem.theme.NavMotion
 import com.woodimension.app.designsystem.theme.WoodBrand
+import com.woodimension.app.designsystem.theme.WoodMotion
 import com.woodimension.app.ui.AppViewModelProvider
-import com.woodimension.app.ui.tabScreenInsets
+import com.woodimension.app.ui.TabTitle
 import com.woodimension.app.ui.common.CatalogProductCard
 import com.woodimension.app.ui.common.OwnedProductCard
+import com.woodimension.app.ui.navigation.TopLevelDestination
+import com.woodimension.app.ui.tabScreenInsets
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.LocalTime
 
+/** The button an announcement offers when expanded, if any. */
+private data class AnnouncementAction(val label: String, val onClick: () -> Unit)
+
+/**
+ * Home, in order of what matters most: Creative Studio and the catalogue first, then your
+ * numbers, workshop news (compact, and dismissible), your recent products and badges.
+ */
 @Composable
 fun HomeScreen(
     onRegisterProduct: () -> Unit,
@@ -87,12 +112,17 @@ fun HomeScreen(
     onOpenCatalogProduct: (String) -> Unit,
     onOpenOwnedProduct: (Long) -> Unit,
     onOpenWood: (String) -> Unit,
+    onOpenCatalogue: () -> Unit,
+    onOpenLabs: () -> Unit,
     viewModel: HomeViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val fabExpanded by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
     val haptics = rememberWoodHaptics()
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val reduced = LocalReducedMotion.current
     // Items fade in quickly as they scroll into view (RevealMotion in Motion.kt).
     val reveal = rememberRevealOnScrollState()
 
@@ -114,8 +144,31 @@ fun HomeScreen(
         },
     )
 
+    val dismiss: (Announcement) -> Unit = { announcement ->
+        haptics.click()
+        viewModel.dismiss(announcement.id)
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val result = snackbar.showSnackbar(
+                "Dismissed. You can find it in Woodimension Labs.",
+                actionLabel = "Undo",
+                duration = SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed) viewModel.restore(announcement.id)
+        }
+    }
+    val actionFor: (Announcement) -> AnnouncementAction? = { announcement ->
+        when (announcement.id) {
+            "spruce" -> AnnouncementAction("Explore spruce") { onOpenWood("spruce") }
+            "registration" -> AnnouncementAction("Register a product", onRegisterProduct)
+            "ornaments" -> AnnouncementAction("See ornaments") { onOpenCatalogProduct("christmas-ornament") }
+            else -> null
+        }
+    }
+
     Scaffold(
         contentWindowInsets = tabScreenInsets(),
+        snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = {
@@ -135,11 +188,29 @@ fun HomeScreen(
         ) {
             revealItem(reveal, "hero") { HomeHero() }
 
+            // 1. Creative Studio, the heart of the app.
+            revealItem(reveal, "studio") { StudioQuickAccessCard(state.designCount, onOpenStudio) }
+
+            // 2. The catalogue.
+            revealItem(reveal, "featuredHeader") {
+                SectionHeader("Featured products", actionLabel = "Browse all", onAction = onOpenCatalogue)
+            }
+            revealItem(reveal, "featured") {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(state.featuredProducts, key = { it.id }) { product ->
+                        CatalogProductCard(product, onClick = { onOpenCatalogProduct(product.id) }, modifier = Modifier.width(196.dp))
+                    }
+                }
+            }
+
             revealItem(reveal, "stats") {
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                        .padding(start = 16.dp, end = 16.dp, top = 24.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     StatTile(
@@ -164,13 +235,42 @@ fun HomeScreen(
                 }
             }
 
-            state.featuredAnnouncement?.let { announcement ->
-                revealItem(reveal, "spruce") {
-                    SpruceAnnouncementCard(announcement, onExplore = { onOpenWood("spruce") })
+            // 3. Workshop news: compact cards you can expand or dismiss.
+            revealItem(reveal, "newsHeader") {
+                SectionHeader(
+                    "News from the workshop",
+                    actionLabel = if (state.dismissedCount > 0) "Dismissed (${state.dismissedCount})" else null,
+                    onAction = onOpenLabs,
+                )
+            }
+            if (state.announcements.isEmpty()) {
+                item(key = "newsEmpty") {
+                    Text(
+                        "You're all caught up. Dismissed news stays in Discover › Woodimension Labs.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .animateItem()
+                            .padding(horizontal = 20.dp),
+                    )
                 }
             }
-
-            revealItem(reveal, "studio") { StudioQuickAccessCard(onOpenStudio) }
+            items(state.announcements, key = { "news-" + it.id }) { announcement ->
+                CompactAnnouncementCard(
+                    announcement = announcement,
+                    action = actionFor(announcement),
+                    onDismiss = { dismiss(announcement) },
+                    modifier = Modifier
+                        // Dismissing fades the card out and the cards below slide up into place.
+                        .animateItem(
+                            fadeInSpec = if (reduced) null else tween(220),
+                            placementSpec = if (reduced) null else spring(dampingRatio = 0.8f, stiffness = 380f),
+                            fadeOutSpec = if (reduced) null else tween(180),
+                        )
+                        .revealOnScroll(reveal, "news-${announcement.id}")
+                        .padding(horizontal = 16.dp, vertical = 5.dp),
+                )
+            }
 
             revealItem(reveal, "recentHeader") {
                 SectionHeader(
@@ -229,28 +329,6 @@ fun HomeScreen(
                     }
                 }
             }
-
-            revealItem(reveal, "featuredHeader") { SectionHeader("Featured products") }
-            revealItem(reveal, "featured") {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(state.featuredProducts, key = { it.id }) { product ->
-                        CatalogProductCard(product, onClick = { onOpenCatalogProduct(product.id) }, modifier = Modifier.width(196.dp))
-                    }
-                }
-            }
-
-            revealItem(reveal, "newsHeader") { SectionHeader("News from the workshop") }
-            items(state.announcements, key = { it.id }) { announcement ->
-                AnnouncementCard(
-                    announcement,
-                    Modifier
-                        .revealOnScroll(reveal, "news-${announcement.id}")
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                )
-            }
         }
     }
 }
@@ -301,7 +379,7 @@ private fun ProfileAvatarButton(displayName: String, onClick: () -> Unit) {
 private fun HomeHero() {
     val colors = MaterialTheme.colorScheme
     // A free-standing card: rounded on all four corners (firmly, not pill-like), with a margin
-    // so it floats below the title bar.
+    // so it floats below the title bar. Compact, so Studio and the catalogue show without scrolling.
     Surface(
         color = colors.primaryContainer,
         contentColor = colors.onPrimaryContainer,
@@ -316,62 +394,25 @@ private fun HomeHero() {
                     .matchParentSize()
                     .woodGrain(colors.primaryContainer, colors.onPrimaryContainer.copy(alpha = 0.18f), seed = 11),
             )
-            Column(
+            Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 24.dp),
+                    .padding(20.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    BrandMark(size = 52.dp)
-                    Spacer(Modifier.width(14.dp))
-                    Column {
-                        Text("Woodimension", style = MaterialTheme.typography.titleLarge)
-                        Text(stringResource(R.string.slogan), style = MaterialTheme.typography.bodySmall)
-                    }
+                BrandMark(size = 52.dp)
+                Spacer(Modifier.width(14.dp))
+                Column {
+                    Text("Woodimension", style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.slogan), style = MaterialTheme.typography.bodySmall)
                 }
-                Spacer(Modifier.height(20.dp))
-                Text(
-                    "Your creations, designs and discoveries in one warm place.",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
             }
         }
     }
 }
 
 @Composable
-private fun SpruceAnnouncementCard(announcement: Announcement, onExplore: () -> Unit) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = WoodBrand.SpruceCream,
-        contentColor = WoodBrand.DarkWood,
-    ) {
-        Box {
-            Box(Modifier.matchParentSize().woodGrain(WoodBrand.SpruceWood, WoodBrand.SpruceGrain, seed = 42))
-            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Tag(announcement.tag, containerColor = WoodBrand.ForestGreen, contentColor = WoodBrand.BirchCream)
-                Text(announcement.title, style = MaterialTheme.typography.headlineMedium)
-                Text(announcement.body, style = MaterialTheme.typography.bodyMedium)
-                // Fixed brand colours: this card is light cream in every theme, so a theme-coloured
-                // button turned light-on-light (unreadable) in dark mode. Cream on forest green
-                // is about 5.2:1 contrast everywhere.
-                ExpressiveButton(
-                    text = "Explore spruce",
-                    onClick = onExplore,
-                    icon = Icons.AutoMirrored.Rounded.ArrowForward,
-                    containerColor = WoodBrand.ForestGreen,
-                    contentColor = WoodBrand.BirchCream,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun StudioQuickAccessCard(onOpenStudio: () -> Unit) {
+private fun StudioQuickAccessCard(designCount: Int, onOpenStudio: () -> Unit) {
     val haptics = rememberWoodHaptics()
     Surface(
         onClick = {
@@ -380,7 +421,7 @@ private fun StudioQuickAccessCard(onOpenStudio: () -> Unit) {
         },
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp),
         shape = RoundedCornerShape(36.dp),
         color = MaterialTheme.colorScheme.secondary,
         contentColor = MaterialTheme.colorScheme.onSecondary,
@@ -396,7 +437,17 @@ private fun StudioQuickAccessCard(onOpenStudio: () -> Unit) {
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text("Creative Studio", style = MaterialTheme.typography.titleLarge)
-                Text("Design a personalised keychain and see it engraved in real time.", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    "Design a keychain, bookmark or coaster and see it engraved live.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                if (designCount > 0) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "$designCount saved design${if (designCount == 1) "" else "s"}",
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
             }
             Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
         }
@@ -429,24 +480,101 @@ private fun RegisterPromptCard(onRegister: () -> Unit) {
     }
 }
 
+/**
+ * A one-glance announcement: tag, title and a line of summary. Tap to expand it (the card
+ * springs open to show the full story and its button); the close button dismisses it. The
+ * featured one (spruce) keeps its light wood look in every theme.
+ */
 @Composable
-private fun AnnouncementCard(announcement: Announcement, modifier: Modifier = Modifier) {
-    ExpandableCard(
-        title = announcement.title,
-        subtitle = announcement.summary,
-        modifier = modifier,
-        leading = {
-            Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                MorphingIconBlob(
-                    Icons.AutoMirrored.Rounded.Announcement, size = 44.dp,
-                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                )
-            }
+private fun CompactAnnouncementCard(
+    announcement: Announcement,
+    action: AnnouncementAction?,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by rememberSaveable(announcement.id) { mutableStateOf(false) }
+    val haptics = rememberWoodHaptics()
+    val featured = announcement.featured
+    val container = if (featured) WoodBrand.SpruceCream else MaterialTheme.colorScheme.surfaceContainerLow
+    val content = if (featured) WoodBrand.DarkWood else MaterialTheme.colorScheme.onSurface
+    val secondary = if (featured) WoodBrand.DarkWood.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val rotation by animateFloatAsState(if (expanded) 180f else 0f, WoodMotion.spatial(), label = "newsChevron")
+    // The corners round out as the card opens (Material 3 Expressive shape change).
+    val corner by animateDpAsState(if (expanded) 32.dp else 24.dp, WoodMotion.spatial(), label = "newsCorner")
+    Surface(
+        onClick = {
+            haptics.tick()
+            expanded = !expanded
         },
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" },
+        shape = RoundedCornerShape(corner),
+        color = container,
+        contentColor = content,
+        border = LocalButtonBorder.current,
     ) {
-        Tag(announcement.tag)
-        Spacer(Modifier.height(10.dp))
-        Text(announcement.body, style = MaterialTheme.typography.bodyMedium)
+        Box {
+            if (featured) Box(Modifier.matchParentSize().woodGrain(WoodBrand.SpruceWood, WoodBrand.SpruceGrain, seed = 42))
+            Column(
+                Modifier
+                    .animateContentSize(WoodMotion.spatial())
+                    .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (featured) {
+                        Tag(announcement.tag, containerColor = WoodBrand.ForestGreen, contentColor = WoodBrand.BirchCream)
+                    } else {
+                        Icon(
+                            Icons.AutoMirrored.Rounded.Announcement,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(announcement.tag, style = MaterialTheme.typography.labelMedium, color = secondary)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Icon(
+                        Icons.Rounded.ExpandMore,
+                        contentDescription = null,
+                        tint = secondary,
+                        modifier = Modifier.graphicsLayer { rotationZ = rotation },
+                    )
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Rounded.Close, contentDescription = "Dismiss \"${announcement.title}\"", tint = secondary)
+                    }
+                }
+                Column(Modifier.padding(end = 12.dp)) {
+                    Text(announcement.title, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        if (expanded) announcement.body else announcement.summary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = secondary,
+                        maxLines = if (expanded) Int.MAX_VALUE else 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (expanded && action != null) {
+                        Spacer(Modifier.height(12.dp))
+                        if (featured) {
+                            // Fixed brand colours: this card is light cream in every theme.
+                            ExpressiveButton(
+                                text = action.label,
+                                onClick = action.onClick,
+                                icon = Icons.AutoMirrored.Rounded.ArrowForward,
+                                containerColor = WoodBrand.ForestGreen,
+                                contentColor = WoodBrand.BirchCream,
+                            )
+                        } else {
+                            TextButton(onClick = action.onClick) {
+                                Text(action.label)
+                                Spacer(Modifier.width(6.dp))
+                                Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }

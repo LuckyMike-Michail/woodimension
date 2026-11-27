@@ -5,16 +5,25 @@ package com.woodimension.app.data.diagnostics
  *
  * The app never sends anything itself: it opens the user's own email app with a plain-text
  * report already filled in, and the user reviews it and presses Send.
+ *
+ * ── To switch on email reports ────────────────────────────────────────────────────────────
+ * Put the official Woodimension diagnostics address in [EMAIL_ADDRESS] below, rebuild, and
+ * publish a new version. That one line is the only change needed: the Send button, the
+ * wording on the Diagnostics screen and the Privacy page all follow it.
  */
 object DiagnosticsConfig {
     /**
-     * Where reports go. Leave blank until you've set one up: while blank, the Send button is
-     * disabled and the screen explains that diagnostics aren't set up in this build.
+     * Where reports go. Leave blank until the official address exists: while blank, the Send
+     * button is disabled and the screen explains that reports aren't being sent yet.
      *
-     * Use a dedicated address or alias for this (not your personal inbox), so you can filter
-     * it separately and switch it off or change it without touching your main email.
+     * Use a dedicated address or alias for this (not a personal inbox), so it can be filtered
+     * separately and switched off or changed without touching anyone's main email.
      */
     const val EMAIL_ADDRESS: String = ""
+
+    /** True once [EMAIL_ADDRESS] holds something that looks like an email address. */
+    val isEmailConfigured: Boolean
+        get() = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$").matches(EMAIL_ADDRESS.trim())
 
     /**
      * Every report's subject starts with this exact tag, followed by the app version and a

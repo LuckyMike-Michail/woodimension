@@ -38,7 +38,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material.icons.automirrored.rounded.Announcement
+import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -379,9 +384,10 @@ fun CareGuideScreen(
 @Composable
 fun LabsScreen(
     onBack: () -> Unit,
-    viewModel: DiscoverViewModel = viewModel(factory = AppViewModelProvider.Factory),
+    viewModel: LabsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val haptics = rememberWoodHaptics()
     Scaffold(
         topBar = {
             TopAppBar(
@@ -401,6 +407,61 @@ fun LabsScreen(
                 DemoNotice("Labs shows experiments and ideas. None of these are available to order yet.")
             }
             items(state.labs, key = { it.id }) { project -> LabsCard(project) }
+
+            // Workshop news archive: everything posted on Home, including what you dismissed.
+            item(key = "newsHeader") {
+                Text(
+                    "Workshop news",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier
+                        .padding(top = 16.dp, start = 4.dp)
+                        .semantics { heading() },
+                )
+                Text(
+                    "Everything posted on Home. Dismissed news stays here, and you can put it back on Home.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+                )
+            }
+            items(state.announcements, key = { "news-" + it.id }) { announcement ->
+                val dismissed = announcement.id in state.dismissed
+                ExpandableCard(
+                    title = announcement.title,
+                    subtitle = announcement.summary,
+                    leading = {
+                        MorphingIconBlob(
+                            Icons.AutoMirrored.Rounded.Announcement, size = 44.dp,
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                        )
+                    },
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Tag(announcement.tag)
+                        if (dismissed) {
+                            Tag(
+                                "Dismissed from Home",
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(announcement.body, style = MaterialTheme.typography.bodyMedium)
+                    if (dismissed) {
+                        Spacer(Modifier.height(4.dp))
+                        TextButton(onClick = {
+                            haptics.click()
+                            viewModel.showOnHome(announcement.id)
+                        }) {
+                            Icon(Icons.Rounded.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Show on Home again")
+                        }
+                    }
+                }
+            }
         }
     }
 }

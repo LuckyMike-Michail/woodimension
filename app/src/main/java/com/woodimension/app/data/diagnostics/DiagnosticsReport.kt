@@ -64,9 +64,24 @@ data class UsageCounts(
 )
 
 /**
+ * Which parts the user chose to include. The report ID, the time and the note are always there
+ * (the note can be left empty). Error logs and crash details are off until the user ticks them.
+ */
+data class DiagnosticsOptions(
+    val appVersion: Boolean = true,
+    val androidVersion: Boolean = true,
+    val device: Boolean = true,
+    val settings: Boolean = true,
+    val usage: Boolean = false,
+    val errorLogs: Boolean = false,
+    val crash: Boolean = false,
+)
+
+/**
  * Builds the plain-text diagnostics email. The user sees exactly this text before sending.
  * Deliberately excluded: display name, registration codes, product names, personalisation,
- * design names and text, and anything else typed in the app (except the optional note).
+ * design names, text and references, device identifiers (serials, advertising ID, IMEI), and
+ * anything else typed in the app (except the optional note, which is also sanitised).
  */
 object DiagnosticsReport {
 
@@ -78,8 +93,12 @@ object DiagnosticsReport {
             .joinToString("")
             .let { "${it.take(4)}-${it.drop(4)}" }
 
-    fun subject(device: DeviceSnapshot, reportId: String): String =
-        "${DiagnosticsConfig.SUBJECT_TAG} ${device.appVersionName} · Report $reportId"
+    fun subject(device: DeviceSnapshot, reportId: String, options: DiagnosticsOptions = DiagnosticsOptions()): String =
+        if (options.appVersion) {
+            "${DiagnosticsConfig.SUBJECT_TAG} ${device.appVersionName} · Report $reportId"
+        } else {
+            "${DiagnosticsConfig.SUBJECT_TAG} Report $reportId"
+        }
 
     fun body(
         reportId: String,
@@ -88,54 +107,81 @@ object DiagnosticsReport {
         prefs: UserPreferences,
         usage: UsageCounts,
         note: String,
+        options: DiagnosticsOptions = DiagnosticsOptions(),
+        errors: List<String> = emptyList(),
+        crash: String? = null,
     ): String = buildString {
         appendLine(DiagnosticsConfig.BODY_START)
         appendLine("Report ID: $reportId")
         appendLine("Created: ${createdAt.truncatedTo(ChronoUnit.SECONDS)}")
+        if (options.appVersion) {
+            appendLine()
+            appendLine("[App]")
+            appendLine("Version: ${device.appVersionName} (${device.appVersionCode})")
+            appendLine("Build: ${device.buildType}")
+        }
+        if (options.androidVersion) {
+            appendLine()
+            appendLine("[Android]")
+            appendLine("Android: ${device.androidVersion} (API ${device.sdkInt})")
+            appendLine("Language: ${device.language}")
+            appendLine("System dark mode: ${onOff(device.systemDarkMode)}")
+            appendLine("Material You supported: ${yesNo(device.materialYouSupported)}")
+        }
+        if (options.device) {
+            appendLine()
+            appendLine("[Device]")
+            appendLine("Model: ${device.manufacturer} ${device.model}")
+            appendLine("Screen: ${device.screenWidthDp} x ${device.screenHeightDp} dp, density ${device.density}")
+            appendLine("System font scale: ${device.fontScale}")
+        }
+        if (options.settings) {
+            appendLine()
+            appendLine("[App settings]")
+            appendLine("Theme: ${prefs.themeMode.label}")
+            appendLine("Colour theme: ${prefs.colorTheme.label}")
+            appendLine("Pure black (OLED): ${onOff(prefs.oledBlack)}")
+            appendLine("Navigation bar: ${prefs.navBarStyle.label}, tab labels ${onOff(prefs.navLabels)}")
+            appendLine("Reduce motion: ${onOff(prefs.reducedMotion)}")
+            appendLine("Performance mode: ${prefs.performanceMode.label}")
+            appendLine("Haptic feedback: ${onOff(prefs.hapticsEnabled)}")
+            appendLine("Text size: ${prefs.textScale.label}")
+            appendLine("High contrast: ${onOff(prefs.highContrast)}")
+        }
+        if (options.usage) {
+            appendLine()
+            appendLine("[Usage, totals only]")
+            appendLine("Registered products: ${usage.products}")
+            appendLine("Saved designs: ${usage.designs}")
+            appendLine("Badges unlocked: ${usage.badgesUnlocked} of ${usage.badgesTotal}")
+        }
+        if (options.errorLogs) {
+            appendLine()
+            appendLine("[Recent errors, newest last]")
+            if (errors.isEmpty()) appendLine("(none recorded)") else errors.forEach { appendLine(LogSanitizer.clean(it)).appendLine() }
+        }
+        if (options.crash) {
+            appendLine()
+            appendLine("[Last crash]")
+            appendLine(crash?.let(LogSanitizer::clean) ?: "(none recorded)")
+        }
         appendLine()
-        appendLine("[App]")
-        appendLine("Version: ${device.appVersionName} (${device.appVersionCode})")
-        appendLine("Build: ${device.buildType}")
-        appendLine()
-        appendLine("[Device]")
-        appendLine("Model: ${device.manufacturer} ${device.model}")
-        appendLine("Android: ${device.androidVersion} (API ${device.sdkInt})")
-        appendLine("Screen: ${device.screenWidthDp} x ${device.screenHeightDp} dp, density ${device.density}")
-        appendLine("System font scale: ${device.fontScale}")
-        appendLine("Language: ${device.language}")
-        appendLine("System dark mode: ${onOff(device.systemDarkMode)}")
-        appendLine("Material You supported: ${yesNo(device.materialYouSupported)}")
-        appendLine()
-        appendLine("[App settings]")
-        appendLine("Theme: ${prefs.themeMode.label}")
-        appendLine("Colour theme: ${prefs.colorTheme.label}")
-        appendLine("Pure black (OLED): ${onOff(prefs.oledBlack)}")
-        appendLine("Navigation bar: ${prefs.navBarStyle.label}, tab labels ${onOff(prefs.navLabels)}")
-        appendLine("Reduce motion: ${onOff(prefs.reducedMotion)}")
-        appendLine("Performance mode: ${prefs.performanceMode.label}")
-        appendLine("Haptic feedback: ${onOff(prefs.hapticsEnabled)}")
-        appendLine("Text size: ${prefs.textScale.label}")
-        appendLine("High contrast: ${onOff(prefs.highContrast)}")
-        appendLine()
-        appendLine("[Usage, totals only]")
-        appendLine("Registered products: ${usage.products}")
-        appendLine("Saved designs: ${usage.designs}")
-        appendLine("Badges unlocked: ${usage.badgesUnlocked} of ${usage.badgesTotal}")
-        appendLine()
-        appendLine("[Note from the user]")
+        appendLine("[Problem description]")
         appendLine(cleanNote(note).ifBlank { "(none)" })
         appendLine()
-        appendLine("Not included: name, registration codes, product details, designs or anything else typed in the app.")
+        appendLine("Not included: name, registration codes, product details, designs, device identifiers or anything else typed in the app.")
         append(DiagnosticsConfig.BODY_END)
     }
 
     /**
-     * Trims the note and "defangs" web links (http:// becomes hxxp://), so a genuine report
-     * never contains a clickable link. That lets the developer treat any "diagnostics" email
-     * with a live link as junk.
+     * Trims the note, removes codes, emails, links, paths and long numbers ([LogSanitizer]),
+     * and "defangs" what's left of web links (http:// becomes hxxp://), so a genuine report never
+     * contains a clickable link. That lets the developer treat any "diagnostics" email with a
+     * live link as junk.
      */
     fun cleanNote(note: String): String =
-        note.take(DiagnosticsConfig.MAX_NOTE_LENGTH)
+        LogSanitizer.clean(note.take(DiagnosticsConfig.MAX_NOTE_LENGTH))
+            .take(DiagnosticsConfig.MAX_NOTE_LENGTH)
             .trim()
             .replace(Regex("(?i)\\bhttp(s?)://"), "hxxp$1://")
             .replace(Regex("(?i)\\bwww\\."), "www[.]")

@@ -9,7 +9,13 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
+import com.woodimension.app.ui.onboarding.OnboardingScreen
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -26,6 +32,14 @@ import com.woodimension.app.ui.WoodimensionApp
 
 class MainActivity : ComponentActivity() {
     private val appViewModel: AppViewModel by viewModels { AppViewModelProvider.Factory }
+
+    /** True on a fresh install that has never been updated (install time = last update time). */
+    private val isFreshInstall: Boolean by lazy {
+        runCatching {
+            val info = packageManager.getPackageInfo(packageName, 0)
+            info.firstInstallTime == info.lastUpdateTime
+        }.getOrDefault(false)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -78,12 +92,27 @@ class MainActivity : ComponentActivity() {
                 performanceMode = prefs.performanceMode,
             ) {
                 CompositionLocalProvider(LocalHapticsEnabled provides prefs.hapticsEnabled) {
-                    WoodimensionApp(
-                        unlockEvents = appViewModel.unlockEvents,
-                        navBarStyle = prefs.navBarStyle,
-                        landscapeNavPosition = prefs.landscapeNavPosition,
-                        showLabels = prefs.navLabels,
-                    )
+                    // Updating from an earlier version: no introduction, and remember that.
+                    LaunchedEffect(prefs.onboardingCompleted) {
+                        if (prefs.onboardingCompleted == null && !isFreshInstall) appViewModel.completeOnboarding()
+                    }
+                    val showIntroduction = AppViewModel.shouldShowIntroduction(prefs.onboardingCompleted, isFreshInstall)
+                    AnimatedContent(
+                        targetState = showIntroduction,
+                        transitionSpec = { fadeIn() togetherWith fadeOut() },
+                        label = "introduction",
+                    ) { introduction ->
+                        if (introduction) {
+                            OnboardingScreen(onFinish = appViewModel::completeOnboarding)
+                        } else {
+                            WoodimensionApp(
+                                unlockEvents = appViewModel.unlockEvents,
+                                navBarStyle = prefs.navBarStyle,
+                                landscapeNavPosition = prefs.landscapeNavPosition,
+                                showLabels = prefs.navLabels,
+                            )
+                        }
+                    }
                 }
             }
         }

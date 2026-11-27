@@ -32,6 +32,9 @@ enum class ProductCategory(
 
     val priceLabel: String get() = "€$minPrice – €$maxPrice$priceSuffix"
 
+    /** Lowest indicative price, e.g. "From €3" or "From €4 each". */
+    val startingPriceLabel: String get() = "From €$minPrice$priceSuffix"
+
     companion object {
         fun fromId(id: String): ProductCategory? = entries.firstOrNull { it.id == id }
         fun fromCodePrefix(prefix: String): ProductCategory? = entries.firstOrNull { it.codePrefix == prefix }
@@ -53,10 +56,36 @@ enum class WoodType(val id: String, val displayName: String, val availability: W
 }
 
 /**
+ * Where a product photograph comes from.
+ *
+ * - [Resource]: a photo bundled in the app (res/drawable).
+ * - [Remote]: a photo from Woodimension's servers. Reserved for a future online catalogue: the
+ *   app has no image downloader yet, so these show the placeholder artwork for now.
+ * - [None]: no photograph yet; the placeholder artwork is shown, labelled as such.
+ */
+sealed interface ProductImageSource {
+    data class Resource(@param:DrawableRes val resId: Int) : ProductImageSource
+    data class Remote(val url: String) : ProductImageSource
+    data object None : ProductImageSource
+
+    /** True when a real photograph is shown (not placeholder artwork). */
+    val isPhotograph: Boolean get() = this is Resource
+}
+
+/** Whether a product can be ordered. Ordering itself isn't available in the app yet. */
+enum class ProductAvailability(val label: String, val description: String) {
+    MadeToOrder("Made to order", "Each piece is cut and engraved after it's ordered."),
+    Seasonal("Seasonal", "Made for a particular time of year."),
+    ComingSoon("Coming soon", "Not available yet."),
+    Unavailable("Not available", "Not being made at the moment."),
+}
+
+/**
  * A product in the catalogue.
  *
- * [imageRes] is null while placeholder artwork is used. To use an official photograph,
- * add the image to res/drawable and set [imageRes] in SampleCatalog.
+ * Only publish facts Woodimension has confirmed: [dimensions] stays null until real
+ * measurements are available (the app then says they aren't published yet), and [image]
+ * stays [ProductImageSource.None] until there is a real photograph.
  */
 data class CatalogProduct(
     val id: String,
@@ -67,9 +96,30 @@ data class CatalogProduct(
     val personalisationOptions: List<String>,
     val woods: List<WoodType> = listOf(WoodType.Birch, WoodType.Spruce),
     val featured: Boolean = false,
-    @param:DrawableRes val imageRes: Int? = null,
+    val image: ProductImageSource = ProductImageSource.None,
+    /** Confirmed size, e.g. "60 × 38 × 3 mm". Null while not published. */
+    val dimensions: String? = null,
+    val availability: ProductAvailability = ProductAvailability.MadeToOrder,
 ) {
     val priceLabel: String get() = category.priceLabel
+    val startingPriceLabel: String get() = category.startingPriceLabel
+
+    /** Woods this product is made in now, and ones that are on the way. */
+    val availableWoods: List<WoodType> get() = woods.filter { it.isAvailable }
+    val upcomingWoods: List<WoodType> get() = woods.filterNot { it.isAvailable }
+
+    /** "Birch" or "Birch (spruce coming soon)". */
+    val materialsLabel: String
+        get() = buildString {
+            append(availableWoods.joinToString { it.displayName }.ifEmpty { "To be confirmed" })
+            if (upcomingWoods.isNotEmpty()) {
+                append(" (")
+                append(upcomingWoods.joinToString { it.displayName.lowercase() })
+                append(" coming soon)")
+            }
+        }
+
+    val dimensionsLabel: String get() = dimensions ?: "Not published yet"
 }
 
 data class Announcement(

@@ -257,6 +257,28 @@ class StudioViewModel(
         viewModelScope.launch {
             designs.delete(id)
             if (_state.value.design.id == id) newDesign()
+            events.send(StudioEvent.Saved("Design deleted"))
+        }
+    }
+
+    /** Renames a saved design. If it's the one open, its title changes too (no unsaved flag). */
+    fun rename(id: Long, name: String) {
+        val clean = name.trim().take(Design.MAX_NAME_LENGTH)
+        if (clean.isEmpty()) return
+        viewModelScope.launch {
+            if (!designs.rename(id, clean)) return@launch
+            _state.update { current ->
+                if (current.design.id == id) current.copy(design = current.design.copy(name = clean)) else current
+            }
+            events.send(StudioEvent.Saved("Renamed to \"$clean\""))
+        }
+    }
+
+    /** Saves a copy of a saved design (with its own reference). The open design is unchanged. */
+    fun duplicate(id: Long) {
+        viewModelScope.launch {
+            val copy = designs.duplicate(id) ?: return@launch
+            events.send(StudioEvent.Saved("Saved a copy: \"${copy.name}\""))
         }
     }
 }

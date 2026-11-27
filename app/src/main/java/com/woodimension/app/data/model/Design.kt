@@ -89,6 +89,12 @@ data class Design(
     val isComplete: Boolean = false,
     val createdAt: Instant = Instant.now(),
     val updatedAt: Instant = Instant.now(),
+    /**
+     * Local design reference, e.g. "WDD-7F3K-92QD". Given when the design is first saved and
+     * kept for its lifetime (a duplicate gets its own). It identifies the design on this device
+     * only: it is not an order number and nothing has been sent to Woodimension.
+     */
+    val reference: String = "",
 ) {
     val isSaved: Boolean get() = id > 0
 
@@ -101,5 +107,22 @@ data class Design(
         )
         const val MAX_TEXT_LENGTH = 18
         const val MAX_OFFSET = 0.38f
+        const val MAX_NAME_LENGTH = 40
     }
+}
+
+/** Generates and checks local design references ("WDD-" + two groups of four). */
+object DesignReference {
+    const val PREFIX = "WDD-"
+
+    /** No 0/O or 1/I, so a reference read aloud or copied by hand can't be mistaken. */
+    private const val ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    private val pattern = Regex("^WDD-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$")
+
+    fun generate(random: kotlin.random.Random = kotlin.random.Random.Default): String {
+        val chars = (1..8).map { ALPHABET[random.nextInt(ALPHABET.length)] }.joinToString("")
+        return PREFIX + chars.take(4) + "-" + chars.drop(4)
+    }
+
+    fun isValid(reference: String): Boolean = pattern.matches(reference)
 }

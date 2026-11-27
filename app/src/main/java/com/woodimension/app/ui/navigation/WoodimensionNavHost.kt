@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -45,6 +46,7 @@ import com.woodimension.app.ui.discover.DiscoverScreen
 import com.woodimension.app.ui.discover.LabsScreen
 import com.woodimension.app.ui.discover.WoodDetailScreen
 import com.woodimension.app.ui.home.HomeScreen
+import com.woodimension.app.ui.onboarding.OnboardingScreen
 import com.woodimension.app.ui.profile.AboutScreen
 import com.woodimension.app.ui.profile.AppearanceScreen
 import com.woodimension.app.ui.profile.DiagnosticsScreen
@@ -77,9 +79,19 @@ fun NavHostController.navigateToTopLevel(destination: TopLevelDestination) {
  * another tab, so the tab being left is saved at its own screen.
  */
 fun NavHostController.popToCurrentTab() {
-    val tab = currentBackStack.value.lastOrNull { it.isTopLevel } ?: return
+    // Tab switches pop back to Home, so the stack holds Home and at most one other tab: that
+    // one is the current tab if it's there, otherwise Home is. (Public API only: reading the
+    // whole back stack is restricted to the navigation library itself.)
+    val entries = TopLevelDestination.entries.mapNotNull { destination ->
+        runCatching { getBackStackEntry(destination.registeredRoute) }.getOrNull()
+    }
+    val tab = entries.lastOrNull { it.destination.baseRoute != Routes.HOME } ?: entries.firstOrNull() ?: return
     if (currentBackStackEntry?.id != tab.id) popBackStack(tab.destination.id, inclusive = false)
 }
+
+/** The route a tab is registered under in the graph (Studio takes optional arguments). */
+private val TopLevelDestination.registeredRoute: String
+    get() = if (this == TopLevelDestination.Studio) Routes.STUDIO_PATTERN else route
 
 private val NavBackStackEntry.isTopLevel: Boolean
     get() = destination.baseRoute?.let { it in topLevelRoutes } == true
@@ -206,7 +218,13 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
         }
     }
 
-    val back: () -> Unit = { navController.navigateUp() }
+    // Only while the screen is settled (resumed): a quick double tap on a back arrow used to
+    // go back twice, closing the screen underneath as well.
+    val back: () -> Unit = {
+        if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) {
+            navController.navigateUp()
+        }
+    }
 
     NavHost(
         navController = navController,
@@ -227,6 +245,8 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
                 onOpenCatalogProduct = { navController.navigate(Routes.product(it)) },
                 onOpenOwnedProduct = { navController.navigate(Routes.owned(it)) },
                 onOpenWood = { navController.navigate(Routes.wood(it)) },
+                onOpenCatalogue = { navController.navigate(Routes.CATALOGUE) },
+                onOpenLabs = { navController.navigate(Routes.LABS) },
             )
         }
         composable(Routes.COLLECTION) {
@@ -275,6 +295,7 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
                 onOpenUpdates = { navController.navigate(Routes.UPDATES) },
                 onOpenDiagnostics = { navController.navigate(Routes.DIAGNOSTICS) },
                 onOpenWhatsNew = { navController.navigate(Routes.WHATS_NEW) },
+                onReplayIntroduction = { navController.navigate(Routes.ONBOARDING) { launchSingleTop = true } },
             )
         }
 
@@ -356,5 +377,12 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
         composable(Routes.UPDATES) { UpdaterScreen(onBack = back) }
         composable(Routes.WHATS_NEW) { WhatsNewScreen(onBack = back) }
         composable(Routes.DIAGNOSTICS) { DiagnosticsScreen(onBack = back) }
+        // Replaying the introduction from Profile. (The first-launch one is shown by MainActivity.)
+        composable(Routes.ONBOARDING) { entry ->
+            // Close only if still showing, so a double tap on "Get started" can't also close Profile.
+            OnboardingScreen(onFinish = {
+                if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack()
+            })
+        }
     }
 }

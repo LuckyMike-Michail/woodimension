@@ -78,8 +78,11 @@ import kotlinx.coroutines.launch
 /** Height of the bottom floating pill. */
 private val BottomPillHeight = 64.dp
 
-/** Selected capsule height. Unselected tabs are a circle of this size around their icon. */
-private val CapsuleSize = 44.dp
+/**
+ * Selected capsule height. Unselected tabs are a circle of this size around their icon.
+ * 48dp, so every tab meets the minimum touch target size for accessibility.
+ */
+private val CapsuleSize = 48.dp
 
 /** Space after the label inside the selected capsule. */
 private val CapsuleEndPadding = 16.dp
@@ -87,8 +90,9 @@ private val CapsuleEndPadding = 16.dp
 /** With labels off, the selected capsule is this much wider than the circle. */
 private val IconOnlyCapsuleExtra = 16.dp
 
-private val PillItemGap = 4.dp
-private val PillInnerPadding = 10.dp
+// No gap: the 48dp circles already leave clear space around each 24dp icon.
+private val PillItemGap = 0.dp
+private val PillInnerPadding = 8.dp
 private val PillMaxWidth = 560.dp
 
 /** Height of the bottom floating pill (the same with or without labels). */

@@ -6,7 +6,8 @@ import java.time.LocalDate
 
 /** Where a registration was verified. Production registrations should come from [Server]. */
 enum class VerificationSource(val id: String, val label: String) {
-    DemoLocal("demo-local", "Demonstration code, verified on this device"),
+    // Checked against sample data on the phone: never described as secure verification.
+    DemoLocal("demo-local", "Demonstration code, checked on this device only (not a secure verification)"),
     Server("server", "Verified by Woodimension");
 
     companion object {

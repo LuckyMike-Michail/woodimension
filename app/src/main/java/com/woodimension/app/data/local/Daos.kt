@@ -53,6 +53,13 @@ interface DesignDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun save(entity: DesignEntity): Long
 
+    @Query("SELECT EXISTS(SELECT 1 FROM designs WHERE reference = :reference)")
+    suspend fun referenceExists(reference: String): Boolean
+
+    /** Renames without touching anything else. Returns the number of rows changed. */
+    @Query("UPDATE designs SET name = :name, updated_at = :updatedAt WHERE id = :id")
+    suspend fun rename(id: Long, name: String, updatedAt: Long): Int
+
     @Query("DELETE FROM designs WHERE id = :id")
     suspend fun delete(id: Long)
 

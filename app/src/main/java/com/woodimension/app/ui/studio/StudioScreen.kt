@@ -94,6 +94,20 @@ import com.woodimension.app.designsystem.theme.WoodBrand
 import com.woodimension.app.designsystem.theme.rememberBrandFontFamily
 import com.woodimension.app.ui.AppViewModelProvider
 import com.woodimension.app.ui.common.DeleteDesignDialog
+import com.woodimension.app.ui.common.DesignMenu
+import com.woodimension.app.ui.common.RenameDesignDialog
+import com.woodimension.app.data.diagnostics.AppErrorLog
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
+import kotlinx.coroutines.CancellationException
 import com.woodimension.app.ui.tabScreenInsets
 import com.woodimension.app.ui.TabTitle
 import com.woodimension.app.ui.navigation.TopLevelDestination
@@ -117,6 +131,34 @@ fun StudioScreen(viewModel: StudioViewModel = viewModel(factory = AppViewModelPr
     // An action (new design / open another) waiting for the user to confirm discarding changes.
     var pendingDiscard by remember { mutableStateOf<(() -> Unit)?>(null) }
     var designToDelete by remember { mutableStateOf<Design?>(null) }
+    var designToRename by remember { mutableStateOf<Design?>(null) }
+    val scope = rememberCoroutineScope()
+    // The live preview is recorded into this layer as it's drawn, so "Export image" can turn
+    // exactly what's on screen into a PNG.
+    val previewLayer = rememberGraphicsLayer()
+    val surfaceColor = MaterialTheme.colorScheme.surfaceContainer
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    var exporting by remember { mutableStateOf(false) }
+    val exportImage: () -> Unit = {
+        if (!exporting) {
+            exporting = true
+            val design = state.design
+            scope.launch {
+                try {
+                    val bitmap = previewLayer.toImageBitmap()
+                    val uri = DesignImageExporter.export(context, design, bitmap, surfaceColor.toArgb(), onSurfaceColor.toArgb())
+                    DesignImageExporter.share(context, uri, design)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    AppErrorLog.record("Studio image export", e)
+                    snackbar.showSnackbar("Couldn't create the image. Please try again.")
+                } finally {
+                    exporting = false
+                }
+            }
+        }
+    }
     // Remembered, so it (and the title bar buttons that use it) stay the same object while the
     // design changes, e.g. on every frame of dragging text. It still reads the latest state.
     val runOrConfirm: (() -> Unit) -> Unit = remember {
@@ -191,11 +233,13 @@ fun StudioScreen(viewModel: StudioViewModel = viewModel(factory = AppViewModelPr
             val previewHeight = (maxHeight * 0.42f).coerceIn(220.dp, 380.dp).coerceAtMost(maxHeight * 0.5f)
             if (wide) {
                 Row(Modifier.fillMaxSize().padding(bottom = bottomPadding).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    PreviewCard(state.design, viewModel::moveText, Modifier.weight(1f).fillMaxHeight())
+                    PreviewCard(state.design, viewModel::moveText, previewLayer, Modifier.weight(1f).fillMaxHeight())
                     if (controlsReady) {
                         StudioControls(
                             state = state,
                             viewModel = viewModel,
+                            onExportImage = exportImage,
+                            exporting = exporting,
                             modifier = Modifier.weight(1f),
                         )
                     } else {
@@ -207,6 +251,7 @@ fun StudioScreen(viewModel: StudioViewModel = viewModel(factory = AppViewModelPr
                     PreviewCard(
                         state.design,
                         viewModel::moveText,
+                        previewLayer,
                         Modifier
                             .fillMaxWidth()
                             .height(previewHeight)
@@ -216,6 +261,8 @@ fun StudioScreen(viewModel: StudioViewModel = viewModel(factory = AppViewModelPr
                         StudioControls(
                             state = state,
                             viewModel = viewModel,
+                            onExportImage = exportImage,
+                            exporting = exporting,
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomPadding),
                         )
@@ -240,8 +287,21 @@ fun StudioScreen(viewModel: StudioViewModel = viewModel(factory = AppViewModelPr
                     if (design.id != state.design.id) runOrConfirm { viewModel.load(design.id) }
                 },
                 onDelete = { designToDelete = it },
+                onRename = { designToRename = it },
+                onDuplicate = { viewModel.duplicate(it.id) },
             )
         }
+    }
+
+    designToRename?.let { design ->
+        RenameDesignDialog(
+            initial = design.name,
+            onDismiss = { designToRename = null },
+            onRename = { name ->
+                viewModel.rename(design.id, name)
+                designToRename = null
+            },
+        )
     }
 
     // Studio was opened to show something else ("Design yours" or Profile › Edit) while
@@ -295,7 +355,7 @@ fun StudioScreen(viewModel: StudioViewModel = viewModel(factory = AppViewModelPr
 }
 
 @Composable
-private fun PreviewCard(design: Design, onDrag: (Float, Float) -> Unit, modifier: Modifier = Modifier) {
+private fun PreviewCard(design: Design, onDrag: (Float, Float) -> Unit, layer: GraphicsLayer, modifier: Modifier = Modifier) {
     val color = MaterialTheme.colorScheme.surfaceContainer
     Surface(modifier = modifier, shape = RoundedCornerShape(40.dp), color = color) {
         Box {
@@ -305,7 +365,13 @@ private fun PreviewCard(design: Design, onDrag: (Float, Float) -> Unit, modifier
                 onDragText = onDrag,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(12.dp),
+                    .padding(12.dp)
+                    // Draws the preview into the export layer, then shows that layer.
+                    .drawWithContent {
+                        layer.record { this@drawWithContent.drawContent() }
+                        drawLayer(layer)
+                    }
+                    .semantics { contentDescription = "Live preview of ${design.name}. ${design.summaryRows().take(5).joinToString { "${it.first}: ${it.second}" }}" },
             )
             Tag(
                 "${design.wood.displayName} · live preview",
@@ -340,6 +406,8 @@ private fun ControlHeader(text: String) {
 private fun StudioControls(
     state: StudioUiState,
     viewModel: StudioViewModel,
+    onExportImage: () -> Unit,
+    exporting: Boolean,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
@@ -522,9 +590,13 @@ private fun StudioControls(
        }
       }
 
+      revealItem(reveal, "summary") {
+        DesignSummaryCard(design, state.hasUnsavedChanges, Modifier.padding(top = 24.dp))
+      }
+
       revealItem(reveal, "actions") {
        Column {
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ExpressiveButton(
                 text = "Save",
@@ -535,7 +607,7 @@ private fun StudioControls(
                 modifier = Modifier.weight(1f),
             )
             ExpressiveButton(
-                text = "Finish & export",
+                text = "Finish & share spec",
                 onClick = viewModel::finishAndExport,
                 icon = Icons.Rounded.Share,
                 enabled = !state.isSaving && design.text.isNotBlank(),
@@ -550,8 +622,23 @@ private fun StudioControls(
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
+        Spacer(Modifier.height(12.dp))
+        ExpressiveButton(
+            text = if (exporting) "Creating image…" else "Export preview image",
+            onClick = {
+                haptics.click()
+                onExportImage()
+            },
+            icon = Icons.Rounded.Image,
+            style = ExpressiveButtonStyle.Outlined,
+            enabled = !exporting,
+            modifier = Modifier.fillMaxWidth(),
+        )
         Spacer(Modifier.height(16.dp))
-        DemoNotice("Designs are saved on this device. Ordering and payments aren't available yet; export shares a design specification only.")
+        DemoNotice(
+            "Saving keeps designs on this phone. Ordering a design isn't available yet, so nothing is sent to Woodimension: " +
+                "exporting shares a picture or specification with an app you choose, and isn't an order.",
+        )
         Spacer(Modifier.height(24.dp))
        }
       }
@@ -618,6 +705,8 @@ private fun SavedDesignsSheet(
     currentId: Long,
     onOpen: (Design) -> Unit,
     onDelete: (Design) -> Unit,
+    onRename: (Design) -> Unit,
+    onDuplicate: (Design) -> Unit,
 ) {
     Column(Modifier.navigationBarsPadding()) {
         Text(
@@ -646,12 +735,19 @@ private fun SavedDesignsSheet(
                         }
                         Spacer(Modifier.width(16.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(design.name, style = MaterialTheme.typography.titleMedium)
+                            Text(design.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(
                                 "${design.category.shortName} · ${design.updatedAt.atZone(ZoneId.systemDefault()).toLocalDate().format(updatedFormatter)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            if (design.reference.isNotBlank()) {
+                                Text(
+                                    design.reference,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
                                 if (design.isComplete) Tag("Complete")
                                 if (design.id == currentId) {
@@ -663,9 +759,12 @@ private fun SavedDesignsSheet(
                                 }
                             }
                         }
-                        IconButton(onClick = { onDelete(design) }) {
-                            Icon(Icons.Rounded.Delete, contentDescription = "Delete ${design.name}")
-                        }
+                        DesignMenu(
+                            name = design.name,
+                            onRename = { onRename(design) },
+                            onDuplicate = { onDuplicate(design) },
+                            onDelete = { onDelete(design) },
+                        )
                     }
                 }
             }

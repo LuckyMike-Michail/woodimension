@@ -28,7 +28,10 @@ data class RegisteredProductEntity(
     @ColumnInfo(name = "verification_source") val verificationSource: String,
 )
 
-@Entity(tableName = "designs")
+@Entity(
+    tableName = "designs",
+    indices = [Index(value = ["reference"], unique = true)],
+)
 data class DesignEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "name") val name: String,
@@ -45,6 +48,8 @@ data class DesignEntity(
     @ColumnInfo(name = "is_complete") val isComplete: Boolean,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    /** Local design reference (added in database version 2; see WoodimensionMigrations). */
+    @ColumnInfo(name = "reference") val reference: String,
 )
 
 @Entity(tableName = "achievement_progress")

@@ -254,7 +254,7 @@ private fun ProductDetailsContent(
             }
 
             if (product.isDemo) {
-                DemoNotice("Prototype: this product was registered with a demonstration code and verified only on this device.")
+                DemoNotice("Demo: this product was registered with a sample code that was only checked on this device. It isn't a secure, verified registration.")
             }
             Spacer(Modifier.height(24.dp))
         }

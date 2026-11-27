@@ -28,7 +28,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.NewReleases
-import androidx.compose.material.icons.rounded.Refresh
+import com.woodimension.app.designsystem.component.ShapeShuffleIndicator
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
@@ -183,12 +185,19 @@ fun UpdaterScreen(
                             ExpressiveButton(
                                 text = if (checking) "Checking…" else "Check for updates",
                                 onClick = {
-                                    haptics.click()
-                                    viewModel.check()
+                                    // Stays fully coloured while checking (so the shapes show
+                                    // clearly), but a second tap then does nothing.
+                                    if (!checking) {
+                                        haptics.click()
+                                        viewModel.check()
+                                    }
                                 },
-                                icon = Icons.Rounded.Refresh,
-                                enabled = !checking,
-                                modifier = Modifier.fillMaxWidth(),
+                                // All 35 expressive shapes morphing into each other in a round,
+                                // theme-coloured highlight while checking; a still shape otherwise.
+                                leading = { ShapeShuffleIndicator(active = checking) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .semantics { if (checking) stateDescription = "Checking for updates" },
                             )
                             Spacer(Modifier.height(4.dp))
                             TextButton(onClick = { context.openLink(UpdateConfig.RELEASES_PAGE) }) {

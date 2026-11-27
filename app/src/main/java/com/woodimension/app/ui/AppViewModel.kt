@@ -10,15 +10,31 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /** App-wide state: appearance preferences and achievement unlock events. */
 class AppViewModel(
-    preferences: UserPreferencesRepository,
+    private val repository: UserPreferencesRepository,
     achievements: AchievementRepository,
 ) : ViewModel() {
     /** Null until preferences have loaded once (avoids a flash of the wrong theme). */
     val preferences: StateFlow<UserPreferences?> =
-        preferences.preferences.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        repository.preferences.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val unlockEvents: Flow<AchievementDefinition> = achievements.unlockEvents
+
+    /** The introduction was finished or skipped (or isn't needed): don't show it automatically again. */
+    fun completeOnboarding() {
+        viewModelScope.launch { repository.setOnboardingCompleted(true) }
+    }
+
+    companion object {
+        /**
+         * Whether to show the introduction automatically. Only on the first launch of a fresh
+         * install: someone updating from an earlier version already knows the app, so for them
+         * it's recorded as done (it can still be replayed from Profile).
+         */
+        fun shouldShowIntroduction(completed: Boolean?, isFreshInstall: Boolean): Boolean =
+            completed != true && (completed == false || isFreshInstall)
+    }
 }

@@ -17,6 +17,14 @@ import com.woodimension.app.data.model.WoodLibraryEntry
  */
 interface CatalogRepository {
     fun products(): List<CatalogProduct>
+
+    /**
+     * Loads the full catalogue for the catalogue screen. Bundled (instant) today; a future
+     * online catalogue can suspend here and throw an IOException, which the screen shows as
+     * an error with a retry button.
+     */
+    suspend fun loadProducts(): List<CatalogProduct> = products()
+
     fun product(id: String): CatalogProduct?
     fun featuredProducts(): List<CatalogProduct>
     fun announcements(): List<Announcement>

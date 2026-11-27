@@ -6,6 +6,7 @@ import com.woodimension.app.data.content.DemoCodes
 import com.woodimension.app.data.local.RegisteredProductDao
 import com.woodimension.app.data.local.RegisteredProductEntity
 import com.woodimension.app.data.model.AchievementId
+import com.woodimension.app.data.model.ProductCategory
 import com.woodimension.app.data.model.RegisteredProduct
 import com.woodimension.app.data.model.VerificationSource
 import kotlinx.coroutines.delay
@@ -26,6 +27,26 @@ object RegistrationCodeFormat {
 
     fun isValid(code: String): Boolean = pattern.matches(code)
 
+    /** The product type a code belongs to (the two letters after "WD-"), or null if unknown. */
+    fun productTypeOf(code: String): ProductCategory? =
+        if (isValid(code)) ProductCategory.fromCodePrefix(code.substring(3, 5)) else null
+
+    /**
+     * What's wrong with a typed code, so the screen can say something specific, or null when
+     * it's complete and well formed. Checks format only: it can't tell whether a code is genuine.
+     */
+    fun problem(code: String): CodeProblem? {
+        val compact = code.uppercase().filter { it.isLetterOrDigit() }
+        return when {
+            compact.isEmpty() -> CodeProblem.Empty
+            !compact.startsWith("WD".take(compact.length)) -> CodeProblem.NotWoodimension
+            compact.length < 8 -> CodeProblem.Incomplete
+            compact.substring(2, 4).any { !it.isLetter() } -> CodeProblem.BadProductType
+            ProductCategory.fromCodePrefix(compact.substring(2, 4)) == null -> CodeProblem.UnknownProductType
+            else -> null
+        }
+    }
+
     /** Formats input while typing: letters/digits only, dashes added automatically. */
     fun formatWhileTyping(raw: String): String {
         val compact = raw.uppercase().filter { it in 'A'..'Z' || it in '0'..'9' }.take(8)
@@ -36,6 +57,15 @@ object RegistrationCodeFormat {
             }
         }
     }
+}
+
+/** Format problems with a typed certificate code (see [RegistrationCodeFormat.problem]). */
+enum class CodeProblem(val message: String) {
+    Empty("Enter the code from your certificate."),
+    NotWoodimension("Woodimension codes start with WD, like WD-BK-1234."),
+    Incomplete("Codes have 8 letters and numbers, like WD-BK-1234."),
+    BadProductType("The two letters after WD- say what the product is, like BK for a bookmark."),
+    UnknownProductType("Those two letters after WD- don't match a Woodimension product. Check them against your certificate."),
 }
 
 /** Result of asking an authority whether a certificate code is genuine. */
@@ -81,6 +111,7 @@ class UnavailableProductCodeVerifier : ProductCodeVerifier {
 sealed interface RegistrationResult {
     data class Success(val product: RegisteredProduct) : RegistrationResult
     data object InvalidFormat : RegistrationResult
+    data object UnknownProductType : RegistrationResult
     data object UnknownCode : RegistrationResult
     data object AlreadyRegistered : RegistrationResult
     data object ClaimedElsewhere : RegistrationResult
@@ -100,6 +131,9 @@ class DefaultRegistrationRepository(
     override suspend fun register(rawCode: String): RegistrationResult {
         val code = RegistrationCodeFormat.normalise(rawCode)
         if (!RegistrationCodeFormat.isValid(code)) return RegistrationResult.InvalidFormat
+        if (RegistrationCodeFormat.productTypeOf(code) == null) return RegistrationResult.UnknownProductType
+        // Checked on this device before asking the verifier, so re-entering a code you already
+        // registered never counts as a failed attempt or reaches a server.
         if (dao.exists(code)) return RegistrationResult.AlreadyRegistered
 
         return when (val verification = verifier.verify(code)) {

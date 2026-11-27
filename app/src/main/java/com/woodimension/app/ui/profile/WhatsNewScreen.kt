@@ -83,12 +83,57 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("0.2.0", Changes020),
         Release("0.1.5", Changes015),
         Release("0.1.4", Changes014),
         Release("0.1.3", Changes013),
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes020 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.AutoAwesome, IconTone.Lavender, "Welcome tour",
+                "A short introduction on first launch. Skip it any time, and replay it from Profile › Settings › Replay introduction."),
+            Change(Icons.Rounded.Edit, IconTone.Purple, "Rename and duplicate designs",
+                "From My designs in Studio or Saved designs in Profile. Deleting still asks first."),
+            Change(Icons.Rounded.Tune, IconTone.Peach, "Design summary and references",
+                "Studio lists everything you've chosen, and each saved design gets a reference like WDD-7F3K-92QD for your records."),
+            Change(Icons.Rounded.Save, IconTone.Green, "Export a preview image",
+                "Share a picture of your design. It's a preview, not an order."),
+            Change(Icons.Rounded.RemoveCircle, IconTone.Cyan, "Dismissible news",
+                "Home news cards are compact: tap to expand, × to dismiss. Dismissed news stays in Woodimension Labs."),
+            Change(Icons.Rounded.Dashboard, IconTone.Blue, "Catalogue details",
+                "Starting price, materials, dimensions, availability and whether you can design it in Studio."),
+            Change(Icons.Rounded.SystemUpdate, IconTone.Cyan, "Shape-shifting update check",
+                "While checking for updates, 35 expressive shapes morph into one another in a random order."),
+            Change(Icons.Rounded.BugReport, IconTone.Red, "Diagnostics choices",
+                "Choose what goes in a report and review it first. Nothing is sent automatically."),
+        ),
+    ),
+    ChangeSection(
+        "Changed",
+        listOf(
+            Change(Icons.Rounded.Dashboard, IconTone.Teal, "Home",
+                "Creative Studio and the catalogue come first."),
+            Change(Icons.Rounded.ConfirmationNumber, IconTone.Peach, "Clearer registration",
+                "Errors say exactly what's wrong. Verified registration is still under development."),
+            Change(Icons.Rounded.TouchApp, IconTone.Blue, "Easier tabs",
+                "Bigger touch targets on the floating pill, and a bold label for the selected classic tab."),
+        ),
+    ),
+    ChangeSection(
+        "Fixed",
+        listOf(
+            Change(Icons.Rounded.Keyboard, IconTone.Peach, "Typing registration codes",
+                "Typing a code quickly no longer drops characters."),
+            Change(Icons.Rounded.SwipeLeft, IconTone.Blue, "Double-tapping back",
+                "A quick double tap on a back arrow no longer goes back two screens."),
+        ),
+    ),
+)
 
 private val Changes015 = listOf(
     ChangeSection(

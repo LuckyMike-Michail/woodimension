@@ -51,6 +51,8 @@ fun ExpressiveButton(
      */
     containerColor: Color = Color.Unspecified,
     contentColor: Color = Color.Unspecified,
+    /** Shown before the text instead of [icon], e.g. a loading indicator. */
+    leading: (@Composable () -> Unit)? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -72,7 +74,10 @@ fun ExpressiveButton(
         .graphicsLayer { scaleX = scale; scaleY = scale }
         .heightIn(min = if (large) 64.dp else 52.dp)
     val content: @Composable RowScope.() -> Unit = {
-        if (icon != null) {
+        if (leading != null) {
+            leading()
+            Spacer(Modifier.width(10.dp))
+        } else if (icon != null) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(if (large) 24.dp else 20.dp))
             Spacer(Modifier.width(10.dp))
         }

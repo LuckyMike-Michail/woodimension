@@ -80,6 +80,8 @@ class ProfileViewModel(
     fun setButtonBorderLevel(level: Int) = runAsync { preferences.setButtonBorderLevel(level) }
     fun setLandscapeNavPosition(position: LandscapeNavPosition) = runAsync { preferences.setLandscapeNavPosition(position) }
     fun deleteDesign(id: Long) = runAsync { designs.delete(id) }
+    fun renameDesign(id: Long, name: String) = runAsync { designs.rename(id, name) }
+    fun duplicateDesign(id: Long) = runAsync { designs.duplicate(id) }
 
     /** Clears the collection, designs, achievements and learning progress. Settings are kept. */
     fun resetDemoData() = runAsync {

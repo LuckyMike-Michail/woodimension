@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -246,7 +247,12 @@ private fun ClassicNavItem(
         // screen readers then (the tab's content description says the name instead).
         BasicText(
             text = destination.label,
-            style = labelStyle.copy(textAlign = TextAlign.Center),
+            // The selected tab's name is bolder as well as darker, so the selection doesn't
+            // depend on colour alone.
+            style = labelStyle.copy(
+                textAlign = TextAlign.Center,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            ),
             color = { labelColor },
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

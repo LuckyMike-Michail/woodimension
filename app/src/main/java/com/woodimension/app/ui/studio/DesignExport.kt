@@ -13,7 +13,9 @@ object DesignSpecExporter {
 
     fun toJson(design: Design): String = JSONObject().apply {
         put("format", "woodimension.design-spec")
-        put("version", 1)
+        // Version 2 adds the local design reference.
+        put("version", 2)
+        put("reference", design.reference)
         put("name", design.name)
         put("product", design.category.id)
         put("wood", design.wood.id)
@@ -36,6 +38,7 @@ object DesignSpecExporter {
 
     fun toSummary(design: Design): String = buildString {
         appendLine("Woodimension design: ${design.name}")
+        if (design.reference.isNotBlank()) appendLine("Reference: ${design.reference}")
         appendLine("Product: ${design.category.displayName}")
         appendLine("Shape: ${design.shape.displayName}")
         appendLine("Wood: ${design.wood.displayName}")
@@ -43,7 +46,7 @@ object DesignSpecExporter {
         appendLine("Font: ${design.font.displayName}, size ${design.textSize.label}, ${design.depth.displayName.lowercase()} engraving")
         appendLine("Pattern: ${design.pattern.displayName}")
         appendLine()
-        append("Specification only. Not an order.")
+        append("Specification only. Not an order: nothing has been sent to Woodimension.")
     }
 
     fun share(context: Context, design: Design) {
