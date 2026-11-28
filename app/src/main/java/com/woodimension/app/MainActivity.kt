@@ -103,7 +103,7 @@ class MainActivity : ComponentActivity() {
                         label = "introduction",
                     ) { introduction ->
                         if (introduction) {
-                            OnboardingScreen(onFinish = appViewModel::completeOnboarding)
+                            OnboardingScreen(onFinish = appViewModel::completeOnboarding, staged = true)
                         } else {
                             WoodimensionApp(
                                 unlockEvents = appViewModel.unlockEvents,

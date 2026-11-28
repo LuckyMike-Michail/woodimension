@@ -3,6 +3,26 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.2.6
+
+A friendlier welcome tour, with the same motion as Woodimension Web. Everything below is new
+since 0.2.5.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Welcome tour builds up one piece at a time on first launch: logo, title, text, then the progress line and Next
+• Skip is there from the start, and a tap shows everything at once
+• Back fades in from the bottom-left corner in the tour
+```
+
+### Changed
+
+- **Welcome tour opening (first launch only).** The first page builds up one piece at a time: the logo and its shape spin and grow in, the title follows after 1 second, the text after 2 seconds, the progress line drops in from the top after 3 seconds and Next rises in after 4 seconds. Skip is there from the start, and any tap, swipe or key shows everything at once. Replaying the introduction from Profile, or using Reduce motion, shows the whole page straight away.
+- **Back button in the tour** fades in from the bottom-left corner with a small bounce when you move past the first page, and slips back out on page one.
+
+All pages, text, shapes and controls of the tour are unchanged.
+
 ## 0.2.5
 
 Connects Creative Studio to real wooden pieces: manufacturing requests, order tracking,

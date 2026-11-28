@@ -84,6 +84,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("0.2.6", Changes026),
         Release("0.2.5", Changes025),
         Release("0.2.1", Changes021),
         Release("0.2.0", Changes020),
@@ -93,6 +94,18 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes026 = listOf(
+    ChangeSection(
+        "Changed",
+        listOf(
+            Change(Icons.Rounded.AutoAwesome, IconTone.Lavender, "A welcoming first page",
+                "On first launch the welcome tour builds up one piece at a time: the logo, then the title, the text, the progress line and Next. Skip is there from the start, and a tap shows everything at once."),
+            Change(Icons.Rounded.SwipeLeft, IconTone.Blue, "Smoother Back button",
+                "In the welcome tour, Back now fades in from the bottom-left corner with a small bounce instead of appearing all at once."),
+        ),
+    ),
+)
 
 private val Changes025 = listOf(
     ChangeSection(
