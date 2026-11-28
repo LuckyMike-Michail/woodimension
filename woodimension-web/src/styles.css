@@ -8,6 +8,12 @@
   --tag-forest-bg: #dce9d8; --tag-forest: #31533e; --tag-terra-bg: #f6d1bf; --tag-terra: #78442d; --tag-beige-bg: #eee0b9; --tag-beige: #6f572b;
   --shadow: 0 20px 50px rgba(85, 58, 35, .11);
   --motion-fast: .2s; --motion-slow: 2.4s;
+  /* Springs from the Android app (Motion.kt), sampled as CSS easing curves. */
+  --ease-page: linear(0, 0.043, 0.146, 0.275, 0.41, 0.538, 0.652, 0.748, 0.825, 0.885, 0.931, 0.963, 0.986, 1, 1.009, 1.013, 1.015, 1.015, 1.014, 1.012, 1.01, 1.008, 1.006, 1.004, 1);
+  --ease-pill: linear(0, 0.064, 0.214, 0.397, 0.579, 0.738, 0.865, 0.957, 1.018, 1.052, 1.066, 1.067, 1.06, 1.048, 1.035, 1.024, 1.014, 1.006, 1.001, 0.998, 0.996, 0.995, 0.996, 0.996, 1);
+  --ease-press: linear(0, 0.108, 0.356, 0.642, 0.896, 1.078, 1.178, 1.205, 1.182, 1.13, 1.071, 1.02, 0.983, 0.963, 0.958, 0.963, 0.974, 0.986, 0.996, 1.004, 1.008, 1.009, 1.008, 1.005, 1);
+  --ease-fade: linear(0, 0.045, 0.146, 0.267, 0.389, 0.5, 0.598, 0.681, 0.749, 0.804, 0.848, 0.883, 0.911, 0.932, 0.948, 0.961, 0.97, 0.978, 0.983, 0.988, 0.991, 0.993, 0.995, 0.996, 1);
+  --ease-out-cubic: cubic-bezier(.33, 1, .68, 1);
   color-scheme: light;
   font-family: var(--font-body); color: var(--ink); background: var(--cream); line-height: 1.45; font-synthesis: none;
 }
@@ -43,6 +49,10 @@
 body { margin: 0; background: var(--cream); color: var(--ink); -webkit-text-size-adjust: 100%; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
+/* Taps show the app's press animation instead of the browser's blue box, and labels on
+   controls and in the navigation can't be selected or copied by a long press. */
+html { -webkit-tap-highlight-color: transparent; }
+button, .mobile-nav, .mobile-header, .sidebar { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 button:disabled { cursor: not-allowed; opacity: .5; }
 a { color: var(--green); }
 :focus-visible { outline: 3px solid var(--terracotta); outline-offset: 3px; }
@@ -64,11 +74,15 @@ h3 { font-size: 1.18rem; }
 .brand-mark { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 15px 22px 14px 20px; background: var(--green); color: var(--on-green); font-family: var(--font-display); font-size: 1.5rem; transform: rotate(-5deg); }
 .brand strong { display: block; font-size: 1.08rem; letter-spacing: -.04em; }
 .brand small { display: block; font-size: .67rem; color: var(--muted); margin-top: 2px; }
-.nav-list { display: flex; flex-direction: column; gap: 6px; }
-.nav-item { display: flex; align-items: center; gap: 13px; border: 0; border-radius: 18px; padding: 13px 15px; background: transparent; color: var(--muted); text-align: left; font-weight: 600; }
-.nav-item span { width: 22px; font-size: 1.25rem; text-align: center; }
-.nav-item:hover, .nav-item.active { background: var(--surface-2); color: var(--green); }
-.nav-item.active { box-shadow: inset 4px 0 var(--terracotta); }
+.icon { width: 22px; height: 22px; flex: none; }
+.nav-list { position: relative; display: flex; flex-direction: column; gap: 6px; }
+.nav-item { position: relative; z-index: 1; display: flex; align-items: center; gap: 13px; border: 0; border-radius: 18px; padding: 12px 15px; background: transparent; color: var(--muted); text-align: left; font-weight: 600; transition: color .2s, background .2s; }
+.nav-item.active { color: var(--green); }
+.nav-item.active .icon { fill: color-mix(in srgb, currentColor 22%, transparent); }
+@media (hover: hover) { .nav-item:not(.active):hover { background: color-mix(in srgb, var(--surface-2) 55%, transparent); color: var(--green); } }
+/* One bubble behind the current tab that springs to the next one (the app's sliding bubble). */
+.nav-bubble { position: absolute; left: 0; right: 0; top: 0; height: calc((100% - 30px) / 6); border-radius: 18px; background: var(--surface-2); box-shadow: inset 4px 0 var(--terracotta); transform: translateY(calc(var(--i) * (100% + 6px))); transition: transform .47s var(--ease-pill), opacity .2s, scale .25s var(--ease-pill); }
+.nav-bubble.hidden { opacity: 0; scale: .85; }
 .sidebar-foot { margin-top: auto; display: grid; gap: 12px; }
 .beta-pill { display: inline-flex; width: max-content; border-radius: 99px; padding: 7px 10px; background: var(--surface-2); font-size: .65rem; letter-spacing: .08em; color: var(--green); font-weight: 700; }
 .quiet { border: 0; background: transparent; color: var(--muted); text-align: left; padding: 6px 10px; border-radius: 10px; }
@@ -82,7 +96,7 @@ h3 { font-size: 1.18rem; }
 .page-header { max-width: 760px; margin-bottom: 34px; }
 .page-header p { font-size: 1.1rem; max-width: 680px; }
 .button { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 14px 20px; font-weight: 700; text-decoration: none; transition: transform var(--motion-fast), box-shadow var(--motion-fast); }
-.button:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(70, 50, 30, .15); }
+@media (hover: hover) { .button:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(70, 50, 30, .15); } }
 .primary { background: var(--green); color: var(--on-green); }
 .tonal { background: var(--surface-2); color: var(--green); }
 .ghost { background: transparent; color: var(--green); box-shadow: inset 0 0 0 1px var(--line); }
@@ -137,7 +151,7 @@ h3 { font-size: 1.18rem; }
 .section-title { margin-bottom: 20px; }
 .shortcut-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 .shortcut, .install-banner, .install-guide { display: flex; align-items: center; gap: 14px; width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 24px; padding: 18px; text-align: left; color: var(--ink); text-decoration: none; transition: transform var(--motion-fast), border-color var(--motion-fast); }
-.shortcut:hover, .install-banner:hover, .install-guide:hover { border-color: var(--terracotta); transform: translateY(-2px); }
+@media (hover: hover) { .shortcut:hover, .install-banner:hover, .install-guide:hover { border-color: var(--terracotta); transform: translateY(-2px); } }
 .shortcut-icon, .install-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 14px; background: var(--surface-2); color: var(--green); font-size: 1.4rem; }
 .shortcut strong, .shortcut small, .install-banner strong, .install-banner small, .install-guide strong, .install-guide small { display: block; }
 .shortcut small, .install-banner small, .install-guide small { color: var(--muted); font-size: .8rem; margin-top: 3px; }
@@ -153,7 +167,7 @@ h3 { font-size: 1.18rem; }
 /* ---------- Catalogue ---------- */
 .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
 .product-card { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 30px; overflow: hidden; transition: transform var(--motion-fast), box-shadow var(--motion-fast); }
-.product-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+@media (hover: hover) { .product-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); } }
 .product-card > .preview { border-radius: 0; min-height: 205px; }
 .product-copy { padding: 20px; display: flex; flex-direction: column; flex: 1; align-items: flex-start; }
 .product-copy > p { font-size: .9rem; }
@@ -261,18 +275,89 @@ h3 { font-size: 1.18rem; }
 
 /* ---------- Motion ---------- */
 :root[data-performance=quality] .hero-art { animation: wood-float var(--motion-slow) ease-in-out infinite alternate; }
-:root[data-performance=quality] .product-card,
 :root[data-performance=quality] .featured-card,
 :root[data-performance=default] .featured-card { animation: wood-rise .55s cubic-bezier(.22, 1, .36, 1) both; }
 :root[data-performance=quality] .badge-card.unlocked { animation: badge-pop .65s cubic-bezier(.22, 1, .36, 1) both; }
 @keyframes wood-float { from { transform: translateY(0) rotate(2deg); } to { transform: translateY(-8px) rotate(1deg); } }
 @keyframes wood-rise { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
 @keyframes badge-pop { 0% { transform: scale(.8) rotate(-5deg); opacity: .4; } 70% { transform: scale(1.06) rotate(2deg); } 100% { transform: none; opacity: 1; } }
+/* Press: shrink quickly, then spring back with a little bounce (PressScale in the app). */
+.button, .chip, .segmented button, .icon-button, .shortcut, .install-banner { transition: transform var(--motion-fast), box-shadow var(--motion-fast), background var(--motion-fast), border-color var(--motion-fast), scale .5s var(--ease-press); }
+.nav-item .icon { transition: scale .5s var(--ease-press), fill .2s; }
+.button:not(:disabled):active, .chip:not(:disabled):active, .segmented button:not(:disabled):active, .icon-button:active, .shortcut:active, .install-banner:active { scale: .95; transition-duration: var(--motion-fast), var(--motion-fast), var(--motion-fast), var(--motion-fast), .08s; transition-timing-function: ease, ease, ease, ease, ease-out; }
+.nav-item:active .icon { scale: .84; transition-duration: .08s; transition-timing-function: ease-out; }
+/* Content further down fades and rises in the first time it scrolls into view (RevealMotion). */
+.reveal-pending { opacity: 0; }
+.reveal-in { animation: reveal .5s var(--ease-out-cubic) backwards; }
+@keyframes reveal { from { opacity: 0; transform: translateY(16px); } }
+.tab-panel { animation: tab-in .3s var(--ease-fade) backwards; }
+@keyframes tab-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* ---------- Page transitions (see motion.ts) ---------- */
+main { view-transition-name: page; }
+.mobile-header { view-transition-name: header; }
+.mobile-nav { view-transition-name: nav; }
+.sidebar { view-transition-name: sidebar; }
+/* The frame (header, navigation, sidebar) stays still; only the page moves. */
+::view-transition-old(root), ::view-transition-new(root),
+::view-transition-group(header), ::view-transition-group(nav), ::view-transition-group(sidebar),
+::view-transition-new(header), ::view-transition-new(nav), ::view-transition-new(sidebar),
+::view-transition-group(page) { animation: none; }
+::view-transition-old(header), ::view-transition-old(nav), ::view-transition-old(sidebar) { display: none; }
+::view-transition-old(page), ::view-transition-new(page) { mix-blend-mode: normal; }
+/* The old page leaves from where it was on screen, even though the new one opens at the top. */
+::view-transition-old(page) { translate: 0 calc(var(--vt-scroll, 0px) * -1); }
+
+/* Tabs: the new page comes in from 75% of the width on the side of the tab you tapped and fades in; the old one drifts 18% the other way and fades out fast. */
+:root[data-nav=forward]::view-transition-new(page) { animation: vt-from-right-75 .39s var(--ease-page) both, vt-fade-in .3s var(--ease-fade) both; }
+:root[data-nav=forward]::view-transition-old(page) { animation: vt-to-left-18 .39s var(--ease-page) both, vt-fade-out .19s var(--ease-fade) both; }
+:root[data-nav=back]::view-transition-new(page) { animation: vt-from-left-75 .39s var(--ease-page) both, vt-fade-in .3s var(--ease-fade) both; }
+:root[data-nav=back]::view-transition-old(page) { animation: vt-to-right-18 .39s var(--ease-page) both, vt-fade-out .19s var(--ease-fade) both; }
+/* Settings: slides in over the page, which shifts left and dims; going back reverses it. */
+:root[data-nav=deep-in]::view-transition-new(page) { animation: vt-from-right-100 .39s var(--ease-page) both, vt-fade-in .24s ease-out both; }
+:root[data-nav=deep-in]::view-transition-old(page) { animation: vt-to-left-25 .39s var(--ease-page) both, vt-dim .39s ease-out both; }
+:root[data-nav=deep-out]::view-transition-old(page) { z-index: 1; animation: vt-to-right-100 .39s var(--ease-page) both; }
+:root[data-nav=deep-out]::view-transition-new(page) { animation: vt-from-left-25 .39s var(--ease-page) both, vt-undim .39s ease-out both; }
+:root[data-nav=fade]::view-transition-new(page) { animation: vt-fade-in .22s ease-out both; }
+:root[data-nav=fade]::view-transition-old(page) { animation: vt-fade-out .15s ease-out both; }
+/* Performance mode: a quick full-width push, no fades. */
+:root[data-performance=performance][data-nav=forward]::view-transition-new(page), :root[data-performance=performance][data-nav=deep-in]::view-transition-new(page) { animation: vt-from-right-100 .24s var(--ease-fade) both; }
+:root[data-performance=performance][data-nav=forward]::view-transition-old(page), :root[data-performance=performance][data-nav=deep-in]::view-transition-old(page) { animation: vt-to-left-25 .24s var(--ease-fade) both; }
+:root[data-performance=performance][data-nav=back]::view-transition-new(page), :root[data-performance=performance][data-nav=deep-out]::view-transition-new(page) { animation: vt-from-left-100 .24s var(--ease-fade) both; }
+:root[data-performance=performance][data-nav=back]::view-transition-old(page), :root[data-performance=performance][data-nav=deep-out]::view-transition-old(page) { z-index: 0; animation: vt-to-right-25 .24s var(--ease-fade) both; }
+/* Reduce motion: a plain 150 ms crossfade. */
+:root.reduce-motion::view-transition-new(page) { animation: vt-fade-in .15s linear both; }
+:root.reduce-motion::view-transition-old(page) { animation: vt-fade-out .15s linear both; }
+@keyframes vt-from-right-75 { from { transform: translateX(75%); } }
+@keyframes vt-from-left-75 { from { transform: translateX(-75%); } }
+@keyframes vt-from-right-100 { from { transform: translateX(100%); } }
+@keyframes vt-from-left-100 { from { transform: translateX(-100%); } }
+@keyframes vt-from-left-25 { from { transform: translateX(-25%); } }
+@keyframes vt-to-left-18 { to { transform: translateX(-18%); } }
+@keyframes vt-to-right-18 { to { transform: translateX(18%); } }
+@keyframes vt-to-left-25 { to { transform: translateX(-25%); } }
+@keyframes vt-to-right-25 { to { transform: translateX(25%); } }
+@keyframes vt-to-right-100 { to { transform: translateX(100%); } }
+@keyframes vt-fade-in { from { opacity: 0; } }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-dim { to { opacity: .35; } }
+@keyframes vt-undim { from { opacity: .35; } }
+/* Browsers without view transitions: the new page slides and fades in on its own. */
+:root.page-enter[data-nav=forward] main > .page, :root.page-enter[data-nav=deep-in] main > .page { animation: page-in-right .39s var(--ease-page) backwards, vt-fade-in .3s var(--ease-fade) backwards; }
+:root.page-enter[data-nav=back] main > .page, :root.page-enter[data-nav=deep-out] main > .page { animation: page-in-left .39s var(--ease-page) backwards, vt-fade-in .3s var(--ease-fade) backwards; }
+:root.page-enter[data-nav=fade] main > .page { animation: vt-fade-in .22s ease-out backwards; }
+@keyframes page-in-right { from { transform: translateX(48px); } }
+@keyframes page-in-left { from { transform: translateX(-48px); } }
+
 /* The in-app switch and the device setting both stop all movement. */
 .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  :root::view-transition-new(page) { animation: vt-fade-in .15s linear both !important; }
+  :root::view-transition-old(page) { animation: vt-fade-out .15s linear both !important; z-index: auto; }
+  .reveal-pending { opacity: 1; }
 }
+.reduce-motion .reveal-pending { opacity: 1; }
 
 /* ---------- Tablet and phone ---------- */
 @media (max-width: 900px) {
@@ -281,12 +366,12 @@ h3 { font-size: 1.18rem; }
   .mobile-header { display: flex; align-items: center; justify-content: space-between; padding: calc(12px + env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 12px max(18px, env(safe-area-inset-left)); background: var(--surface); border-bottom: 1px solid var(--line); }
   .mobile-header .brand { margin: 0; padding: 0; }
   .mobile-header .brand-mark { width: 35px; height: 35px; font-size: 1.2rem; }
-  .icon-button { border: 0; background: var(--surface-2); border-radius: 50%; width: 44px; height: 44px; font-size: 1.1rem; }
-  .mobile-nav { display: block; position: fixed; z-index: 10; left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); padding: 6px; background: color-mix(in srgb, var(--surface) 92%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); }
+  .icon-button { display: grid; place-items: center; border: 0; background: var(--surface-2); color: var(--ink); border-radius: 50%; width: 44px; height: 44px; }
+  .icon-button.active { color: var(--green); }
+  .mobile-nav { display: block; position: fixed; z-index: 10; left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); }
   .mobile-nav .nav-list { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; }
-  .mobile-nav .nav-item { display: grid; place-items: center; gap: 1px; min-height: 52px; padding: 6px 2px; border-radius: 17px; font-size: .72rem; text-align: center; }
-  .mobile-nav .nav-item span { font-size: 1.15rem; width: auto; }
-  .mobile-nav .nav-item.active { box-shadow: none; background: var(--surface-2); }
+  .mobile-nav .nav-item { display: grid; place-items: center; gap: 3px; min-height: 54px; padding: 7px 2px 6px; border-radius: 17px; font-size: .72rem; text-align: center; }
+  .mobile-nav .nav-bubble { top: 0; bottom: 0; right: auto; height: auto; width: calc((100% - 10px) / 6); border-radius: 17px; box-shadow: none; transform: translateX(calc(var(--i) * (100% + 2px))); }
   .page { padding-top: 40px; padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   .hero { grid-template-columns: 1fr; min-height: auto; padding: 10px 0 40px; gap: 25px; }
   .hero-art { max-width: 520px; margin: auto; width: 100%; }
@@ -313,6 +398,9 @@ h3 { font-size: 1.18rem; }
   .order-head .preview { width: 100%; margin-top: 15px; }
   .setting-row { flex-direction: column; align-items: flex-start; }
   .install-banner { margin-bottom: 20px; }
+  /* All three collection tabs fit on a phone (the third was cut off). */
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; overflow: visible; }
+  .tabs button { white-space: normal; padding: 10px 4px; line-height: 1.2; }
 }
 @media (max-width: 370px) {
   .mobile-nav .nav-item { font-size: .64rem; }

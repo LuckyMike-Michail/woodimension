@@ -1,4 +1,4 @@
-# Woodimension Web v0.1.1
+# Woodimension Web v0.1.2 (experimental)
 
 The browser companion to the Woodimension Android app, for people who can't install it: iPhone, iPad, Huawei (HarmonyOS) and computers. The Woodimension app itself stays Android-only. On Android, the web version shows a card linking to the Android app.
 
@@ -61,6 +61,16 @@ No advertising, analytics, tracking scripts or automatic diagnostics. "Prepare d
 ## Testing on devices
 
 Automated checks run in Chrome. Real-device checks on iPhone/iPad Safari, Huawei Browser, Samsung Internet and Android Chrome still need to be done and recorded before claiming compatibility.
+
+## Changes in 0.1.2
+
+- Page transitions like the Android app: tabs slide in from the side you tapped, Settings slides over the page, and content further down fades in as you scroll. Performance mode uses a quick slide; Reduce motion uses a short crossfade.
+- The bubble behind the current tab in the navigation bar springs from tab to tab, and buttons, chips and icons shrink slightly when pressed and bounce back.
+- New line icons in the navigation bar and for Settings (the old text symbols looked different on each phone).
+- Fixed: the navigation bar's corners turned square for a moment while changing pages.
+- Fixed: a blue box flashed over buttons when tapped, and long-pressing the navigation bar could select or copy its labels.
+- Fixed: the third Collection tab (Achievements) was cut off on phones.
+- Fixed: buttons and cards stayed raised after being tapped on touch screens.
 
 ## Changes in 0.1.1
 

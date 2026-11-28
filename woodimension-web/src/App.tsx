@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { flushSync } from 'react-dom'
+import { Icon, type IconName } from './components/Icons'
+import { navKind, revealOnScroll, transitionPage } from './motion'
 import { normalizeDesign, type Design } from './data/design'
 import { normalizePassport, type Passport } from './data/passport'
 import { loadLocal, persistenceState, readPref, requestPersistence, saveLocal, writePref, type PersistState } from './storage'
@@ -49,11 +52,28 @@ export function App() {
   const [storageReady, setStorageReady] = useState(false)
   const [persist, setPersist] = useState<PersistState>('unsupported')
 
+  const routeRef = useRef(route)
+  routeRef.current = route
+  const mainRef = useRef<HTMLElement>(null)
+
   useEffect(() => {
-    const onHash = () => { setLocation(parseHash()); window.scrollTo({ top: 0 }) }
+    const onHash = () => {
+      const next = parseHash()
+      transitionPage(navKind(routeRef.current, next.route), () => {
+        flushSync(() => setLocation(next))
+        window.scrollTo({ top: 0 })
+      })
+    }
     addEventListener('hashchange', onHash)
     return () => removeEventListener('hashchange', onHash)
   }, [])
+
+  // Content below the fold fades in as it scrolls into view (waits a frame for the scroll reset).
+  useEffect(() => {
+    let cleanup = () => {}
+    const frame = requestAnimationFrame(() => { if (mainRef.current && storageReady) cleanup = revealOnScroll(mainRef.current) })
+    return () => { cancelAnimationFrame(frame); cleanup() }
+  }, [route, visit, storageReady])
 
   useEffect(() => {
     // Web 0.1.0 also kept copies in localStorage; use them only if IndexedDB is empty.
@@ -123,9 +143,9 @@ export function App() {
       <div className="main">
         <header className="mobile-header">
           <Brand onClick={() => navigate('home')} />
-          <button className="icon-button" onClick={() => navigate('settings')} aria-label="Open settings"><span aria-hidden="true">⚙</span></button>
+          <button className={route === 'settings' ? 'icon-button active' : 'icon-button'} onClick={() => navigate('settings')} aria-label="Open settings"><Icon name="settings" /></button>
         </header>
-        <main id="main" tabIndex={-1}>
+        <main id="main" tabIndex={-1} ref={mainRef}>
           {route === 'home' && <Home navigate={navigate} />}
           {route === 'catalogue' && <Catalogue navigate={navigate} />}
           {route === 'studio' && <Studio key={visit} params={params} data={data} navigate={navigate} storageReady={storageReady} />}
@@ -144,21 +164,24 @@ function Brand({ onClick }: { onClick: () => void }) {
   return <button className="brand" onClick={onClick} aria-label="Woodimension home"><span className="brand-mark" aria-hidden="true">W</span><span><strong>woodimension</strong><small>made to feel like yours</small></span></button>
 }
 
-const NAV: [Route, string, string, string][] = [
-  ['home', '⌂', 'Home', 'Home'],
-  ['catalogue', '▦', 'Catalogue', 'Shop'],
-  ['studio', '✦', 'Creative Studio', 'Studio'],
-  ['collection', '◈', 'Collection', 'Mine'],
-  ['orders', '◷', 'My Orders', 'Orders'],
-  ['labs', '✳', 'Labs', 'Labs'],
+const NAV: [Route, IconName, string, string][] = [
+  ['home', 'home', 'Home', 'Home'],
+  ['catalogue', 'shop', 'Catalogue', 'Shop'],
+  ['studio', 'studio', 'Creative Studio', 'Studio'],
+  ['collection', 'collection', 'Collection', 'Mine'],
+  ['orders', 'orders', 'My Orders', 'Orders'],
+  ['labs', 'labs', 'Labs', 'Labs'],
 ]
 
 function NavItems({ route, navigate, short = false }: { route: Route; navigate: Navigate; short?: boolean }) {
+  const active = NAV.findIndex(([id]) => id === route)
   return (
-    <div className="nav-list">
+    // The bubble behind the current tab slides between tabs (hidden on Settings).
+    <div className="nav-list" style={{ '--i': Math.max(0, active) } as CSSProperties}>
+      <span className={active < 0 ? 'nav-bubble hidden' : 'nav-bubble'} aria-hidden="true" />
       {NAV.map(([id, icon, label, shortLabel]) => (
         <button key={id} className={route === id ? 'nav-item active' : 'nav-item'} aria-current={route === id ? 'page' : undefined} onClick={() => navigate(id)} aria-label={short ? label : undefined}>
-          <span aria-hidden="true">{icon}</span>{short ? shortLabel : label}
+          <Icon name={icon} /><span className="nav-label">{short ? shortLabel : label}</span>
         </button>
       ))}
     </div>

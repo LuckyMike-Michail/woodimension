@@ -19,9 +19,11 @@ export function Collection({ tab: initialTab, data, navigate }: { tab?: string; 
       <div className="tabs" role="tablist">
         {TABS.map(([id, label]) => <button role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} key={id} onClick={() => setTab(id)}>{label}</button>)}
       </div>
-      {tab === 'designs' && <Designs data={data} navigate={navigate} />}
-      {tab === 'passports' && <Passports data={data} />}
-      {tab === 'badges' && <Badges designs={data.designs} passports={data.passports} />}
+      <div className="tab-panel" key={tab}>
+        {tab === 'designs' && <Designs data={data} navigate={navigate} />}
+        {tab === 'passports' && <Passports data={data} />}
+        {tab === 'badges' && <Badges designs={data.designs} passports={data.passports} />}
+      </div>
     </div>
   )
 }

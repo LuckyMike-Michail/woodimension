@@ -60,6 +60,24 @@ Get the APKs from the [latest release](https://github.com/LuckyMike-Michail/wood
 The demo build installs as a separate app, so you can keep both. Updates install over the
 previous version and keep your collection, designs and settings.
 
+## Try it in a browser (experimental)
+
+> **Experimental.** Woodimension Web is an early preview for people who can't install the
+> Android app: iPhone, iPad, Huawei (HarmonyOS) and computers. It doesn't have every feature
+> of the app, things may change or break, and designs are kept only in that browser. The
+> Woodimension app itself stays Android-only.
+
+<table>
+  <tr>
+    <td><img src="docs/woodimension-web-qr.png" width="180" alt="QR code for Woodimension Web"></td>
+    <td>
+      Scan the code with your phone's camera, or open<br>
+      <a href="https://luckymike-michail.github.io/woodimension/"><b>luckymike-michail.github.io/woodimension</b></a><br><br>
+      <sub>Web preview 0.1.2 · You can add it to your home screen, and it works offline.</sub>
+    </td>
+  </tr>
+</table>
+
 ## Features
 
 - **My collection.** Register Woodimension products with the code on their certificate, sort them onto shelves and mark favourites.
