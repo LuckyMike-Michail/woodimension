@@ -26,6 +26,60 @@ data class RegisteredProductEntity(
     @ColumnInfo(name = "shelf_id") val shelfId: String?,
     @ColumnInfo(name = "is_favourite") val isFavourite: Boolean,
     @ColumnInfo(name = "verification_source") val verificationSource: String,
+    /** Public serial number (database version 3). Empty for products registered earlier. */
+    @ColumnInfo(name = "serial_number") val serialNumber: String = "",
+)
+
+/**
+ * A manufacturing request or order, cached from Woodimension's ordering service so it can be
+ * read offline (database version 3). The server is the source of truth: these rows are only
+ * ever replaced with what the server last sent, never advanced by the app.
+ */
+@Entity(
+    tableName = "orders",
+    indices = [Index(value = ["reference"], unique = true)],
+)
+data class OrderEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(name = "reference") val reference: String,
+    @ColumnInfo(name = "design_id") val designId: Long?,
+    /** The design as submitted, as portable JSON (DesignSpecExporter format). */
+    @ColumnInfo(name = "design_json") val designJson: String,
+    @ColumnInfo(name = "product_name") val productName: String,
+    @ColumnInfo(name = "stage") val stage: String,
+    @ColumnInfo(name = "issue") val issue: String?,
+    @ColumnInfo(name = "submitted_at") val submittedAt: Long,
+    @ColumnInfo(name = "estimated_collection_epoch_day") val estimatedCollectionEpochDay: Long?,
+    @ColumnInfo(name = "confirmed_price_cents") val confirmedPriceCents: Long?,
+    @ColumnInfo(name = "currency") val currency: String,
+    @ColumnInfo(name = "customer_instructions") val customerInstructions: String,
+    @ColumnInfo(name = "message") val message: String,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(name = "last_synced_at") val lastSyncedAt: Long?,
+    @ColumnInfo(name = "is_sample") val isSample: Boolean,
+    @ColumnInfo(name = "last_seen_stage") val lastSeenStage: String?,
+)
+
+/** One step in an order's history, as reported by the server. */
+@Entity(
+    tableName = "production_events",
+    foreignKeys = [
+        androidx.room.ForeignKey(
+            entity = OrderEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["order_id"],
+            onDelete = androidx.room.ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index(value = ["order_id"])],
+)
+data class ProductionEventEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(name = "order_id") val orderId: Long,
+    @ColumnInfo(name = "stage") val stage: String?,
+    @ColumnInfo(name = "issue") val issue: String?,
+    @ColumnInfo(name = "at") val at: Long,
+    @ColumnInfo(name = "message") val message: String,
 )
 
 @Entity(

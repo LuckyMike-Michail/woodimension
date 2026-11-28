@@ -55,6 +55,17 @@ import com.woodimension.app.designsystem.component.Tag
 import com.woodimension.app.designsystem.component.WoodLoadingIndicator
 import com.woodimension.app.designsystem.rememberWoodHaptics
 import com.woodimension.app.ui.AppViewModelProvider
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import com.woodimension.app.data.diagnostics.AppErrorLog
+import com.woodimension.app.designsystem.component.ExpressiveButton
+import com.woodimension.app.designsystem.component.ExpressiveButtonStyle
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -117,6 +128,7 @@ fun OwnedProductScreen(
             }
             else -> ProductDetailsContent(
                 product = product,
+                dimensions = state.dimensions,
                 onShelfSelected = {
                     haptics.tick()
                     viewModel.setShelf(it)
@@ -145,9 +157,17 @@ fun OwnedProductScreen(
 @Composable
 private fun ProductDetailsContent(
     product: RegisteredProduct,
+    dimensions: String,
     onShelfSelected: (Shelf?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val haptics = rememberWoodHaptics()
+    // The passport is recorded into this layer as it's drawn, so it can be shared as an image.
+    val passportLayer = rememberGraphicsLayer()
+    var exporting by remember { mutableStateOf(false) }
+    var showCode by rememberSaveable { mutableStateOf(false) }
     Column(
         modifier
             .fillMaxSize()
@@ -157,13 +177,40 @@ private fun ProductDetailsContent(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(Modifier.widthIn(max = 640.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ProductImage(
-                category = product.category,
-                shape = RoundedCornerShape(40.dp),
-                showPlaceholderLabel = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(1.4f),
+            WoodimensionPassportCard(
+                product = product,
+                dimensions = dimensions,
+                modifier = Modifier.drawWithContent {
+                    passportLayer.record { this@drawWithContent.drawContent() }
+                    drawLayer(passportLayer)
+                },
+            )
+            ExpressiveButton(
+                text = if (exporting) "Creating image…" else "Share passport image",
+                icon = Icons.Rounded.Share,
+                style = ExpressiveButtonStyle.Tonal,
+                enabled = !exporting,
+                onClick = {
+                    exporting = true
+                    scope.launch {
+                        try {
+                            val uri = PassportImageExporter.export(context, product, passportLayer.toImageBitmap())
+                            PassportImageExporter.share(context, uri, product)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            AppErrorLog.record("Passport export", e)
+                        } finally {
+                            exporting = false
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                "The image shows the public serial number only. Your private registration code is never included.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(product.productName, style = MaterialTheme.typography.headlineMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -185,7 +232,13 @@ private fun ProductDetailsContent(
                 Column(Modifier.padding(20.dp)) {
                     Text("Certificate", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(8.dp))
-                    InfoRow("Registration code", product.registrationCode)
+                    InfoRow("Serial number", product.serialLabel)
+                    // Private: proves ownership once. Hidden until asked, and never on passport images.
+                    InfoRow("Registration code", if (showCode) product.registrationCode else "Hidden (private)")
+                    TextButton(onClick = {
+                        haptics.tick()
+                        showCode = !showCode
+                    }) { Text(if (showCode) "Hide registration code" else "Show registration code") }
                     InfoRow("Model number", product.modelNumber)
                     InfoRow("Category", product.category.displayName)
                     InfoRow("Wood type", product.woodType.displayName)
@@ -237,16 +290,13 @@ private fun ProductDetailsContent(
 
             val passport = product.passport
             ExpandableCard(
-                title = "Digital product passport",
-                subtitle = passport.passportId,
+                title = "Passport details",
+                subtitle = "Finish, repair, end of life and verification",
                 initiallyExpanded = false,
                 leading = { MorphingIconBlob(Icons.Rounded.VerifiedUser, size = 44.dp) },
             ) {
                 InfoRow("Passport ID", passport.passportId)
-                InfoRow("Material", passport.material)
                 InfoRow("Finish", passport.finish)
-                InfoRow("Made by", passport.maker)
-                InfoRow("Manufactured", passport.manufactured)
                 InfoRow("Care", passport.careSummary)
                 InfoRow("Repair", passport.repair)
                 InfoRow("End of life", passport.endOfLife)

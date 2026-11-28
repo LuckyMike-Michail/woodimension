@@ -16,6 +16,8 @@ import com.woodimension.app.data.preferences.UserPreferencesRepository
 import com.woodimension.app.data.repository.AchievementRepository
 import com.woodimension.app.data.repository.CollectionRepository
 import com.woodimension.app.data.repository.DesignRepository
+import com.woodimension.app.data.repository.OrderRepository
+import com.woodimension.app.data.model.NotificationCategory
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -42,6 +44,7 @@ class ProfileViewModel(
     private val designs: DesignRepository,
     private val achievements: AchievementRepository,
     private val studioDrafts: StudioDraftStore,
+    private val orders: OrderRepository,
 ) : ViewModel() {
 
     val uiState: StateFlow<ProfileUiState> = combine(
@@ -79,14 +82,26 @@ class ProfileViewModel(
     fun setHighlightLevel(level: Int) = runAsync { preferences.setHighlightLevel(level) }
     fun setButtonBorderLevel(level: Int) = runAsync { preferences.setButtonBorderLevel(level) }
     fun setLandscapeNavPosition(position: LandscapeNavPosition) = runAsync { preferences.setLandscapeNavPosition(position) }
+    fun setNotificationCategory(category: NotificationCategory, on: Boolean) = runAsync { preferences.setNotificationCategory(category, on) }
+    fun markNotificationPermissionAsked() = runAsync { preferences.markNotificationPermissionAsked() }
+    fun setExperimental(enabled: Boolean) = runAsync { preferences.setExperimental(enabled) }
+    fun setExperimentalShelfLighting(on: Boolean) = runAsync { preferences.setExperimentalShelfLighting(on) }
+    fun setExperimentalFeaturePreviews(on: Boolean) = runAsync { preferences.setExperimentalFeaturePreviews(on) }
+    /** Only experimental settings: products, designs, orders and other settings are kept. */
+    fun resetExperimental() = runAsync { preferences.resetExperimental() }
     fun deleteDesign(id: Long) = runAsync { designs.delete(id) }
     fun renameDesign(id: Long, name: String) = runAsync { designs.rename(id, name) }
     fun duplicateDesign(id: Long) = runAsync { designs.duplicate(id) }
 
-    /** Clears the collection, designs, achievements and learning progress. Settings are kept. */
+    /**
+     * Clears the collection, designs, the saved copy of orders, achievements, learning progress
+     * and the shelf arrangement. Settings are kept. (Orders on Woodimension's server aren't
+     * affected; they'd come back the next time My orders refreshes.)
+     */
     fun resetDemoData() = runAsync {
         collection.clear()
         designs.clear()
+        orders.clear()
         studioDrafts.clear()
         achievements.reset()
         preferences.clearProgress()

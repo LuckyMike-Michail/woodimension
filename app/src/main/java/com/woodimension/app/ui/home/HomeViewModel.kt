@@ -30,7 +30,12 @@ data class HomeUiState(
     val announcements: List<Announcement> = emptyList(),
     /** How many announcements were dismissed (they're kept in Woodimension Labs). */
     val dismissedCount: Int = 0,
+    /** The service status note was closed. */
+    val serviceNoticeDismissed: Boolean = false,
 )
+
+/** Stored with the dismissed announcements, but not an announcement (never listed in Labs). */
+private const val ServiceNoticeId = "service-status-note"
 
 class HomeViewModel(
     collection: CollectionRepository,
@@ -62,12 +67,17 @@ class HomeViewModel(
             designCount = savedDesigns.size,
             announcements = allAnnouncements.filterNot { it.id in dismissed },
             dismissedCount = allAnnouncements.count { it.id in dismissed },
+            serviceNoticeDismissed = ServiceNoticeId in dismissed,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), staticContent)
 
     /** Hides an announcement from Home. It stays readable in Woodimension Labs. */
     fun dismiss(id: String) {
         viewModelScope.launch { preferences.setAnnouncementDismissed(id, dismissed = true) }
+    }
+
+    fun dismissServiceNotice() {
+        viewModelScope.launch { preferences.setAnnouncementDismissed(ServiceNoticeId, dismissed = true) }
     }
 
     /** Brings back a just-dismissed announcement ("Undo"). */

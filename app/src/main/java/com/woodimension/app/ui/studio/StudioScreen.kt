@@ -98,6 +98,8 @@ import com.woodimension.app.ui.common.DesignMenu
 import com.woodimension.app.ui.common.RenameDesignDialog
 import com.woodimension.app.data.diagnostics.AppErrorLog
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Handyman
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -119,7 +121,14 @@ import java.time.format.FormatStyle
 private const val NUDGE = 0.04f
 
 @Composable
-fun StudioScreen(viewModel: StudioViewModel = viewModel(factory = AppViewModelProvider.Factory)) {
+fun StudioScreen(
+    onOpenReview: (designId: Long) -> Unit = {},
+    onOpenOrders: () -> Unit = {},
+    viewModel: StudioViewModel = viewModel(factory = AppViewModelProvider.Factory),
+) {
+    val currentOnOpenReview by rememberUpdatedState(onOpenReview)
+    // Read through the latest value, so the title bar buttons don't change on every recomposition.
+    val currentOnOpenOrders by rememberUpdatedState(onOpenOrders)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val savedDesigns by viewModel.savedDesigns.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -127,6 +136,7 @@ fun StudioScreen(viewModel: StudioViewModel = viewModel(factory = AppViewModelPr
 
     val haptics = rememberWoodHaptics()
     val currentHaptics by rememberUpdatedState(haptics)
+    val currentHasUnsavedChanges by rememberUpdatedState(state.hasUnsavedChanges)
     var showDesigns by rememberSaveable { mutableStateOf(false) }
     // An action (new design / open another) waiting for the user to confirm discarding changes.
     var pendingDiscard by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -162,7 +172,7 @@ fun StudioScreen(viewModel: StudioViewModel = viewModel(factory = AppViewModelPr
     // Remembered, so it (and the title bar buttons that use it) stay the same object while the
     // design changes, e.g. on every frame of dragging text. It still reads the latest state.
     val runOrConfirm: (() -> Unit) -> Unit = remember {
-        { action -> if (state.hasUnsavedChanges) pendingDiscard = action else action() }
+        { action -> if (currentHasUnsavedChanges) pendingDiscard = action else action() }
     }
 
     LaunchedEffect(viewModel) {
@@ -174,6 +184,7 @@ fun StudioScreen(viewModel: StudioViewModel = viewModel(factory = AppViewModelPr
                 }
                 is StudioEvent.Export -> DesignSpecExporter.share(context, event.design)
                 StudioEvent.DraftRestored -> launch { snackbar.showSnackbar("Picked up your unsaved design where you left off") }
+                is StudioEvent.OpenReview -> currentOnOpenReview(event.designId)
             }
         }
     }
@@ -184,6 +195,12 @@ fun StudioScreen(viewModel: StudioViewModel = viewModel(factory = AppViewModelPr
     // actually changes, not on every frame of dragging text around the preview.
     val studioActions: @Composable RowScope.() -> Unit = remember(haptics, viewModel, runOrConfirm) {
         {
+            IconButton(onClick = {
+                haptics.click()
+                currentOnOpenOrders()
+            }) {
+                Icon(Icons.AutoMirrored.Rounded.ReceiptLong, contentDescription = "My orders")
+            }
             IconButton(onClick = { showDesigns = true }) {
                 Icon(Icons.Rounded.FolderOpen, contentDescription = "My designs")
             }
@@ -239,6 +256,10 @@ fun StudioScreen(viewModel: StudioViewModel = viewModel(factory = AppViewModelPr
                             state = state,
                             viewModel = viewModel,
                             onExportImage = exportImage,
+
+                            // Reset throws the design away, so it asks first if there are unsaved changes.
+
+                            onReset = { runOrConfirm(viewModel::resetDesign) },
                             exporting = exporting,
                             modifier = Modifier.weight(1f),
                         )
@@ -262,6 +283,10 @@ fun StudioScreen(viewModel: StudioViewModel = viewModel(factory = AppViewModelPr
                             state = state,
                             viewModel = viewModel,
                             onExportImage = exportImage,
+
+                            // Reset throws the design away, so it asks first if there are unsaved changes.
+
+                            onReset = { runOrConfirm(viewModel::resetDesign) },
                             exporting = exporting,
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomPadding),
@@ -406,6 +431,7 @@ private fun ControlHeader(text: String) {
 private fun StudioControls(
     state: StudioUiState,
     viewModel: StudioViewModel,
+    onReset: () -> Unit,
     onExportImage: () -> Unit,
     exporting: Boolean,
     modifier: Modifier = Modifier,
@@ -597,6 +623,11 @@ private fun StudioControls(
       revealItem(reveal, "actions") {
        Column {
         Spacer(Modifier.height(16.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = viewModel::undo, enabled = state.canUndo) { Text("Undo") }
+            TextButton(onClick = viewModel::redo, enabled = state.canRedo) { Text("Redo") }
+            TextButton(onClick = onReset) { Text("Reset") }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ExpressiveButton(
                 text = "Save",
@@ -623,6 +654,19 @@ private fun StudioControls(
             )
         }
         Spacer(Modifier.height(12.dp))
+        // From design to a real piece: review everything, then request manufacturing.
+        ExpressiveButton(
+            text = "Review & request",
+            onClick = {
+                haptics.click()
+                viewModel.reviewAndRequest()
+            },
+            icon = Icons.Rounded.Handyman,
+            large = true,
+            enabled = !state.isSaving,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(12.dp))
         ExpressiveButton(
             text = if (exporting) "Creating image…" else "Export preview image",
             onClick = {
@@ -636,8 +680,8 @@ private fun StudioControls(
         )
         Spacer(Modifier.height(16.dp))
         DemoNotice(
-            "Saving keeps designs on this phone. Ordering a design isn't available yet, so nothing is sent to Woodimension: " +
-                "exporting shares a picture or specification with an app you choose, and isn't an order.",
+            "Saving keeps designs on this phone as drafts. Review & request sends a manufacturing request, which becomes an order only " +
+                "once Woodimension approves the design and confirms the price. Exporting just shares a picture or specification.",
         )
         Spacer(Modifier.height(24.dp))
        }

@@ -9,6 +9,7 @@ import com.woodimension.app.data.model.Shelf
 import com.woodimension.app.data.model.VerificationSource
 import com.woodimension.app.data.model.WoodType
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.Instant
 import java.time.LocalDate
@@ -44,6 +45,9 @@ class CollectionRepository(
 
     suspend fun clear() = dao.clear()
 
+    /** Everything registered, once (for working out badges). */
+    suspend fun snapshot(): List<RegisteredProduct> = products.first()
+
     private suspend fun refreshCuratorProgress() {
         achievements.setProgress(AchievementId.Curator, dao.countOrganised())
     }
@@ -62,4 +66,5 @@ internal fun RegisteredProductEntity.toDomain() = RegisteredProduct(
     shelf = Shelf.fromId(shelfId),
     isFavourite = isFavourite,
     verificationSource = VerificationSource.fromId(verificationSource),
+    serialNumber = serialNumber,
 )

@@ -43,10 +43,14 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.woodimension.app.data.model.PerformanceMode
 import com.woodimension.app.designsystem.rememberWoodHaptics
 import com.woodimension.app.ui.AppViewModelProvider
+import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.unit.sp
 
 /** One-line description of a mode, for its tile and the Profile row. */
 internal fun PerformanceMode.description(): String = when (this) {
     PerformanceMode.HighQuality -> "High quality: smoother animations and every effect"
+    PerformanceMode.Default -> "Default: every effect, with calmer buttons and cards"
     PerformanceMode.Performance -> "Performance: snappier and lighter on your phone"
 }
 
@@ -56,40 +60,54 @@ private class Aspect(
     val tone: IconTone,
     val title: String,
     val highQuality: String,
+    val default: String,
     val performance: String,
 )
 
 private val Aspects = listOf(
+    // Each line describes what that mode really does. Default differs from Quality only in the
+    // springs of buttons, cards and badges (WoodMotion in Motion.kt); everything else matches.
+    Aspect(
+        Icons.Rounded.TouchApp, IconTone.Purple, "Buttons and cards",
+        "Bouncy springs as buttons press, cards open and badges appear",
+        "Quicker springs with less bounce",
+        "Quick and firm, almost no bounce",
+    ),
     Aspect(
         Icons.Rounded.SwipeLeft, IconTone.Teal, "Screen changes",
         "Pages slide and cross-fade, settling with a slight bounce",
+        "Same as Quality",
         "Pages slide straight across, quicker, without fading",
     ),
     Aspect(
         Icons.Rounded.BlurOn, IconTone.Lavender, "Title changes",
         "Titles soften, drift and scale as they cross",
+        "Same as Quality",
         "A quick, plain fade",
     ),
     Aspect(
         Icons.Rounded.CallToAction, IconTone.Blue, "Navigation bar",
         "Springy capsule and bubble with a little overshoot",
+        "Same as Quality",
         "Quick and precise, without overshoot",
     ),
     Aspect(
         Icons.Rounded.AutoAwesome, IconTone.Peach, "Background animations",
         "The logo and shapes turn and morph (they rest after 10 seconds without a touch)",
+        "Same as Quality",
         "Kept still",
     ),
     Aspect(
         Icons.Rounded.Visibility, IconTone.Green, "Scroll fade-ins",
         "Content on Home and in Studio fades in as it scrolls into view",
+        "Same as Quality",
         "Content appears straight away",
     ),
 )
 
 /**
- * Profile › Settings › Performance: choose between High quality (every effect, smoother
- * animations) and Performance (snappier, lighter). Applies straight away and is saved.
+ * Profile › Settings › Performance: choose Quality, Default or Performance. Applies straight
+ * away and is saved.
  */
 @Composable
 fun PerformanceScreen(
@@ -133,7 +151,22 @@ fun PerformanceScreen(
                                             viewModel.setPerformanceMode(option)
                                         },
                                         shape = SegmentedButtonDefaults.itemShape(index, PerformanceMode.entries.size),
-                                    ) { Text(option.label) }
+                                        // No tick: with it, "Performance" didn't fit and wrapped onto two
+                                        // lines, making that button twice as tall as the others. The fill
+                                        // shows the choice (and screen readers announce it as selected).
+                                        icon = {},
+                                    ) {
+                                        // One line, same size for all three; shrinks a little with large text.
+                                        Text(
+                                            option.label,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            autoSize = TextAutoSize.StepBased(
+                                                minFontSize = 10.sp,
+                                                maxFontSize = MaterialTheme.typography.labelLarge.fontSize,
+                                            ),
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -146,7 +179,11 @@ fun PerformanceScreen(
                         tile {
                             AspectRow(
                                 aspect = aspect,
-                                now = if (mode == PerformanceMode.Performance) aspect.performance else aspect.highQuality,
+                                now = when (mode) {
+                                    PerformanceMode.HighQuality -> aspect.highQuality
+                                    PerformanceMode.Default -> aspect.default
+                                    PerformanceMode.Performance -> aspect.performance
+                                },
                             )
                         }
                     }

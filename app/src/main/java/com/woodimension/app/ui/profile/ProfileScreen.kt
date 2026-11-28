@@ -74,6 +74,9 @@ import com.woodimension.app.ui.common.DeleteDesignDialog
 import com.woodimension.app.ui.common.DesignMenu
 import com.woodimension.app.ui.common.RenameDesignDialog
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Science
 import androidx.compose.ui.platform.LocalContext
 import com.woodimension.app.designsystem.theme.LocalButtonBorder
 import com.woodimension.app.ui.tabScreenInsets
@@ -92,6 +95,10 @@ fun ProfileScreen(
     onOpenDiagnostics: () -> Unit,
     onOpenWhatsNew: () -> Unit,
     onReplayIntroduction: () -> Unit,
+    onOpenOrders: () -> Unit = {},
+    onOpenNotifications: () -> Unit = {},
+    onOpenExperimental: () -> Unit = {},
+    onOpenAchievement: (String) -> Unit = {},
     viewModel: ProfileViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -142,6 +149,23 @@ fun ProfileScreen(
                 }
             }
 
+            item(key = "ordersHeader") { SettingsSectionHeader("Orders") }
+            item(key = "orders") {
+                SettingsGroup {
+                    tile {
+                        NavigationRow(
+                            title = "My orders",
+                            subtitle = "Drafts, manufacturing requests and order tracking",
+                            onClick = {
+                                haptics.click()
+                                onOpenOrders()
+                            },
+                            leading = { SettingIcon(Icons.AutoMirrored.Rounded.ReceiptLong, IconTone.Peach) },
+                        )
+                    }
+                }
+            }
+
             item(key = "achievementsHeader") { SectionHeader("Achievement gallery") }
             item(key = "achievements") {
                 Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -150,7 +174,7 @@ fun ProfileScreen(
                             row.forEach { achievement ->
                                 AchievementTile(achievement, Modifier.weight(1f)) {
                                     haptics.click()
-                                    selectedAchievement = achievement
+                                    onOpenAchievement(achievement.definition.id.key)
                                 }
                             }
                             repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
@@ -209,6 +233,28 @@ fun ProfileScreen(
                                 onOpenPerformance()
                             },
                             leading = { SettingIcon(Icons.Rounded.Speed, IconTone.Green) },
+                        )
+                    }
+                    tile {
+                        NavigationRow(
+                            title = "Notifications",
+                            subtitle = "Choose which updates you'd like",
+                            onClick = {
+                                haptics.click()
+                                onOpenNotifications()
+                            },
+                            leading = { SettingIcon(Icons.Rounded.Notifications, IconTone.Cyan) },
+                        )
+                    }
+                    tile {
+                        NavigationRow(
+                            title = "Experimental features",
+                            subtitle = if (prefs.experimental.enabled) "On · unfinished features" else "Off",
+                            onClick = {
+                                haptics.click()
+                                onOpenExperimental()
+                            },
+                            leading = { SettingIcon(Icons.Rounded.Science, IconTone.Lavender) },
                         )
                     }
                     tile {

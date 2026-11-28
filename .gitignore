@@ -1,5 +1,8 @@
 *.iml
 .gradle/
+# Local Gradle caches (gigabytes; never committed).
+/.gradle-review/
+/.gradle-user-home/
 /local.properties
 /.idea/
 .DS_Store

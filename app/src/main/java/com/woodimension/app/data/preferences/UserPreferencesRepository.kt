@@ -14,6 +14,11 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.woodimension.app.data.model.ColorTheme
+import com.woodimension.app.data.model.CollectionViewMode
+import com.woodimension.app.data.model.ExperimentalSettings
+import com.woodimension.app.data.model.NotificationCategory
+import com.woodimension.app.data.model.NotificationPreferences
+import com.woodimension.app.data.model.ShelfAppearance
 import com.woodimension.app.data.model.DEFAULT_CUSTOM_ACCENT
 import com.woodimension.app.data.model.DEFAULT_CUSTOM_MAIN
 import com.woodimension.app.data.model.LandscapeNavPosition
@@ -60,6 +65,14 @@ class UserPreferencesRepository(context: Context) {
         val CareSteps = stringSetPreferencesKey("care_steps")
         val DismissedAnnouncements = stringSetPreferencesKey("dismissed_announcements")
         val OnboardingCompleted = booleanPreferencesKey("onboarding_completed")
+        val NotificationsEnabled = stringSetPreferencesKey("notifications_enabled")
+        val NotificationPermissionAsked = booleanPreferencesKey("notification_permission_asked")
+        val Experimental = booleanPreferencesKey("experimental_enabled")
+        val ExperimentalShelfLighting = booleanPreferencesKey("experimental_shelf_lighting")
+        val ExperimentalFeaturePreviews = booleanPreferencesKey("experimental_feature_previews")
+        val CollectionViewMode = stringPreferencesKey("collection_view_mode")
+        val ShelfAppearance = stringPreferencesKey("shelf_appearance")
+        val ShelfSlots = stringSetPreferencesKey("shelf_slots")
     }
 
     val preferences: Flow<UserPreferences> = store.data
@@ -94,6 +107,21 @@ class UserPreferencesRepository(context: Context) {
                 completedCareSteps = p[Keys.CareSteps] ?: emptySet(),
                 dismissedAnnouncements = p[Keys.DismissedAnnouncements] ?: emptySet(),
                 onboardingCompleted = p[Keys.OnboardingCompleted],
+                notifications = NotificationPreferences(
+                    enabled = p[Keys.NotificationsEnabled]?.mapNotNull(NotificationCategory::fromKey)?.toSet()
+                        ?: NotificationPreferences().enabled,
+                    permissionAsked = p[Keys.NotificationPermissionAsked] ?: false,
+                ),
+                experimental = ExperimentalSettings(
+                    enabled = p[Keys.Experimental] ?: false,
+                    shelfLighting = p[Keys.ExperimentalShelfLighting] ?: false,
+                    featurePreviews = p[Keys.ExperimentalFeaturePreviews] ?: false,
+                ),
+                collectionViewMode = p[Keys.CollectionViewMode]
+                    ?.let { name -> CollectionViewMode.entries.firstOrNull { it.name == name } } ?: CollectionViewMode.Grid,
+                shelfAppearance = p[Keys.ShelfAppearance]
+                    ?.let { name -> ShelfAppearance.entries.firstOrNull { it.name == name } } ?: ShelfAppearance.Birch,
+                shelfSlots = ShelfArrangement.decode(p[Keys.ShelfSlots] ?: emptySet()),
             )
         }
 
@@ -131,6 +159,33 @@ class UserPreferencesRepository(context: Context) {
 
     suspend fun setOnboardingCompleted(completed: Boolean) { store.edit { it[Keys.OnboardingCompleted] = completed } }
 
+    suspend fun setNotificationCategory(category: NotificationCategory, on: Boolean) {
+        store.edit { p ->
+            val current = p[Keys.NotificationsEnabled]?.toSet()
+                ?: NotificationPreferences().enabled.map { it.key }.toSet()
+            p[Keys.NotificationsEnabled] = if (on) current + category.key else current - category.key
+        }
+    }
+
+    suspend fun markNotificationPermissionAsked() { store.edit { it[Keys.NotificationPermissionAsked] = true } }
+
+    suspend fun setExperimental(enabled: Boolean) { store.edit { it[Keys.Experimental] = enabled } }
+    suspend fun setExperimentalShelfLighting(on: Boolean) { store.edit { it[Keys.ExperimentalShelfLighting] = on } }
+    suspend fun setExperimentalFeaturePreviews(on: Boolean) { store.edit { it[Keys.ExperimentalFeaturePreviews] = on } }
+
+    /** Turns every experimental feature off. Products, designs, orders and other settings stay. */
+    suspend fun resetExperimental() {
+        store.edit {
+            it.remove(Keys.Experimental)
+            it.remove(Keys.ExperimentalShelfLighting)
+            it.remove(Keys.ExperimentalFeaturePreviews)
+        }
+    }
+
+    suspend fun setCollectionViewMode(mode: CollectionViewMode) { store.edit { it[Keys.CollectionViewMode] = mode.name } }
+    suspend fun setShelfAppearance(appearance: ShelfAppearance) { store.edit { it[Keys.ShelfAppearance] = appearance.name } }
+    suspend fun setShelfSlots(slots: Map<Long, Int>) { store.edit { it[Keys.ShelfSlots] = ShelfArrangement.encode(slots) } }
+
     /** Hides ([dismissed] = true) or shows again an announcement on Home. */
     suspend fun setAnnouncementDismissed(id: String, dismissed: Boolean) {
         store.edit { p ->
@@ -162,11 +217,12 @@ class UserPreferencesRepository(context: Context) {
         return result
     }
 
-    /** Clears learning progress but keeps appearance and accessibility settings. */
+    /** Clears learning progress and the shelf arrangement but keeps appearance and accessibility settings. */
     suspend fun clearProgress() {
         store.edit {
             it.remove(Keys.ExploredWoods)
             it.remove(Keys.CareSteps)
+            it.remove(Keys.ShelfSlots)
         }
     }
 

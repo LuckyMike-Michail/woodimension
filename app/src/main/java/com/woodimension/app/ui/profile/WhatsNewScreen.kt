@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.BorderStyle
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.CallToAction
 import androidx.compose.material.icons.rounded.CollectionsBookmark
+import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.ConfirmationNumber
 import androidx.compose.material.icons.rounded.Dashboard
@@ -79,10 +80,11 @@ private data class Release(val version: String, val sections: List<ChangeSection
 /**
  * What changed in each version, newest first, grouped as Added / Changed / Fixed / Removed.
  *
- * Keep this in step with CHANGELOG.md in the project root (the copy used for APK release notes).
+ * The in-app history may be prepared ahead of the public GitHub changelog.
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("0.2.5", Changes025),
         Release("0.2.1", Changes021),
         Release("0.2.0", Changes020),
         Release("0.1.5", Changes015),
@@ -91,6 +93,56 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes025 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.Save, IconTone.Peach, "Review & request",
+                "Review a design (preview, wood, size, estimated price, reference) and send it as a manufacturing request. It becomes an order only when Woodimension approves the design and confirms the price."),
+            Change(Icons.Rounded.Dashboard, IconTone.Blue, "My orders and tracking",
+                "Drafts, requests and orders grouped by status, with a segmented progress bar, a manufacturing timeline and messages from Woodimension. Saved copies work offline."),
+            Change(Icons.Rounded.Verified, IconTone.Teal, "Woodimension Passport",
+                "Each registered piece gets a digital passport with its public serial number. Share it as an image; your private registration code is never included."),
+            Change(Icons.Rounded.CollectionsBookmark, IconTone.Green, "Grid, list and display shelf",
+                "My collection now has three views, including a birch or spruce shelf you arrange yourself, plus official collections and their progress."),
+            Change(Icons.Rounded.EmojiEvents, IconTone.Purple, "Six new badges",
+                "From Concept to Reality, Material Explorer, Personal Touch, Collection Complete, Early Explorer and Wood Care Expert, each with its own detail page."),
+            Change(Icons.Rounded.Science, IconTone.Lavender, "Labs polls and experiments",
+                "Community polls (live voting opens with Woodimension's service), development progress for each project, and optional experimental features in Settings."),
+            Change(Icons.Rounded.Vibration, IconTone.Cyan, "Notification choices",
+                "Pick which notifications you'd like. Nothing promotional, and order details stay hidden on the lock screen."),
+            Change(Icons.Rounded.Speed, IconTone.Green, "Three animation modes",
+                "Performance now offers Quality, Default and Performance. Default keeps every effect with calmer, quicker buttons and cards."),
+            Change(Icons.Rounded.Restore, IconTone.Peach, "Undo, redo and reset in Studio",
+                "Step back through edits (a whole drag or a run of typing is one step), or reset the design. Reset asks first if there are unsaved changes."),
+            Change(Icons.Rounded.Dashboard, IconTone.Blue, "Responsive Home stats",
+                "The Products, Designs and Badges tiles now rearrange more comfortably on smaller phones."),
+        ),
+    ),
+    ChangeSection(
+        "Changed",
+        listOf(
+            Change(Icons.Rounded.Palette, IconTone.Purple, "Creative Studio comes first",
+                "The Home floating action now opens Creative Studio. Product registration remains available lower on Home and in the collection flow."),
+            Change(Icons.Rounded.CloudOff, IconTone.Teal, "Offline-first status",
+                "A note on Home explains what works offline and what waits for Woodimension's online service. Close it once you've read it."),
+            Change(Icons.Rounded.Lock, IconTone.Blue, "Safer links and connections",
+                "Update links only open if they really lead to GitHub, and the app refuses unencrypted connections."),
+            Change(Icons.Rounded.Visibility, IconTone.Lavender, "Clearer catalogue artwork",
+                "Placeholder product illustrations are now labelled as sample artwork directly on catalogue cards."),
+        ),
+    ),
+    ChangeSection(
+        "Fixed",
+        listOf(
+            Change(Icons.Rounded.Save, IconTone.Green, "Unsaved Studio work",
+                "Starting a new design or opening another saved design now checks the current unsaved state reliably before replacing it."),
+            Change(Icons.Rounded.Lock, IconTone.Teal, "Registration codes kept private",
+                "Collection cards and the registration screen show the public serial number instead of the private registration code."),
+        ),
+    ),
+)
 
 private val Changes021 = listOf(
     ChangeSection(

@@ -27,10 +27,20 @@ enum class Shelf(val id: String, val label: String) {
     }
 }
 
-/** A physical product the user has registered with its certificate code. */
+/**
+ * A physical product the user has registered with its certificate code.
+ *
+ * Two different numbers:
+ * - [registrationCode] is PRIVATE and single-use: printed on the certificate, it proves
+ *   ownership once. It stays on this phone and is never shown on shareable images.
+ * - [serialNumber] is PUBLIC: it identifies the piece (like a serial on a watch) and is safe
+ *   to show on the passport and share.
+ */
 data class RegisteredProduct(
     val id: Long,
     val registrationCode: String,
+    /** Public serial number, e.g. "WDS-2026-BK-00142". Empty for pieces registered before 0.2.5. */
+    val serialNumber: String = "",
     val productName: String,
     val category: ProductCategory,
     val modelNumber: String,
@@ -45,34 +55,50 @@ data class RegisteredProduct(
     val careInstructions: List<String> get() = CareContent.instructionsFor(category, woodType)
     val passport: ProductPassport get() = ProductPassport.from(this)
     val isDemo: Boolean get() = verificationSource == VerificationSource.DemoLocal
+    val isPersonalised: Boolean get() = personalisation.isNotBlank()
+    /** The serial, or a placeholder for pieces registered before serials were recorded. */
+    val serialLabel: String get() = serialNumber.ifBlank { "Not on record" }
 }
 
 /**
- * Digital product passport: a structured record of what the product is made of,
- * how to look after it, and what to do with it at end of life.
+ * Woodimension Passport: the digital certificate of a registered piece. Everything here is
+ * safe to share: it uses the public serial number, never the private registration code.
  */
 data class ProductPassport(
+    /** Public ID shown on the passport, from the serial number (never the registration code). */
     val passportId: String,
+    val serialNumber: String,
+    val productName: String,
     val material: String,
     val finish: String,
     val maker: String,
     val manufactured: String,
+    /** Collection or edition, from the official collections. */
+    val edition: String,
+    val personalisation: String,
     val careSummary: String,
     val repair: String,
     val endOfLife: String,
     val verification: String,
+    /** True only when Woodimension's server verified the registration. */
+    val isVerified: Boolean,
 ) {
     companion object {
         fun from(product: RegisteredProduct): ProductPassport = ProductPassport(
-            passportId = "DPP-" + product.registrationCode.removePrefix("WD-"),
+            passportId = if (product.serialNumber.isNotBlank()) "WDP-" + product.serialNumber.removePrefix("WDS-") else "WDP-LOCAL-${product.id}",
+            serialNumber = product.serialLabel,
+            productName = product.productName,
             material = "${product.woodType.displayName} wood, laser cut and engraved",
             finish = "Natural, unvarnished surface",
             maker = "Woodimension workshop",
             manufactured = product.manufacturingDate?.toString() ?: "Not recorded on certificate",
+            edition = ProductCollections.forCategory(product.category)?.edition ?: "Woodimension Original",
+            personalisation = product.personalisation.ifBlank { "None" },
             careSummary = "Keep dry, dust with a soft cloth, avoid direct heat and soaking.",
             repair = "Small marks can be eased with very fine sandpaper along the grain. Contact Woodimension for engraving repairs.",
             endOfLife = "Untreated wood can go in garden or wood waste where your local council accepts it. Remove metal parts (key rings, hooks) first.",
             verification = product.verificationSource.label,
+            isVerified = product.verificationSource == VerificationSource.Server,
         )
     }
 }

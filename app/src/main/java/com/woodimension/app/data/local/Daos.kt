@@ -68,6 +68,63 @@ interface DesignDao {
 }
 
 @Dao
+abstract class OrderDao {
+    @Query("SELECT * FROM orders ORDER BY submitted_at DESC")
+    abstract fun observeAll(): Flow<List<OrderEntity>>
+
+    @Query("SELECT * FROM orders WHERE id = :id")
+    abstract fun observeById(id: Long): Flow<OrderEntity?>
+
+    @Query("SELECT * FROM production_events ORDER BY at ASC")
+    abstract fun observeAllEvents(): Flow<List<ProductionEventEntity>>
+
+    @Query("SELECT * FROM production_events WHERE order_id = :orderId ORDER BY at ASC")
+    abstract fun observeEvents(orderId: Long): Flow<List<ProductionEventEntity>>
+
+    @Query("SELECT * FROM orders WHERE reference = :reference")
+    abstract suspend fun byReference(reference: String): OrderEntity?
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    protected abstract suspend fun insert(order: OrderEntity): Long
+
+    @androidx.room.Update
+    protected abstract suspend fun update(order: OrderEntity)
+
+    @Query("DELETE FROM production_events WHERE order_id = :orderId")
+    protected abstract suspend fun deleteEvents(orderId: Long)
+
+    @Insert
+    protected abstract suspend fun insertEvents(events: List<ProductionEventEntity>)
+
+    /**
+     * Stores the server's copy of an order and its history, replacing what was cached. Keeps
+     * the local id and what the customer last saw. Returns the local id.
+     */
+    @androidx.room.Transaction
+    open suspend fun replace(order: OrderEntity, events: List<ProductionEventEntity>): Long {
+        val existing = byReference(order.reference)
+        val id = if (existing == null) {
+            insert(order.copy(id = 0))
+        } else {
+            update(order.copy(id = existing.id, lastSeenStage = existing.lastSeenStage, designId = order.designId ?: existing.designId))
+            existing.id
+        }
+        deleteEvents(id)
+        if (events.isNotEmpty()) insertEvents(events.map { it.copy(id = 0, orderId = id) })
+        return id
+    }
+
+    @Query("UPDATE orders SET last_seen_stage = :stage WHERE id = :id")
+    abstract suspend fun markSeen(id: Long, stage: String)
+
+    @Query("DELETE FROM orders WHERE reference NOT IN (:keep) AND is_sample = 0")
+    abstract suspend fun deleteMissing(keep: List<String>)
+
+    @Query("DELETE FROM orders")
+    abstract suspend fun clear()
+}
+
+@Dao
 interface AchievementDao {
     @Query("SELECT * FROM achievement_progress")
     fun observeAll(): Flow<List<AchievementProgressEntity>>

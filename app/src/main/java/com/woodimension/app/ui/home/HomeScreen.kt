@@ -6,12 +6,14 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,7 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Announcement
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.AddCircle
+import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CollectionsBookmark
 import androidx.compose.material.icons.rounded.ConfirmationNumber
@@ -71,6 +73,8 @@ import com.woodimension.app.R
 import com.woodimension.app.data.model.Announcement
 import com.woodimension.app.designsystem.component.AchievementBadge
 import com.woodimension.app.designsystem.component.BrandMark
+import com.woodimension.app.data.content.isDemoBuild
+import androidx.compose.material.icons.rounded.CloudOff
 import com.woodimension.app.designsystem.component.ExpressiveButton
 import com.woodimension.app.designsystem.component.MorphingIconBlob
 import com.woodimension.app.designsystem.component.SectionHeader
@@ -169,17 +173,17 @@ fun HomeScreen(
     Scaffold(
         contentWindowInsets = tabScreenInsets(),
         snackbarHost = { SnackbarHost(snackbar) },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = {
-                    haptics.click()
-                    onRegisterProduct()
-                },
-                expanded = fabExpanded,
-                icon = { Icon(Icons.Rounded.AddCircle, contentDescription = null) },
-                text = { Text("Register product") },
-                shape = RoundedCornerShape(26.dp),
-            )
+                floatingActionButton = {
+                ExtendedFloatingActionButton(
+                    onClick = {
+                        haptics.click()
+                        onOpenStudio()
+                    },
+                    expanded = fabExpanded,
+                    icon = { Icon(Icons.Rounded.Brush, contentDescription = null) },
+                    text = { Text("Open Creative Studio") },
+                    shape = RoundedCornerShape(26.dp),
+                )
         },
     ) { padding ->
         LazyColumn(
@@ -206,13 +210,37 @@ fun HomeScreen(
                 }
             }
 
+            // Which parts work offline and which wait for Woodimension's online service. Below
+            // Studio and the catalogue, and dismissible (remembered across restarts).
+            if (!state.serviceNoticeDismissed) {
+                item(key = "serviceStatus") {
+                    ServiceNotice(
+                        text = if (isDemoBuild) {
+                            "Demo build: registration uses sample codes, and orders and polls use sample services on this phone. Nothing is sent to Woodimension."
+                        } else {
+                            "Offline-first beta: your designs, collection and settings stay on this phone. Online registration, ordering and order updates aren't connected yet."
+                        },
+                        onDismiss = {
+                            haptics.click()
+                            viewModel.dismissServiceNotice()
+                        },
+                        modifier = Modifier
+                            .animateItem(fadeOutSpec = if (reduced) null else tween(180))
+                            .padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                    )
+                }
+            }
+
             revealItem(reveal, "stats") {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, top = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                BoxWithConstraints(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 24.dp),
                 ) {
+                    val compact = maxWidth < 380.dp
+                    FlowRow(
+                        maxItemsInEachRow = if (compact) 2 else 3,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
                     StatTile(
                         value = state.registeredCount.toString(), label = "Products",
                         icon = Icons.Rounded.CollectionsBookmark, modifier = Modifier.weight(1f),
@@ -232,6 +260,7 @@ fun HomeScreen(
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         onClick = onOpenProfile,
                     )
+                    }
                 }
             }
 
@@ -329,6 +358,24 @@ fun HomeScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+/** The service status note with a close button. */
+@Composable
+private fun ServiceNotice(text: String, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    ) {
+        Row(Modifier.padding(start = 14.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.CloudOff, contentDescription = null)
+            Spacer(Modifier.width(12.dp))
+            Text(text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f).padding(vertical = 10.dp))
+            IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, contentDescription = "Dismiss this note") }
         }
     }
 }

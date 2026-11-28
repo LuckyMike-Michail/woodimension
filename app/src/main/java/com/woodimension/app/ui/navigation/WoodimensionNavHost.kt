@@ -47,6 +47,12 @@ import com.woodimension.app.ui.discover.LabsScreen
 import com.woodimension.app.ui.discover.WoodDetailScreen
 import com.woodimension.app.ui.home.HomeScreen
 import com.woodimension.app.ui.onboarding.OnboardingScreen
+import com.woodimension.app.ui.orders.OrderDetailScreen
+import com.woodimension.app.ui.orders.OrdersScreen
+import com.woodimension.app.ui.profile.AchievementDetailScreen
+import com.woodimension.app.ui.profile.ExperimentalFeaturesScreen
+import com.woodimension.app.ui.profile.NotificationSettingsScreen
+import com.woodimension.app.ui.studio.DesignReviewScreen
 import com.woodimension.app.ui.profile.AboutScreen
 import com.woodimension.app.ui.profile.AppearanceScreen
 import com.woodimension.app.ui.profile.DiagnosticsScreen
@@ -253,6 +259,7 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
             CollectionScreen(
                 onRegisterProduct = { navController.navigate(Routes.REGISTER) },
                 onOpenProduct = { navController.navigate(Routes.owned(it)) },
+                onOpenAchievement = { navController.navigate(Routes.achievement(it)) },
             )
         }
         composable(
@@ -269,7 +276,10 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
                 },
             ),
         ) {
-            StudioScreen()
+            StudioScreen(
+                onOpenReview = { navController.navigate(Routes.review(it)) },
+                onOpenOrders = { navController.navigate(Routes.ORDERS) },
+            )
         }
         composable(Routes.DISCOVER) {
             DiscoverScreen(
@@ -296,6 +306,10 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
                 onOpenDiagnostics = { navController.navigate(Routes.DIAGNOSTICS) },
                 onOpenWhatsNew = { navController.navigate(Routes.WHATS_NEW) },
                 onReplayIntroduction = { navController.navigate(Routes.ONBOARDING) { launchSingleTop = true } },
+                onOpenOrders = { navController.navigate(Routes.ORDERS) },
+                onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                onOpenExperimental = { navController.navigate(Routes.EXPERIMENTAL) },
+                onOpenAchievement = { navController.navigate(Routes.achievement(it)) },
             )
         }
 
@@ -377,6 +391,55 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
         composable(Routes.UPDATES) { UpdaterScreen(onBack = back) }
         composable(Routes.WHATS_NEW) { WhatsNewScreen(onBack = back) }
         composable(Routes.DIAGNOSTICS) { DiagnosticsScreen(onBack = back) }
+        composable(Routes.NOTIFICATIONS) { NotificationSettingsScreen(onBack = back) }
+        composable(Routes.EXPERIMENTAL) { ExperimentalFeaturesScreen(onBack = back) }
+        composable(
+            Routes.ACHIEVEMENT_PATTERN,
+            arguments = listOf(navArgument(Routes.ARG_ACHIEVEMENT) { type = NavType.StringType }),
+        ) { AchievementDetailScreen(onBack = back) }
+        composable(Routes.ORDERS) {
+            OrdersScreen(
+                onBack = back,
+                onOpenOrder = { navController.navigate(Routes.order(it)) },
+                onOpenDraft = { navController.navigate(Routes.review(it)) },
+                onOpenStudio = { navController.navigateToTopLevel(TopLevelDestination.Studio) },
+            )
+        }
+        composable(
+            Routes.ORDER_PATTERN,
+            arguments = listOf(navArgument(Routes.ARG_ORDER_ID) { type = NavType.LongType }),
+        ) {
+            OrderDetailScreen(
+                onBack = back,
+                onOpenDesign = { id ->
+                    navController.navigate(Routes.studio(designId = id)) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                    }
+                },
+            )
+        }
+        composable(
+            Routes.REVIEW_PATTERN,
+            arguments = listOf(navArgument(Routes.ARG_DESIGN_ID) { type = NavType.LongType }),
+        ) { entry ->
+            DesignReviewScreen(
+                onBack = back,
+                onEdit = {
+                    val id = entry.arguments?.getLong(Routes.ARG_DESIGN_ID) ?: -1L
+                    navController.navigate(Routes.studio(designId = id)) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                    }
+                },
+                // The review is replaced by the new request's tracking page.
+                onSent = { orderId ->
+                    navController.navigate(Routes.order(orderId)) {
+                        popUpTo(Routes.REVIEW_PATTERN) { inclusive = true }
+                    }
+                },
+            )
+        }
         // Replaying the introduction from Profile. (The first-launch one is shown by MainActivity.)
         composable(Routes.ONBOARDING) { entry ->
             // Close only if still showing, so a double tap on "Get started" can't also close Profile.

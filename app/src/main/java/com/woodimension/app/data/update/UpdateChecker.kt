@@ -6,6 +6,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.URI
 import java.net.URL
 
 /** Where Woodimension's releases are published. */
@@ -92,19 +93,25 @@ class UpdateChecker(
                     if (!name.endsWith(".apk")) continue
                     val demoApk = name.endsWith("-demo.apk")
                     if (demoApk == isDemo) {
-                        apk = asset.optString("browser_download_url").takeIf { it.startsWith("https://") }
+                        apk = asset.optString("browser_download_url").takeIf(::isTrustedGitHubUrl)
                         break
                     }
                 }
             }
             return ReleaseInfo(
                 version = AppVersion.clean(tag),
-                pageUrl = o.optString("html_url").takeIf { it.startsWith("https://") } ?: UpdateConfig.RELEASES_PAGE,
+                pageUrl = o.optString("html_url").takeIf(::isTrustedGitHubUrl) ?: UpdateConfig.RELEASES_PAGE,
                 apkUrl = apk,
             )
         }
     }
 }
+
+/** Only follow release links that stay on GitHub; the API response is external input. */
+private fun isTrustedGitHubUrl(value: String): Boolean = runCatching {
+    val uri = URI(value)
+    uri.scheme == "https" && uri.host == "github.com" && uri.userInfo == null && uri.query == null && uri.fragment == null
+}.getOrDefault(false)
 
 private class NoReleasesException : IOException()
 private class RateLimitedException : IOException()

@@ -12,6 +12,10 @@ import com.woodimension.app.WoodimensionApplication
 import com.woodimension.app.ui.catalog.CatalogueViewModel
 import com.woodimension.app.ui.catalog.ProductDetailViewModel
 import com.woodimension.app.ui.discover.LabsViewModel
+import com.woodimension.app.ui.orders.OrderDetailViewModel
+import com.woodimension.app.ui.orders.OrdersViewModel
+import com.woodimension.app.ui.profile.AchievementDetailViewModel
+import com.woodimension.app.ui.studio.DesignReviewViewModel
 import com.woodimension.app.ui.collection.CollectionViewModel
 import com.woodimension.app.ui.collection.OwnedProductViewModel
 import com.woodimension.app.ui.discover.DiscoverViewModel
@@ -31,14 +35,21 @@ object AppViewModelProvider {
                 container().catalog, container().preferences,
             )
         }
-        initializer { CollectionViewModel(container().collection) }
-        initializer { OwnedProductViewModel(createSavedStateHandle(), container().collection) }
+        initializer { CollectionViewModel(container().collection, container().preferences, container().achievements) }
+        initializer { OwnedProductViewModel(createSavedStateHandle(), container().collection, container().catalog) }
+        initializer { OrdersViewModel(container().orders, container().designs) }
+        initializer { OrderDetailViewModel(createSavedStateHandle(), container().orders) }
+        initializer { DesignReviewViewModel(createSavedStateHandle(), container().designs, container().catalog, container().orders) }
+        initializer { AchievementDetailViewModel(createSavedStateHandle(), container().achievements) }
         initializer { RegisterViewModel(container().registration) }
         initializer { ProductDetailViewModel(createSavedStateHandle(), container().catalog) }
         initializer { CatalogueViewModel(container().catalog) }
-        initializer { LabsViewModel(container().catalog, container().preferences) }
+        initializer { LabsViewModel(container().catalog, container().preferences, container().polls) }
         initializer { StudioViewModel(createSavedStateHandle(), container().designs, container().studioDrafts) }
-        initializer { DiscoverViewModel(container().catalog, container().preferences, container().achievements) }
+        initializer {
+            val c = container()
+            DiscoverViewModel(c.catalog, c.preferences, c.achievements) { c.evaluator.refresh() }
+        }
         initializer {
             DiagnosticsViewModel(
                 this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as Application,
@@ -54,7 +65,7 @@ object AppViewModelProvider {
         initializer {
             ProfileViewModel(
                 container().preferences, container().collection, container().designs, container().achievements,
-                container().studioDrafts,
+                container().studioDrafts, container().orders,
             )
         }
     }

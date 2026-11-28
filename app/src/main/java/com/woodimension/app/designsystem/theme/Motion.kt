@@ -49,6 +49,10 @@ val LocalPerformanceMode = staticCompositionLocalOf { PerformanceMode.HighQualit
 val isPerformanceMode: Boolean
     @Composable @ReadOnlyComposable get() = LocalPerformanceMode.current == PerformanceMode.Performance
 
+/** True in the balanced Default mode. */
+val isDefaultPerformanceMode: Boolean
+    @Composable @ReadOnlyComposable get() = LocalPerformanceMode.current == PerformanceMode.Default
+
 object AmbientMotion {
     /** How long after the last touch decorative animations keep running. */
     const val IdleMillis = 10_000L
@@ -63,19 +67,34 @@ object WoodMotion {
     @Composable
     @ReadOnlyComposable
     fun <T> spatial(): FiniteAnimationSpec<T> =
-        if (LocalReducedMotion.current) snap() else spring(dampingRatio = 0.6f, stiffness = 380f)
+        when {
+            LocalReducedMotion.current -> snap()
+            isPerformanceMode -> spring(dampingRatio = 0.85f, stiffness = 620f)
+            isDefaultPerformanceMode -> spring(dampingRatio = 0.72f, stiffness = 500f)
+            else -> spring(dampingRatio = 0.6f, stiffness = 380f)
+        }
 
     /** Slower, softer spring for large or celebratory movements. */
     @Composable
     @ReadOnlyComposable
     fun <T> spatialSlow(): FiniteAnimationSpec<T> =
-        if (LocalReducedMotion.current) snap() else spring(dampingRatio = 0.55f, stiffness = 160f)
+        when {
+            LocalReducedMotion.current -> snap()
+            isPerformanceMode -> spring(dampingRatio = 0.9f, stiffness = 320f)
+            isDefaultPerformanceMode -> spring(dampingRatio = 0.7f, stiffness = 230f)
+            else -> spring(dampingRatio = 0.55f, stiffness = 160f)
+        }
 
     /** Non-bouncy spring for colour and opacity. */
     @Composable
     @ReadOnlyComposable
     fun <T> effects(): FiniteAnimationSpec<T> =
-        if (LocalReducedMotion.current) snap() else spring(dampingRatio = 1f, stiffness = 1600f)
+        when {
+            LocalReducedMotion.current -> snap()
+            isPerformanceMode -> spring(dampingRatio = 1f, stiffness = 2200f)
+            isDefaultPerformanceMode -> spring(dampingRatio = 1f, stiffness = 1900f)
+            else -> spring(dampingRatio = 1f, stiffness = 1600f)
+        }
 }
 
 /**

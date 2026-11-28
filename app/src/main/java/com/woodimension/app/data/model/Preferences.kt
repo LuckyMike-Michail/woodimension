@@ -43,7 +43,9 @@ const val DEFAULT_CUSTOM_ACCENT: Int = 0xFF3D6B35.toInt()
 /** How the app balances visual quality against speed (Profile › Settings › Performance). */
 enum class PerformanceMode(val label: String) {
     /** Every effect: cross-fading pages, soft-focus title changes, springy bars, living shapes. */
-    HighQuality("High quality"),
+    HighQuality("Quality"),
+    /** A balanced middle ground: expressive motion remains, with less visual work. */
+    Default("Default"),
     /** Lighter and snappier: pages slide without fading, quicker springs, no background animations. */
     Performance("Performance"),
 }
@@ -54,6 +56,27 @@ enum class NavBarStyle(val label: String) {
     Classic("Classic"),
     /** Rounded bar floating above the screen edge, with a growing capsule. */
     Pill("Pill"),
+}
+
+/** How My collection shows registered products. */
+enum class CollectionViewMode(val label: String) { Grid("Grid"), List("List"), Shelf("Shelf") }
+
+/** The wood the virtual display shelf is made of (woods Woodimension works with). */
+enum class ShelfAppearance(val label: String) { Birch("Birch"), Spruce("Spruce") }
+
+/**
+ * Experimental features (Settings › Experimental features). All off by default, clearly
+ * marked as unfinished, and resettable without touching products, designs or orders.
+ */
+data class ExperimentalSettings(
+    val enabled: Boolean = false,
+    /** A soft, moving light across the virtual shelf. */
+    val shelfLighting: Boolean = false,
+    /** Early previews of features still being designed, in Woodimension Labs. */
+    val featurePreviews: Boolean = false,
+) {
+    val shelfLightingOn: Boolean get() = enabled && shelfLighting
+    val featurePreviewsOn: Boolean get() = enabled && featurePreviews
 }
 
 data class UserPreferences(
@@ -69,7 +92,7 @@ data class UserPreferences(
     val hapticsEnabled: Boolean = true,
     val textScale: TextScale = TextScale.Default,
     val highContrast: Boolean = false,
-    /** High quality (default) or Performance. */
+    /** Quality, Default or Performance. */
     val performanceMode: PerformanceMode = PerformanceMode.HighQuality,
     /** Bottom navigation style on phones: the classic full-width bar, or the floating pill. */
     val navBarStyle: NavBarStyle = NavBarStyle.Classic,
@@ -101,4 +124,10 @@ data class UserPreferences(
      * the app then decides from whether this is a fresh install or an update (see AppViewModel).
      */
     val onboardingCompleted: Boolean? = null,
+    val notifications: NotificationPreferences = NotificationPreferences(),
+    val experimental: ExperimentalSettings = ExperimentalSettings(),
+    val collectionViewMode: CollectionViewMode = CollectionViewMode.Grid,
+    val shelfAppearance: ShelfAppearance = ShelfAppearance.Birch,
+    /** Virtual shelf arrangement: registered product id to slot number. */
+    val shelfSlots: Map<Long, Int> = emptyMap(),
 )

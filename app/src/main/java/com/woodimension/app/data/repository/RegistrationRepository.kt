@@ -93,6 +93,7 @@ interface ProductCodeVerifier {
 class DemoProductCodeVerifier : ProductCodeVerifier {
     override suspend fun verify(code: String): CodeVerification {
         delay(900) // Simulates a network round trip so loading states can be seen.
+        if (code in DemoCodes.claimedElsewhere) return CodeVerification.ClaimedElsewhere
         val record = DemoCodes.records[code] ?: return CodeVerification.Unknown
         return CodeVerification.Valid(record, VerificationSource.DemoLocal)
     }
@@ -126,6 +127,8 @@ class DefaultRegistrationRepository(
     private val verifier: ProductCodeVerifier,
     private val dao: RegisteredProductDao,
     private val achievements: AchievementRepository,
+    /** Runs after a successful registration (re-checks ownership badges, sends a notification). */
+    private val onRegistered: suspend () -> Unit = {},
 ) : RegistrationRepository {
 
     override suspend fun register(rawCode: String): RegistrationResult {
@@ -154,6 +157,7 @@ class DefaultRegistrationRepository(
                     shelfId = null,
                     isFavourite = false,
                     verificationSource = verification.source.id,
+                    serialNumber = record.serialNumber,
                 )
                 val id = try {
                     dao.insert(entity)
@@ -161,6 +165,9 @@ class DefaultRegistrationRepository(
                     return RegistrationResult.AlreadyRegistered
                 }
                 achievements.unlock(AchievementId.FirstCreation)
+                // Ownership badges (Material Explorer, Personal Touch, Collection Complete) are
+                // worked out from everything registered, so registering again never repeats them.
+                onRegistered()
                 RegistrationResult.Success(entity.copy(id = id).toDomain())
             }
         }

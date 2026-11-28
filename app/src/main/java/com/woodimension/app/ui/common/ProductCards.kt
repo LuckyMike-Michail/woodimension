@@ -63,6 +63,7 @@ fun CatalogProductCard(product: CatalogProduct, onClick: () -> Unit, modifier: M
                     .padding(8.dp)
                     .fillMaxWidth()
                     .aspectRatio(1.3f),
+                showPlaceholderLabel = !product.image.isPhotograph,
             )
             if (product.isStudioReady) {
                 Tag(
@@ -140,8 +141,9 @@ fun OwnedProductCard(product: RegisteredProduct, onClick: () -> Unit, modifier: 
         }
         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(product.productName, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // The public serial, not the private registration code (cards end up in screenshots).
             Text(
-                product.registrationCode,
+                product.serialLabel,
                 maxLines = 1,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

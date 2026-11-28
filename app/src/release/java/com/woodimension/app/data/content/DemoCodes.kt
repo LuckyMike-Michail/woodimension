@@ -8,5 +8,7 @@ package com.woodimension.app.data.content
 object DemoCodes {
     val records: Map<String, CertificateRecord> = emptyMap()
 
+    val claimedElsewhere: Set<String> = emptySet()
+
     val codes: List<String> get() = records.keys.toList()
 }

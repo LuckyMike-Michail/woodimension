@@ -113,7 +113,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
     InfoScaffold("Privacy information", onBack) {
         InfoSection(
             "No account, no tracking",
-            "You don't need an account. The app contains no advertising, analytics or tracking libraries. It only uses the internet to check for updates (see below).",
+            "You don't need an account. The app contains no advertising, analytics or tracking libraries. Today it only uses the internet to check for updates (see below); ordering and voting will use it once Woodimension's service launches.",
         )
         InfoSection(
             "What is stored, and where",
@@ -124,6 +124,28 @@ fun PrivacyScreen(onBack: () -> Unit) {
             "Sharing",
             "Nothing about you leaves your device unless you choose to export a design. Exporting opens Android's share sheet, and you decide which app receives the design picture or specification. " +
                 "Saving or exporting a design is not an order: nothing is sent to Woodimension.",
+        )
+        InfoSection(
+            "Manufacturing requests and orders",
+            "When Woodimension's ordering service launches, Review & request will send the design (its product, wood, shape, text, font, pattern and reference) and any instructions you type. " +
+                "No name, address, school, date of birth or location is asked for. A copy of your orders is kept on this phone so you can read them offline. " +
+                "The ordering service isn't set up in this version, so nothing is sent" +
+                (if (isDemoBuild) "; in the demo build, requests go to a sample service stored on this phone only." else "."),
+        )
+        InfoSection(
+            "Woodimension Passport",
+            "Each registered piece has a passport with its public serial number. Sharing a passport image never includes your private registration code, your name or anything about your account. " +
+                "On the product page the registration code stays hidden until you choose to show it.",
+        )
+        InfoSection(
+            "Community voting",
+            "Polls in Woodimension Labs are anonymous: no profiles, comments or messages. When voting goes live, only your choice is sent, and one vote per person is checked by Woodimension's server. " +
+                "Live voting isn't available in this version" + (if (isDemoBuild) "; the demo build's sample polls keep your vote on this phone." else "."),
+        )
+        InfoSection(
+            "Notifications",
+            "Optional, and you choose each kind in Settings › Notifications. Nothing promotional is sent. Order notifications hide their details on the lock screen. " +
+                "Right now only things that happen on this phone (a registered product, an unlocked badge) can notify you; notifications from Woodimension need a service that isn't set up yet.",
         )
         InfoSection(
             "Error log",
@@ -149,7 +171,8 @@ fun PrivacyScreen(onBack: () -> Unit) {
         )
         InfoSection(
             "Deleting your data",
-            "Use Profile › ${if (isDemoBuild) "Reset demo data" else "Reset app data"} to clear products, designs and achievements, or clear the app's storage in Android settings to remove everything.",
+            "Use Profile › ${if (isDemoBuild) "Reset demo data" else "Reset app data"} to clear products, designs, the saved copy of orders, the shelf arrangement and achievements. " +
+                "Settings › Experimental features › Reset only turns experiments off. Clearing the app's storage in Android settings removes everything.",
         )
         InfoSection(
             "Future versions",

@@ -93,7 +93,8 @@ class RegisterViewModel(private val registration: RegistrationRepository) : View
     private val _state = MutableStateFlow<RegisterUiState>(RegisterUiState.Idle)
     val state: StateFlow<RegisterUiState> = _state.asStateFlow()
 
-    val demoCodes: List<String> = DemoCodes.codes
+    /** Sample codes (debug/demo builds only), including one that acts as already redeemed elsewhere. */
+    val demoCodes: List<String> = DemoCodes.codes + DemoCodes.claimedElsewhere
 
     /** Codes not found in a row. A few slips are normal; many in a row look like guessing. */
     private var misses = 0

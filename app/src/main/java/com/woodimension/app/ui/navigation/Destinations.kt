@@ -60,6 +60,20 @@ object Routes {
     const val NAVIGATION_BAR = "navigation_bar"
     const val WHATS_NEW = "whats_new"
     const val ONBOARDING = "onboarding"
+    const val NOTIFICATIONS = "notifications"
+    const val EXPERIMENTAL = "experimental"
+
+    const val ORDERS = "orders"
+    const val ARG_ORDER_ID = "orderId"
+    const val ORDER_PATTERN = "order/{$ARG_ORDER_ID}"
+    /** Design review before requesting manufacturing (uses [ARG_DESIGN_ID]). */
+    const val REVIEW_PATTERN = "review/{$ARG_DESIGN_ID}"
+    const val ARG_ACHIEVEMENT = "achievement"
+    const val ACHIEVEMENT_PATTERN = "achievement/{$ARG_ACHIEVEMENT}"
+
+    fun order(id: Long) = "order/$id"
+    fun review(designId: Long) = "review/$designId"
+    fun achievement(key: String) = "achievement/$key"
 
     fun studio(designId: Long? = null, category: String? = null): String = buildString {
         append(STUDIO)

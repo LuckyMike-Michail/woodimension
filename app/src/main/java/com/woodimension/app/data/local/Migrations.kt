@@ -40,7 +40,33 @@ object WoodimensionMigrations {
         }
     }
 
+    /**
+     * Version 3 (app 0.2.5): public serial numbers on registered products, and a local cache of
+     * manufacturing requests and orders with their production history. Nothing existing changes.
+     */
+    val MIGRATION_2_3 = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE registered_products ADD COLUMN serial_number TEXT NOT NULL DEFAULT ''")
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `orders` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`reference` TEXT NOT NULL, `design_id` INTEGER, `design_json` TEXT NOT NULL, `product_name` TEXT NOT NULL, " +
+                    "`stage` TEXT NOT NULL, `issue` TEXT, `submitted_at` INTEGER NOT NULL, `estimated_collection_epoch_day` INTEGER, " +
+                    "`confirmed_price_cents` INTEGER, `currency` TEXT NOT NULL, `customer_instructions` TEXT NOT NULL, " +
+                    "`message` TEXT NOT NULL, `updated_at` INTEGER NOT NULL, `last_synced_at` INTEGER, `is_sample` INTEGER NOT NULL, " +
+                    "`last_seen_stage` TEXT)",
+            )
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_orders_reference` ON `orders` (`reference`)")
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `production_events` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`order_id` INTEGER NOT NULL, `stage` TEXT, `issue` TEXT, `at` INTEGER NOT NULL, `message` TEXT NOT NULL, " +
+                    "FOREIGN KEY(`order_id`) REFERENCES `orders`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_production_events_order_id` ON `production_events` (`order_id`)")
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2,
+        MIGRATION_2_3,
     )
 }

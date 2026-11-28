@@ -41,6 +41,8 @@ data class StudioUiState(
     val design: Design = Design(),
     val isSaving: Boolean = false,
     val hasUnsavedChanges: Boolean = false,
+    val canUndo: Boolean = false,
+    val canRedo: Boolean = false,
     /**
      * Set when Studio was opened to show something else while unsaved work existed. The UI
      * asks whether to save it, discard it or keep editing before acting on the request.
@@ -52,6 +54,8 @@ sealed interface StudioEvent {
     data class Saved(val message: String) : StudioEvent
     data class Export(val design: Design) : StudioEvent
     data object DraftRestored : StudioEvent
+    /** The design is saved; open its review before requesting manufacturing. */
+    data class OpenReview(val designId: Long) : StudioEvent
 }
 
 @OptIn(FlowPreview::class)
@@ -69,6 +73,9 @@ class StudioViewModel(
 
     private val events = Channel<StudioEvent>(Channel.BUFFERED)
     val eventFlow: Flow<StudioEvent> = events.receiveAsFlow()
+
+    /** Undo and redo; a drag or a run of typing counts as one step. */
+    private val history = UndoHistory<Design>()
 
     init {
         val designId = savedStateHandle.get<Long>(Routes.ARG_DESIGN_ID) ?: -1L
@@ -108,6 +115,8 @@ class StudioViewModel(
                 val current = _state.value
                 val id = current.design.id
                 if (id > 0 && !current.isSaving && list.none { it.id == id }) {
+                    // Undo mustn't bring a deleted design back (a later Save would recreate it).
+                    history.clear()
                     _state.value = StudioUiState()
                     if (drafts.load()?.id == id) drafts.clear()
                 }
@@ -116,7 +125,10 @@ class StudioViewModel(
 
         // Profile › Reset demo data: start over with a fresh design.
         viewModelScope.launch {
-            designs.resets.collect { _state.value = StudioUiState() }
+            designs.resets.collect {
+                history.clear()
+                _state.value = StudioUiState()
+            }
         }
     }
 
@@ -126,6 +138,7 @@ class StudioViewModel(
     }
 
     private suspend fun apply(request: StudioRequest) {
+        history.clear()
         when (request) {
             is StudioRequest.Open -> designs.get(request.designId)?.let { _state.value = StudioUiState(design = it) }
             // Preselect the product without marking the untouched design as unsaved.
@@ -158,11 +171,34 @@ class StudioViewModel(
      * already selected (or re-typing the same text) leaves it as it was, so it isn't flagged
      * "unsaved" and no pointless draft is autosaved.
      */
-    private fun edit(transform: (Design) -> Design) {
-        _state.update { current ->
-            val edited = transform(current.design)
-            if (edited == current.design) current else current.copy(design = edited, hasUnsavedChanges = true)
-        }
+    private fun edit(group: UndoHistory.Group? = null, transform: (Design) -> Design) {
+        // Edits arrive on the main thread, so reading and then writing the state is safe here,
+        // and the history is changed exactly once per edit.
+        val current = _state.value
+        val edited = transform(current.design)
+        if (edited == current.design) return
+        history.record(current.design, group)
+        _state.value = current.copy(design = edited, hasUnsavedChanges = true, canUndo = history.canUndo, canRedo = false)
+    }
+
+    fun undo() {
+        val current = _state.value
+        val previous = history.undo(current.design) ?: return
+        _state.value = current.copy(design = previous, hasUnsavedChanges = true, canUndo = history.canUndo, canRedo = history.canRedo)
+    }
+
+    fun redo() {
+        val current = _state.value
+        val next = history.redo(current.design) ?: return
+        _state.value = current.copy(design = next, hasUnsavedChanges = true, canUndo = history.canUndo, canRedo = history.canRedo)
+    }
+
+    /** Starts over on a fresh design of the same product. The screen asks first if work is unsaved. */
+    fun resetDesign() {
+        val category = _state.value.design.category
+        history.clear()
+        _state.value = StudioUiState(design = Design().withCategory(category))
+        viewModelScope.launch { drafts.clear() }
     }
 
     private fun Design.withCategory(category: ProductCategory): Design {
@@ -174,6 +210,7 @@ class StudioViewModel(
     fun load(id: Long) {
         viewModelScope.launch {
             designs.get(id)?.let { design ->
+                history.clear()
                 _state.value = StudioUiState(design = design)
                 drafts.clear()
             }
@@ -181,6 +218,7 @@ class StudioViewModel(
     }
 
     fun newDesign() {
+        history.clear()
         _state.value = StudioUiState()
         viewModelScope.launch { drafts.clear() }
     }
@@ -195,15 +233,15 @@ class StudioViewModel(
     }
 
     fun selectShape(shape: DesignShape) = edit { it.copy(shape = shape) }
-    fun setText(text: String) = edit { it.copy(text = text.take(Design.MAX_TEXT_LENGTH)) }
-    fun setName(name: String) = edit { it.copy(name = name.take(40)) }
+    fun setText(text: String) = edit(UndoHistory.Group.Text) { it.copy(text = text.take(Design.MAX_TEXT_LENGTH)) }
+    fun setName(name: String) = edit(UndoHistory.Group.Name) { it.copy(name = name.take(Design.MAX_NAME_LENGTH)) }
     fun selectFont(font: EngravingFont) = edit { it.copy(font = font) }
     fun selectPattern(pattern: DecorativePattern) = edit { it.copy(pattern = pattern) }
     fun selectDepth(depth: EngravingDepth) = edit { it.copy(depth = depth) }
     fun selectTextSize(size: TextSize) = edit { it.copy(textSize = size) }
 
     /** Moves the text by a fraction of the product size, staying inside the engraving area. */
-    fun moveText(dx: Float, dy: Float) = edit {
+    fun moveText(dx: Float, dy: Float) = edit(UndoHistory.Group.Move) {
         it.copy(
             textOffsetX = (it.textOffsetX + dx).coerceIn(-Design.MAX_OFFSET, Design.MAX_OFFSET),
             textOffsetY = (it.textOffsetY + dy).coerceIn(-Design.MAX_OFFSET, Design.MAX_OFFSET),
@@ -213,6 +251,21 @@ class StudioViewModel(
     fun centreText() = edit { it.copy(textOffsetX = 0f, textOffsetY = 0f) }
 
     fun save() = persist(complete = _state.value.design.isComplete, export = false)
+
+    /**
+     * Saves (if anything is unsaved) and opens the review. A request is always made from a
+     * saved design, so what Woodimension receives matches what's in My designs.
+     */
+    fun reviewAndRequest() {
+        val current = _state.value
+        if (current.design.isSaved && !current.hasUnsavedChanges) {
+            viewModelScope.launch { events.send(StudioEvent.OpenReview(current.design.id)) }
+        } else {
+            persist(complete = current.design.isComplete, export = false) {
+                events.send(StudioEvent.OpenReview(_state.value.design.id))
+            }
+        }
+    }
 
     /** Marks the design complete (Designer badge), saves it and asks the UI to export it. */
     fun finishAndExport() = persist(complete = true, export = true)

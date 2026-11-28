@@ -19,6 +19,12 @@ import androidx.compose.material.icons.rounded.Store
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.ViewModule
 import androidx.compose.material.icons.rounded.Widgets
+import androidx.compose.material.icons.rounded.CollectionsBookmark
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Forest
+import androidx.compose.material.icons.rounded.Handyman
+import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.woodimension.app.data.model.AchievementId
 import com.woodimension.app.data.model.ProductCategory
@@ -47,4 +53,10 @@ val AchievementId.icon: ImageVector
         AchievementId.Designer -> Icons.Rounded.Brush
         AchievementId.WoodGuardian -> Icons.Rounded.Spa
         AchievementId.Curator -> Icons.Rounded.ViewModule
+        AchievementId.ConceptToReality -> Icons.Rounded.Handyman
+        AchievementId.MaterialExplorer -> Icons.Rounded.Forest
+        AchievementId.PersonalTouch -> Icons.Rounded.Favorite
+        AchievementId.CollectionComplete -> Icons.Rounded.CollectionsBookmark
+        AchievementId.EarlyExplorer -> Icons.Rounded.Science
+        AchievementId.WoodCareExpert -> Icons.Rounded.WaterDrop
     }

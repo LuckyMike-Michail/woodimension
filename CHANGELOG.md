@@ -3,6 +3,57 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.2.5
+
+Connects Creative Studio to real wooden pieces: manufacturing requests, order tracking,
+Woodimension Passports and a fuller collection. Everything below is new since 0.2.1.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Review a design and request manufacturing (opens with Woodimension's online service)
+• My orders: drafts, requests and tracking with a production timeline
+• Woodimension Passport for every registered piece, shareable without your code
+• Collection grid, list and a display shelf you arrange
+• 6 new badges, Labs polls, notification choices, experimental features
+• Undo/redo in Studio, 3 animation modes
+```
+
+### Added
+
+- **Review & request.** From Creative Studio, review a saved design (preview, product, wood, dimensions and estimated price from the catalogue, every customisation, design reference) and add optional instructions. Sending it makes a *manufacturing request*: it becomes an order only once Woodimension approves the design, how it's made and the final price. No payment is taken. **Release builds can't send requests yet** (Woodimension's ordering service doesn't exist); the demo build uses a labelled sample service on the phone.
+- **My orders** (Profile, or the receipt button in Studio): Drafts, Awaiting approval, Active, Ready for collection, Completed, and Cancelled or declined. Cards show the preview, reference, wood, status, date sent, collection date and confirmed price when set.
+- **Order tracking:** a segmented progress bar across the nine production stages, the current stage, a timeline with dates and Woodimension's messages, changes requested, delays, declines and cancellations, and when it was last updated. Only Woodimension moves an order on; new stages animate in the first time you see them. A saved copy is shown offline, marked as possibly out of date.
+- **Woodimension Passport** on every registered piece: serial number, material, dimensions, manufacturing date, edition, personalisation, verification status and its badge, on wood grain with a soft sheen. **Share passport image** never includes the private registration code.
+- **My collection views:** grid, list, and a **virtual display shelf** in birch or spruce. Tap a piece, then a spot, to arrange it; the arrangement is saved on the phone.
+- **Official collections** (Everyday Essentials, Desk Set, Home & Gifts) with progress.
+- **Six new badges:** From Concept to Reality, Material Explorer, Personal Touch, Collection Complete, Early Explorer (only Woodimension can award it) and Wood Care Expert. Every badge has a detail page. Existing badges are kept.
+- **Woodimension Labs:** projects grouped as material experiments, prototypes, exploring and planned, each with development progress; **community polls** (anonymous, one vote each; live voting needs Woodimension's service, so release builds show none and the demo build has sample polls with no results); optional **feature previews**.
+- **Settings › Notifications:** choose each kind. Only on-phone events can notify for now; order notifications hide details on the lock screen. The permission prompt appears once, only when you switch one on.
+- **Settings › Experimental features:** off by default, clearly unfinished (shelf lighting, feature previews), with a reset that leaves products, designs and orders alone.
+- **Three animation modes** (Quality, Default, Performance). Default keeps every effect with calmer, quicker buttons and cards.
+- **Undo, redo and reset in Creative Studio.** A whole drag or a run of typing is one undo step; up to 50 steps are kept; Reset asks before discarding unsaved changes.
+
+### Changed
+
+- **Private codes stay private:** collection cards and the registration success screen show the public serial number; the product page hides the registration code until you tap Show.
+- **Home:** the floating button opens Creative Studio; the stats tiles wrap on small phones; a dismissible note explains what works offline (worded for release or demo).
+- **Catalogue cards** label placeholder pictures as sample artwork.
+- **Privacy page** describes requests, orders, passports, voting and notifications as they actually work.
+
+### Fixed
+
+- Starting a new design or opening another one now reliably checks for unsaved work first.
+- Update links only open if they really lead to github.com; unencrypted (HTTP) connections are refused.
+
+### Behind the scenes
+
+- **Database version 3**: public serial numbers on registered products, plus a local cache of orders and their production events. Migration keeps all existing data.
+- **Online-ready architecture** (`data/remote`): service interfaces for ordering and voting, "not set up" versions for release, sample versions only in debug/demo builds, a portable JSON format, and access rules written as testable functions. See `docs/api/API_CONTRACT.md` and `docs/ADMIN_SETUP.md` (no server exists yet).
+- **Release builds refuse to build unsigned**, whichever Gradle command is used.
+- **Tests:** 71 unit tests.
+- **Version:** `versionName` 0.2.5, `versionCode` 8.
+
 ## 0.2.1
 
 The first bug-fix update for 0.2.x. Everything below is new since 0.2.0.

@@ -156,7 +156,7 @@ fun SuccessCelebration(
             Text("Welcome to your collection!", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
             Text(product.productName, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             Text(
-                "${product.registrationCode} · ${product.woodType.displayName}",
+                "Serial ${product.serialLabel} · ${product.woodType.displayName} · passport unlocked",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

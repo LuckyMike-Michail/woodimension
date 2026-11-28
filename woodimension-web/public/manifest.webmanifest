@@ -1,0 +1,15 @@
+{
+  "name": "Woodimension Web",
+  "short_name": "Woodimension",
+  "description": "Design, explore and care for your wooden pieces.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8f3e8",
+  "theme_color": "#355844",
+  "orientation": "any",
+  "icons": [
+    { "src": "./icon-192.svg", "sizes": "192x192", "type": "image/svg+xml", "purpose": "any maskable" },
+    { "src": "./icon-512.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

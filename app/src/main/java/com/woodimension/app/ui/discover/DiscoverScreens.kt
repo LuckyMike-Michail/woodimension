@@ -57,6 +57,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.woodimension.app.data.model.CareGuide
 import com.woodimension.app.data.model.LabsProject
+import com.woodimension.app.data.model.LabsStatus
+import com.woodimension.app.data.model.Poll
+import com.woodimension.app.designsystem.component.ExpressiveButton
+import com.woodimension.app.designsystem.component.WoodLoadingIndicator
+import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.icons.rounded.HowToVote
+import androidx.compose.material3.RadioButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import com.woodimension.app.data.model.WoodAvailability
 import com.woodimension.app.data.model.WoodLibraryEntry
 import com.woodimension.app.designsystem.component.DemoNotice
@@ -195,8 +208,101 @@ private fun LabsCard(project: LabsProject, modifier: Modifier = Modifier) {
         Tag(project.status.label)
         Spacer(Modifier.height(8.dp))
         Text(project.details, style = MaterialTheme.typography.bodyMedium)
+        Spacer(Modifier.height(12.dp))
+        DevelopmentProgress(project.status)
     }
 }
+
+/** Development stages in order; a project's status says how far along it is. */
+private val DevelopmentStages = listOf(LabsStatus.Planned, LabsStatus.Exploring, LabsStatus.Prototype, LabsStatus.Testing)
+
+/** "Planned → Exploring → Prototype → Testing", with the stages reached filled in. */
+@Composable
+private fun DevelopmentProgress(status: LabsStatus) {
+    val reached = DevelopmentStages.indexOf(status)
+    Column {
+        Text("Development progress", style = MaterialTheme.typography.labelLarge)
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Development stage ${reached + 1} of ${DevelopmentStages.size}: ${status.label}" }) {
+            DevelopmentStages.forEachIndexed { i, stage ->
+                Column(Modifier.weight(1f)) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .background(
+                                if (i <= reached) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+                                RoundedCornerShape(50),
+                            ),
+                    )
+                    Text(stage.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+/** A community poll: pick an option and vote once. Results show only if Woodimension publishes them. */
+@Composable
+private fun PollCard(poll: Poll, sending: Boolean, onVote: (String) -> Unit) {
+    var choice by rememberSaveable(poll.id) { mutableStateOf<String?>(null) }
+    val open = poll.isOpen(java.time.Instant.now())
+    val voted = poll.myVote != null
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Tag(poll.topic.label)
+                if (poll.isSample) Tag("Sample", containerColor = MaterialTheme.colorScheme.surfaceContainerHighest, contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(poll.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            Text(poll.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            poll.options.forEach { option ->
+                val selected = (poll.myVote ?: choice) == option.id
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .selectable(selected = selected, enabled = open && !voted && !sending, role = Role.RadioButton) { choice = option.id }
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = selected, onClick = null, enabled = open && !voted)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(option.label, style = MaterialTheme.typography.bodyLarge)
+                        if (option.description.isNotBlank()) Text(option.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (poll.resultsPublished && option.votes != null) Text("${option.votes}", style = MaterialTheme.typography.labelLarge)
+                }
+            }
+            Text(
+                when {
+                    voted -> "You voted. " + if (poll.resultsPublished) "Results are published." else "Results appear here if Woodimension publishes them."
+                    !open -> "Closed."
+                    else -> "Closes ${poll.closesAt.atZone(java.time.ZoneId.systemDefault()).toLocalDate()}. One vote each, and it can't be changed."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (open && !voted) {
+                ExpressiveButton(
+                    text = if (sending) "Sending vote…" else "Vote",
+                    onClick = { choice?.let(onVote) },
+                    enabled = choice != null && !sending,
+                    icon = Icons.Rounded.HowToVote,
+                )
+            }
+        }
+    }
+}
+
+/** Incomplete ideas, shown only with Settings › Experimental features › Feature previews. */
+private data class FeaturePreview(val title: String, val description: String)
+
+private val FeaturePreviews = listOf(
+    FeaturePreview("Display rooms", "Arrange your shelves in a whole room, with lighting and wall colours."),
+    FeaturePreview("Design gallery", "Browse designs Woodimension has made for inspiration and start from one."),
+    FeaturePreview("Gift notes", "Add a printed note to a piece when you request it as a gift."),
+)
 
 @Composable
 private fun CareGuideRow(guide: CareGuide, completed: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -382,6 +488,15 @@ fun CareGuideScreen(
 // ---------------------------------------------------------------------------------------
 
 @Composable
+private fun LabsHeading(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.padding(top = 16.dp, start = 4.dp).semantics { heading() },
+    )
+}
+
+@Composable
 fun LabsScreen(
     onBack: () -> Unit,
     viewModel: LabsViewModel = viewModel(factory = AppViewModelProvider.Factory),
@@ -404,9 +519,66 @@ fun LabsScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item {
-                DemoNotice("Labs shows experiments and ideas. None of these are available to order yet.")
+                DemoNotice("Labs is Woodimension's research corner: material experiments, prototypes, ideas and community polls. None of these can be ordered yet.")
             }
-            items(state.labs, key = { it.id }) { project -> LabsCard(project) }
+
+            // Projects, grouped by how far along they are.
+            listOf(
+                "Material experiments and testing" to LabsStatus.Testing,
+                "Prototype showcase" to LabsStatus.Prototype,
+                "Exploring" to LabsStatus.Exploring,
+                "Planned" to LabsStatus.Planned,
+            ).forEach { (heading, status) ->
+                val projects = state.labs.filter { it.status == status }
+                if (projects.isNotEmpty()) {
+                    item(key = "h-$status") { LabsHeading(heading) }
+                    items(projects, key = { it.id }) { project -> LabsCard(project) }
+                }
+            }
+
+            item(key = "pollsHeader") { LabsHeading("Community polls") }
+            when (val polls = state.polls) {
+                PollsState.Loading -> item(key = "pollsLoading") {
+                    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { WoodLoadingIndicator(Modifier.size(56.dp)) }
+                }
+                is PollsState.Unavailable -> item(key = "pollsOff") { DemoNotice(polls.message) }
+                is PollsState.Error -> item(key = "pollsError") {
+                    Column {
+                        DemoNotice(polls.message)
+                        TextButton(onClick = viewModel::loadPolls) { Text("Try again") }
+                    }
+                }
+                is PollsState.Ready -> {
+                    if (state.votingSample) {
+                        item(key = "pollsSample") {
+                            DemoNotice("Demo build: these are sample polls. Your vote stays on this phone, and no results are shown because there are no real votes.")
+                        }
+                    }
+                    if (polls.polls.isEmpty()) item(key = "noPolls") { Text("No polls are open right now.", style = MaterialTheme.typography.bodyMedium) }
+                    items(polls.polls, key = { "poll-" + it.id }) { poll ->
+                        PollCard(poll, sending = state.sendingVote == poll.id) { option ->
+                            haptics.click()
+                            viewModel.vote(poll.id, option)
+                        }
+                    }
+                    state.voteMessage?.let { message -> item(key = "voteMessage") { Text(message, color = MaterialTheme.colorScheme.error) } }
+                }
+            }
+
+            if (state.featurePreviews) {
+                item(key = "previewsHeader") { LabsHeading("Feature previews") }
+                item(key = "previewsNote") { DemoNotice("Experimental: early looks at ideas. They don't work yet and may never ship.") }
+                items(FeaturePreviews, key = { "preview-" + it.title }) { preview ->
+                    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(20.dp)) {
+                            Tag("Preview · not working yet", containerColor = MaterialTheme.colorScheme.tertiaryContainer)
+                            Spacer(Modifier.height(8.dp))
+                            Text(preview.title, style = MaterialTheme.typography.titleMedium)
+                            Text(preview.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
 
             // Workshop news archive: everything posted on Home, including what you dismissed.
             item(key = "newsHeader") {

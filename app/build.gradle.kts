@@ -9,13 +9,14 @@ plugins {
 }
 
 /** App version shown to users; also used in the APK file names (Woodimension-<version>.apk). */
-val appVersionName = "0.2.1"
+val appVersionName = "0.2.5"
 
 // ---- Release signing ----------------------------------------------------------------------
 // Read from keystore.properties in the project root (git-ignored). Any value that's missing
 // there, or the whole file, falls back to an environment variable:
 //   WOODIMENSION_STORE_FILE, WOODIMENSION_STORE_PASSWORD, WOODIMENSION_KEY_ALIAS, WOODIMENSION_KEY_PASSWORD
-// Without all four, release builds still work but come out unsigned.
+// Without all four, any build that would package a release APK stops with an error (it never
+// produces an unsigned release).
 val keystoreProperties = Properties().apply {
     providers.fileContents(rootProject.layout.projectDirectory.file("keystore.properties"))
         .asText.orNull?.let { load(it.reader()) }
@@ -31,7 +32,22 @@ val releaseKeyAlias = signingValue("keyAlias", "WOODIMENSION_KEY_ALIAS")
 val releaseKeyPassword = signingValue("keyPassword", "WOODIMENSION_KEY_PASSWORD")
 val hasReleaseSigning = listOf(releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword).all { it != null }
 if (!hasReleaseSigning) {
-    logger.warn("Woodimension: release signing not set up (keystore.properties or WOODIMENSION_* variables); release APKs will be unsigned.")
+    logger.warn("Woodimension: release signing is not configured; any build that packages a release APK will stop.")
+    // Checks the tasks that will actually run, not just the command typed, so `assemble` or
+    // `build` can't quietly produce an unsigned release either. Packaging tasks are named
+    // package<Variant>, and every release variant's name ends in "Release" (release,
+    // nonMinifiedRelease, benchmarkRelease).
+    gradle.taskGraph.whenReady {
+        val releasePackaging = allTasks.filter { task ->
+            task.project == project && task.name.startsWith("package") && task.name.endsWith("Release")
+        }
+        if (releasePackaging.isNotEmpty()) {
+            throw GradleException(
+                "Woodimension release signing is required (for ${releasePackaging.joinToString { it.name }}). " +
+                    "Configure keystore.properties or the WOODIMENSION_* variables before building a release.",
+            )
+        }
+    }
 }
 
 android {
@@ -54,7 +70,7 @@ android {
         minSdk = 26
         targetSdk = 36
         // Raise versionCode by 1 for every APK you publish, or phones won't install it as an update.
-        versionCode = 7
+        versionCode = 8
         versionName = appVersionName
     }
 
@@ -68,6 +84,7 @@ android {
             // slow frames on tab switches and scrolling), and the APK gets smaller.
             isMinifyEnabled = true
             isShrinkResources = true
+            isDebuggable = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
         }

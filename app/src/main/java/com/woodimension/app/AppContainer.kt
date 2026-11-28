@@ -3,9 +3,18 @@ package com.woodimension.app
 import android.content.Context
 import com.woodimension.app.data.content.DemoCodes
 import com.woodimension.app.data.local.WoodimensionDatabase
+import com.woodimension.app.data.model.NotificationCategory
+import com.woodimension.app.data.notifications.ForegroundTracker
+import com.woodimension.app.data.notifications.Notifier
 import com.woodimension.app.data.preferences.StudioDraftStore
+import com.woodimension.app.data.remote.DemoServices
+import com.woodimension.app.data.remote.OrderService
+import com.woodimension.app.data.remote.PollService
+import com.woodimension.app.data.remote.UnavailableOrderService
+import com.woodimension.app.data.remote.UnavailablePollService
 import com.woodimension.app.data.repository.UnavailableProductCodeVerifier
 import com.woodimension.app.data.preferences.UserPreferencesRepository
+import com.woodimension.app.data.repository.AchievementEvaluator
 import com.woodimension.app.data.repository.AchievementRepository
 import com.woodimension.app.data.repository.CatalogRepository
 import com.woodimension.app.data.repository.CollectionRepository
@@ -13,16 +22,26 @@ import com.woodimension.app.data.repository.DefaultRegistrationRepository
 import com.woodimension.app.data.repository.DemoProductCodeVerifier
 import com.woodimension.app.data.repository.DesignRepository
 import com.woodimension.app.data.repository.LocalCatalogRepository
+import com.woodimension.app.data.repository.OrderRepository
+import com.woodimension.app.data.repository.PollRepository
 import com.woodimension.app.data.repository.ProductCodeVerifier
 import com.woodimension.app.data.repository.RegistrationRepository
 import com.woodimension.app.data.update.UpdateChecker
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /**
  * Simple manual dependency container. Swap implementations here (for example a
- * server-backed [ProductCodeVerifier]) without touching the UI layer.
+ * server-backed [ProductCodeVerifier] or [OrderService]) without touching the UI layer.
  */
-class AppContainer(context: Context) {
+class AppContainer(context: Context, foreground: ForegroundTracker) {
     private val appContext = context.applicationContext
+
+    /** Work that outlives any one screen (badge checks, notifications). */
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private val database: WoodimensionDatabase by lazy { WoodimensionDatabase.build(appContext) }
 
@@ -31,6 +50,8 @@ class AppContainer(context: Context) {
     val catalog: CatalogRepository by lazy { LocalCatalogRepository() }
     val collection: CollectionRepository by lazy { CollectionRepository(database.registeredProductDao(), achievements) }
     val designs: DesignRepository by lazy { DesignRepository(database.designDao(), achievements) }
+
+    val notifier: Notifier by lazy { Notifier(appContext, foreground) }
 
     /**
      * DEMONSTRATION verifier in debug and demo builds. Release builds contain no demo codes,
@@ -41,13 +62,48 @@ class AppContainer(context: Context) {
         if (DemoCodes.records.isEmpty()) UnavailableProductCodeVerifier() else DemoProductCodeVerifier()
     }
 
-    /** Checks GitHub for a newer release (only when the user asks). */
+    /**
+     * Ordering and voting. Release builds: "not set up yet" until Woodimension's server exists
+     * (RemoteConfig). Debug and demo builds: labelled sample services kept on the phone.
+     */
+    private val orderService: OrderService by lazy { DemoServices.orderService(appContext) ?: UnavailableOrderService() }
+    private val pollService: PollService by lazy { DemoServices.pollService(appContext) ?: UnavailablePollService() }
+
+    val orders: OrderRepository by lazy {
+        OrderRepository(database.orderDao(), orderService, onOrdersRefreshed = { evaluator.refreshOrders(it) })
+    }
+    val polls: PollRepository by lazy { PollRepository(pollService) }
+
+    /** Checks badges that depend on the whole collection, orders and learning progress. */
+    val evaluator: AchievementEvaluator by lazy {
+        AchievementEvaluator(achievements, collection, { orders.orders }, preferences, { catalog.careGuides() })
+    }
+
+    /** Checks for a newer release on GitHub (only when the user asks). */
     val updates: UpdateChecker by lazy { UpdateChecker() }
 
     /** Autosaved, unsaved Creative Studio work. */
     val studioDrafts: StudioDraftStore by lazy { StudioDraftStore(appContext) }
 
     val registration: RegistrationRepository by lazy {
-        DefaultRegistrationRepository(codeVerifier, database.registeredProductDao(), achievements)
+        DefaultRegistrationRepository(codeVerifier, database.registeredProductDao(), achievements) {
+            evaluator.refresh()
+            notify(NotificationCategory.Registration, "Product registered", "Your piece is in your collection, with its Woodimension Passport.")
+        }
+    }
+
+    /** Starts app-wide work: badge check at start-up and optional unlock notifications. */
+    fun start() {
+        appScope.launch { runCatching { evaluator.refresh() } }
+        appScope.launch {
+            achievements.unlockEvents.collect { definition ->
+                notify(NotificationCategory.Achievements, "Badge unlocked: ${definition.title}", definition.description)
+            }
+        }
+    }
+
+    private suspend fun notify(category: NotificationCategory, title: String, text: String) {
+        val prefs = preferences.preferences.first().notifications
+        notifier.show(category, prefs, title, text)
     }
 }
