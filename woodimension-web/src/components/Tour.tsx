@@ -32,8 +32,11 @@ const PAGES: IntroPage[] = [
   { title: 'Make it yours', body: 'Pick light, dark or pure black, reduce motion and the animation style in Settings. You can see this tour again there too.', icon: 'studio', shape: wavyShape(10, 0.1), tone: 'terra' },
 ]
 
-/** When the staged opening has finished (Next appears at 4 s and takes 0.6 s). */
-const INTRO_MS = 4700
+/** When the staged opening has finished (Next appears at 3 s and takes 0.6 s). */
+const INTRO_MS = 3700
+
+/** The wave and the turning shape rest this long after the last touch or key, to save battery. */
+const IDLE_MS = 10_000
 
 /** How far a swipe must travel (px) to change page. */
 const SWIPE_DISTANCE = 60
@@ -42,8 +45,8 @@ export function Tour({ onFinish, staged }: { onFinish: () => void; staged: boole
   const [page, setPage] = useState(0)
   const [drag, setDrag] = useState(0)
   const [closing, setClosing] = useState(false)
-  // First visit only: logo, then the title (1 s), the text (2 s), the progress line (3 s) and
-  // Next (4 s). Skip is there from the start, and any tap, swipe or key brings the rest in
+  // First visit only: logo, then the title (1 s), the text and the progress line (2 s) and
+  // Next (3 s). Skip is there from the start, and any tap, swipe or key brings the rest in
   // straight away, so nobody has to wait. A replay from Settings starts fully shown.
   const [intro, setIntro] = useState<'staged' | 'hurry' | 'done'>(staged ? 'staged' : 'done')
   const hurry = () => setIntro((v) => (v === 'staged' ? 'hurry' : v))
@@ -52,6 +55,24 @@ export function Tour({ onFinish, staged }: { onFinish: () => void; staged: boole
     const timer = setTimeout(() => setIntro('done'), intro === 'staged' ? INTRO_MS : 400)
     return () => clearTimeout(timer)
   }, [intro])
+  // Like the app: decorative motion pauses 10 s after the last touch or key, and carries on
+  // from where it stopped at the next one.
+  const [idle, setIdle] = useState(false)
+  useEffect(() => {
+    let timer = setTimeout(() => setIdle(true), IDLE_MS)
+    const wake = () => {
+      setIdle(false)
+      clearTimeout(timer)
+      timer = setTimeout(() => setIdle(true), IDLE_MS)
+    }
+    window.addEventListener('pointerdown', wake)
+    window.addEventListener('keydown', wake)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('pointerdown', wake)
+      window.removeEventListener('keydown', wake)
+    }
+  }, [])
   const dialogRef = useRef<HTMLDivElement>(null)
   const start = useRef<{ x: number; y: number; t: number; dx: number; horizontal: boolean | null } | null>(null)
   const last = page === PAGES.length - 1
@@ -119,9 +140,9 @@ export function Tour({ onFinish, staged }: { onFinish: () => void; staged: boole
 
   const progress = (page + 1) / PAGES.length
   return (
-    <div className={`tour${closing ? ' closing' : ''}${intro === 'done' ? '' : ` intro-${intro}`}`} onPointerDown={hurry} role="dialog" aria-modal="true" aria-labelledby={`tour-title-${page}`} ref={dialogRef} tabIndex={-1}>
+    <div className={`tour${closing ? ' closing' : ''}${idle ? ' idle' : ''}${intro === 'done' ? '' : ` intro-${intro}`}`} onPointerDown={hurry} role="dialog" aria-modal="true" aria-labelledby={`tour-title-${page}`} ref={dialogRef} tabIndex={-1}>
       <div className="tour-top">
-        <WavyProgress value={progress} label={`Step ${page + 1} of ${PAGES.length}`} step={page + 1} steps={PAGES.length} />
+        <WavyProgress value={progress} moving={!idle} label={`Step ${page + 1} of ${PAGES.length}`} step={page + 1} steps={PAGES.length} />
         <button className={last ? 'tour-skip hidden' : 'tour-skip'} onClick={finish} disabled={last} tabIndex={last ? -1 : 0}>Skip</button>
       </div>
 
@@ -171,7 +192,7 @@ const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 
  * caps (clipping a longer wave cut the ends off square). Performance mode draws a flat line;
  * reduced motion keeps the wave still and jumps straight to the new step.
  */
-function WavyProgress({ value, label, step, steps }: { value: number; label: string; step: number; steps: number }) {
+function WavyProgress({ value, moving, label, step, steps }: { value: number; moving: boolean; label: string; step: number; steps: number }) {
   const svgRef = useRef<SVGSVGElement>(null)
   const waveRef = useRef<SVGPathElement>(null)
   const trackRef = useRef<SVGPathElement>(null)
@@ -198,7 +219,7 @@ function WavyProgress({ value, label, step, steps }: { value: number; label: str
       const a = anim.current
       const t = reduced ? 1 : Math.min(1, (now - a.start) / SLIDE_MS)
       a.shown = a.from + (a.to - a.from) * easeInOut(t)
-      if (!reduced && !flat) phaseRef.current = (phaseRef.current + ((now - last) / 1000) * WAVE_SPEED) % WAVELENGTH
+      if (!reduced && !flat && moving) phaseRef.current = (phaseRef.current + ((now - last) / 1000) * WAVE_SPEED) % WAVELENGTH
       const phase = phaseRef.current
       last = now
 
@@ -215,14 +236,14 @@ function WavyProgress({ value, label, step, steps }: { value: number; label: str
       wave.setAttribute('d', d)
       const trackStart = end + cap + GAP + cap
       track.setAttribute('d', trackStart < width - cap ? `M${trackStart.toFixed(1)} 6L${(width - cap).toFixed(1)} 6` : '')
-      // Keep animating while the wave moves or the line is still sliding.
-      if ((!reduced && !flat) || t < 1) frame = requestAnimationFrame(draw)
+      // Keep animating while the wave moves or the line is still sliding; at rest, stop drawing.
+      if ((!reduced && !flat && moving) || t < 1) frame = requestAnimationFrame(draw)
     }
     frame = requestAnimationFrame(draw)
     const resize = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(draw) })
     if (svgRef.current) resize.observe(svgRef.current)
     return () => { cancelAnimationFrame(frame); resize.disconnect() }
-  }, [value])
+  }, [value, moving])
 
   return (
     <div className="tour-progress" role="progressbar" aria-label={label} aria-valuemin={1} aria-valuemax={steps} aria-valuenow={step}>

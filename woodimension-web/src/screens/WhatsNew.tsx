@@ -13,6 +13,25 @@ interface Release { version: string; summary: string; sections: { title: 'Added'
 
 const RELEASES: Release[] = [
   {
+    version: '0.1.5',
+    summary: 'An even quicker welcome tour that rests when you do, and Balanced animations.',
+    sections: [
+      {
+        title: 'Changed',
+        changes: [
+          { icon: 'sparkle', tone: 'forest', title: 'Quicker welcome tour', detail: 'On your first visit the progress line now comes in with the text after 2 seconds, and Next follows after 3.' },
+          { icon: 'settings', tone: 'terra', title: 'Balanced', detail: 'The middle animation style in Settings is now called Balanced instead of Default.' },
+        ],
+      },
+      {
+        title: 'Fixed',
+        changes: [
+          { icon: 'check', tone: 'beige', title: 'Tour rests when idle', detail: 'The wavy progress line and the turning shape in the tour now pause 10 seconds after your last touch or key, to save battery, and carry on at the next one.' },
+        ],
+      },
+    ],
+  },
+  {
     version: '0.1.4',
     summary: 'A quicker start to the welcome tour.',
     sections: [

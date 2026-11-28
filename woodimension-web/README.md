@@ -62,6 +62,12 @@ No advertising, analytics, tracking scripts or automatic diagnostics. "Prepare d
 
 Automated checks run in Chrome. Real-device checks on iPhone/iPad Safari, Huawei Browser, Samsung Internet and Android Chrome still need to be done and recorded before claiming compatibility.
 
+## Changes in 0.1.5
+
+- Quicker welcome tour: on the first visit the progress line comes in with the text after 2 seconds, and Next after 3.
+- The tour's wavy line and turning shape pause 10 seconds after the last touch or key, to save battery.
+- Settings: the middle animation style is now called Balanced (was Default).
+
 ## Changes in 0.1.4
 
 - Quicker welcome tour: on the first visit the progress line appears after 3 seconds and Next after 4 (was 5 and 6).

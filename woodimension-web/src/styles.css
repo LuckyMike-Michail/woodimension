@@ -321,6 +321,8 @@ h3 { font-size: 1.18rem; }
 .tour-art { position: relative; display: grid; place-items: center; width: clamp(140px, min(55vw, 34vh), 240px); aspect-ratio: 1; flex: none; transition: transform .5s var(--ease-page), opacity .5s; transform: scale(.7); opacity: .5; }
 .tour-page.current .tour-art { transform: none; opacity: 1; }
 .tour-shape { position: absolute; inset: 0; width: 100%; height: 100%; animation: tour-spin 24s linear infinite; }
+/* Rests where it is 10 s after the last touch or key (see IDLE_MS in Tour.tsx). */
+.tour.idle .tour-shape { animation-play-state: paused; }
 @keyframes tour-spin { to { transform: rotate(360deg); } }
 :root[data-performance=performance] .tour-shape { animation: none; }
 .tour-art.tone-forest .tour-shape { fill: var(--tag-forest-bg); } .tour-art.tone-forest { color: var(--tag-forest); }
@@ -337,13 +339,13 @@ h3 { font-size: 1.18rem; }
 @keyframes tour-swap { from { opacity: 0; } }
 .tour-replay-icon .icon { width: 22px; height: 22px; }
 @media (max-height: 560px) { .tour-page { justify-content: flex-start; } .tour-page p { min-height: 0; } }
-/* The staged opening of the first page: logo and shape, then the title (1 s), the text (2 s),
-   the progress line from the top (3 s), and Next (4 s). Skip is there from the start. A tap or key hurries it along. */
+/* The staged opening of the first page: logo and shape, then the title (1 s), the text and
+   the progress line from the top (2 s), and Next (3 s). Skip is there from the start. A tap or key hurries it along. */
 .tour.intro-staged .tour-page.current .tour-art { animation: intro-pop .9s var(--ease-pill) both; }
 .tour.intro-staged .tour-page.current h2 { animation: intro-rise .7s var(--ease-out-cubic) 1s both; }
 .tour.intro-staged .tour-page.current p { animation: intro-rise .7s var(--ease-out-cubic) 2s both; }
-.tour.intro-staged .tour-progress { animation: intro-drop .7s var(--ease-out-cubic) 3s both; }
-.tour.intro-staged .tour-next { animation: intro-rise .6s var(--ease-pill) 4s both; }
+.tour.intro-staged .tour-progress { animation: intro-drop .7s var(--ease-out-cubic) 2s both; }
+.tour.intro-staged .tour-next { animation: intro-rise .6s var(--ease-pill) 3s both; }
 .tour.intro-hurry .tour-page.current .tour-art, .tour.intro-hurry .tour-page.current h2, .tour.intro-hurry .tour-page.current p,
 .tour.intro-hurry .tour-next { animation: vt-fade-in .3s ease-out both; }
 .tour.intro-hurry .tour-progress { animation: intro-drop .3s ease-out both; }

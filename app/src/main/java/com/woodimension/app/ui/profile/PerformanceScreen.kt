@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.CallToAction
@@ -49,9 +50,9 @@ import androidx.compose.ui.unit.sp
 
 /** One-line description of a mode, for its tile and the Profile row. */
 internal fun PerformanceMode.description(): String = when (this) {
-    PerformanceMode.HighQuality -> "High quality: smoother animations and every effect"
-    PerformanceMode.Default -> "Default: every effect, with calmer buttons and cards"
-    PerformanceMode.Performance -> "Performance: snappier and lighter on your phone"
+    PerformanceMode.HighQuality -> "High quality: every effect at your screen's full frame rate"
+    PerformanceMode.Default -> "Balanced: every effect at 60 fps, with calmer buttons and cards"
+    PerformanceMode.Performance -> "Performance: lighter effects at 30 fps, easiest on your battery"
 }
 
 /** What one part of the app does in each mode. */
@@ -65,8 +66,14 @@ private class Aspect(
 )
 
 private val Aspects = listOf(
-    // Each line describes what that mode really does. Default differs from Quality only in the
-    // springs of buttons, cards and badges (WoodMotion in Motion.kt); everything else matches.
+    // Each line describes what that mode really does. Balanced (PerformanceMode.Default) differs from Quality only in the
+    // frame rate and in the springs of buttons, cards and badges (WoodMotion in Motion.kt).
+    Aspect(
+        Icons.Rounded.Animation, IconTone.Periwinkle, "Frame rate",
+        "Your screen's full rate: up to 120 or 90 fps on fast screens",
+        "Up to 60 fps, saving battery on fast screens",
+        "Up to 30 fps on Android 15 and newer (60 on older phones), the lightest on battery",
+    ),
     Aspect(
         Icons.Rounded.TouchApp, IconTone.Purple, "Buttons and cards",
         "Bouncy springs as buttons press, cards open and badges appear",
@@ -191,7 +198,8 @@ fun PerformanceScreen(
                 Text(
                     "Performance keeps the app's animations, just lighter and quicker, so screens change faster and " +
                         "older or busier phones stay smooth. To turn most animations off entirely, use Reduce motion " +
-                        "in Appearance.",
+                        "in Appearance. Your phone's power saving mode and Motion smoothness setting can lower the " +
+                        "frame rate further.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 28.dp, end = 28.dp, top = 12.dp),

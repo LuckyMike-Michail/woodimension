@@ -9,7 +9,7 @@ learn about woods and how to care for them, and collect badges along the way.
 It works offline, needs no account, and keeps everything on your device. The only time it
 goes online is when you ask it to check for updates.
 
-**Current version: 0.2.6** · Android 8.0 or newer · [Download](https://github.com/LuckyMike-Michail/woodimension/releases/latest) · [What's new](CHANGELOG.md) · [Licence](LICENSE)
+**Current version: 0.2.7** · Android 8.0 or newer · [Download](https://github.com/LuckyMike-Michail/woodimension/releases/latest) · [What's new](CHANGELOG.md) · [Licence](LICENSE)
 
 ---
 
@@ -73,7 +73,7 @@ previous version and keep your collection, designs and settings.
     <td>
       Scan the code with your phone's camera, or open<br>
       <a href="https://luckymike-michail.github.io/woodimension/"><b>luckymike-michail.github.io/woodimension</b></a><br><br>
-      <sub>Web preview 0.1.4 · You can add it to your home screen, and it works offline.</sub>
+      <sub>Web preview 0.1.5 · You can add it to your home screen, and it works offline.</sub>
     </td>
   </tr>
 </table>

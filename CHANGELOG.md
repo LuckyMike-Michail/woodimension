@@ -3,6 +3,33 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.2.7
+
+Frame rates for each performance preset, a new Balanced preset for new users, a quicker welcome
+tour and smoother battery saving. Everything below is new since 0.2.6.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Performance presets now set the frame rate: Quality up to 120/90 fps, Balanced 60 fps, Performance 30 fps
+• "Default" is now called Balanced, and new installs start on it
+• Welcome tour: the progress line comes in with the text at 2 s, Next at 3 s
+• The tour's animations now rest after 10 s without a touch
+```
+
+### Added
+
+- **Frame rate per preset.** Quality uses the screen's full rate (120 or 90 fps on fast screens), Balanced 60 fps and Performance 30 fps (on Android 15 and newer; 60 fps on older Android). While a preset limits the rate, touching the screen no longer speeds it up. A new "Frame rate" row on the Performance screen shows what the chosen preset does, and the screen notes that the phone's power saving mode and Motion smoothness setting can lower it further.
+
+### Changed
+
+- **"Default" is now "Balanced"**, and it's the starting preset on a fresh install. Anyone updating keeps the preset they had (Quality if they never chose one).
+- **Welcome tour opening (first launch only):** the progress line now comes in with the text after 2 seconds, and Next follows after 3 (was 3 and 4).
+
+### Fixed
+
+- **The welcome tour kept animating while idle on first launch.** Its turning shape and wavy progress line now rest 10 seconds after the last touch, like the rest of the app, and carry on at the next one.
+
 ## 0.2.6
 
 A friendlier welcome tour, with the same motion as Woodimension Web. Everything below is new

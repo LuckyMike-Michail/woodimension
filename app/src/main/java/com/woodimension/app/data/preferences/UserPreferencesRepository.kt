@@ -93,7 +93,7 @@ class UserPreferencesRepository(context: Context) {
                 navBarStyle = p[Keys.NavBarStyle]?.let { name -> NavBarStyle.entries.firstOrNull { it.name == name } }
                     ?: NavBarStyle.Classic,
                 performanceMode = p[Keys.PerformanceMode]?.let { name -> PerformanceMode.entries.firstOrNull { it.name == name } }
-                    ?: PerformanceMode.HighQuality,
+                    ?: PerformanceMode.Default,
                 oledBlack = p[Keys.OledBlack] ?: false,
                 navLabels = p[Keys.NavLabels] ?: true,
                 buttonBorders = p[Keys.ButtonBorders] ?: false,
@@ -143,6 +143,19 @@ class UserPreferencesRepository(context: Context) {
     suspend fun setHighContrast(enabled: Boolean) { store.edit { it[Keys.HighContrast] = enabled } }
     suspend fun setNavBarStyle(style: NavBarStyle) { store.edit { it[Keys.NavBarStyle] = style.name } }
     suspend fun setPerformanceMode(mode: PerformanceMode) { store.edit { it[Keys.PerformanceMode] = mode.name } }
+
+    /**
+     * Records the performance mode once, if none is saved yet: Balanced on a fresh install, and
+     * Quality (what earlier versions used) for someone updating, so an update never changes how
+     * the app feels.
+     */
+    suspend fun settlePerformanceMode(freshInstall: Boolean) {
+        store.edit {
+            if (it[Keys.PerformanceMode] == null) {
+                it[Keys.PerformanceMode] = (if (freshInstall) PerformanceMode.Default else PerformanceMode.HighQuality).name
+            }
+        }
+    }
     suspend fun setOledBlack(enabled: Boolean) { store.edit { it[Keys.OledBlack] = enabled } }
     suspend fun setNavLabels(enabled: Boolean) { store.edit { it[Keys.NavLabels] = enabled } }
     suspend fun setButtonBorders(enabled: Boolean) { store.edit { it[Keys.ButtonBorders] = enabled } }

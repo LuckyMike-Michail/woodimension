@@ -10,7 +10,7 @@ export type Theme = 'system' | 'light' | 'dark' | 'oled'
 export type Performance = 'quality' | 'default' | 'performance'
 
 const THEMES = [{ id: 'system', label: 'System' }, { id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }, { id: 'oled', label: 'OLED black' }] as const
-const PERFORMANCE = [{ id: 'quality', label: 'Quality' }, { id: 'default', label: 'Default' }, { id: 'performance', label: 'Performance' }] as const
+const PERFORMANCE = [{ id: 'quality', label: 'Quality' }, { id: 'default', label: 'Balanced' }, { id: 'performance', label: 'Performance' }] as const
 
 const PERSIST_COPY: Record<PersistState, string> = {
   persisted: 'Your browser has agreed to keep this site’s data.',

@@ -45,7 +45,7 @@ enum class PerformanceMode(val label: String) {
     /** Every effect: cross-fading pages, soft-focus title changes, springy bars, living shapes. */
     HighQuality("Quality"),
     /** A balanced middle ground: expressive motion remains, with less visual work. */
-    Default("Default"),
+    Default("Balanced"),
     /** Lighter and snappier: pages slide without fading, quicker springs, no background animations. */
     Performance("Performance"),
 }
@@ -92,8 +92,8 @@ data class UserPreferences(
     val hapticsEnabled: Boolean = true,
     val textScale: TextScale = TextScale.Default,
     val highContrast: Boolean = false,
-    /** Quality, Default or Performance. */
-    val performanceMode: PerformanceMode = PerformanceMode.HighQuality,
+    /** Quality, Balanced (Default) or Performance. Balanced on a fresh install. */
+    val performanceMode: PerformanceMode = PerformanceMode.Default,
     /** Bottom navigation style on phones: the classic full-width bar, or the floating pill. */
     val navBarStyle: NavBarStyle = NavBarStyle.Classic,
     /** Show tab names: under the icons (classic bar, rail) or in the selected capsule (pill). */

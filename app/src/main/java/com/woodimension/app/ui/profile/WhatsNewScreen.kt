@@ -84,6 +84,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("0.2.7", Changes027),
         Release("0.2.6", Changes026),
         Release("0.2.5", Changes025),
         Release("0.2.1", Changes021),
@@ -94,6 +95,32 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes027 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.Speed, IconTone.Green, "Frame rate for each preset",
+                "Quality uses your screen's full rate (up to 120 or 90 fps), Balanced 60 fps and Performance 30 fps. See it under Profile › Performance."),
+        ),
+    ),
+    ChangeSection(
+        "Changed",
+        listOf(
+            Change(Icons.Rounded.Tune, IconTone.Blue, "Balanced",
+                "The Default preset is now called Balanced, and new installs start on it. If you updated, you keep the preset you had."),
+            Change(Icons.Rounded.AutoAwesome, IconTone.Lavender, "Quicker welcome tour",
+                "On first launch the progress line now comes in with the text after 2 seconds, and Next follows after 3."),
+        ),
+    ),
+    ChangeSection(
+        "Fixed",
+        listOf(
+            Change(Icons.Rounded.Bolt, IconTone.Peach, "Tour rests when idle",
+                "The welcome tour's turning shape and wavy progress line now pause 10 seconds after your last touch, like the rest of the app, to save battery."),
+        ),
+    ),
+)
 
 private val Changes026 = listOf(
     ChangeSection(

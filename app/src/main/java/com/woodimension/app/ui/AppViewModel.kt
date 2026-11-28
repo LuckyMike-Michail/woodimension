@@ -28,6 +28,11 @@ class AppViewModel(
         viewModelScope.launch { repository.setOnboardingCompleted(true) }
     }
 
+    /** Balanced for new users, Quality kept for anyone updating (see settlePerformanceMode). */
+    fun settlePerformanceMode(isFreshInstall: Boolean) {
+        viewModelScope.launch { repository.settlePerformanceMode(isFreshInstall) }
+    }
+
     companion object {
         /**
          * Whether to show the introduction automatically. Only on the first launch of a fresh

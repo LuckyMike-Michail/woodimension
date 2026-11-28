@@ -16,6 +16,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import com.woodimension.app.ui.onboarding.OnboardingScreen
+import com.woodimension.app.designsystem.component.AmbientMotionHost
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -24,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.woodimension.app.data.model.ThemeMode
 import com.woodimension.app.designsystem.LocalHapticsEnabled
 import com.woodimension.app.designsystem.theme.ButtonBorderWidths
+import com.woodimension.app.designsystem.theme.FrameRateLimit
 import com.woodimension.app.designsystem.theme.WoodimensionTheme
 import com.woodimension.app.designsystem.theme.rememberSystemAnimationsOff
 import com.woodimension.app.ui.AppViewModel
@@ -44,6 +46,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        appViewModel.settlePerformanceMode(isFreshInstall)
 
         // Hold the first frame until saved settings have loaded (a few milliseconds), so the
         // app never flashes the default theme, colours or text size before switching to yours.
@@ -91,6 +94,8 @@ class MainActivity : ComponentActivity() {
                 highlightLevel = prefs.highlightLevel,
                 performanceMode = prefs.performanceMode,
             ) {
+                // Quality: the screen's full rate; Default: 60 fps; Performance: 30 fps.
+                FrameRateLimit(prefs.performanceMode) {
                 CompositionLocalProvider(LocalHapticsEnabled provides prefs.hapticsEnabled) {
                     // Updating from an earlier version: no introduction, and remember that.
                     LaunchedEffect(prefs.onboardingCompleted) {
@@ -103,7 +108,10 @@ class MainActivity : ComponentActivity() {
                         label = "introduction",
                     ) { introduction ->
                         if (introduction) {
-                            OnboardingScreen(onFinish = appViewModel::completeOnboarding, staged = true)
+                            // The tour's decorative motion pauses when idle, as in the rest of the app.
+                            AmbientMotionHost {
+                                OnboardingScreen(onFinish = appViewModel::completeOnboarding, staged = true)
+                            }
                         } else {
                             WoodimensionApp(
                                 unlockEvents = appViewModel.unlockEvents,
@@ -113,6 +121,7 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                     }
+                }
                 }
             }
         }

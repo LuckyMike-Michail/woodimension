@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -97,8 +98,8 @@ private const val ProgressSlideMillis = 650
 private object IntroStage {
     const val TitleMillis = 1_000L
     const val BodyMillis = 2_000L
-    const val ProgressMillis = 3_000L
-    const val NextMillis = 4_000L
+    const val ProgressMillis = 2_000L
+    const val NextMillis = 3_000L
 
     /** How the title, text and progress line come in. */
     const val RiseMillis = 700
@@ -184,7 +185,7 @@ private val Pages: List<IntroPage> by lazy {
  * Respects Reduce motion (no spinning or scaling, instant page changes) and Performance mode.
  *
  * [staged] (first launch only) builds the first page up one piece at a time: the logo, the title
- * after 1 s, the text after 2 s, the progress line after 3 s and Next after 4 s. Skip is there
+ * after 1 s, the text and the progress line after 2 s, and Next after 3 s. Skip is there
  * from the start, and any tap, swipe or key shows everything at once. Reduce motion and a
  * replay from Profile show it all straight away.
  */
@@ -261,7 +262,15 @@ fun OnboardingScreen(onFinish: () -> Unit, modifier: Modifier = Modifier, staged
                 if (reduced || isPerformanceMode) {
                     LinearProgressIndicator(progress = { progress }, modifier = indicatorModifier)
                 } else {
-                    LinearWavyProgressIndicator(progress = { progress }, modifier = indicatorModifier)
+                    // The wave stops travelling 10 s after the last touch (to save battery) and
+                    // carries on at the next one.
+                    val wavelength = WavyProgressIndicatorDefaults.LinearDeterminateWavelength
+                    LinearWavyProgressIndicator(
+                        progress = { progress },
+                        modifier = indicatorModifier,
+                        wavelength = wavelength,
+                        waveSpeed = if (LocalAmbientMotion.current) wavelength else 0.dp,
+                    )
                 }
                 Spacer(Modifier.width(8.dp))
                 TextButton(
