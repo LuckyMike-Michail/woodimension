@@ -1,0 +1,170 @@
+import { useCallback, useEffect, useState } from 'react'
+import { normalizeDesign, type Design } from './data/design'
+import { normalizePassport, type Passport } from './data/passport'
+import { loadLocal, persistenceState, readPref, requestPersistence, saveLocal, writePref, type PersistState } from './storage'
+import { APP_VERSION } from './version'
+import { Home } from './screens/Home'
+import { Catalogue } from './screens/Catalogue'
+import { Studio } from './screens/Studio'
+import { Collection } from './screens/Collection'
+import { Orders } from './screens/Orders'
+import { Labs } from './screens/Labs'
+import { Settings, type Performance, type Theme } from './screens/Settings'
+
+export type Route = 'home' | 'catalogue' | 'studio' | 'collection' | 'orders' | 'labs' | 'settings'
+const ROUTES: Route[] = ['home', 'catalogue', 'studio', 'collection', 'orders', 'labs', 'settings']
+
+/** Hash routes: #/studio/new/bookmark, #/studio/edit/<id>, #/collection/passports … */
+function parseHash(): { route: Route; params: string[]; visit: number } {
+  const [first = '', ...params] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent)
+  // visit changes on every navigation, so revisiting the same address still opens a fresh screen.
+  const visit = Date.now()
+  return ROUTES.includes(first as Route) ? { route: first as Route, params, visit } : { route: 'home', params: [], visit }
+}
+
+export type Navigate = (path: string) => void
+
+export interface AppData {
+  designs: Design[]
+  passports: Passport[]
+  saveDesign: (design: Design) => void
+  deleteDesign: (id: string) => void
+  importDesigns: (designs: Design[]) => number
+  addPassport: (passport: Passport) => void
+  importPassports: (passports: Passport[]) => number
+  deletePassport: (code: string) => void
+  persist: PersistState
+}
+
+const toDesigns = (list: unknown) => (Array.isArray(list) ? list.map(normalizeDesign).filter((d): d is Design => !!d) : [])
+const toPassports = (list: unknown) => (Array.isArray(list) ? list.map(normalizePassport).filter((p): p is Passport => !!p) : [])
+
+export function App() {
+  const [{ route, params, visit }, setLocation] = useState(parseHash)
+  const [theme, setTheme] = useState<Theme>(() => readPref<Theme>('theme', 'system'))
+  const [reducedMotion, setReducedMotion] = useState(() => readPref('reducedMotion', false))
+  const [performance, setPerformance] = useState<Performance>(() => readPref<Performance>('performance', 'default'))
+  const [designs, setDesigns] = useState<Design[]>([])
+  const [passports, setPassports] = useState<Passport[]>([])
+  const [storageReady, setStorageReady] = useState(false)
+  const [persist, setPersist] = useState<PersistState>('unsupported')
+
+  useEffect(() => {
+    const onHash = () => { setLocation(parseHash()); window.scrollTo({ top: 0 }) }
+    addEventListener('hashchange', onHash)
+    return () => removeEventListener('hashchange', onHash)
+  }, [])
+
+  useEffect(() => {
+    // Web 0.1.0 also kept copies in localStorage; use them only if IndexedDB is empty.
+    Promise.all([loadLocal<unknown>('designs', readPref('designs', [])), loadLocal<unknown>('passports', readPref('passports', []))]).then(([d, p]) => {
+      setDesigns(toDesigns(d))
+      setPassports(toPassports(p))
+      setStorageReady(true)
+    })
+    persistenceState().then(setPersist)
+  }, [])
+  // If IndexedDB is unavailable (some private modes), fall back to localStorage.
+  useEffect(() => { if (storageReady) saveLocal('designs', designs).then((ok) => { if (!ok) writePref('designs', designs) }) }, [designs, storageReady])
+  useEffect(() => { if (storageReady) saveLocal('passports', passports).then((ok) => { if (!ok) writePref('passports', passports) }) }, [passports, storageReady])
+
+  // Theme: "system" follows the device; the browser bar colour follows the page background.
+  useEffect(() => {
+    writePref('theme', theme)
+    const root = document.documentElement
+    root.dataset.theme = theme
+    const media = matchMedia('(prefers-color-scheme: dark)')
+    const syncBar = () => {
+      const colour = getComputedStyle(root).getPropertyValue('--cream').trim()
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colour || '#f8f3e8')
+    }
+    syncBar()
+    media.addEventListener('change', syncBar)
+    return () => media.removeEventListener('change', syncBar)
+  }, [theme])
+  useEffect(() => { document.documentElement.classList.toggle('reduce-motion', reducedMotion); writePref('reducedMotion', reducedMotion) }, [reducedMotion])
+  useEffect(() => { document.documentElement.dataset.performance = performance; writePref('performance', performance) }, [performance])
+
+  const navigate: Navigate = useCallback((path) => { location.hash = `/${path}` }, [])
+
+  const askToKeep = () => { if (persist !== 'persisted') requestPersistence().then(setPersist) }
+  const data: AppData = {
+    designs,
+    passports,
+    persist,
+    saveDesign: (design) => { setDesigns((list) => [design, ...list.filter((d) => d.id !== design.id)]); askToKeep() },
+    deleteDesign: (id) => setDesigns((list) => list.filter((d) => d.id !== id)),
+    importDesigns: (incoming) => {
+      const fresh = incoming.filter((d) => !designs.some((x) => x.id === d.id))
+      setDesigns((list) => [...fresh, ...list])
+      if (fresh.length) askToKeep()
+      return fresh.length
+    },
+    addPassport: (passport) => { setPassports((list) => [passport, ...list]); askToKeep() },
+    importPassports: (incoming) => {
+      const fresh = incoming.filter((p, i) => !passports.some((x) => x.code === p.code) && incoming.findIndex((y) => y.code === p.code) === i)
+      setPassports((list) => [...fresh, ...list])
+      return fresh.length
+    },
+    deletePassport: (code) => setPassports((list) => list.filter((p) => p.code !== code)),
+  }
+
+  return (
+    <div className="app-shell">
+      <a className="skip-link" href="#main">Skip to content</a>
+      <aside className="sidebar">
+        <Brand onClick={() => navigate('home')} />
+        <Nav route={route} navigate={navigate} />
+        <div className="sidebar-foot">
+          <span className="beta-pill">WEB BETA · {APP_VERSION}</span>
+          <button className={route === 'settings' ? 'quiet active' : 'quiet'} onClick={() => navigate('settings')}>Settings</button>
+        </div>
+      </aside>
+      <div className="main">
+        <header className="mobile-header">
+          <Brand onClick={() => navigate('home')} />
+          <button className="icon-button" onClick={() => navigate('settings')} aria-label="Open settings"><span aria-hidden="true">⚙</span></button>
+        </header>
+        <main id="main" tabIndex={-1}>
+          {route === 'home' && <Home navigate={navigate} />}
+          {route === 'catalogue' && <Catalogue navigate={navigate} />}
+          {route === 'studio' && <Studio key={visit} params={params} data={data} navigate={navigate} storageReady={storageReady} />}
+          {route === 'collection' && <Collection tab={params[0]} data={data} navigate={navigate} />}
+          {route === 'orders' && <Orders />}
+          {route === 'labs' && <Labs />}
+          {route === 'settings' && <Settings key={visit} installOpen={params[0] === 'install'} {...{ theme, setTheme, reducedMotion, setReducedMotion, performance, setPerformance, persist }} />}
+        </main>
+      </div>
+      <nav className="mobile-nav" aria-label="Main"><NavItems route={route} navigate={navigate} short /></nav>
+    </div>
+  )
+}
+
+function Brand({ onClick }: { onClick: () => void }) {
+  return <button className="brand" onClick={onClick} aria-label="Woodimension home"><span className="brand-mark" aria-hidden="true">W</span><span><strong>woodimension</strong><small>made to feel like yours</small></span></button>
+}
+
+const NAV: [Route, string, string, string][] = [
+  ['home', '⌂', 'Home', 'Home'],
+  ['catalogue', '▦', 'Catalogue', 'Shop'],
+  ['studio', '✦', 'Creative Studio', 'Studio'],
+  ['collection', '◈', 'Collection', 'Mine'],
+  ['orders', '◷', 'My Orders', 'Orders'],
+  ['labs', '✳', 'Labs', 'Labs'],
+]
+
+function NavItems({ route, navigate, short = false }: { route: Route; navigate: Navigate; short?: boolean }) {
+  return (
+    <div className="nav-list">
+      {NAV.map(([id, icon, label, shortLabel]) => (
+        <button key={id} className={route === id ? 'nav-item active' : 'nav-item'} aria-current={route === id ? 'page' : undefined} onClick={() => navigate(id)} aria-label={short ? label : undefined}>
+          <span aria-hidden="true">{icon}</span>{short ? shortLabel : label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function Nav({ route, navigate }: { route: Route; navigate: Navigate }) {
+  return <nav aria-label="Main"><NavItems route={route} navigate={navigate} /></nav>
+}

@@ -1,0 +1,43 @@
+import { useState } from 'react'
+import type { Navigate } from '../App'
+import { ProductPreview } from '../components/ProductPreview'
+import { PageHeader } from '../components/ui'
+import { categories, categoryById, isStudioCategory, priceLabel, products, type Product } from '../data/catalogue'
+
+export function Catalogue({ navigate }: { navigate: Navigate }) {
+  const [filter, setFilter] = useState('all')
+  const list = filter === 'all' ? products : products.filter((p) => p.category === filter)
+  return (
+    <div className="page">
+      <PageHeader kicker="The catalogue" title="Objects with a little more feeling" copy="Every piece is personalised and made to order. Prices are indicative euro ranges; Woodimension confirms the final price." />
+      <div className="chip-row" role="group" aria-label="Filter by product">
+        <button className={filter === 'all' ? 'chip selected' : 'chip'} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>All</button>
+        {categories.map((c) => <button key={c.id} className={filter === c.id ? 'chip selected' : 'chip'} aria-pressed={filter === c.id} onClick={() => setFilter(c.id)}>{c.shortName}</button>)}
+      </div>
+      <div className="product-grid">{list.map((p) => <ProductCard key={p.id} product={p} navigate={navigate} />)}</div>
+    </div>
+  )
+}
+
+function ProductCard({ product, navigate }: { product: Product; navigate: Navigate }) {
+  const category = categoryById(product.category)
+  const designable = isStudioCategory(product.category)
+  return (
+    <article className="product-card">
+      <ProductPreview category={product.category} caption={false} />
+      <div className="product-copy">
+        <div className="card-meta"><span className="tag forest">{product.seasonal ? 'Seasonal' : 'Made to order'}</span>{category && <span className="price">{priceLabel(category)}</span>}</div>
+        <h3>{product.name}</h3>
+        <p>{product.tagline}</p>
+        <details className="product-details">
+          <summary>Details</summary>
+          <p>{product.description}</p>
+          <ul>{product.options.map((o) => <li key={o}>{o}</li>)}</ul>
+        </details>
+        {designable
+          ? <button className="text-link" onClick={() => navigate(`studio/new/${product.category}`)}>Design this piece →</button>
+          : <span className="muted-note">Not in Creative Studio yet</span>}
+      </div>
+    </article>
+  )
+}

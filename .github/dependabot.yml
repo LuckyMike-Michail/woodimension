@@ -1,0 +1,12 @@
+# Weekly checks for security and version updates. Review each pull request before merging.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /woodimension-web
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

@@ -1,15 +1,27 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="system">
   <head>
     <meta charset="UTF-8" />
+    <!-- Only this site's own files may load or run. GitHub Pages can't send headers, so the policy lives here. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+    <meta name="referrer" content="no-referrer" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#355844" />
+    <meta name="theme-color" content="#f8f3e8" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="description" content="Woodimension Web — design, explore and care for your wooden pieces." />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="./icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Woodimension" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <title>Woodimension Web</title>
   </head>
   <body>
     <div id="root"></div>
+    <noscript><p style="font-family:system-ui;padding:24px">Woodimension Web needs JavaScript turned on.</p></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

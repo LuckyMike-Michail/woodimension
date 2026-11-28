@@ -1,3 +1,8 @@
 node_modules
 dist
 .vite
+*.tsbuildinfo
+# Compiler output that would shadow vite.config.ts if it ever reappears.
+vite.config.js
+vite.config.d.ts
+npm-audit.json

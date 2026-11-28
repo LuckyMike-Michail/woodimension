@@ -8,9 +8,15 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg'],
+      // The manifest is hand-written in public/manifest.webmanifest.
       manifest: false,
-      workbox: { navigateFallback: 'index.html', cleanupOutdatedCaches: true },
+      includeAssets: ['favicon.svg', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'manifest.webmanifest'],
+      workbox: {
+        navigateFallback: 'index.html',
+        cleanupOutdatedCaches: true,
+        // Only the Latin font subsets are precached; other subsets load on demand.
+        globPatterns: ['**/*.{js,css,html}', '**/*latin*.woff2'],
+      },
     }),
   ],
 })

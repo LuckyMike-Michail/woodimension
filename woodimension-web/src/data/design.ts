@@ -1,0 +1,120 @@
+import { isStudioCategory, type StudioCategory } from './catalogue'
+
+/** Option lists mirror app/src/main/java/com/woodimension/app/data/model/Design.kt. */
+export const SHAPES = [
+  { id: 'tag', label: 'Rounded tag', categories: ['keychain'] },
+  { id: 'circle', label: 'Circle', categories: ['keychain', 'coaster'] },
+  { id: 'hexagon', label: 'Hexagon', categories: ['keychain', 'coaster'] },
+  { id: 'shield', label: 'Shield', categories: ['keychain'] },
+  { id: 'heart', label: 'Heart', categories: ['keychain'] },
+  { id: 'flower', label: 'Flower', categories: ['keychain', 'coaster'] },
+  { id: 'square', label: 'Soft square', categories: ['coaster'] },
+  { id: 'bookmark', label: 'Classic', categories: ['bookmark'] },
+  { id: 'arch_bookmark', label: 'Arched', categories: ['bookmark'] },
+] as const
+export type ShapeId = (typeof SHAPES)[number]['id']
+
+/** width: rough average character width in em, used to shrink long engravings so they stay on the piece. */
+export const FONTS = [
+  { id: 'rounded', label: 'Rounded', stack: "ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', 'Varela Round', 'DM Sans Variable', sans-serif", weight: 700, width: 0.64 },
+  { id: 'classic', label: 'Classic serif', stack: "'Fraunces Variable', Georgia, 'Times New Roman', serif", weight: 600, width: 0.66 },
+  { id: 'modern', label: 'Modern sans', stack: "'DM Sans Variable', 'Helvetica Neue', Arial, sans-serif", weight: 500, width: 0.6 },
+  { id: 'typewriter', label: 'Typewriter', stack: "'Courier New', Courier, ui-monospace, monospace", weight: 700, width: 0.62 },
+  { id: 'script', label: 'Script', stack: "'Segoe Script', 'Brush Script MT', 'Snell Roundhand', 'Apple Chancery', cursive", weight: 400, width: 0.68 },
+] as const
+export type FontId = (typeof FONTS)[number]['id']
+
+export const PATTERNS = [
+  { id: 'none', label: 'None' }, { id: 'border', label: 'Border' }, { id: 'stars', label: 'Stars' },
+  { id: 'leaves', label: 'Leaves' }, { id: 'waves', label: 'Waves' }, { id: 'dots', label: 'Dots' },
+] as const
+export type PatternId = (typeof PATTERNS)[number]['id']
+
+export const SIZES = [
+  { id: 's', label: 'S', scale: 0.72 }, { id: 'm', label: 'M', scale: 1 }, { id: 'l', label: 'L', scale: 1.3 }, { id: 'xl', label: 'XL', scale: 1.6 },
+] as const
+export type SizeId = (typeof SIZES)[number]['id']
+
+export const DEPTHS = [
+  { id: 'light', label: 'Light', alpha: 0.55, glow: 0 }, { id: 'medium', label: 'Medium', alpha: 0.78, glow: 1 }, { id: 'deep', label: 'Deep', alpha: 0.95, glow: 2.2 },
+] as const
+export type DepthId = (typeof DEPTHS)[number]['id']
+
+export const WOODS = [
+  { id: 'birch', label: 'Birch', available: true },
+  { id: 'spruce', label: 'Spruce', available: false },
+] as const
+
+export const MAX_TEXT = 18
+
+export interface Design {
+  id: string
+  reference: string
+  name: string
+  category: StudioCategory
+  wood: 'birch'
+  shape: ShapeId
+  text: string
+  font: FontId
+  pattern: PatternId
+  size: SizeId
+  depth: DepthId
+  /** ISO timestamp of the last save. */
+  updated: string
+}
+
+export const shapesFor = (category: StudioCategory) => SHAPES.filter((s) => (s.categories as readonly string[]).includes(category))
+export const defaultShape = (category: StudioCategory): ShapeId => shapesFor(category)[0].id
+
+export function newDesign(category: StudioCategory = 'keychain'): Design {
+  const label = { keychain: 'keychain', bookmark: 'bookmark', coaster: 'coaster' }[category]
+  return { id: '', reference: '', name: `My ${label}`, category, wood: 'birch', shape: defaultShape(category), text: '', font: 'rounded', pattern: 'none', size: 'm', depth: 'medium', updated: '' }
+}
+
+function randomPart(length: number) {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  const bytes = crypto.getRandomValues(new Uint8Array(length))
+  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('')
+}
+export const newId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${randomPart(8)}`)
+export const newReference = () => `WDD-${randomPart(4)}-${randomPart(4)}`
+
+/** Case-insensitive lookup by id or label, so files from web 0.1.0 (which stored labels) still load. */
+function pick<T extends { id: string; label: string }>(list: readonly T[], value: unknown, aliases: Record<string, T['id']> = {}): T['id'] | undefined {
+  if (typeof value !== 'string') return undefined
+  const v = value.trim().toLowerCase()
+  if (aliases[v]) return aliases[v]
+  return list.find((x) => x.id === v || x.label.toLowerCase() === v)?.id
+}
+
+/** Turns anything that looks like a saved or exported design into a valid Design, or null. */
+export function normalizeDesign(raw: unknown): Design | null {
+  if (!raw || typeof raw !== 'object') return null
+  const r = raw as Record<string, unknown>
+  const rawCategory = String(r.category ?? r.product ?? '').trim().toLowerCase()
+  const category: StudioCategory = isStudioCategory(rawCategory) ? rawCategory : 'keychain'
+  const allowed = shapesFor(category)
+  const shape = pick(allowed, r.shape, { tag: 'tag', 'arched bookmark': 'arch_bookmark', bookmark: 'bookmark' } as Record<string, ShapeId>)
+  const updated = typeof r.updated === 'string' && r.updated ? (isNaN(Date.parse(r.updated)) ? '' : new Date(r.updated).toISOString()) : ''
+  const reference = typeof r.reference === 'string' && /^WDD-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(r.reference) ? r.reference : newReference()
+  return {
+    id: typeof r.id === 'string' && r.id ? r.id : newId(),
+    reference,
+    name: typeof r.name === 'string' && r.name.trim() ? r.name.slice(0, 40) : newDesign(category).name,
+    category,
+    wood: 'birch',
+    shape: shape && allowed.some((s) => s.id === shape) ? shape : defaultShape(category),
+    text: typeof r.text === 'string' ? r.text.slice(0, MAX_TEXT) : '',
+    font: pick(FONTS, r.font, { 'classic serif': 'classic', 'modern sans': 'modern' } as Record<string, FontId>) ?? 'rounded',
+    pattern: pick(PATTERNS, r.pattern) ?? 'none',
+    size: pick(SIZES, r.size) ?? 'm',
+    depth: pick(DEPTHS, r.depth) ?? 'medium',
+    updated,
+  }
+}
+
+export function formatUpdated(iso: string) {
+  if (!iso) return 'Not saved yet'
+  const d = new Date(iso)
+  return isNaN(d.getTime()) ? iso : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+}
