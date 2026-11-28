@@ -13,6 +13,18 @@ interface Release { version: string; summary: string; sections: { title: 'Added'
 
 const RELEASES: Release[] = [
   {
+    version: '0.1.4',
+    summary: 'A quicker start to the welcome tour.',
+    sections: [
+      {
+        title: 'Changed',
+        changes: [
+          { icon: 'sparkle', tone: 'forest', title: 'Quicker welcome tour', detail: 'On your first visit the progress line now appears after 3 seconds and Next after 4, instead of 5 and 6.' },
+        ],
+      },
+    ],
+  },
+  {
     version: '0.1.3',
     summary: 'A welcome tour and this What’s new screen.',
     sections: [
@@ -22,6 +34,7 @@ const RELEASES: Release[] = [
           { icon: 'sparkle', tone: 'forest', title: 'Welcome tour', detail: 'The same five-page introduction as the Android app greets you on your first visit, building up one piece at a time. Swipe or use Next and Back, or Skip it any time.' },
           { icon: 'settings', tone: 'terra', title: 'Replay introduction', detail: 'See the welcome tour again from Settings › Help.' },
           { icon: 'check', tone: 'beige', title: 'What’s new', detail: 'Everything that has been added, changed or fixed in each version, in Settings › Help.' },
+          { icon: 'back', tone: 'forest', title: 'Tour controls', detail: 'The wavy progress line has rounded ends like the app’s, and Back fades in from the bottom-left corner with a small bounce.' },
         ],
       },
     ],

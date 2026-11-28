@@ -32,8 +32,8 @@ const PAGES: IntroPage[] = [
   { title: 'Make it yours', body: 'Pick light, dark or pure black, reduce motion and the animation style in Settings. You can see this tour again there too.', icon: 'studio', shape: wavyShape(10, 0.1), tone: 'terra' },
 ]
 
-/** When the staged opening has finished (Next appears at 6 s and takes 0.6 s). */
-const INTRO_MS = 6700
+/** When the staged opening has finished (Next appears at 4 s and takes 0.6 s). */
+const INTRO_MS = 4700
 
 /** How far a swipe must travel (px) to change page. */
 const SWIPE_DISTANCE = 60
@@ -42,8 +42,8 @@ export function Tour({ onFinish, staged }: { onFinish: () => void; staged: boole
   const [page, setPage] = useState(0)
   const [drag, setDrag] = useState(0)
   const [closing, setClosing] = useState(false)
-  // First visit only: logo, then the title (1 s), the text (2 s), the progress line (5 s) and
-  // Next (6 s). Skip is there from the start, and any tap, swipe or key brings the rest in
+  // First visit only: logo, then the title (1 s), the text (2 s), the progress line (3 s) and
+  // Next (4 s). Skip is there from the start, and any tap, swipe or key brings the rest in
   // straight away, so nobody has to wait. A replay from Settings starts fully shown.
   const [intro, setIntro] = useState<'staged' | 'hurry' | 'done'>(staged ? 'staged' : 'done')
   const hurry = () => setIntro((v) => (v === 'staged' ? 'hurry' : v))

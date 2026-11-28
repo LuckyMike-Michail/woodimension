@@ -338,12 +338,12 @@ h3 { font-size: 1.18rem; }
 .tour-replay-icon .icon { width: 22px; height: 22px; }
 @media (max-height: 560px) { .tour-page { justify-content: flex-start; } .tour-page p { min-height: 0; } }
 /* The staged opening of the first page: logo and shape, then the title (1 s), the text (2 s),
-   the progress line from the top (5 s), and Next (6 s). Skip is there from the start. A tap or key hurries it along. */
+   the progress line from the top (3 s), and Next (4 s). Skip is there from the start. A tap or key hurries it along. */
 .tour.intro-staged .tour-page.current .tour-art { animation: intro-pop .9s var(--ease-pill) both; }
 .tour.intro-staged .tour-page.current h2 { animation: intro-rise .7s var(--ease-out-cubic) 1s both; }
 .tour.intro-staged .tour-page.current p { animation: intro-rise .7s var(--ease-out-cubic) 2s both; }
-.tour.intro-staged .tour-progress { animation: intro-drop .7s var(--ease-out-cubic) 5s both; }
-.tour.intro-staged .tour-next { animation: intro-rise .6s var(--ease-pill) 6s both; }
+.tour.intro-staged .tour-progress { animation: intro-drop .7s var(--ease-out-cubic) 3s both; }
+.tour.intro-staged .tour-next { animation: intro-rise .6s var(--ease-pill) 4s both; }
 .tour.intro-hurry .tour-page.current .tour-art, .tour.intro-hurry .tour-page.current h2, .tour.intro-hurry .tour-page.current p,
 .tour.intro-hurry .tour-next { animation: vt-fade-in .3s ease-out both; }
 .tour.intro-hurry .tour-progress { animation: intro-drop .3s ease-out both; }
