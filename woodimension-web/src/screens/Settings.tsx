@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { Icon } from '../components/Icons'
 import { ChoiceGroup, PageHeader, Toggle } from '../components/ui'
 import { ANDROID_RELEASES_URL, isAndroid, isIOS, isStandalone } from '../platform'
 import type { PersistState } from '../storage'
 import { APP_VERSION } from '../version'
+import type { Navigate } from '../App'
 
 export type Theme = 'system' | 'light' | 'dark' | 'oled'
 export type Performance = 'quality' | 'default' | 'performance'
@@ -16,11 +18,11 @@ const PERSIST_COPY: Record<PersistState, string> = {
   unsupported: 'This browser doesn’t say whether it keeps site data. Keep a backup of important designs.',
 }
 
-export function Settings({ theme, setTheme, reducedMotion, setReducedMotion, performance, setPerformance, persist, installOpen }: {
+export function Settings({ theme, setTheme, reducedMotion, setReducedMotion, performance, setPerformance, persist, installOpen, onReplayTour, navigate }: {
   theme: Theme; setTheme: (t: Theme) => void
   reducedMotion: boolean; setReducedMotion: (v: boolean) => void
   performance: Performance; setPerformance: (p: Performance) => void
-  persist: PersistState; installOpen: boolean
+  persist: PersistState; installOpen: boolean; onReplayTour: () => void; navigate: Navigate
 }) {
   const [installHint, setInstallHint] = useState(installOpen)
   const [diagnostics, setDiagnostics] = useState<{ text: string; copied: boolean } | null>(null)
@@ -40,6 +42,20 @@ export function Settings({ theme, setTheme, reducedMotion, setReducedMotion, per
           <Toggle checked={reducedMotion} onChange={setReducedMotion} label="Reduce motion" /></div>
         <div className="setting-row"><div><strong>Animation</strong><small>Performance keeps movement to a minimum on older devices.</small></div>
           <ChoiceGroup label="Animation" value={performance} onChange={setPerformance} options={PERFORMANCE} /></div>
+      </section>
+
+      <section className="settings-card">
+        <h2>Help</h2>
+        <button className="install-guide" onClick={onReplayTour}>
+          <span className="install-icon tour-replay-icon" aria-hidden="true"><Icon name="sparkle" /></span>
+          <span><strong>Replay introduction</strong><small>See the welcome tour again</small></span>
+          <span aria-hidden="true">→</span>
+        </button>
+        <button className="install-guide" onClick={() => navigate('whats-new')}>
+          <span className="install-icon tour-replay-icon" aria-hidden="true"><Icon name="check" /></span>
+          <span><strong>What’s new</strong><small>Everything added, changed and fixed in Woodimension Web {APP_VERSION}</small></span>
+          <span aria-hidden="true">→</span>
+        </button>
       </section>
 
       <section className="settings-card">

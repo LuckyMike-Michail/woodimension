@@ -273,6 +273,88 @@ h3 { font-size: 1.18rem; }
 .privacy-note p { font-size: .88rem; margin: 6px 0 12px; }
 .diagnostics { white-space: pre-wrap; word-break: break-word; font-size: .75rem; background: var(--cream); padding: 10px 12px; border-radius: 12px; margin: 8px 0 0; user-select: all; }
 
+/* ---------- What's new (screens/WhatsNew.tsx) ---------- */
+.settings-card .install-guide + .install-guide { margin-top: 10px; }
+.back-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: -10px 0 14px; }
+.back-link .icon { width: 20px; height: 20px; }
+.release-card { background: var(--surface); border: 1px solid var(--line); border-radius: 30px; padding: 26px; margin-bottom: 18px; max-width: 860px; }
+.release-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.release-head h2 { font-family: var(--font-display); font-size: 1.6rem; margin: 0; }
+.release-summary { color: var(--muted); margin: 6px 0 4px; }
+.release-section h3 { font-size: .72rem; text-transform: uppercase; letter-spacing: .14em; color: var(--green); margin: 20px 0 8px; }
+.release-section ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.release-section li { display: flex; gap: 14px; align-items: flex-start; padding: 10px 0; }
+.release-section li strong { display: block; }
+.release-section li small { display: block; color: var(--muted); font-size: .88rem; margin-top: 2px; }
+.change-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 14px; }
+.change-icon .icon { width: 21px; height: 21px; }
+.change-icon.tone-forest { background: var(--tag-forest-bg); color: var(--tag-forest); }
+.change-icon.tone-terra { background: var(--tag-terra-bg); color: var(--tag-terra); }
+.change-icon.tone-beige { background: var(--tag-beige-bg); color: var(--tag-beige); }
+@media (max-width: 560px) { .release-card { padding: 20px 17px; border-radius: 25px; } }
+
+/* ---------- Welcome tour (components/Tour.tsx) ---------- */
+.tour-open, .tour-open body { overflow: hidden; }
+.tour { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; background: var(--cream); color: var(--ink);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  animation: tour-in .35s var(--ease-fade) both; outline: none; -webkit-user-select: none; user-select: none; }
+.tour.closing { animation: tour-out .22s ease-in both; pointer-events: none; }
+@keyframes tour-in { from { opacity: 0; transform: scale(1.03); } }
+@keyframes tour-out { to { opacity: 0; transform: scale(.98); } }
+.tour-top { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 760px; margin: 0 auto; padding: 14px 10px 0 24px; }
+.tour-progress { flex: 1; height: 12px; min-width: 0; }
+.tour-progress-svg { display: block; width: 100%; height: 12px; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 4px; }
+.tour-progress-wave { stroke: var(--green); }
+.tour-progress-track { stroke: var(--surface-2); }
+.tour-skip { border: 0; background: transparent; color: var(--green); font-weight: 700; padding: 12px 16px; border-radius: 999px; min-height: 44px; transition: opacity .2s; }
+.tour-skip.hidden { opacity: 0; pointer-events: none; }
+/* Back fades in from the bottom-left corner the first time you move on, and back out on page one. */
+.tour-bottom .tour-back { transition: opacity .3s ease-out, translate .55s var(--ease-pill), scale .5s var(--ease-press), box-shadow var(--motion-fast); }
+.tour-bottom .tour-back.hidden { opacity: 0; translate: -28px 22px; pointer-events: none; transition: opacity .2s ease-in, translate .25s ease-in, scale .5s var(--ease-press); }
+.tour-pager { flex: 1; min-height: 0; overflow: hidden; touch-action: pan-y; }
+.tour-track { display: flex; height: 100%; transition: transform .5s var(--ease-page); }
+.tour-track.dragging { transition: none; }
+.tour-page { flex: 0 0 100%; height: 100%; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 16px 28px; text-align: center; }
+.tour-page h2 { font-family: var(--font-display); font-size: clamp(1.75rem, 6vw, 2.4rem); line-height: 1.1; letter-spacing: -.02em; margin: 6px 0 0; max-width: 560px; }
+.tour-page p { color: var(--muted); font-size: 1.05rem; max-width: 480px; margin: 0; min-height: 4.5em; }
+/* The art shrinks and fades as its page slides away (the app's parallax). */
+.tour-art { position: relative; display: grid; place-items: center; width: clamp(140px, min(55vw, 34vh), 240px); aspect-ratio: 1; flex: none; transition: transform .5s var(--ease-page), opacity .5s; transform: scale(.7); opacity: .5; }
+.tour-page.current .tour-art { transform: none; opacity: 1; }
+.tour-shape { position: absolute; inset: 0; width: 100%; height: 100%; animation: tour-spin 24s linear infinite; }
+@keyframes tour-spin { to { transform: rotate(360deg); } }
+:root[data-performance=performance] .tour-shape { animation: none; }
+.tour-art.tone-forest .tour-shape { fill: var(--tag-forest-bg); } .tour-art.tone-forest { color: var(--tag-forest); }
+.tour-art.tone-terra .tour-shape { fill: var(--tag-terra-bg); } .tour-art.tone-terra { color: var(--tag-terra); }
+.tour-art.tone-beige .tour-shape { fill: var(--tag-beige-bg); } .tour-art.tone-beige { color: var(--tag-beige); }
+.tour-icon { position: relative; width: 36%; height: 36%; stroke-width: 1.6; }
+.tour-brand { position: relative; display: grid; place-items: center; width: 50%; aspect-ratio: 1; border-radius: 30% 44% 28% 40%; background: var(--green); color: var(--on-green); font-family: var(--font-display); font-size: clamp(2.6rem, 9vw, 4.2rem); transform: rotate(-5deg); }
+.tour-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; max-width: 760px; margin: 0 auto; padding: 14px 16px 18px; }
+.tour-bottom .button { gap: 8px; }
+.tour-bottom .icon { width: 20px; height: 20px; }
+.tour-next { padding: 16px 24px; white-space: nowrap; flex: none; font-size: 1.02rem; }
+/* "Next" turning into "Get started" fades in (only then, so the opening never replays it). */
+.tour-next.swap { animation: tour-swap .25s ease-out; }
+@keyframes tour-swap { from { opacity: 0; } }
+.tour-replay-icon .icon { width: 22px; height: 22px; }
+@media (max-height: 560px) { .tour-page { justify-content: flex-start; } .tour-page p { min-height: 0; } }
+/* The staged opening of the first page: logo and shape, then the title (1 s), the text (2 s),
+   the progress line from the top (5 s), and Next (6 s). Skip is there from the start. A tap or key hurries it along. */
+.tour.intro-staged .tour-page.current .tour-art { animation: intro-pop .9s var(--ease-pill) both; }
+.tour.intro-staged .tour-page.current h2 { animation: intro-rise .7s var(--ease-out-cubic) 1s both; }
+.tour.intro-staged .tour-page.current p { animation: intro-rise .7s var(--ease-out-cubic) 2s both; }
+.tour.intro-staged .tour-progress { animation: intro-drop .7s var(--ease-out-cubic) 5s both; }
+.tour.intro-staged .tour-next { animation: intro-rise .6s var(--ease-pill) 6s both; }
+.tour.intro-hurry .tour-page.current .tour-art, .tour.intro-hurry .tour-page.current h2, .tour.intro-hurry .tour-page.current p,
+.tour.intro-hurry .tour-next { animation: vt-fade-in .3s ease-out both; }
+.tour.intro-hurry .tour-progress { animation: intro-drop .3s ease-out both; }
+@keyframes intro-pop { from { opacity: 0; transform: scale(.6) rotate(-20deg); } }
+@keyframes intro-rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes intro-drop { from { opacity: 0; transform: translateY(-28px); } }
+
+/* Reduce motion: no turning, scaling or sliding; pages change instantly. */
+.reduce-motion .tour-art { transform: none; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .tour-art { transform: none; opacity: 1; } }
+
 /* ---------- Motion ---------- */
 :root[data-performance=quality] .hero-art { animation: wood-float var(--motion-slow) ease-in-out infinite alternate; }
 :root[data-performance=quality] .featured-card,

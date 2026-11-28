@@ -1,4 +1,4 @@
-# Woodimension Web v0.1.2 (experimental)
+# Woodimension Web v0.1.3 (experimental)
 
 The browser companion to the Woodimension Android app, for people who can't install it: iPhone, iPad, Huawei (HarmonyOS) and computers. The Woodimension app itself stays Android-only. On Android, the web version shows a card linking to the Android app.
 
@@ -61,6 +61,11 @@ No advertising, analytics, tracking scripts or automatic diagnostics. "Prepare d
 ## Testing on devices
 
 Automated checks run in Chrome. Real-device checks on iPhone/iPad Safari, Huawei Browser, Samsung Internet and Android Chrome still need to be done and recorded before claiming compatibility.
+
+## Changes in 0.1.3
+
+- Welcome tour like the Android app's introduction, shown on the first visit. The first page builds up one piece at a time (logo, title, text, progress line, Next); Skip is there from the start, and any tap, swipe or key shows everything at once. Reduce motion shows it all straight away.
+- Settings › Help: Replay introduction (starts fully shown) and What's new, which lists everything added, changed and fixed in each web version.
 
 ## Changes in 0.1.2
 

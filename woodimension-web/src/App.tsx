@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
 import { Icon, type IconName } from './components/Icons'
+import { Tour } from './components/Tour'
 import { navKind, revealOnScroll, transitionPage } from './motion'
 import { normalizeDesign, type Design } from './data/design'
 import { normalizePassport, type Passport } from './data/passport'
@@ -12,10 +13,11 @@ import { Studio } from './screens/Studio'
 import { Collection } from './screens/Collection'
 import { Orders } from './screens/Orders'
 import { Labs } from './screens/Labs'
+import { WhatsNew } from './screens/WhatsNew'
 import { Settings, type Performance, type Theme } from './screens/Settings'
 
-export type Route = 'home' | 'catalogue' | 'studio' | 'collection' | 'orders' | 'labs' | 'settings'
-const ROUTES: Route[] = ['home', 'catalogue', 'studio', 'collection', 'orders', 'labs', 'settings']
+export type Route = 'home' | 'catalogue' | 'studio' | 'collection' | 'orders' | 'labs' | 'settings' | 'whats-new'
+const ROUTES: Route[] = ['home', 'catalogue', 'studio', 'collection', 'orders', 'labs', 'settings', 'whats-new']
 
 /** Hash routes: #/studio/new/bookmark, #/studio/edit/<id>, #/collection/passports … */
 function parseHash(): { route: Route; params: string[]; visit: number } {
@@ -51,6 +53,11 @@ export function App() {
   const [passports, setPassports] = useState<Passport[]>([])
   const [storageReady, setStorageReady] = useState(false)
   const [persist, setPersist] = useState<PersistState>('unsupported')
+  // The welcome tour opens by itself on the first visit, like the app's introduction.
+  // 'first' plays the staged opening; a replay from Settings starts fully shown.
+  const [tour, setTour] = useState<'first' | 'replay' | null>(() => (readPref('tourCompleted', false) ? null : 'first'))
+  const tourOpen = tour !== null
+  const finishTour = useCallback(() => { writePref('tourCompleted', true); setTour(null) }, [])
 
   const routeRef = useRef(route)
   routeRef.current = route
@@ -130,20 +137,21 @@ export function App() {
   }
 
   return (
-    <div className="app-shell">
+    <>
+    <div className="app-shell" inert={tourOpen}>
       <a className="skip-link" href="#main">Skip to content</a>
       <aside className="sidebar">
         <Brand onClick={() => navigate('home')} />
         <Nav route={route} navigate={navigate} />
         <div className="sidebar-foot">
           <span className="beta-pill">WEB BETA · {APP_VERSION}</span>
-          <button className={route === 'settings' ? 'quiet active' : 'quiet'} onClick={() => navigate('settings')}>Settings</button>
+          <button className={route === 'settings' || route === 'whats-new' ? 'quiet active' : 'quiet'} onClick={() => navigate('settings')}>Settings</button>
         </div>
       </aside>
       <div className="main">
         <header className="mobile-header">
           <Brand onClick={() => navigate('home')} />
-          <button className={route === 'settings' ? 'icon-button active' : 'icon-button'} onClick={() => navigate('settings')} aria-label="Open settings"><Icon name="settings" /></button>
+          <button className={route === 'settings' || route === 'whats-new' ? 'icon-button active' : 'icon-button'} onClick={() => navigate('settings')} aria-label="Open settings"><Icon name="settings" /></button>
         </header>
         <main id="main" tabIndex={-1} ref={mainRef}>
           {route === 'home' && <Home navigate={navigate} />}
@@ -152,11 +160,14 @@ export function App() {
           {route === 'collection' && <Collection tab={params[0]} data={data} navigate={navigate} />}
           {route === 'orders' && <Orders />}
           {route === 'labs' && <Labs />}
-          {route === 'settings' && <Settings key={visit} installOpen={params[0] === 'install'} {...{ theme, setTheme, reducedMotion, setReducedMotion, performance, setPerformance, persist }} />}
+          {route === 'settings' && <Settings key={visit} installOpen={params[0] === 'install'} {...{ theme, setTheme, reducedMotion, setReducedMotion, performance, setPerformance, persist }} onReplayTour={() => setTour('replay')} navigate={navigate} />}
+          {route === 'whats-new' && <WhatsNew navigate={navigate} />}
         </main>
       </div>
       <nav className="mobile-nav" aria-label="Main"><NavItems route={route} navigate={navigate} short /></nav>
     </div>
+    {tour && <Tour onFinish={finishTour} staged={tour === 'first'} />}
+    </>
   )
 }
 

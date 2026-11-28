@@ -1,0 +1,135 @@
+import type { Navigate } from '../App'
+import { Icon, type IconName } from '../components/Icons'
+import { APP_VERSION } from '../version'
+
+/**
+ * What changed in each version of Woodimension Web, newest first, grouped as Added / Changed /
+ * Fixed like the Android app's What's new (ui/profile/WhatsNewScreen.kt).
+ * Add the next version at the top when it's released.
+ */
+type Tone = 'forest' | 'terra' | 'beige'
+interface Change { icon: IconName; tone: Tone; title: string; detail: string }
+interface Release { version: string; summary: string; sections: { title: 'Added' | 'Changed' | 'Fixed'; changes: Change[] }[] }
+
+const RELEASES: Release[] = [
+  {
+    version: '0.1.3',
+    summary: 'A welcome tour and this What’s new screen.',
+    sections: [
+      {
+        title: 'Added',
+        changes: [
+          { icon: 'sparkle', tone: 'forest', title: 'Welcome tour', detail: 'The same five-page introduction as the Android app greets you on your first visit, building up one piece at a time. Swipe or use Next and Back, or Skip it any time.' },
+          { icon: 'settings', tone: 'terra', title: 'Replay introduction', detail: 'See the welcome tour again from Settings › Help.' },
+          { icon: 'check', tone: 'beige', title: 'What’s new', detail: 'Everything that has been added, changed or fixed in each version, in Settings › Help.' },
+        ],
+      },
+    ],
+  },
+  {
+    version: '0.1.2',
+    summary: 'Motion like the Android app, new icons and a smoother navigation bar.',
+    sections: [
+      {
+        title: 'Added',
+        changes: [
+          { icon: 'forward', tone: 'forest', title: 'Page transitions', detail: 'Tabs slide in from the side you tapped, Settings slides over the page, and content further down fades in as you scroll. Performance mode uses a quick slide; Reduce motion a short crossfade.' },
+          { icon: 'home', tone: 'terra', title: 'Sliding navigation bubble', detail: 'The highlight behind the current tab springs from tab to tab, and buttons, chips and icons shrink slightly when pressed and bounce back.' },
+        ],
+      },
+      {
+        title: 'Changed',
+        changes: [
+          { icon: 'studio', tone: 'beige', title: 'New icons', detail: 'Line icons in the navigation bar and for Settings. The old text symbols looked different on each phone.' },
+        ],
+      },
+      {
+        title: 'Fixed',
+        changes: [
+          { icon: 'home', tone: 'forest', title: 'Navigation bar corners', detail: 'The corners no longer turn square for a moment while changing pages.' },
+          { icon: 'check', tone: 'terra', title: 'Taps and long presses', detail: 'No more blue box over buttons when tapped, and long-pressing the navigation bar no longer selects or copies its labels.' },
+          { icon: 'collection', tone: 'beige', title: 'Collection tabs', detail: 'The third tab, Achievements, was cut off on phones.' },
+          { icon: 'store', tone: 'forest', title: 'Buttons on touch screens', detail: 'Buttons and cards no longer stay raised after being tapped.' },
+        ],
+      },
+    ],
+  },
+  {
+    version: '0.1.1',
+    summary: 'Published on the web, with the full catalogue and a much more capable Studio and collection.',
+    sections: [
+      {
+        title: 'Added',
+        changes: [
+          { icon: 'shop', tone: 'forest', title: 'Four more products', detail: 'Miniature Personalised Sign, Custom Photo Frame, Wooden 3D Model Kit and Desk Organiser, so the catalogue matches the Android app.' },
+          { icon: 'collection', tone: 'terra', title: 'Manage your designs', detail: 'Open, edit, save as a copy, delete, export and import designs, or back up everything to one file.' },
+          { icon: 'trophy', tone: 'beige', title: 'Product passports', detail: 'Codes are checked against the Android format, duplicates are caught, and entries can be removed.' },
+          { icon: 'home', tone: 'forest', title: 'Home screen and offline', detail: 'Proper icons for iPhone and Android home screens, and the fonts now work offline.' },
+          { icon: 'store', tone: 'terra', title: 'Android app link', detail: 'Android visitors see a link to the full app; everyone else a note that the app is Android-only.' },
+        ],
+      },
+      {
+        title: 'Changed',
+        changes: [
+          { icon: 'brush', tone: 'beige', title: 'Creative Studio', detail: 'Every option now changes the preview, and changing product keeps the shape valid.' },
+          { icon: 'settings', tone: 'forest', title: 'Themes and motion', detail: 'System follows your device’s light or dark setting, the browser bar matches the theme, and your device’s reduce-motion setting is respected.' },
+          { icon: 'orders', tone: 'terra', title: 'Order timeline on phones', detail: 'The steps become a vertical list, and the navigation labels are bigger.' },
+        ],
+      },
+      {
+        title: 'Fixed',
+        changes: [
+          { icon: 'check', tone: 'beige', title: 'Saving files', detail: 'Exports now download in Safari and Firefox, and the browser is asked to keep your designs (important on iPhone).' },
+          { icon: 'sparkle', tone: 'forest', title: 'Screen readers', detail: 'Switches, choices, tabs and the current page are announced properly.' },
+        ],
+      },
+    ],
+  },
+  {
+    version: '0.1.0',
+    summary: 'The first browser preview of Woodimension.',
+    sections: [
+      {
+        title: 'Added',
+        changes: [
+          { icon: 'home', tone: 'forest', title: 'Woodimension in a browser', detail: 'Home, catalogue, Creative Studio, collection, demo orders, Labs and settings for iPhone, iPad, Huawei and computers.' },
+        ],
+      },
+    ],
+  },
+]
+
+export function WhatsNew({ navigate }: { navigate: Navigate }) {
+  return (
+    <div className="page whats-new-page">
+      <button className="text-link back-link" onClick={() => navigate('settings')}><Icon name="back" />Settings</button>
+      <header className="page-header">
+        <span className="eyebrow">Woodimension Web</span>
+        <h1>What’s new</h1>
+        <p>Everything that has been added, changed or fixed in the web version, newest first. You’re using version {APP_VERSION}.</p>
+      </header>
+      {RELEASES.map((release) => (
+        <section className="release-card" key={release.version} aria-labelledby={`release-${release.version}`}>
+          <div className="release-head">
+            <h2 id={`release-${release.version}`}>Version {release.version}</h2>
+            {release.version === APP_VERSION && <span className="tag forest">This version</span>}
+          </div>
+          <p className="release-summary">{release.summary}</p>
+          {release.sections.map((section) => (
+            <div className="release-section" key={section.title}>
+              <h3>{section.title}</h3>
+              <ul>
+                {section.changes.map((change) => (
+                  <li key={change.title}>
+                    <span className={`change-icon tone-${change.tone}`} aria-hidden="true"><Icon name={change.icon} /></span>
+                    <span><strong>{change.title}</strong><small>{change.detail}</small></span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </section>
+      ))}
+    </div>
+  )
+}
