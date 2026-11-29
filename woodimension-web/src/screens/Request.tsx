@@ -1,0 +1,75 @@
+import { useId, useState } from 'react'
+import type { AppData, Navigate } from '../App'
+import { Icon } from '../components/Icons'
+import { ProductPreview } from '../components/ProductPreview'
+import { Empty } from '../components/ui'
+import { categoryById, DIMENSIONS_LABEL, priceLabel } from '../data/catalogue'
+import { newId, newOrderReference } from '../data/design'
+import { customisationRows, MAX_INSTRUCTIONS, productFor, requestProblems } from '../data/request'
+
+/**
+ * Review & request, like the Android app's DesignReviewScreen: check a saved design, add
+ * instructions, confirm it's a request and not an order, and request manufacturing. With no
+ * Woodimension service on the web, the request is kept in this browser as a sample.
+ */
+export function Request({ designId, data, navigate }: { designId?: string; data: AppData; navigate: Navigate }) {
+  const design = data.designs.find((d) => d.id === designId)
+  const [instructions, setInstructions] = useState('')
+  const [understood, setUnderstood] = useState(false)
+  const fieldId = useId()
+  if (!design) {
+    return (
+      <div className="page">
+        <Empty title="That design isn’t here" copy="Only saved designs can be requested, and designs are kept in the browser that made them.">
+          <button className="button primary" onClick={() => navigate('collection')}>Open your collection</button>
+        </Empty>
+      </div>
+    )
+  }
+  const product = productFor(design)
+  const category = categoryById(design.category)
+  const problems = requestProblems(design)
+  const canSend = problems.length === 0 && understood
+  const facts: [string, string][] = [
+    ['Design reference', design.reference],
+    ['Material', 'Birch wood'],
+    ['Dimensions', DIMENSIONS_LABEL],
+    ['Estimated price', category ? `${priceLabel(category)} (catalogue range; Woodimension confirms the final price)` : 'Confirmed by Woodimension'],
+    ...customisationRows(design),
+  ]
+  const send = () => {
+    if (!canSend) return
+    const reference = newOrderReference()
+    data.addRequest({ id: newId(), reference, design, instructions: instructions.trim(), sentAt: new Date().toISOString() })
+    navigate(`orders/sent/${reference}`)
+  }
+  return (
+    <div className="page request-page">
+      <button className="back-link" onClick={() => history.back()}><span className="round-back" aria-hidden="true"><Icon name="back" /></span>Back</button>
+      <div className="product-layout">
+        <div className="product-hero"><ProductPreview design={design} large /></div>
+        <div className="product-info">
+          <h1>{product?.name ?? category?.shortName ?? 'Your design'}</h1>
+          <p className="product-tagline">{design.name}</p>
+          <section className="card fact-card" aria-label="Design details">
+            <dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+          </section>
+          <button className="text-link edit-link" onClick={() => navigate(`studio/edit/${encodeURIComponent(design.id)}`)}><Icon name="brush" />Edit the design</button>
+          <div className="control">
+            <label htmlFor={fieldId}>Instructions for Woodimension (optional)</label>
+            <textarea id={fieldId} rows={4} maxLength={MAX_INSTRUCTIONS} value={instructions} placeholder="For example: centre the text a little lower"
+              onChange={(e) => setInstructions(e.target.value.slice(0, MAX_INSTRUCTIONS))} />
+            <small>{instructions.length}/{MAX_INSTRUCTIONS}. Please don’t include addresses or other personal details.</small>
+          </div>
+          <label className="check-row">
+            <input type="checkbox" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} />
+            <span>I understand this is a request, not an order. Woodimension checks the design and how it can be made, and confirms the final price before anything is made. No payment is taken.</span>
+          </label>
+          <p className="demo-note">Web preview: the request is kept in this browser as a sample. It isn’t sent to Woodimension and won’t move on by itself.</p>
+          {problems.length > 0 && <ul className="problems" role="alert">{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
+          <button className="button primary request-send" onClick={send} disabled={!canSend}><Icon name="forward" />Request manufacturing</button>
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -85,6 +85,7 @@ function Designs({ data, navigate }: { data: AppData; navigate: Navigate }) {
               <p>{categoryById(d.category)?.shortName} · {d.reference}<br />{formatUpdated(d.updated)}</p>
               <div className="saved-actions">
                 <button className="text-link" onClick={() => navigate(`studio/edit/${encodeURIComponent(d.id)}`)}>Edit →</button>
+                <button className="text-link" onClick={() => navigate(`request/${encodeURIComponent(d.id)}`)}>Review & request →</button>
                 <button className="text-link danger" onClick={() => remove(d)}>Delete</button>
               </div>
             </div>

@@ -78,6 +78,7 @@ function randomPart(length: number) {
 }
 export const newId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${randomPart(8)}`)
 export const newReference = () => `WDD-${randomPart(4)}-${randomPart(4)}`
+export const newOrderReference = () => `WDO-${randomPart(4)}-${randomPart(4)}`
 
 /** Case-insensitive lookup by id or label, so files from web 0.1.0 (which stored labels) still load. */
 function pick<T extends { id: string; label: string }>(list: readonly T[], value: unknown, aliases: Record<string, T['id']> = {}): T['id'] | undefined {

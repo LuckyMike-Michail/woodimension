@@ -6,6 +6,8 @@ import { Tour } from './components/Tour'
 import { navKind, revealOnScroll, transitionPage } from './motion'
 import { normalizeDesign, type Design } from './data/design'
 import { normalizePassport, type Passport } from './data/passport'
+import { normalizeRequest, type SampleRequest } from './data/request'
+import { Request } from './screens/Request'
 import { loadLocal, persistenceState, readPref, requestPersistence, saveLocal, writePref, type PersistState } from './storage'
 import { APP_VERSION } from './version'
 import { Home } from './screens/Home'
@@ -19,8 +21,8 @@ import { Labs } from './screens/Labs'
 import { WhatsNew } from './screens/WhatsNew'
 import { Settings, type Performance, type Theme } from './screens/Settings'
 
-export type Route = 'home' | 'catalogue' | 'product' | 'studio' | 'collection' | 'orders' | 'labs' | 'settings' | 'whats-new'
-const ROUTES: Route[] = ['home', 'catalogue', 'product', 'studio', 'collection', 'orders', 'labs', 'settings', 'whats-new']
+export type Route = 'home' | 'catalogue' | 'product' | 'studio' | 'collection' | 'request' | 'orders' | 'labs' | 'settings' | 'whats-new'
+const ROUTES: Route[] = ['home', 'catalogue', 'product', 'studio', 'collection', 'request', 'orders', 'labs', 'settings', 'whats-new']
 
 /** Hash routes: #/studio/new/bookmark, #/studio/edit/<id>, #/collection/passports … */
 function parseHash(): { route: Route; params: string[]; visit: number } {
@@ -41,9 +43,14 @@ export interface AppData {
   addPassport: (passport: Passport) => void
   importPassports: (passports: Passport[]) => number
   deletePassport: (code: string) => void
+  /** Sample manufacturing requests (data/request.ts), newest first. */
+  requests: SampleRequest[]
+  addRequest: (request: SampleRequest) => void
+  withdrawRequest: (id: string) => void
   persist: PersistState
 }
 
+const toRequests = (list: unknown) => (Array.isArray(list) ? list.map(normalizeRequest).filter((r): r is SampleRequest => !!r) : [])
 const toDesigns = (list: unknown) => (Array.isArray(list) ? list.map(normalizeDesign).filter((d): d is Design => !!d) : [])
 const toPassports = (list: unknown) => (Array.isArray(list) ? list.map(normalizePassport).filter((p): p is Passport => !!p) : [])
 
@@ -56,6 +63,7 @@ export function App() {
   const [fadingBars, setFadingBars] = useState(() => readPref('fadingBars', false))
   const [designs, setDesigns] = useState<Design[]>([])
   const [passports, setPassports] = useState<Passport[]>([])
+  const [requests, setRequests] = useState<SampleRequest[]>([])
   const [storageReady, setStorageReady] = useState(false)
   const [persist, setPersist] = useState<PersistState>('unsupported')
   // The welcome tour opens by itself on the first visit, like the app's introduction.
@@ -89,9 +97,10 @@ export function App() {
 
   useEffect(() => {
     // Web 0.1.0 also kept copies in localStorage; use them only if IndexedDB is empty.
-    Promise.all([loadLocal<unknown>('designs', readPref('designs', [])), loadLocal<unknown>('passports', readPref('passports', []))]).then(([d, p]) => {
+    Promise.all([loadLocal<unknown>('designs', readPref('designs', [])), loadLocal<unknown>('passports', readPref('passports', [])), loadLocal<unknown>('requests', readPref('requests', []))]).then(([d, p, r]) => {
       setDesigns(toDesigns(d))
       setPassports(toPassports(p))
+      setRequests(toRequests(r))
       setStorageReady(true)
     })
     persistenceState().then(setPersist)
@@ -99,6 +108,7 @@ export function App() {
   // If IndexedDB is unavailable (some private modes), fall back to localStorage.
   useEffect(() => { if (storageReady) saveLocal('designs', designs).then((ok) => { if (!ok) writePref('designs', designs) }) }, [designs, storageReady])
   useEffect(() => { if (storageReady) saveLocal('passports', passports).then((ok) => { if (!ok) writePref('passports', passports) }) }, [passports, storageReady])
+  useEffect(() => { if (storageReady) saveLocal('requests', requests).then((ok) => { if (!ok) writePref('requests', requests) }) }, [requests, storageReady])
 
   // Theme: "system" follows the device; the browser bar colour follows the page background.
   useEffect(() => {
@@ -120,13 +130,14 @@ export function App() {
 
   // Settings and What's new are deeper screens: their round back button returns to the last tab.
   const lastTab = useRef<Route>('home')
-  if (route !== 'settings' && route !== 'whats-new' && route !== 'product') lastTab.current = route
+  const DEEP: Route[] = ['settings', 'whats-new', 'product', 'request']
+  if (!DEEP.includes(route)) lastTab.current = route
   // Deeper screens get the round back button and their title in the phone header.
-  const deep = route === 'settings' || route === 'whats-new' || route === 'product'
-  const deepTitle = route === 'whats-new' ? 'What’s new' : route === 'product' ? (productById(params[0] ?? '')?.name ?? 'Product') : 'Settings'
+  const deep = DEEP.includes(route)
+  const deepTitle = route === 'whats-new' ? 'What’s new' : route === 'product' ? (productById(params[0] ?? '')?.name ?? 'Product') : route === 'request' ? 'Review & request' : 'Settings'
   const deepBack = route === 'whats-new' ? 'settings' : route === 'product' ? 'catalogue' : lastTab.current
-  // A product page belongs to the catalogue tab.
-  const navRoute: Route = route === 'product' ? 'catalogue' : route
+  // A product page belongs to the catalogue tab; Review & request to the tab it was opened from.
+  const navRoute: Route = route === 'product' ? 'catalogue' : route === 'request' ? lastTab.current : route
 
   const navigate: Navigate = useCallback((path) => { location.hash = `/${path}` }, [])
 
@@ -150,6 +161,9 @@ export function App() {
       return fresh.length
     },
     deletePassport: (code) => setPassports((list) => list.filter((p) => p.code !== code)),
+    requests,
+    addRequest: (request) => { setRequests((list) => [request, ...list]); askToKeep() },
+    withdrawRequest: (id) => setRequests((list) => list.filter((r) => r.id !== id)),
   }
 
   return (
@@ -184,7 +198,8 @@ export function App() {
           {route === 'product' && <Product key={params[0]} id={params[0]} navigate={navigate} />}
           {route === 'studio' && <Studio key={visit} params={params} data={data} navigate={navigate} storageReady={storageReady} />}
           {route === 'collection' && <Collection tab={params[0]} data={data} navigate={navigate} />}
-          {route === 'orders' && <Orders />}
+          {route === 'request' && <Request key={params[0]} designId={params[0]} data={data} navigate={navigate} />}
+          {route === 'orders' && <Orders sent={params[0] === 'sent' ? params[1] : undefined} data={data} navigate={navigate} />}
           {route === 'labs' && <Labs />}
           {route === 'settings' && <Settings key={visit} installOpen={params[0] === 'install'} {...{ theme, setTheme, reducedMotion, setReducedMotion, performance, setPerformance, fadingBars, setFadingBars, persist }} onReplayTour={() => setTour('replay')} navigate={navigate} />}
           {route === 'whats-new' && <WhatsNew navigate={navigate} />}

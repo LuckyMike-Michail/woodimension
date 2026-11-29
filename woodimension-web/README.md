@@ -62,6 +62,11 @@ No advertising, analytics, tracking scripts or automatic diagnostics. "Prepare d
 
 Automated checks run in Chrome. Real-device checks on iPhone/iPad Safari, Huawei Browser, Samsung Internet and Android Chrome still need to be done and recorded before claiming compatibility.
 
+## Changes in 0.1.8
+
+- Review & request, like the Android app's: from a saved design (Creative Studio or the collection), review its reference, material, dimensions, estimated price and customisations, add instructions (up to 300 characters), confirm it's a request and not an order, and request manufacturing.
+- Requests appear under Awaiting approval in My Orders and can be withdrawn. With no Woodimension service, they're samples kept in the browser (IndexedDB) and never sent.
+
 ## Changes in 0.1.7
 
 - Product pages, like the Android app's: See details on a catalogue card opens the product's page with its starting price, price range, materials, dimensions, availability, customisation, personalisation options and care, plus Design in Creative Studio and Register.

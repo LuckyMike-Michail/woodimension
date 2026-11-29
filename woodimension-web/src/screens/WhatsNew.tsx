@@ -14,6 +14,19 @@ interface Release { version: string; summary: string; sections: { title: 'Added'
 
 const RELEASES: Release[] = [
   {
+    version: '0.1.8',
+    summary: 'Review & request: see how a saved design becomes a manufacturing request.',
+    sections: [
+      {
+        title: 'Added',
+        changes: [
+          { icon: 'check', tone: 'forest', title: 'Review & request', detail: 'From a saved design (in Creative Studio or your collection), check its reference, material, dimensions, estimated price and every customisation, add instructions for Woodimension, and request manufacturing.' },
+          { icon: 'orders', tone: 'terra', title: 'Awaiting approval', detail: 'Requests appear at the top of My Orders, where you can withdraw them. In the web preview a request is a sample kept in this browser: it isn’t sent to Woodimension and won’t move on by itself.' },
+        ],
+      },
+    ],
+  },
+  {
     version: '0.1.7',
     summary: 'A page for every product, like the Android app’s.',
     sections: [

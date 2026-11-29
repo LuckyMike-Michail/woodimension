@@ -1,14 +1,49 @@
 import { useState } from 'react'
+import type { AppData, Navigate } from '../App'
 import { ProductPreview } from '../components/ProductPreview'
 import { Empty, PageHeader, Toggle } from '../components/ui'
+import { formatUpdated } from '../data/design'
+import { productFor } from '../data/request'
 
 const STAGES = ['Design submitted', 'Design under review', 'Design approved', 'Material preparation', 'Laser engraving or cutting', 'Sanding and finishing', 'Quality inspection', 'Ready for collection', 'Collected and completed']
 
-export function Orders() {
+export function Orders({ sent, data, navigate }: { sent?: string; data: AppData; navigate: Navigate }) {
   const [demo, setDemo] = useState(true)
+  const withdraw = (id: string, name: string) => { if (confirm(`Withdraw the request for ${name}? It’s only kept in this browser.`)) data.withdrawRequest(id) }
   return (
     <div className="page">
       <PageHeader kicker="My Orders" title="From idea to made object" copy="Production updates belong to Woodimension’s future service. The examples below are clearly labelled demonstration records and never advance automatically." />
+      {sent && data.requests.some((r) => r.reference === sent) && (
+        <div className="toast sent-toast" role="status">✓ Request {sent} made. It’s waiting for approval (a sample in this browser).</div>
+      )}
+      <section className="requests" aria-labelledby="your-requests">
+        <h2 id="your-requests">Awaiting approval</h2>
+        {data.requests.length ? (
+          <div className="order-list">
+            {data.requests.map((r) => {
+              const name = productFor(r.design)?.name ?? r.design.name
+              return (
+                <article className="order-card request-card" key={r.id}>
+                  <div className="order-head">
+                    <div>
+                      <span className="tag beige">SAMPLE · Awaiting approval</span>
+                      <h3>{name}</h3>
+                      <p>{r.reference} · {r.design.name}<br />Requested {formatUpdated(r.sentAt)}</p>
+                      {r.instructions && <p className="request-instructions">“{r.instructions}”</p>}
+                    </div>
+                    <ProductPreview design={r.design} caption={false} />
+                  </div>
+                  <p className="order-foot">Woodimension would now check the design, how it can be made and the final price. In the web preview nothing is sent, so it stays here.</p>
+                  <button className="text-link danger" onClick={() => withdraw(r.id, name)}>Withdraw request</button>
+                </article>
+              )
+            })}
+          </div>
+        ) : (
+          <p className="muted-note">Requests you make from a saved design appear here. Open a design in your collection and choose Review & request. <button className="text-link" onClick={() => navigate('collection')}>Your designs →</button></p>
+        )}
+      </section>
+      <h2 className="demo-heading">Workshop demonstration</h2>
       <div className="demo-switch">
         <span><strong>Workshop demonstration mode</strong><small>Sample data only · separate from real customer records</small></span>
         <Toggle checked={demo} onChange={setDemo} label="Show demonstration orders" />

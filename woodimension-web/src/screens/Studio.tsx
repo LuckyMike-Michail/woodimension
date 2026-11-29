@@ -93,6 +93,7 @@ export function Studio({ params, data, navigate, storageReady }: { params: strin
             <button className="button primary" onClick={() => commit(false)} disabled={!!design.id && !dirty}>{design.id ? 'Save changes' : 'Save design'}</button>
             {design.id && <button className="button tonal" onClick={() => commit(true)}>Save as copy</button>}
             <button className="button tonal" onClick={exportDesign}>Export file</button>
+            {design.id && !dirty && <button className="button tonal" onClick={() => navigate(`request/${encodeURIComponent(design.id)}`)}>Review & request</button>}
             {(design.id || dirty) && <button className="button ghost" onClick={startNew}>New design</button>}
           </div>
           <div className="toast-slot" role="status" aria-live="polite">{toast && <div className="toast">✓ {toast}</div>}</div>
@@ -114,7 +115,7 @@ export function Studio({ params, data, navigate, storageReady }: { params: strin
       </div>
       <section className="studio-note">
         <strong>Design to Reality</strong>
-        <span>When a secure Woodimension service is available, a design can become a manufacturing request. For now, “Export file” saves a design file you can share for review. Nothing is submitted or confirmed.</span>
+        <span>Save a design, then choose Review & request to see how it would become a manufacturing request. In the web preview a request stays in this browser as a sample; “Export file” saves a design file you can share for review. Nothing is submitted or confirmed.</span>
       </section>
     </div>
   )

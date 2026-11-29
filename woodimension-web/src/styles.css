@@ -469,6 +469,22 @@ main { view-transition-name: page; }
 .product-actions { display: grid; gap: 10px; }
 .product-actions .button { justify-content: center; }
 
+/* ---------- Review & request ---------- */
+.edit-link { display: inline-flex; align-items: center; gap: 8px; justify-self: start; min-height: 44px; }
+.control textarea { border: 1px solid var(--line); background: var(--cream); color: var(--ink); border-radius: 14px; padding: 12px 13px; font: inherit; font-size: 1rem; resize: vertical; }
+.control textarea + small { text-align: left; }
+.check-row { display: flex; gap: 12px; align-items: flex-start; padding: 6px 0; cursor: pointer; }
+.check-row input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; accent-color: var(--green); }
+.demo-note { margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--surface-2); font-size: .88rem; }
+.problems { margin: 0; padding-left: 20px; color: var(--danger); }
+.request-send { justify-content: center; gap: 8px; }
+.request-send:disabled { opacity: .5; cursor: not-allowed; }
+.requests { margin-bottom: 34px; }
+.requests h2, .demo-heading { font-size: 1.3rem; margin: 0 0 14px; }
+.request-card h3 { margin: 8px 0 4px; }
+.request-instructions { font-style: italic; }
+.sent-toast { margin: 0 0 22px; }
+
 /* ---------- Tablet and phone ---------- */
 @media (max-width: 900px) {
   .sidebar { display: none; }
