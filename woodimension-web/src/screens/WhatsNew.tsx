@@ -14,6 +14,27 @@ interface Release { version: string; summary: string; sections: { title: 'Added'
 
 const RELEASES: Release[] = [
   {
+    version: '0.2.1',
+    summary: 'A fuller collection: a display shelf, official collections, passports and every badge.',
+    sections: [
+      {
+        title: 'Added',
+        changes: [
+          { icon: 'collection', tone: 'forest', title: 'Display shelf', detail: 'Show your pieces as a grid, a list or on a virtual shelf in birch or spruce. Tap a piece, then a spot, to arrange it; tap a placed piece to move it or take it off.' },
+          { icon: 'check', tone: 'terra', title: 'Official collections', detail: 'Everyday Essentials, Desk Set and Home & Gifts, with your progress towards each.' },
+          { icon: 'store', tone: 'beige', title: 'Woodimension Passports', detail: 'Every piece has a passport page with its details, care, repair and end-of-life notes. Share passport image never includes your private registration code, which stays hidden until you tap Show.' },
+          { icon: 'trophy', tone: 'forest', title: 'All twelve badges', detail: 'The same badges as the Android app, each with its own page and progress. Ones that need the Android app or Woodimension’s service say so.' },
+        ],
+      },
+      {
+        title: 'Changed',
+        changes: [
+          { icon: 'collection', tone: 'terra', title: 'My pieces', detail: 'Product passports is now called My pieces, and pieces can be marked as favourites.' },
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.0',
     summary: 'Order tracking, like the Android app’s.',
     sections: [

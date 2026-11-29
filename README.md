@@ -73,7 +73,7 @@ previous version and keep your collection, designs and settings.
     <td>
       Scan the code with your phone's camera, or open<br>
       <a href="https://luckymike-michail.github.io/woodimension/"><b>luckymike-michail.github.io/woodimension</b></a><br><br>
-      <sub>Web preview 0.2.0 · You can add it to your home screen, and it works offline.</sub>
+      <sub>Web preview 0.2.1 · You can add it to your home screen, and it works offline.</sub>
     </td>
   </tr>
 </table>

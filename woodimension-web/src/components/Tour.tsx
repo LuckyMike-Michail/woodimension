@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { motionReduced } from '../motion'
+import { wavyShape } from './shapes'
 import { Icon, type IconName } from './Icons'
 
 /**
@@ -13,16 +14,6 @@ type Tone = 'forest' | 'terra' | 'beige'
 interface IntroPage { title: string; body: string; icon: IconName | 'brand'; shape: string; tone: Tone }
 
 /** A rounded wavy outline around a circle: n bumps of depth `depth` (like the app's Material shapes). */
-function wavyShape(n: number, depth: number, start = -90): string {
-  const steps = 360
-  const points: string[] = []
-  for (let i = 0; i < steps; i++) {
-    const a = ((i / steps) * 360 + start) * (Math.PI / 180)
-    const r = 100 * (1 - depth + depth * Math.cos(n * (a - (start * Math.PI) / 180)))
-    points.push(`${(120 + r * Math.cos(a)).toFixed(1)},${(120 + r * Math.sin(a)).toFixed(1)}`)
-  }
-  return `M${points.join('L')}Z`
-}
 
 const PAGES: IntroPage[] = [
   { title: 'Welcome to Woodimension', body: 'Your companion for personalised wooden pieces: keychains, bookmarks, coasters and more, cut and engraved to order.', icon: 'brand', shape: wavyShape(9, 0.07), tone: 'forest' },

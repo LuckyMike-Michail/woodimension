@@ -62,6 +62,12 @@ No advertising, analytics, tracking scripts or automatic diagnostics. "Prepare d
 
 Automated checks run in Chrome. Real-device checks on iPhone/iPad Safari, Huawei Browser, Samsung Internet and Android Chrome still need to be done and recorded before claiming compatibility.
 
+## Changes in 0.2.1
+
+- Collection, like the Android app's: My pieces (was Product passports) as a grid, a list or a virtual display shelf in birch or spruce (tap a piece, then a spot; kept in the browser); official collections with progress; favourites.
+- Woodimension Passport pages with a local passport ID, details, care, repair and end of life. The private registration code is hidden until Show and never in the shared passport image.
+- All twelve badges with detail pages and progress; badges that need the Android app or Woodimension's service say so.
+
 ## Changes in 0.2.0
 
 - Order tracking, like the Android app's: each order has a page with its status, a nine-stage segmented progress bar (newly reached stages fill in on first view), Woodimension's message, details and a dated timeline with changes requested, delays and declines.

@@ -1,12 +1,19 @@
 import { categoryByPrefix } from './catalogue'
 
 export interface Passport {
+  /** The private registration code printed on the certificate. Never shown on shares. */
   code: string
   categoryId: string
   product: string
   addedAt: string
   status: 'Unverified local record'
+  /** Public ID for the passport, e.g. WDP-LOCAL-7KQ2, safe to show and share. */
+  localId: string
+  favourite: boolean
 }
+
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+export const newPassportId = () => `WDP-LOCAL-${Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => ALPHABET[b % ALPHABET.length]).join('')}`
 
 /** Printed codes look like WD-BK-7X92: a known category prefix and four letters or digits. */
 export function parsePassportCode(input: string): { code: string; categoryId: string; product: string } | { error: string } {
@@ -25,6 +32,8 @@ export function normalizePassport(raw: unknown): Passport | null {
   if (typeof r.code !== 'string') return null
   const parsed = parsePassportCode(r.code)
   const addedAt = typeof r.addedAt === 'string' ? r.addedAt : new Date().toISOString()
-  if ('error' in parsed) return { code: r.code.toUpperCase(), categoryId: '', product: 'Unrecognised code', addedAt, status: 'Unverified local record' }
-  return { ...parsed, addedAt, status: 'Unverified local record' }
+  const localId = typeof r.localId === 'string' && /^WDP-LOCAL-[A-Z0-9]{4}$/.test(r.localId) ? r.localId : newPassportId()
+  const favourite = r.favourite === true
+  if ('error' in parsed) return { code: r.code.toUpperCase(), categoryId: '', product: 'Unrecognised code', addedAt, status: 'Unverified local record', localId, favourite }
+  return { ...parsed, addedAt, status: 'Unverified local record', localId, favourite }
 }

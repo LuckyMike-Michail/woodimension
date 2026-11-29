@@ -9,6 +9,8 @@ import { normalizePassport, type Passport } from './data/passport'
 import { normalizeRequest, type SampleRequest } from './data/request'
 import { Request } from './screens/Request'
 import { Order } from './screens/Order'
+import { Piece } from './screens/Piece'
+import { Badge } from './screens/Badge'
 import { loadLocal, persistenceState, readPref, requestPersistence, saveLocal, writePref, type PersistState } from './storage'
 import { APP_VERSION } from './version'
 import { Home } from './screens/Home'
@@ -22,8 +24,8 @@ import { Labs } from './screens/Labs'
 import { WhatsNew } from './screens/WhatsNew'
 import { Settings, type Performance, type Theme } from './screens/Settings'
 
-export type Route = 'home' | 'catalogue' | 'product' | 'studio' | 'collection' | 'request' | 'orders' | 'order' | 'labs' | 'settings' | 'whats-new'
-const ROUTES: Route[] = ['home', 'catalogue', 'product', 'studio', 'collection', 'request', 'orders', 'order', 'labs', 'settings', 'whats-new']
+export type Route = 'home' | 'catalogue' | 'product' | 'studio' | 'collection' | 'piece' | 'badge' | 'request' | 'orders' | 'order' | 'labs' | 'settings' | 'whats-new'
+const ROUTES: Route[] = ['home', 'catalogue', 'product', 'studio', 'collection', 'piece', 'badge', 'request', 'orders', 'order', 'labs', 'settings', 'whats-new']
 
 /** Hash routes: #/studio/new/bookmark, #/studio/edit/<id>, #/collection/passports … */
 function parseHash(): { route: Route; params: string[]; visit: number } {
@@ -44,6 +46,10 @@ export interface AppData {
   addPassport: (passport: Passport) => void
   importPassports: (passports: Passport[]) => number
   deletePassport: (code: string) => void
+  toggleFavourite: (code: string) => void
+  /** The display shelf: which spot (0–11) each piece sits on, by registration code. */
+  shelf: Record<string, number>
+  setShelf: (slots: Record<string, number>) => void
   /** Sample manufacturing requests (data/request.ts), newest first. */
   requests: SampleRequest[]
   addRequest: (request: SampleRequest) => void
@@ -65,6 +71,7 @@ export function App() {
   const [designs, setDesigns] = useState<Design[]>([])
   const [passports, setPassports] = useState<Passport[]>([])
   const [requests, setRequests] = useState<SampleRequest[]>([])
+  const [shelf, setShelfState] = useState<Record<string, number>>(() => readPref('shelfSlots', {}))
   const [storageReady, setStorageReady] = useState(false)
   const [persist, setPersist] = useState<PersistState>('unsupported')
   // The welcome tour opens by itself on the first visit, like the app's introduction.
@@ -131,14 +138,14 @@ export function App() {
 
   // Settings and What's new are deeper screens: their round back button returns to the last tab.
   const lastTab = useRef<Route>('home')
-  const DEEP: Route[] = ['settings', 'whats-new', 'product', 'request', 'order']
+  const DEEP: Route[] = ['settings', 'whats-new', 'product', 'request', 'order', 'piece', 'badge']
   if (!DEEP.includes(route)) lastTab.current = route
   // Deeper screens get the round back button and their title in the phone header.
   const deep = DEEP.includes(route)
-  const deepTitle = route === 'whats-new' ? 'What’s new' : route === 'product' ? (productById(params[0] ?? '')?.name ?? 'Product') : route === 'request' ? 'Review & request' : route === 'order' ? 'Order tracking' : 'Settings'
-  const deepBack = route === 'whats-new' ? 'settings' : route === 'product' ? 'catalogue' : route === 'order' ? 'orders' : lastTab.current
+  const deepTitle = route === 'whats-new' ? 'What’s new' : route === 'product' ? (productById(params[0] ?? '')?.name ?? 'Product') : route === 'request' ? 'Review & request' : route === 'order' ? 'Order tracking' : route === 'piece' ? 'Passport' : route === 'badge' ? 'Badge' : 'Settings'
+  const deepBack = route === 'whats-new' ? 'settings' : route === 'product' ? 'catalogue' : route === 'order' ? 'orders' : route === 'piece' ? 'collection/passports' : route === 'badge' ? 'collection/badges' : lastTab.current
   // A product page belongs to the catalogue tab; Review & request to the tab it was opened from.
-  const navRoute: Route = route === 'product' ? 'catalogue' : route === 'order' ? 'orders' : route === 'request' ? lastTab.current : route
+  const navRoute: Route = route === 'product' ? 'catalogue' : route === 'order' ? 'orders' : route === 'piece' || route === 'badge' ? 'collection' : route === 'request' ? lastTab.current : route
 
   const navigate: Navigate = useCallback((path) => { location.hash = `/${path}` }, [])
 
@@ -161,7 +168,13 @@ export function App() {
       setPassports((list) => [...fresh, ...list])
       return fresh.length
     },
-    deletePassport: (code) => setPassports((list) => list.filter((p) => p.code !== code)),
+    deletePassport: (code) => {
+      setPassports((list) => list.filter((p) => p.code !== code))
+      if (code in shelf) { const next = { ...shelf }; delete next[code]; setShelfState(next); writePref('shelfSlots', next) }
+    },
+    toggleFavourite: (code) => setPassports((list) => list.map((p) => (p.code === code ? { ...p, favourite: !p.favourite } : p))),
+    shelf,
+    setShelf: (slots) => { setShelfState(slots); writePref('shelfSlots', slots) },
     requests,
     addRequest: (request) => { setRequests((list) => [request, ...list]); askToKeep() },
     withdrawRequest: (id) => setRequests((list) => list.filter((r) => r.id !== id)),
@@ -183,7 +196,7 @@ export function App() {
         <header className={deep ? 'mobile-header deep' : 'mobile-header'}>
           {deep ? (
             <>
-              <RoundBack onClick={() => navigate(deepBack)} label={deepBack === 'settings' ? 'Settings' : deepBack === 'catalogue' ? 'the catalogue' : deepBack === 'orders' ? 'My Orders' : 'previous page'} />
+              <RoundBack onClick={() => navigate(deepBack)} label={deepBack === 'settings' ? 'Settings' : deepBack === 'catalogue' ? 'the catalogue' : deepBack === 'orders' ? 'My Orders' : deepBack === 'collection/passports' ? 'My pieces' : deepBack === 'collection/badges' ? 'Achievements' : 'previous page'} />
               <span className="header-title">{deepTitle}</span>
             </>
           ) : (
@@ -200,6 +213,8 @@ export function App() {
           {route === 'studio' && <Studio key={visit} params={params} data={data} navigate={navigate} storageReady={storageReady} />}
           {route === 'collection' && <Collection tab={params[0]} data={data} navigate={navigate} />}
           {route === 'request' && <Request key={params[0]} designId={params[0]} data={data} navigate={navigate} />}
+          {route === 'piece' && <Piece key={params[0]} id={params[0]} data={data} navigate={navigate} />}
+          {route === 'badge' && <Badge key={params[0]} id={params[0]} data={data} navigate={navigate} />}
           {route === 'order' && <Order key={params[0]} reference={params[0]} data={data} navigate={navigate} />}
           {route === 'orders' && <Orders sent={params[0] === 'sent' ? params[1] : undefined} data={data} navigate={navigate} />}
           {route === 'labs' && <Labs />}

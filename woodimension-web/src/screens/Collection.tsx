@@ -1,15 +1,19 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import type { AppData, Navigate } from '../App'
+import { BadgeArt } from '../components/BadgeArt'
 import { ProductPreview } from '../components/ProductPreview'
-import { Empty, PageHeader } from '../components/ui'
+import { ChoiceGroup, Empty, PageHeader } from '../components/ui'
+import { BADGES, badgeStatus, STATE_LABEL } from '../data/badges'
 import { categoryById } from '../data/catalogue'
+import { collectionProgress, SHELF_SPOTS, SHELF_WOODS, type ShelfWood } from '../data/collection'
 import { formatUpdated, normalizeDesign, type Design } from '../data/design'
-import { normalizePassport, parsePassportCode, type Passport } from '../data/passport'
+import { newPassportId, normalizePassport, parsePassportCode, type Passport } from '../data/passport'
+import { readPref, writePref } from '../storage'
 import { downloadText } from '../storage'
 import { APP_VERSION } from '../version'
 
 type Tab = 'designs' | 'passports' | 'badges'
-const TABS: [Tab, string][] = [['designs', 'Saved designs'], ['passports', 'Product passports'], ['badges', 'Achievements']]
+const TABS: [Tab, string][] = [['designs', 'Saved designs'], ['passports', 'My pieces'], ['badges', 'Achievements']]
 
 export function Collection({ tab: initialTab, data, navigate }: { tab?: string; data: AppData; navigate: Navigate }) {
   const [tab, setTab] = useState<Tab>(TABS.some(([id]) => id === initialTab) ? (initialTab as Tab) : 'designs')
@@ -21,8 +25,8 @@ export function Collection({ tab: initialTab, data, navigate }: { tab?: string; 
       </div>
       <div className="tab-panel" key={tab}>
         {tab === 'designs' && <Designs data={data} navigate={navigate} />}
-        {tab === 'passports' && <Passports data={data} />}
-        {tab === 'badges' && <Badges designs={data.designs} passports={data.passports} />}
+        {tab === 'passports' && <Pieces data={data} navigate={navigate} />}
+        {tab === 'badges' && <Badges data={data} navigate={navigate} />}
       </div>
     </div>
   )
@@ -100,65 +104,153 @@ function Designs({ data, navigate }: { data: AppData; navigate: Navigate }) {
   )
 }
 
-function Passports({ data }: { data: AppData }) {
+type View = 'grid' | 'list' | 'shelf'
+const VIEWS: { id: View; label: string }[] = [{ id: 'grid', label: 'Grid' }, { id: 'list', label: 'List' }, { id: 'shelf', label: 'Shelf' }]
+
+/** My pieces, like the app's My collection: register a code, official collections, and the pieces as a grid, a list or a display shelf. */
+function Pieces({ data, navigate }: { data: AppData; navigate: Navigate }) {
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
+  const [view, setViewState] = useState<View>(() => readPref<View>('collectionView', 'grid'))
+  const setView = (v: View) => { setViewState(v); writePref('collectionView', v) }
   const register = (e: FormEvent) => {
     e.preventDefault()
     const parsed = parsePassportCode(code)
     if ('error' in parsed) { setError(parsed.error); return }
-    if (data.passports.some((p) => p.code === parsed.code)) { setError(`${parsed.code} is already in your collection.`); return }
-    data.addPassport({ ...parsed, addedAt: new Date().toISOString(), status: 'Unverified local record' })
+    if (data.passports.some((p) => p.code === parsed.code)) { setError('That code is already in your collection.'); return }
+    data.addPassport({ ...parsed, addedAt: new Date().toISOString(), status: 'Unverified local record', localId: newPassportId(), favourite: false })
     setCode('')
     setError('')
   }
-  const remove = (p: Passport) => { if (confirm(`Remove ${p.code} from this browser?`)) data.deletePassport(p.code) }
+  const open = (p: Passport) => navigate(`piece/${p.localId}`)
   return (
-    <div className="passport-layout">
-      <form className="card form-card" onSubmit={register} noValidate>
-        <span className="tag forest">Manual entry</span>
-        <h2>Register a printed code</h2>
-        <p>Only a secure Woodimension service can verify authenticity. This beta stores your entry in this browser as unverified.</p>
-        <label className="sr-only" htmlFor="passport-code">Printed code</label>
-        <input id="passport-code" value={code} placeholder="Example: WD-BK-7X92" autoCapitalize="characters" autoComplete="off" spellCheck={false}
-          aria-invalid={!!error} aria-describedby={error ? 'passport-error' : undefined} onChange={(e) => { setCode(e.target.value); setError('') }} />
-        {error && <small id="passport-error" className="field-error" role="alert">{error}</small>}
-        <button className="button primary" type="submit">Save local record</button>
-      </form>
-      <div className="passport-list">
-        {data.passports.length ? data.passports.map((p) => (
-          <article className="card passport" key={p.code}>
-            <span className="passport-seal" aria-hidden="true">W</span>
-            <div>
-              <span className="tag terracotta">{p.status}</span>
-              <h3>{p.product}</h3>
-              <p>Code: {p.code}<br />Added {formatUpdated(p.addedAt)}</p>
-              <button className="text-link danger" onClick={() => remove(p)}>Remove</button>
-            </div>
-          </article>
-        )) : <Empty title="No passports yet" copy="A passport appears here after you save the code printed on your piece." />}
+    <div className="pieces">
+      <div className="passport-layout">
+        <form className="card form-card" onSubmit={register} noValidate>
+          <span className="tag forest">Manual entry</span>
+          <h2>Register a printed code</h2>
+          <p>Only a secure Woodimension service can verify authenticity. This beta stores your entry in this browser as unverified.</p>
+          <label className="sr-only" htmlFor="passport-code">Printed code</label>
+          <input id="passport-code" value={code} placeholder="Example: WD-BK-7X92" autoCapitalize="characters" autoComplete="off" spellCheck={false}
+            aria-invalid={!!error} aria-describedby={error ? 'passport-error' : undefined} onChange={(e) => { setCode(e.target.value); setError('') }} />
+          {error && <small id="passport-error" className="field-error" role="alert">{error}</small>}
+          <button className="button primary" type="submit">Save local record</button>
+        </form>
+        <OfficialCollections passports={data.passports} />
+      </div>
+      <div className="pieces-head">
+        <h2>Your pieces{data.passports.length ? ` (${data.passports.length})` : ''}</h2>
+        <ChoiceGroup label="Show as" value={view} onChange={setView} options={VIEWS} />
+      </div>
+      {!data.passports.length ? <Empty title="No pieces yet" copy="A piece appears here, with its Woodimension Passport, after you save the code printed on its certificate." />
+        : view === 'shelf' ? <Shelf data={data} onOpen={open} />
+        : (
+          <div className={view === 'grid' ? 'piece-grid' : 'piece-list'}>
+            {data.passports.map((p) => (
+              <button className="card piece-card" key={p.code} onClick={() => open(p)} aria-label={`${p.product}, passport ${p.localId}. Open passport`}>
+                <ProductPreview category={p.categoryId || 'keychain'} caption={false} />
+                <span className="piece-copy">
+                  <strong>{p.product}{p.favourite && <span className="fav" aria-label="Favourite"> ♥</span>}</strong>
+                  <small>{p.localId} · {p.status}</small>
+                  <small>Added {formatUpdated(p.addedAt)}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+    </div>
+  )
+}
+
+function OfficialCollections({ passports }: { passports: Passport[] }) {
+  return (
+    <section className="official" aria-labelledby="official-collections">
+      <h2 id="official-collections">Official collections</h2>
+      {collectionProgress(passports).map((c) => (
+        <article className={`card collection-card${c.complete ? ' complete' : ''}`} key={c.id}>
+          <div className="collection-top"><strong>{c.name}</strong><span>{c.done} of {c.items.length}</span></div>
+          <p>{c.description}</p>
+          <div className="collection-bar" role="progressbar" aria-label={`${c.name}: ${c.done} of ${c.items.length}`} aria-valuemin={0} aria-valuemax={c.items.length} aria-valuenow={c.done}>
+            <span style={{ width: `${(c.done / c.items.length) * 100}%` }} />
+          </div>
+          <ul>{c.items.map((i) => <li key={i.id} className={i.owned ? 'owned' : ''}>{i.owned ? '✓' : '○'} {i.name}</li>)}</ul>
+        </article>
+      ))}
+    </section>
+  )
+}
+
+/** The virtual display shelf: tap a piece, then a spot. Tap a placed piece to pick it up again. */
+function Shelf({ data, onOpen }: { data: AppData; onOpen: (p: Passport) => void }) {
+  const [picked, setPicked] = useState<string | null>(null)
+  const [wood, setWoodState] = useState<ShelfWood>(() => readPref<ShelfWood>('shelfWood', 'birch'))
+  const setWood = (w: ShelfWood) => { setWoodState(w); writePref('shelfWood', w) }
+  const slots = data.shelf
+  const atSpot = (i: number) => data.passports.find((p) => slots[p.code] === i)
+  const unplaced = data.passports.filter((p) => slots[p.code] === undefined)
+  const pickedPiece = data.passports.find((p) => p.code === picked)
+  const place = (spot: number) => {
+    const occupant = atSpot(spot)
+    if (picked) {
+      const next = { ...slots }
+      if (occupant && occupant.code !== picked) { if (slots[picked] !== undefined) next[occupant.code] = slots[picked]; else delete next[occupant.code] }
+      next[picked] = spot
+      data.setShelf(next)
+      setPicked(null)
+    } else if (occupant) setPicked(occupant.code)
+  }
+  const takeOff = () => { if (!picked) return; const next = { ...slots }; delete next[picked]; data.setShelf(next); setPicked(null) }
+  return (
+    <div className="shelf-wrap">
+      <div className="shelf-tools">
+        <ChoiceGroup label="Shelf wood" value={wood} onChange={setWood} options={SHELF_WOODS} />
+        <p className="muted-note" role="status">{pickedPiece ? `Now tap a spot for ${pickedPiece.product}.` : 'Tap a piece, then a spot on the shelf. Your arrangement is kept in this browser.'}</p>
+      </div>
+      <div className={`shelf shelf-${wood}`}>
+        {Array.from({ length: SHELF_SPOTS / 4 }, (_, row) => (
+          <div className="shelf-row" key={row}>
+            {Array.from({ length: 4 }, (_, col) => {
+              const spot = row * 4 + col
+              const piece = atSpot(spot)
+              return (
+                <button key={spot} className={`shelf-spot${piece ? ' filled' : ''}${piece && piece.code === picked ? ' picked' : ''}`} onClick={() => place(spot)}
+                  aria-label={piece ? `${piece.product} on the shelf${piece.code === picked ? ', picked up' : ''}` : `Empty spot ${spot + 1}`}>
+                  {piece && <ProductPreview category={piece.categoryId || 'keychain'} caption={false} />}
+                </button>
+              )
+            })}
+          </div>
+        ))}
+      </div>
+      <div className="shelf-tray">
+        {unplaced.map((p) => (
+          <button key={p.code} className={`chip${picked === p.code ? ' selected' : ''}`} onClick={() => setPicked(picked === p.code ? null : p.code)} aria-pressed={picked === p.code}>{p.product}</button>
+        ))}
+        {pickedPiece && slots[pickedPiece.code] !== undefined && <button className="chip" onClick={takeOff}>Take off the shelf</button>}
+        {pickedPiece && <button className="text-link" onClick={() => onOpen(pickedPiece)}>Open its passport →</button>}
+        {!unplaced.length && !pickedPiece && <span className="muted-note">Every piece is on the shelf.</span>}
       </div>
     </div>
   )
 }
 
-function Badges({ designs, passports }: { designs: Design[]; passports: Passport[] }) {
-  const badges: [string, string, boolean | 'android'][] = [
-    ['First Creation', 'Register your first product.', passports.length > 0],
-    ['Creative Mind', 'Save your first design.', designs.length > 0],
-    ['Designer', 'Save a design with your own engraving.', designs.some((d) => !!d.text.trim())],
-    ['Wood Explorer', 'Read about three different woods.', 'android'],
-    ['Curator', 'Organise your virtual collection.', 'android'],
-    ['From Concept to Reality', 'Complete your first manufacturing order.', false],
-  ]
+function Badges({ data, navigate }: { data: AppData; navigate: Navigate }) {
+  const ctx = { designs: data.designs, passports: data.passports, shelf: data.shelf }
+  const unlocked = BADGES.filter((b) => badgeStatus(b, ctx).state === 'unlocked').length
   return (
-    <div className="badge-grid">
-      {badges.map(([title, copy, state]) => (
-        <article className={`badge-card ${state === true ? 'unlocked' : ''}`} key={title}>
-          <div className="badge-shape" aria-hidden="true">✦</div>
-          <div><h3>{title}</h3><p>{copy}</p><span className="badge-status">{state === true ? 'Unlocked in this browser' : state === 'android' ? 'Available in the Android app' : 'Not unlocked yet'}</span></div>
-        </article>
-      ))}
-    </div>
+    <>
+      <p className="badge-summary">{unlocked} of {BADGES.length} badges unlocked in this browser.</p>
+      <div className="badge-grid">
+        {BADGES.map((b) => {
+          const status = badgeStatus(b, ctx)
+          return (
+            <button className={`badge-card ${status.state === 'unlocked' ? 'unlocked' : ''}`} key={b.id} onClick={() => navigate(`badge/${b.id}`)} aria-label={`${b.title}: ${STATE_LABEL[status.state]}. Open badge`}>
+              <BadgeArt shape={b.shape} tone={b.tone} unlocked={status.state === 'unlocked'} />
+              <span><strong>{b.title}</strong><small>{b.description}</small><span className="badge-status">{status.state === 'locked' && b.target > 1 ? `${status.progress} of ${b.target} · ` : ''}{STATE_LABEL[status.state]}</span></span>
+            </button>
+          )
+        })}
+      </div>
+    </>
   )
 }
