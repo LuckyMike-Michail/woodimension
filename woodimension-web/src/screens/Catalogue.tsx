@@ -29,14 +29,12 @@ function ProductCard({ product, navigate }: { product: Product; navigate: Naviga
         <div className="card-meta"><span className="tag forest">{product.seasonal ? 'Seasonal' : 'Made to order'}</span>{category && <span className="price">{priceLabel(category)}</span>}</div>
         <h3>{product.name}</h3>
         <p>{product.tagline}</p>
-        <details className="product-details">
-          <summary>Details</summary>
-          <p>{product.description}</p>
-          <ul>{product.options.map((o) => <li key={o}>{o}</li>)}</ul>
-        </details>
-        {designable
-          ? <button className="text-link" onClick={() => navigate(`studio/new/${product.category}`)}>Design this piece →</button>
-          : <span className="muted-note">Not in Creative Studio yet</span>}
+        <div className="product-links">
+          <button className="text-link" onClick={() => navigate(`product/${product.id}`)} aria-label={`See details of ${product.name}`}>See details →</button>
+          {designable
+            ? <button className="text-link" onClick={() => navigate(`studio/new/${product.category}`)}>Design this piece →</button>
+            : <span className="muted-note">Not in Creative Studio yet</span>}
+        </div>
       </div>
     </article>
   )

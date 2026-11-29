@@ -9,6 +9,8 @@ import { normalizePassport, type Passport } from './data/passport'
 import { loadLocal, persistenceState, readPref, requestPersistence, saveLocal, writePref, type PersistState } from './storage'
 import { APP_VERSION } from './version'
 import { Home } from './screens/Home'
+import { Product } from './screens/Product'
+import { productById } from './data/catalogue'
 import { Catalogue } from './screens/Catalogue'
 import { Studio } from './screens/Studio'
 import { Collection } from './screens/Collection'
@@ -17,8 +19,8 @@ import { Labs } from './screens/Labs'
 import { WhatsNew } from './screens/WhatsNew'
 import { Settings, type Performance, type Theme } from './screens/Settings'
 
-export type Route = 'home' | 'catalogue' | 'studio' | 'collection' | 'orders' | 'labs' | 'settings' | 'whats-new'
-const ROUTES: Route[] = ['home', 'catalogue', 'studio', 'collection', 'orders', 'labs', 'settings', 'whats-new']
+export type Route = 'home' | 'catalogue' | 'product' | 'studio' | 'collection' | 'orders' | 'labs' | 'settings' | 'whats-new'
+const ROUTES: Route[] = ['home', 'catalogue', 'product', 'studio', 'collection', 'orders', 'labs', 'settings', 'whats-new']
 
 /** Hash routes: #/studio/new/bookmark, #/studio/edit/<id>, #/collection/passports … */
 function parseHash(): { route: Route; params: string[]; visit: number } {
@@ -118,8 +120,13 @@ export function App() {
 
   // Settings and What's new are deeper screens: their round back button returns to the last tab.
   const lastTab = useRef<Route>('home')
-  if (route !== 'settings' && route !== 'whats-new') lastTab.current = route
-  const deep = route === 'settings' || route === 'whats-new'
+  if (route !== 'settings' && route !== 'whats-new' && route !== 'product') lastTab.current = route
+  // Deeper screens get the round back button and their title in the phone header.
+  const deep = route === 'settings' || route === 'whats-new' || route === 'product'
+  const deepTitle = route === 'whats-new' ? 'What’s new' : route === 'product' ? (productById(params[0] ?? '')?.name ?? 'Product') : 'Settings'
+  const deepBack = route === 'whats-new' ? 'settings' : route === 'product' ? 'catalogue' : lastTab.current
+  // A product page belongs to the catalogue tab.
+  const navRoute: Route = route === 'product' ? 'catalogue' : route
 
   const navigate: Navigate = useCallback((path) => { location.hash = `/${path}` }, [])
 
@@ -151,7 +158,7 @@ export function App() {
       <a className="skip-link" href="#main">Skip to content</a>
       <aside className="sidebar">
         <Brand onClick={() => navigate('home')} />
-        <Nav route={route} navigate={navigate} />
+        <Nav route={navRoute} navigate={navigate} />
         <div className="sidebar-foot">
           <span className="beta-pill">WEB BETA · {APP_VERSION}</span>
           <button className={route === 'settings' || route === 'whats-new' ? 'quiet active' : 'quiet'} onClick={() => navigate('settings')}>Settings</button>
@@ -161,8 +168,8 @@ export function App() {
         <header className={deep ? 'mobile-header deep' : 'mobile-header'}>
           {deep ? (
             <>
-              <RoundBack onClick={() => navigate(route === 'whats-new' ? 'settings' : lastTab.current)} label={route === 'whats-new' ? 'Settings' : 'previous page'} />
-              <span className="header-title">{route === 'whats-new' ? 'What’s new' : 'Settings'}</span>
+              <RoundBack onClick={() => navigate(deepBack)} label={deepBack === 'settings' ? 'Settings' : deepBack === 'catalogue' ? 'the catalogue' : 'previous page'} />
+              <span className="header-title">{deepTitle}</span>
             </>
           ) : (
             <>
@@ -174,6 +181,7 @@ export function App() {
         <main id="main" tabIndex={-1} ref={mainRef}>
           {route === 'home' && <Home navigate={navigate} />}
           {route === 'catalogue' && <Catalogue navigate={navigate} />}
+          {route === 'product' && <Product key={params[0]} id={params[0]} navigate={navigate} />}
           {route === 'studio' && <Studio key={visit} params={params} data={data} navigate={navigate} storageReady={storageReady} />}
           {route === 'collection' && <Collection tab={params[0]} data={data} navigate={navigate} />}
           {route === 'orders' && <Orders />}
@@ -182,7 +190,7 @@ export function App() {
           {route === 'whats-new' && <WhatsNew navigate={navigate} />}
         </main>
       </div>
-      <nav className="mobile-nav" aria-label="Main"><NavItems route={route} navigate={navigate} short /></nav>
+      <nav className="mobile-nav" aria-label="Main"><NavItems route={navRoute} navigate={navigate} short /></nav>
     </div>
     {tour && <Tour onFinish={finishTour} staged={tour === 'first'} />}
     </>

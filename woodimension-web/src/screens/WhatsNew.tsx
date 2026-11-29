@@ -14,6 +14,25 @@ interface Release { version: string; summary: string; sections: { title: 'Added'
 
 const RELEASES: Release[] = [
   {
+    version: '0.1.7',
+    summary: 'A page for every product, like the Android app’s.',
+    sections: [
+      {
+        title: 'Added',
+        changes: [
+          { icon: 'shop', tone: 'forest', title: 'Product pages', detail: 'See details on any catalogue card opens its page: starting price, price range, materials, dimensions, availability and customisation in one place, the personalisation options, and how to look after it.' },
+          { icon: 'brush', tone: 'terra', title: 'Ways in', detail: 'From a product page, design it in Creative Studio (keychains, bookmarks and coasters) or register one you already own.' },
+        ],
+      },
+      {
+        title: 'Fixed',
+        changes: [
+          { icon: 'check', tone: 'beige', title: 'Show all versions button', detail: 'The button at the bottom of What’s new had no background. It now looks like the other buttons.' },
+        ],
+      },
+    ],
+  },
+  {
     version: '0.1.6',
     summary: 'The Android app’s newer look: round back buttons, bolder navigation and an experimental fading top bar.',
     sections: [
@@ -187,7 +206,7 @@ export function WhatsNew({ navigate }: { navigate: Navigate }) {
         </section>
       ))}
       {RELEASES.length > 1 && (
-        <button className="button secondary show-all" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll}>
+        <button className="button tonal show-all" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll}>
           {showAll ? 'Show only the newest version' : 'Show all versions and their features'}
         </button>
       )}

@@ -62,6 +62,11 @@ No advertising, analytics, tracking scripts or automatic diagnostics. "Prepare d
 
 Automated checks run in Chrome. Real-device checks on iPhone/iPad Safari, Huawei Browser, Samsung Internet and Android Chrome still need to be done and recorded before claiming compatibility.
 
+## Changes in 0.1.7
+
+- Product pages, like the Android app's: See details on a catalogue card opens the product's page with its starting price, price range, materials, dimensions, availability, customisation, personalisation options and care, plus Design in Creative Studio and Register.
+- Fixed: the Show all versions button in What's new had no background.
+
 ## Changes in 0.1.6
 
 - The Android app's newer look. Settings and What's new have a round back button at the top left on phones, with the screen's title beside it.
