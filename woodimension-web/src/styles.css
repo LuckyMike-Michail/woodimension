@@ -490,6 +490,43 @@ main { view-transition-name: page; }
 .request-instructions { font-style: italic; }
 .sent-toast { margin: 0 0 22px; }
 
+/* ---------- Orders and tracking ---------- */
+.order-tabs { margin: 22px 0 18px; }
+.chip-count { opacity: .75; }
+.order-link { display: block; width: 100%; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+@media (hover: hover) { .order-link:hover { border-color: var(--terracotta); } }
+.order-link h3 { margin: 8px 0 4px; }
+.order-empty, .drafts-note { max-width: 760px; }
+.drafts-note { margin-top: 26px; }
+.order-progress { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; margin: 16px 0 8px; }
+.order-progress.compact { gap: 3px; margin: 14px 0 0; }
+.order-progress .segment { height: 10px; border-radius: 99px; background: var(--surface-2); transform-origin: left; }
+.order-progress.compact .segment { height: 6px; }
+.order-progress .segment.done { background: var(--green); }
+.order-progress .segment.current.paused { background: var(--terracotta); }
+.order-progress.closed .segment.done { background: var(--muted); opacity: .55; }
+.order-progress.closed .segment.current { background: var(--danger); opacity: 1; }
+/* Newly reached stages fill in one after another, the first time you see them. */
+.order-progress .segment.fresh { animation: segment-fill .45s var(--ease-pill) both; animation-delay: calc(var(--n) * 120ms + 250ms); }
+@keyframes segment-fill { from { transform: scaleX(0); opacity: .2; } }
+.reduce-motion .order-progress .segment.fresh { animation: none; }
+@media (prefers-reduced-motion: reduce) { .order-progress .segment.fresh { animation: none; } }
+.status-card h1 { margin: 6px 0 8px; font-size: 2rem; }
+.status-card p { margin: 0; }
+.message-card strong { display: block; margin-bottom: 6px; }
+.message-card p { margin: 0; }
+.order-timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.order-timeline .event { position: relative; display: grid; grid-template-columns: 16px 1fr; gap: 12px; padding: 0 0 16px; }
+.order-timeline .event:not(:last-child)::before { content: ''; position: absolute; left: 6.5px; top: 18px; bottom: 2px; width: 3px; border-radius: 3px; background: var(--line); }
+.order-timeline .event.done:not(:last-child)::before { background: var(--green); }
+.order-timeline .event-dot { width: 16px; height: 16px; margin-top: 3px; border-radius: 50%; background: var(--green); }
+.order-timeline .issue .event-dot { background: var(--terracotta); }
+.order-timeline .issue.ends .event-dot { background: var(--danger); }
+.order-timeline .upcoming .event-dot { background: transparent; border: 3px solid var(--line); }
+.order-timeline .upcoming strong { color: var(--muted); }
+.order-timeline small { display: block; color: var(--muted); font-size: .8rem; }
+.order-timeline p { margin: 4px 0 0; font-size: .9rem; }
+
 /* ---------- Tablet and phone ---------- */
 @media (max-width: 900px) {
   .sidebar { display: none; }

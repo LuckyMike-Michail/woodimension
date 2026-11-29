@@ -8,6 +8,7 @@ import { normalizeDesign, type Design } from './data/design'
 import { normalizePassport, type Passport } from './data/passport'
 import { normalizeRequest, type SampleRequest } from './data/request'
 import { Request } from './screens/Request'
+import { Order } from './screens/Order'
 import { loadLocal, persistenceState, readPref, requestPersistence, saveLocal, writePref, type PersistState } from './storage'
 import { APP_VERSION } from './version'
 import { Home } from './screens/Home'
@@ -21,8 +22,8 @@ import { Labs } from './screens/Labs'
 import { WhatsNew } from './screens/WhatsNew'
 import { Settings, type Performance, type Theme } from './screens/Settings'
 
-export type Route = 'home' | 'catalogue' | 'product' | 'studio' | 'collection' | 'request' | 'orders' | 'labs' | 'settings' | 'whats-new'
-const ROUTES: Route[] = ['home', 'catalogue', 'product', 'studio', 'collection', 'request', 'orders', 'labs', 'settings', 'whats-new']
+export type Route = 'home' | 'catalogue' | 'product' | 'studio' | 'collection' | 'request' | 'orders' | 'order' | 'labs' | 'settings' | 'whats-new'
+const ROUTES: Route[] = ['home', 'catalogue', 'product', 'studio', 'collection', 'request', 'orders', 'order', 'labs', 'settings', 'whats-new']
 
 /** Hash routes: #/studio/new/bookmark, #/studio/edit/<id>, #/collection/passports … */
 function parseHash(): { route: Route; params: string[]; visit: number } {
@@ -130,14 +131,14 @@ export function App() {
 
   // Settings and What's new are deeper screens: their round back button returns to the last tab.
   const lastTab = useRef<Route>('home')
-  const DEEP: Route[] = ['settings', 'whats-new', 'product', 'request']
+  const DEEP: Route[] = ['settings', 'whats-new', 'product', 'request', 'order']
   if (!DEEP.includes(route)) lastTab.current = route
   // Deeper screens get the round back button and their title in the phone header.
   const deep = DEEP.includes(route)
-  const deepTitle = route === 'whats-new' ? 'What’s new' : route === 'product' ? (productById(params[0] ?? '')?.name ?? 'Product') : route === 'request' ? 'Review & request' : 'Settings'
-  const deepBack = route === 'whats-new' ? 'settings' : route === 'product' ? 'catalogue' : lastTab.current
+  const deepTitle = route === 'whats-new' ? 'What’s new' : route === 'product' ? (productById(params[0] ?? '')?.name ?? 'Product') : route === 'request' ? 'Review & request' : route === 'order' ? 'Order tracking' : 'Settings'
+  const deepBack = route === 'whats-new' ? 'settings' : route === 'product' ? 'catalogue' : route === 'order' ? 'orders' : lastTab.current
   // A product page belongs to the catalogue tab; Review & request to the tab it was opened from.
-  const navRoute: Route = route === 'product' ? 'catalogue' : route === 'request' ? lastTab.current : route
+  const navRoute: Route = route === 'product' ? 'catalogue' : route === 'order' ? 'orders' : route === 'request' ? lastTab.current : route
 
   const navigate: Navigate = useCallback((path) => { location.hash = `/${path}` }, [])
 
@@ -182,7 +183,7 @@ export function App() {
         <header className={deep ? 'mobile-header deep' : 'mobile-header'}>
           {deep ? (
             <>
-              <RoundBack onClick={() => navigate(deepBack)} label={deepBack === 'settings' ? 'Settings' : deepBack === 'catalogue' ? 'the catalogue' : 'previous page'} />
+              <RoundBack onClick={() => navigate(deepBack)} label={deepBack === 'settings' ? 'Settings' : deepBack === 'catalogue' ? 'the catalogue' : deepBack === 'orders' ? 'My Orders' : 'previous page'} />
               <span className="header-title">{deepTitle}</span>
             </>
           ) : (
@@ -199,6 +200,7 @@ export function App() {
           {route === 'studio' && <Studio key={visit} params={params} data={data} navigate={navigate} storageReady={storageReady} />}
           {route === 'collection' && <Collection tab={params[0]} data={data} navigate={navigate} />}
           {route === 'request' && <Request key={params[0]} designId={params[0]} data={data} navigate={navigate} />}
+          {route === 'order' && <Order key={params[0]} reference={params[0]} data={data} navigate={navigate} />}
           {route === 'orders' && <Orders sent={params[0] === 'sent' ? params[1] : undefined} data={data} navigate={navigate} />}
           {route === 'labs' && <Labs />}
           {route === 'settings' && <Settings key={visit} installOpen={params[0] === 'install'} {...{ theme, setTheme, reducedMotion, setReducedMotion, performance, setPerformance, fadingBars, setFadingBars, persist }} onReplayTour={() => setTour('replay')} navigate={navigate} />}

@@ -15,8 +15,8 @@ export type NavKind = 'forward' | 'back' | 'deep-in' | 'deep-out' | 'fade'
 /** Tab order in the navigation bar; Settings sits "above" the tabs. */
 const TAB_ORDER: Route[] = ['home', 'catalogue', 'studio', 'collection', 'orders', 'labs']
 
-/** How deep each screen sits: tabs 0, Settings, product pages and Review & request 1, What's new (opened from Settings) 2. */
-const depth = (route: Route) => (route === 'whats-new' ? 2 : route === 'settings' || route === 'product' || route === 'request' ? 1 : 0)
+/** How deep each screen sits: tabs 0, Settings, product pages, Review & request and order tracking 1, What's new (opened from Settings) 2. */
+const depth = (route: Route) => (route === 'whats-new' ? 2 : route === 'settings' || route === 'product' || route === 'request' || route === 'order' ? 1 : 0)
 
 export function navKind(from: Route, to: Route): NavKind {
   if (from === to) return 'fade'

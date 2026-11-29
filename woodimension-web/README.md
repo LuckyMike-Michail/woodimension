@@ -62,6 +62,11 @@ No advertising, analytics, tracking scripts or automatic diagnostics. "Prepare d
 
 Automated checks run in Chrome. Real-device checks on iPhone/iPad Safari, Huawei Browser, Samsung Internet and Android Chrome still need to be done and recorded before claiming compatibility.
 
+## Changes in 0.2.0
+
+- Order tracking, like the Android app's: each order has a page with its status, a nine-stage segmented progress bar (newly reached stages fill in on first view), Woodimension's message, details and a dated timeline with changes requested, delays and declines.
+- My Orders groups orders as the app does (Awaiting approval, Active orders, Ready for collection, Completed, Cancelled or declined). Sample orders are the app's six demo samples and can be hidden; your browser requests sit at Design submitted and can be withdrawn from their page.
+
 ## Changes in 0.1.9
 
 - Creative Studio: Undo, Redo and Reset, like the Android app's. Up to 50 steps; a run of typing in one field is one step; Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y outside text fields. Reset returns to the last saved version (or a fresh design), asks first if there are unsaved changes, and can itself be undone.

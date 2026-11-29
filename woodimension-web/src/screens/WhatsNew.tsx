@@ -14,6 +14,25 @@ interface Release { version: string; summary: string; sections: { title: 'Added'
 
 const RELEASES: Release[] = [
   {
+    version: '0.2.0',
+    summary: 'Order tracking, like the Android app’s.',
+    sections: [
+      {
+        title: 'Added',
+        changes: [
+          { icon: 'orders', tone: 'forest', title: 'Order tracking pages', detail: 'Open any order to see its status, a progress bar across the nine production stages, Woodimension’s latest message, the details (references, price, estimated collection) and a dated timeline. Newly reached stages fill in the first time you see them.' },
+          { icon: 'check', tone: 'terra', title: 'Orders grouped like the app', detail: 'My Orders sorts requests and orders into Awaiting approval, Active orders, Ready for collection, Completed, and Cancelled or declined.' },
+        ],
+      },
+      {
+        title: 'Changed',
+        changes: [
+          { icon: 'sparkle', tone: 'beige', title: 'The app’s sample orders', detail: 'The examples are now the same six as the Android demo build, including a delayed order, changes requested and a declined request. You can hide them with Show sample orders.' },
+        ],
+      },
+    ],
+  },
+  {
     version: '0.1.9',
     summary: 'Undo, redo and reset in Creative Studio.',
     sections: [

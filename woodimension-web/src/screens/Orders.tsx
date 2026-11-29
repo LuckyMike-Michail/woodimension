@@ -1,75 +1,69 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { AppData, Navigate } from '../App'
+import { OrderProgress } from '../components/OrderProgress'
 import { ProductPreview } from '../components/ProductPreview'
-import { Empty, PageHeader, Toggle } from '../components/ui'
-import { formatUpdated } from '../data/design'
-import { productFor } from '../data/request'
+import { PageHeader, Toggle } from '../components/ui'
+import { readPref, writePref } from '../storage'
+import { CATEGORIES, categoryOf, formatDate, requestAsOrder, sampleOrders, statusLabel, type OrderCategory, type OrderView } from '../data/orders'
 
-const STAGES = ['Design submitted', 'Design under review', 'Design approved', 'Material preparation', 'Laser engraving or cutting', 'Sanding and finishing', 'Quality inspection', 'Ready for collection', 'Collected and completed']
-
+/**
+ * My Orders, like the app's: requests and orders grouped by where they are (Awaiting approval,
+ * Active, Ready for collection, Completed, Cancelled or declined), each opening its tracking
+ * page. Your requests from this browser come first; the app's demo samples can be hidden.
+ */
 export function Orders({ sent, data, navigate }: { sent?: string; data: AppData; navigate: Navigate }) {
-  const [demo, setDemo] = useState(true)
-  const withdraw = (id: string, name: string) => { if (confirm(`Withdraw the request for ${name}? It’s only kept in this browser.`)) data.withdrawRequest(id) }
+  const [showSamples, setShowSamplesState] = useState(() => readPref('showSampleOrders', true))
+  const setShowSamples = (on: boolean) => { setShowSamplesState(on); writePref('showSampleOrders', on) }
+  const all = useMemo(() => allOrders(data, showSamples), [data, showSamples])
+  const counts = useMemo(() => Object.fromEntries(CATEGORIES.map((c) => [c, all.filter((o) => categoryOf(o) === c).length])) as Record<OrderCategory, number>, [all])
+  const [picked, setPicked] = useState<OrderCategory | null>(null)
+  const category = picked ?? CATEGORIES.find((c) => counts[c] > 0) ?? 'Awaiting approval'
+  const list = all.filter((o) => categoryOf(o) === category)
   return (
     <div className="page">
-      <PageHeader kicker="My Orders" title="From idea to made object" copy="Production updates belong to Woodimension’s future service. The examples below are clearly labelled demonstration records and never advance automatically." />
+      <PageHeader kicker="My Orders" title="From idea to made object" copy="Requests become orders only once Woodimension approves the design, how it’s made and the final price. Only Woodimension moves an order on." />
       {sent && data.requests.some((r) => r.reference === sent) && (
         <div className="toast sent-toast" role="status">✓ Request {sent} made. It’s waiting for approval (a sample in this browser).</div>
       )}
-      <section className="requests" aria-labelledby="your-requests">
-        <h2 id="your-requests">Awaiting approval</h2>
-        {data.requests.length ? (
-          <div className="order-list">
-            {data.requests.map((r) => {
-              const name = productFor(r.design)?.name ?? r.design.name
-              return (
-                <article className="order-card request-card" key={r.id}>
-                  <div className="order-head">
-                    <div>
-                      <span className="tag beige">SAMPLE · Awaiting approval</span>
-                      <h3>{name}</h3>
-                      <p>{r.reference} · {r.design.name}<br />Requested {formatUpdated(r.sentAt)}</p>
-                      {r.instructions && <p className="request-instructions">“{r.instructions}”</p>}
-                    </div>
-                    <ProductPreview design={r.design} caption={false} />
-                  </div>
-                  <p className="order-foot">Woodimension would now check the design, how it can be made and the final price. In the web preview nothing is sent, so it stays here.</p>
-                  <button className="text-link danger" onClick={() => withdraw(r.id, name)}>Withdraw request</button>
-                </article>
-              )
-            })}
-          </div>
-        ) : (
-          <p className="muted-note">Requests you make from a saved design appear here. Open a design in your collection and choose Review & request. <button className="text-link" onClick={() => navigate('collection')}>Your designs →</button></p>
-        )}
-      </section>
-      <h2 className="demo-heading">Workshop demonstration</h2>
       <div className="demo-switch">
-        <span><strong>Workshop demonstration mode</strong><small>Sample data only · separate from real customer records</small></span>
-        <Toggle checked={demo} onChange={setDemo} label="Show demonstration orders" />
+        <span><strong>Show sample orders</strong><small>Examples from the Android demo build, to show how tracking looks. They never move on.</small></span>
+        <Toggle checked={showSamples} onChange={setShowSamples} label="Show sample orders" />
       </div>
-      {demo ? (
-        <div className="order-list">
-          <DemoOrder name="Initials keychain" category="keychain" shape="tag" text="M.P." stage={4} issue="On track" reference="WDO-SAMP-KC5B" />
-          <DemoOrder name="Kitchen coaster" category="coaster" shape="hexagon" text="HOME" stage={5} issue="Production delayed" reference="WDO-SAMP-CO3C" />
-          <DemoOrder name="Reading bookmark" category="bookmark" shape="arch_bookmark" text="ONE MORE PAGE" stage={1} issue="Changes requested" reference="WDO-SAMP-BK2A" />
-        </div>
-      ) : <Empty title="No live orders connected" copy="A secure customer account and Woodimension service are needed before real manufacturing updates can appear here." />}
+      <div className="chip-row order-tabs" role="tablist" aria-label="Order groups">
+        {CATEGORIES.map((c) => (
+          <button key={c} role="tab" aria-selected={c === category} className={c === category ? 'chip selected' : 'chip'} onClick={() => setPicked(c)}>
+            {c}{counts[c] > 0 && <span className="chip-count"> {counts[c]}</span>}
+          </button>
+        ))}
+      </div>
+      <div className="tab-panel" key={category}>
+        {list.length ? (
+          <div className="order-list">{list.map((o) => <OrderCard key={o.reference} order={o} navigate={navigate} />)}</div>
+        ) : (
+          <p className="muted-note order-empty">Nothing here yet. Requests you make from a saved design start under Awaiting approval: open a design and choose Review & request. <button className="text-link" onClick={() => navigate('collection')}>Your designs →</button></p>
+        )}
+      </div>
+      <p className="muted-note drafts-note">Drafts are your saved designs, in <button className="text-link" onClick={() => navigate('collection')}>your collection</button>.</p>
     </div>
   )
 }
 
-function DemoOrder({ name, category, shape, text, stage, issue, reference }: { name: string; category: 'keychain' | 'coaster' | 'bookmark'; shape: 'tag' | 'hexagon' | 'arch_bookmark'; text: string; stage: number; issue: string; reference: string }) {
+export function allOrders(data: AppData, withSamples = true): OrderView[] {
+  return [...data.requests.map(requestAsOrder), ...(withSamples ? sampleOrders() : [])]
+}
+
+function OrderCard({ order, navigate }: { order: OrderView; navigate: Navigate }) {
   return (
-    <article className="order-card">
+    <button className="order-card order-link" onClick={() => navigate(`order/${order.reference}`)} aria-label={`${order.productName}, ${statusLabel(order)}. Open tracking`}>
       <div className="order-head">
-        <div><span className="tag forest">DEMO · {issue}</span><h2>{name}</h2><p>{reference} · Sample manufacturing request</p><p className="order-current">Now: <strong>{STAGES[stage]}</strong></p></div>
-        <ProductPreview design={{ category, shape, text, pattern: 'border' }} caption={false} />
+        <div>
+          <span className={`tag ${order.sample ? 'beige' : 'forest'}`}>{order.sample ? 'SAMPLE' : 'YOUR REQUEST'} · {statusLabel(order)}</span>
+          <h3>{order.productName}</h3>
+          <p>{order.reference} · Sent {formatDate(order.submittedAt)}</p>
+        </div>
+        <ProductPreview design={order.design} caption={false} />
       </div>
-      <ol className="timeline" aria-label={`Progress: step ${stage + 1} of ${STAGES.length}`}>
-        {STAGES.map((s, i) => <li className={`timeline-step ${i <= stage ? 'done' : ''} ${i === stage ? 'current' : ''}`} key={s} aria-current={i === stage ? 'step' : undefined}><span className="timeline-dot" /><span>{s}</span></li>)}
-      </ol>
-      <p className="order-foot">This is illustrative workshop data. Only Woodimension staff can move a real request forward or confirm a price.</p>
-    </article>
+      <OrderProgress order={order} compact />
+    </button>
   )
 }
