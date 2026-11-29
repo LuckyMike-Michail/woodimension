@@ -22,6 +22,7 @@ import com.woodimension.app.data.model.ShelfAppearance
 import com.woodimension.app.data.model.DEFAULT_CUSTOM_ACCENT
 import com.woodimension.app.data.model.DEFAULT_CUSTOM_MAIN
 import com.woodimension.app.data.model.LandscapeNavPosition
+import com.woodimension.app.data.model.SidePillEnd
 import com.woodimension.app.data.model.NavBarStyle
 import com.woodimension.app.data.model.PerformanceMode
 import com.woodimension.app.data.model.TextScale
@@ -59,6 +60,7 @@ class UserPreferencesRepository(context: Context) {
         val HighlightLevel = intPreferencesKey("highlight_level")
         val ButtonBorderLevel = intPreferencesKey("button_border_level")
         val LandscapeNavPosition = stringPreferencesKey("landscape_nav_position")
+        val SidePillEnd = stringPreferencesKey("side_pill_end")
         val NavLabels = booleanPreferencesKey("nav_labels")
         val LastDiagnosticsSentAt = longPreferencesKey("last_diagnostics_sent_at")
         val ExploredWoods = stringSetPreferencesKey("explored_woods")
@@ -70,6 +72,7 @@ class UserPreferencesRepository(context: Context) {
         val Experimental = booleanPreferencesKey("experimental_enabled")
         val ExperimentalShelfLighting = booleanPreferencesKey("experimental_shelf_lighting")
         val ExperimentalFeaturePreviews = booleanPreferencesKey("experimental_feature_previews")
+        val ExperimentalFadingBars = booleanPreferencesKey("experimental_fading_bars")
         val CollectionViewMode = stringPreferencesKey("collection_view_mode")
         val ShelfAppearance = stringPreferencesKey("shelf_appearance")
         val ShelfSlots = stringSetPreferencesKey("shelf_slots")
@@ -102,6 +105,9 @@ class UserPreferencesRepository(context: Context) {
                 landscapeNavPosition = p[Keys.LandscapeNavPosition]
                     ?.let { name -> LandscapeNavPosition.entries.firstOrNull { it.name == name } }
                     ?: LandscapeNavPosition.Bottom,
+                sidePillEnd = p[Keys.SidePillEnd]
+                    ?.let { name -> SidePillEnd.entries.firstOrNull { it.name == name } }
+                    ?: SidePillEnd.Top,
                 lastDiagnosticsSentAt = p[Keys.LastDiagnosticsSentAt] ?: 0L,
                 exploredWoods = p[Keys.ExploredWoods] ?: emptySet(),
                 completedCareSteps = p[Keys.CareSteps] ?: emptySet(),
@@ -116,6 +122,7 @@ class UserPreferencesRepository(context: Context) {
                     enabled = p[Keys.Experimental] ?: false,
                     shelfLighting = p[Keys.ExperimentalShelfLighting] ?: false,
                     featurePreviews = p[Keys.ExperimentalFeaturePreviews] ?: false,
+                    fadingBars = p[Keys.ExperimentalFadingBars] ?: false,
                 ),
                 collectionViewMode = p[Keys.CollectionViewMode]
                     ?.let { name -> CollectionViewMode.entries.firstOrNull { it.name == name } } ?: CollectionViewMode.Grid,
@@ -168,6 +175,7 @@ class UserPreferencesRepository(context: Context) {
     suspend fun setLandscapeNavPosition(position: LandscapeNavPosition) {
         store.edit { it[Keys.LandscapeNavPosition] = position.name }
     }
+    suspend fun setSidePillEnd(end: SidePillEnd) { store.edit { it[Keys.SidePillEnd] = end.name } }
     suspend fun markDiagnosticsSent(atMillis: Long) { store.edit { it[Keys.LastDiagnosticsSentAt] = atMillis } }
 
     suspend fun setOnboardingCompleted(completed: Boolean) { store.edit { it[Keys.OnboardingCompleted] = completed } }
@@ -185,6 +193,7 @@ class UserPreferencesRepository(context: Context) {
     suspend fun setExperimental(enabled: Boolean) { store.edit { it[Keys.Experimental] = enabled } }
     suspend fun setExperimentalShelfLighting(on: Boolean) { store.edit { it[Keys.ExperimentalShelfLighting] = on } }
     suspend fun setExperimentalFeaturePreviews(on: Boolean) { store.edit { it[Keys.ExperimentalFeaturePreviews] = on } }
+    suspend fun setExperimentalFadingBars(on: Boolean) { store.edit { it[Keys.ExperimentalFadingBars] = on } }
 
     /** Turns every experimental feature off. Products, designs, orders and other settings stay. */
     suspend fun resetExperimental() {
@@ -192,6 +201,7 @@ class UserPreferencesRepository(context: Context) {
             it.remove(Keys.Experimental)
             it.remove(Keys.ExperimentalShelfLighting)
             it.remove(Keys.ExperimentalFeaturePreviews)
+            it.remove(Keys.ExperimentalFadingBars)
         }
     }
 

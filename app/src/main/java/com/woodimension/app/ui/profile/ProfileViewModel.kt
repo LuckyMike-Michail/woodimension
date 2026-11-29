@@ -6,6 +6,7 @@ import com.woodimension.app.data.model.AchievementState
 import com.woodimension.app.data.model.ColorTheme
 import com.woodimension.app.data.model.Design
 import com.woodimension.app.data.model.LandscapeNavPosition
+import com.woodimension.app.data.model.SidePillEnd
 import com.woodimension.app.data.model.NavBarStyle
 import com.woodimension.app.data.model.PerformanceMode
 import com.woodimension.app.data.model.TextScale
@@ -82,11 +83,13 @@ class ProfileViewModel(
     fun setHighlightLevel(level: Int) = runAsync { preferences.setHighlightLevel(level) }
     fun setButtonBorderLevel(level: Int) = runAsync { preferences.setButtonBorderLevel(level) }
     fun setLandscapeNavPosition(position: LandscapeNavPosition) = runAsync { preferences.setLandscapeNavPosition(position) }
+    fun setSidePillEnd(end: SidePillEnd) = runAsync { preferences.setSidePillEnd(end) }
     fun setNotificationCategory(category: NotificationCategory, on: Boolean) = runAsync { preferences.setNotificationCategory(category, on) }
     fun markNotificationPermissionAsked() = runAsync { preferences.markNotificationPermissionAsked() }
     fun setExperimental(enabled: Boolean) = runAsync { preferences.setExperimental(enabled) }
     fun setExperimentalShelfLighting(on: Boolean) = runAsync { preferences.setExperimentalShelfLighting(on) }
     fun setExperimentalFeaturePreviews(on: Boolean) = runAsync { preferences.setExperimentalFeaturePreviews(on) }
+    fun setExperimentalFadingBars(on: Boolean) = runAsync { preferences.setExperimentalFadingBars(on) }
     /** Only experimental settings: products, designs, orders and other settings are kept. */
     fun resetExperimental() = runAsync { preferences.resetExperimental() }
     fun deleteDesign(id: Long) = runAsync { designs.delete(id) }

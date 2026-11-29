@@ -46,6 +46,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.woodimension.app.data.model.LandscapeNavPosition
+import com.woodimension.app.data.model.SidePillEnd
+import androidx.compose.animation.AnimatedVisibility
 import com.woodimension.app.data.model.NavBarStyle
 import com.woodimension.app.designsystem.component.SectionHeader
 import com.woodimension.app.designsystem.rememberWoodHaptics
@@ -129,11 +131,16 @@ fun NavigationBarScreen(
                     tile {
                         SettingControl(
                             Icons.Rounded.ScreenRotation, IconTone.Cyan, "Position when sideways",
-                            if (prefs.landscapeNavPosition == LandscapeNavPosition.Side) "Side, next to the camera" else "Bottom",
+                            when {
+                                prefs.landscapeNavPosition != LandscapeNavPosition.Side -> "Bottom"
+                                prefs.sidePillEnd == SidePillEnd.Top -> "Side, at the top of the phone (by the camera)"
+                                else -> "Side, at the bottom of the phone (away from the camera)"
+                            },
                         ) {
                             Column {
                                 LandscapePreview(
                                     position = prefs.landscapeNavPosition,
+                                    end = prefs.sidePillEnd,
                                     modifier = Modifier.padding(vertical = 8.dp),
                                 )
                                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
@@ -148,13 +155,28 @@ fun NavigationBarScreen(
                                         ) { Text(position.label) }
                                     }
                                 }
+                                // Which end of the sideways phone the side bar sits at.
+                                AnimatedVisibility(visible = prefs.landscapeNavPosition == LandscapeNavPosition.Side) {
+                                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                                        SidePillEnd.entries.forEachIndexed { index, end ->
+                                            SegmentedButton(
+                                                selected = prefs.sidePillEnd == end,
+                                                onClick = {
+                                                    haptics.tick()
+                                                    viewModel.setSidePillEnd(end)
+                                                },
+                                                shape = SegmentedButtonDefaults.itemShape(index, SidePillEnd.entries.size),
+                                            ) { Text(end.label) }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
                 }
                 Text(
-                    "Side stands the bar upright next to the camera, so it's on the left when you turn your phone left " +
-                        "and on the right when you turn it right. Tablets always use the side rail.",
+                    "Side stands the bar upright at one end of your sideways phone: Top keeps it by the camera, Bottom " +
+                        "at the other end, away from it. It follows the phone as you turn it. Tablets always use the side rail.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 28.dp, end = 28.dp, top = 12.dp),
@@ -167,7 +189,7 @@ fun NavigationBarScreen(
 
 /** A small sideways phone showing where the bar will sit; the bar glides between the two spots. */
 @Composable
-private fun LandscapePreview(position: LandscapeNavPosition, modifier: Modifier = Modifier) {
+private fun LandscapePreview(position: LandscapeNavPosition, end: SidePillEnd, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val side = position == LandscapeNavPosition.Side
     val reduced = LocalReducedMotion.current
@@ -175,8 +197,9 @@ private fun LandscapePreview(position: LandscapeNavPosition, modifier: Modifier 
     // Bar size and position inside a 240 x 120 dp phone.
     val barWidth by animateDpAsState(if (side) 18.dp else 120.dp, if (reduced) spring(1f, 10_000f) else spec, label = "previewW")
     val barHeight by animateDpAsState(if (side) 76.dp else 18.dp, if (reduced) spring(1f, 10_000f) else spec, label = "previewH")
-    // Side: just inside the camera (the dot on the left edge of the sketch).
-    val barX by animateDpAsState(if (side) 22.dp else 60.dp, if (reduced) spring(1f, 10_000f) else spec, label = "previewX")
+    // Side: just inside the camera (the dot on the left edge of the sketch), or at the far end.
+    val sideX = if (end == SidePillEnd.Top) 22.dp else 200.dp
+    val barX by animateDpAsState(if (side) sideX else 60.dp, if (reduced) spring(1f, 10_000f) else spec, label = "previewX")
     val barY by animateDpAsState(if (side) 22.dp else 94.dp, if (reduced) spring(1f, 10_000f) else spec, label = "previewY")
 
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {

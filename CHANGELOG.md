@@ -3,6 +3,37 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.2.8
+
+A big look-and-feel update: an experimental fading title bar, a clearer side pill in landscape,
+circular back buttons and a tidier What's new. Everything below is new since 0.2.7.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• New experiment: Fading interfaces, content blurs and fades into the title bar as you scroll
+• Sideways pill: choose the top or bottom end of the phone; names now sit inside the bubble
+• Fixed a square block behind the sideways pill
+• Round back buttons and more room for titles in Settings
+• Bold pill labels; What's new shows the newest version first
+```
+
+### Added
+
+- **Fading interfaces (experimental).** In Settings › Experimental features. On the tabs (Home, Collection, Studio, Discover, Profile) and on Appearance, Performance, Notifications, Experimental features, Send diagnostics, Updates, What's new, About and Privacy, content scrolling up softly blurs and fades into the lower part of the top bar instead of being cut off at a hard edge. The top 70% of the bar stays solid. Blur needs Android 12 or newer; Performance mode and older phones get the fade without the blur.
+- **Which end for the sideways pill.** With the bar on the side in landscape, choose **Top of phone** (by the camera, as before) or **Bottom of phone** (away from the camera) in Appearance › Navigation bar.
+- **What's new** opens on the newest version, with **Show all versions and their features** at the bottom for the rest.
+
+### Changed
+
+- **Round back buttons** on Appearance, Performance, Notifications, Experimental features, Send diagnostics, Updates, What's new, About and Privacy, with a little more space between the button and the title.
+- **Bold tab names** in the bottom and side pills.
+- **Side pill with labels:** the selected tab's name now sits inside its bubble, together with the icon.
+
+### Fixed
+
+- **A square block behind the sideways pill** in landscape. The strip beside the pill now matches the screen.
+
 ## 0.2.7
 
 Frame rates for each performance preset, a new Balanced preset for new users, a quicker welcome

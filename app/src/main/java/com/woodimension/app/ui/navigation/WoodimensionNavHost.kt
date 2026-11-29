@@ -37,6 +37,8 @@ import com.woodimension.app.ui.LocalTopBarInset
 import com.woodimension.app.ui.TabTitleBar
 import com.woodimension.app.ui.TabTitleBarHeight
 import com.woodimension.app.ui.TabTitleBarState
+import com.woodimension.app.ui.recordPages
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import com.woodimension.app.ui.catalog.CatalogueScreen
 import com.woodimension.app.ui.catalog.ProductDetailScreen
 import com.woodimension.app.ui.collection.CollectionScreen
@@ -158,8 +160,11 @@ private fun NavScope.tabExit(performance: Boolean, rtl: Boolean): ExitTransition
  * stays still (and crossfades) while the pages slide underneath it.
  */
 @Composable
-fun WoodimensionNavHost(navController: NavHostController, modifier: Modifier = Modifier) {
+fun WoodimensionNavHost(navController: NavHostController, modifier: Modifier = Modifier, fadingBars: Boolean = false) {
     val titleBar = remember { TabTitleBarState() }
+    // Experimental fading bar: the pages are recorded so the title bar can blur what's under it.
+    val recorded = rememberGraphicsLayer()
+    val pages = if (fadingBars) recorded else null
     val backStackEntry by navController.currentBackStackEntryAsState()
 
     Box(modifier) {
@@ -167,12 +172,13 @@ fun WoodimensionNavHost(navController: NavHostController, modifier: Modifier = M
             LocalTabTitleBar provides titleBar,
             LocalTopBarInset provides TabTitleBarHeight,
         ) {
-            WoodimensionNavGraph(navController, Modifier.fillMaxSize())
+            WoodimensionNavGraph(navController, Modifier.fillMaxSize().recordPages(pages))
         }
         TabTitleBar(
             currentRoute = backStackEntry?.destination?.baseRoute,
             state = titleBar,
             modifier = Modifier.align(Alignment.TopCenter),
+            pages = pages,
         )
     }
 }

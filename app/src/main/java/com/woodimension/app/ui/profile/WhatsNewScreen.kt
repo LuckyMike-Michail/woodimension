@@ -1,5 +1,17 @@
 package com.woodimension.app.ui.profile
 
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.woodimension.app.ui.rememberScreenFade
+import com.woodimension.app.ui.fadingContent
+import com.woodimension.app.ui.fadingTopBar
+import com.woodimension.app.ui.barColors
+import com.woodimension.app.ui.paddingExceptTop
+import com.woodimension.app.designsystem.component.CircleBackButton
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -84,6 +96,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("0.2.8", Changes028),
         Release("0.2.7", Changes027),
         Release("0.2.6", Changes026),
         Release("0.2.5", Changes025),
@@ -95,6 +108,36 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes028 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.AutoAwesome, IconTone.Lavender, "Fading interfaces (experimental)",
+                "Turn it on in Settings › Experimental features: on the tabs and most Settings screens, content softly blurs and fades into the top bar as you scroll."),
+            Change(Icons.Rounded.ScreenRotation, IconTone.Blue, "Choose the pill's end",
+                "With the bar on the side in landscape, keep it at the top of the phone by the camera, or move it to the bottom, away from it. In Appearance › Navigation bar."),
+            Change(Icons.Rounded.NewReleases, IconTone.Peach, "A tidier What's new",
+                "This screen opens on the newest version. Show all versions and their features, at the bottom, brings back the rest."),
+        ),
+    ),
+    ChangeSection(
+        "Changed",
+        listOf(
+            Change(Icons.Rounded.TouchApp, IconTone.Green, "Round back buttons",
+                "Settings screens have a round back button, with a little more room before the title."),
+            Change(Icons.Rounded.CallToAction, IconTone.Blue, "Bolder pill bar",
+                "Tab names in the pill are bold, and on the side pill the selected name now sits inside its bubble."),
+        ),
+    ),
+    ChangeSection(
+        "Fixed",
+        listOf(
+            Change(Icons.Rounded.Tablet, IconTone.Peach, "No more block behind the side pill",
+                "In landscape, a square block showed behind the sideways pill. The strip beside it now matches the screen."),
+        ),
+    ),
+)
 
 private val Changes027 = listOf(
     ChangeSection(
@@ -491,21 +534,29 @@ fun WhatsNewScreen(onBack: () -> Unit) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
     }
 
+    val fade = rememberScreenFade()
+    // Only the newest version at first; the rest on request, so the screen isn't one long list.
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    val shown = if (showAll) Releases else Releases.take(1)
+
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
-                title = { Text("What's new", fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") }
-                },
-                scrollBehavior = scrollBehavior,
-            )
+            Box(Modifier.fadingTopBar(fade)) {
+                LargeTopAppBar(
+                    colors = fade.barColors(),
+                    title = { Text("What's new", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp)) },
+                    navigationIcon = {
+                        CircleBackButton(onBack)
+                    },
+                    scrollBehavior = scrollBehavior,
+                )
+            }
         },
     ) { padding ->
         // Lazy: a long list, so sections are only built as you scroll to them.
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().fadingContent(fade),
             contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 40.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -522,7 +573,7 @@ fun WhatsNewScreen(onBack: () -> Unit) {
                     )
                 }
             }
-            Releases.forEach { release ->
+            shown.forEach { release ->
                 item(key = "release-${release.version}") {
                     Text(
                         "Version ${release.version}",
@@ -545,6 +596,19 @@ fun WhatsNewScreen(onBack: () -> Unit) {
                                 section.changes.forEach { change -> tile { ChangeTile(change) } }
                             }
                         }
+                    }
+                }
+            }
+            if (Releases.size > 1) {
+                item(key = "show-all") {
+                    FilledTonalButton(
+                        onClick = { showAll = !showAll },
+                        modifier = Modifier
+                            .widthIn(max = 640.dp)
+                            .fillMaxWidth()
+                            .padding(start = 20.dp, end = 20.dp, top = 28.dp),
+                    ) {
+                        Text(if (showAll) "Show only the newest version" else "Show all versions and their features")
                     }
                 }
             }

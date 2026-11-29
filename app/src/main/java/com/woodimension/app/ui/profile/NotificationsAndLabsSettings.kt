@@ -1,5 +1,13 @@
 package com.woodimension.app.ui.profile
 
+import androidx.compose.foundation.layout.fillMaxSize
+import com.woodimension.app.ui.rememberScreenFade
+import com.woodimension.app.ui.fadingContent
+import com.woodimension.app.ui.fadingTopBar
+import com.woodimension.app.ui.barColors
+import com.woodimension.app.ui.paddingExceptTop
+import com.woodimension.app.designsystem.component.CircleBackButton
+import androidx.compose.foundation.layout.Box
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -14,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.EditNote
@@ -96,15 +105,20 @@ fun NotificationSettingsScreen(
         }
     }
 
+    val fade = rememberScreenFade()
+
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Notifications") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } },
-            )
+            Box(Modifier.fadingTopBar(fade)) {
+                TopAppBar(
+                    colors = fade.barColors(),
+                    title = { Text("Notifications", modifier = Modifier.padding(start = 8.dp)) },
+                    navigationIcon = { CircleBackButton(onBack) },
+                )
+            }
         },
     ) { padding ->
-        LazyColumn(contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 32.dp)) {
+        LazyColumn(modifier = Modifier.fillMaxSize().fadingContent(fade), contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 32.dp)) {
             item {
                 Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
@@ -172,15 +186,19 @@ fun ExperimentalFeaturesScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val experimental = state.preferences.experimental
+    val fade = rememberScreenFade()
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Experimental features") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } },
-            )
+            Box(Modifier.fadingTopBar(fade)) {
+                TopAppBar(
+                    colors = fade.barColors(),
+                    title = { Text("Experimental features", modifier = Modifier.padding(start = 8.dp)) },
+                    navigationIcon = { CircleBackButton(onBack) },
+                )
+            }
         },
     ) { padding ->
-        LazyColumn(contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 32.dp)) {
+        LazyColumn(modifier = Modifier.fillMaxSize().fadingContent(fade), contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 32.dp)) {
             item {
                 Column(Modifier.padding(horizontal = 16.dp)) {
                     DemoNotice("These features are unfinished and may change, look odd or be removed. They're off unless you turn them on.")
@@ -209,6 +227,14 @@ fun ExperimentalFeaturesScreen(
                             icon = Icons.Rounded.Preview, tone = IconTone.Blue, title = "Feature previews (incomplete)",
                             subtitle = "Early looks at ideas in Woodimension Labs. They don't do anything yet.",
                             checked = experimental.featurePreviews, onCheckedChange = viewModel::setExperimentalFeaturePreviews,
+                            enabled = experimental.enabled,
+                        )
+                    }
+                    tile {
+                        SettingSwitch(
+                            icon = Icons.Rounded.BlurOn, tone = IconTone.Teal, title = "Fading interfaces (unstable)",
+                            subtitle = "Content softly blurs and fades into the title bar on Home, Discover, Profile and the other tabs as you scroll. Blur needs Android 12 or newer.",
+                            checked = experimental.fadingBars, onCheckedChange = viewModel::setExperimentalFadingBars,
                             enabled = experimental.enabled,
                         )
                     }

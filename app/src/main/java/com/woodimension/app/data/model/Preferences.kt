@@ -21,6 +21,14 @@ enum class LandscapeNavPosition(val label: String) {
     Side("Side"),
 }
 
+/** With the bar on the side: which end of the sideways phone it sits at. */
+enum class SidePillEnd(val label: String) {
+    /** The top of the phone, beside the camera. */
+    Top("Top of phone"),
+    /** The bottom of the phone, away from the camera. */
+    Bottom("Bottom of phone"),
+}
+
 /** The app's colours: Woodimension's own, your wallpaper's (Material You), a ready-made theme, or your own. */
 enum class ColorTheme(val label: String) {
     Woodimension("Woodimension"),
@@ -74,9 +82,12 @@ data class ExperimentalSettings(
     val shelfLighting: Boolean = false,
     /** Early previews of features still being designed, in Woodimension Labs. */
     val featurePreviews: Boolean = false,
+    /** Fading interfaces: content blurs and fades into the tab title bar as it scrolls under it. */
+    val fadingBars: Boolean = false,
 ) {
     val shelfLightingOn: Boolean get() = enabled && shelfLighting
     val featurePreviewsOn: Boolean get() = enabled && featurePreviews
+    val fadingBarsOn: Boolean get() = enabled && fadingBars
 }
 
 data class UserPreferences(
@@ -100,6 +111,8 @@ data class UserPreferences(
     val navLabels: Boolean = true,
     /** Landscape on phones only; tablets always use the side rail. */
     val landscapeNavPosition: LandscapeNavPosition = LandscapeNavPosition.Bottom,
+    /** With [LandscapeNavPosition.Side]: next to the camera (Top) or at the other end (Bottom). */
+    val sidePillEnd: SidePillEnd = SidePillEnd.Top,
     /** Pure black backgrounds while the dark theme is showing (for OLED screens). */
     val oledBlack: Boolean = false,
     /**

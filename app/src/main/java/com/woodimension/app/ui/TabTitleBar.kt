@@ -45,6 +45,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
@@ -127,7 +129,13 @@ private class LastTab(var route: String)
  * centred, but never runs under the icons: it shrinks a little, then ellipsizes.
  */
 @Composable
-internal fun TabTitleBar(currentRoute: String?, state: TabTitleBarState, modifier: Modifier = Modifier) {
+internal fun TabTitleBar(
+    currentRoute: String?,
+    state: TabTitleBarState,
+    modifier: Modifier = Modifier,
+    /** The recorded pages, when the experimental fading bar is on (see FadingTitleBar.kt). */
+    pages: GraphicsLayer? = null,
+) {
     val isTab = currentRoute != null && currentRoute in topLevelRoutes
     val last = remember { LastTab(Routes.HOME) }
     if (isTab) last.route = currentRoute!!
@@ -149,8 +157,15 @@ internal fun TabTitleBar(currentRoute: String?, state: TabTitleBarState, modifie
         exit = fadeOut(if (reduced) NavMotion.reducedFade else NavMotion.pageFadeOut),
         modifier = modifier,
     ) {
-        // Opaque, so page content slides and scrolls underneath it.
-        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxWidth()) {
+        // Opaque, so page content slides and scrolls underneath it. With the experimental fading
+        // bar, content instead blurs and fades into its lower half.
+        val background = MaterialTheme.colorScheme.background
+        Surface(
+            color = if (pages != null) Color.Transparent else background,
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (pages != null) Modifier.fadingBarBackground(pages, background, blur = !performance) else Modifier),
+        ) {
             Box(
                 Modifier
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))

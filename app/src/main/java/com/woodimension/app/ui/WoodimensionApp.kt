@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.animation.slideOutHorizontally
 import com.woodimension.app.data.model.LandscapeNavPosition
+import com.woodimension.app.data.model.SidePillEnd
 import com.woodimension.app.data.model.NavBarStyle
 import androidx.compose.animation.core.spring
 import androidx.compose.ui.unit.IntOffset
@@ -43,6 +44,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.background
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
@@ -103,7 +105,10 @@ fun WoodimensionApp(
     unlockEvents: Flow<AchievementDefinition>,
     navBarStyle: NavBarStyle = NavBarStyle.Classic,
     landscapeNavPosition: LandscapeNavPosition = LandscapeNavPosition.Bottom,
+    sidePillEnd: SidePillEnd = SidePillEnd.Top,
     showLabels: Boolean = true,
+    /** Experimental: content blurs and fades into the tab title bar. */
+    fadingBars: Boolean = false,
 ) {
     val floatingNavBar = navBarStyle == NavBarStyle.Pill
     val navController = rememberNavController()
@@ -141,6 +146,9 @@ fun WoodimensionApp(
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
+            // The screen's colour behind everything, so the strip beside a side pill (or rail)
+            // matches the pages instead of showing the window behind as a square block.
+            .background(MaterialTheme.colorScheme.background)
             // Notes every touch anywhere in the app without taking it away from what's underneath.
             .noteTouches(idle),
     ) {
@@ -150,9 +158,11 @@ fun WoodimensionApp(
         val useRail = maxWidth >= 600.dp && maxHeight >= 480.dp
         // A phone turned sideways, with "Side" chosen in Appearance › Navigation bar.
         val phoneSide = !useRail && maxWidth > maxHeight && landscapeNavPosition == LandscapeNavPosition.Side
-        // On a phone, the side bar follows the camera: left when turned left, right when
-        // turned right. Tablets keep their rail on the left.
-        val sideOnRight = if (phoneSide) rememberSidePillOnRight() else false
+        // On a phone, the side bar sits at the end of the phone you chose: Top follows the
+        // camera (left when turned left, right when turned right), Bottom takes the other end.
+        // Tablets keep their rail on the left.
+        val cameraOnRight = if (phoneSide) rememberSidePillOnRight() else false
+        val sideOnRight = phoneSide && (cameraOnRight != (sidePillEnd == SidePillEnd.Bottom))
         val layout = when {
             useRail || (phoneSide && !floatingNavBar) -> NavLayout.Rail
             phoneSide -> NavLayout.SidePill
@@ -199,7 +209,9 @@ fun WoodimensionApp(
             CompositionLocalProvider(
                 LocalBottomBarInset provides if (layout == NavLayout.Pill) floatingBarSpace(showLabels) else 0.dp,
             ) {
-                WoodimensionNavHost(navController, Modifier.fillMaxSize().then(contentPadding))
+                CompositionLocalProvider(LocalFadingBars provides fadingBars) {
+                    WoodimensionNavHost(navController, Modifier.fillMaxSize().then(contentPadding), fadingBars = fadingBars)
+                }
             }
 
             when (layout) {

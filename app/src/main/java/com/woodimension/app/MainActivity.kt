@@ -117,7 +117,9 @@ class MainActivity : ComponentActivity() {
                                 unlockEvents = appViewModel.unlockEvents,
                                 navBarStyle = prefs.navBarStyle,
                                 landscapeNavPosition = prefs.landscapeNavPosition,
+                                sidePillEnd = prefs.sidePillEnd,
                                 showLabels = prefs.navLabels,
+                                fadingBars = prefs.experimental.fadingBarsOn,
                             )
                         }
                     }

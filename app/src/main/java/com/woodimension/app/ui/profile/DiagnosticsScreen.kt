@@ -1,5 +1,11 @@
 package com.woodimension.app.ui.profile
 
+import com.woodimension.app.ui.rememberScreenFade
+import com.woodimension.app.ui.fadingContent
+import com.woodimension.app.ui.fadingTopBar
+import com.woodimension.app.ui.barColors
+import com.woodimension.app.ui.paddingExceptTop
+import com.woodimension.app.designsystem.component.CircleBackButton
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -90,23 +96,30 @@ fun DiagnosticsScreen(
         scope.launch { snackbar.showSnackbar("Report copied") }
     }
 
+    val fade = rememberScreenFade()
+
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Send diagnostics") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") }
-                },
-            )
+            Box(Modifier.fadingTopBar(fade)) {
+                TopAppBar(
+                    colors = fade.barColors(),
+                    title = { Text("Send diagnostics", modifier = Modifier.padding(start = 8.dp)) },
+                    navigationIcon = {
+                        CircleBackButton(onBack)
+                    },
+                )
+            }
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding).imePadding(), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.fillMaxSize().fadingContent(fade).paddingExceptTop(padding).imePadding(), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier
                     .widthIn(max = 640.dp)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
+                    // Starts below the bar, but scrolls up under it.
+                    .padding(top = padding.calculateTopPadding())
                     .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {

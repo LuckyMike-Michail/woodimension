@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -139,7 +140,8 @@ internal fun FloatingNavigationBar(
             .padding(start = 12.dp, end = 12.dp, bottom = FloatingPillMargin),
         contentAlignment = Alignment.Center,
     ) {
-        val labelStyle = MaterialTheme.typography.labelLarge
+        // Bold, so the selected tab's name reads clearly in the capsule.
+        val labelStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
         // Room left for the selected name once every circle, gap and padding fits on screen.
@@ -339,14 +341,17 @@ private fun PillTab(
  */
 private class SidePillMetrics(
     val bubbleHeight: Dp,
+    /** Width of the bubble: wider with labels, so the name fits inside it. */
+    val bubbleWidth: Dp,
     /** Height of each item in the side pill. */
     val sideItemHeight: Dp,
     /** Gap above the bubble inside a side-pill item. */
     val sideItemTop: Dp,
 )
 
-private val LabelledMetrics = SidePillMetrics(bubbleHeight = 32.dp, sideItemHeight = 60.dp, sideItemTop = 6.dp)
-private val IconOnlyMetrics = SidePillMetrics(bubbleHeight = 40.dp, sideItemHeight = 52.dp, sideItemTop = 6.dp)
+// With labels the bubble holds the icon and the name together.
+private val LabelledMetrics = SidePillMetrics(bubbleHeight = 54.dp, bubbleWidth = 68.dp, sideItemHeight = 60.dp, sideItemTop = 3.dp)
+private val IconOnlyMetrics = SidePillMetrics(bubbleHeight = 40.dp, bubbleWidth = 56.dp, sideItemHeight = 52.dp, sideItemTop = 6.dp)
 
 private fun sideMetrics(showLabels: Boolean) = if (showLabels) LabelledMetrics else IconOnlyMetrics
 
@@ -359,7 +364,6 @@ internal val SidePillMargin: Dp = 12.dp
 /** Space the side pill takes from the left of the screen, including a small gap after it. */
 internal val SidePillSpace: Dp get() = SidePillMargin + SidePillWidth + 8.dp
 
-private val SideBubbleWidth = 56.dp
 private val SidePillPadding = 6.dp
 
 /**
@@ -435,8 +439,8 @@ internal fun FloatingSideNavigationBar(
                 Box(
                     Modifier
                         // Lambda form: the moving bubble is re-placed each frame, not recomposed.
-                        .offset { IntOffset(((SidePillWidth - SideBubbleWidth) / 2).roundToPx(), top.roundToPx()) }
-                        .width(SideBubbleWidth)
+                        .offset { IntOffset(((SidePillWidth - m.bubbleWidth) / 2).roundToPx(), top.roundToPx()) }
+                        .width(m.bubbleWidth)
                         .height((bottom - top).coerceAtLeast(m.bubbleHeight))
                         .clip(RoundedCornerShape(percent = 50))
                         .background(MaterialTheme.colorScheme.secondaryContainer),
@@ -451,6 +455,7 @@ internal fun FloatingSideNavigationBar(
                             showLabel = showLabels,
                             topPadding = m.sideItemTop,
                             bubbleHeight = m.bubbleHeight,
+                            bubbleWidth = m.bubbleWidth,
                             modifier = Modifier.width(SidePillWidth).height(m.sideItemHeight),
                         )
                     }
@@ -468,13 +473,15 @@ private fun SidePillItem(
     showLabel: Boolean,
     topPadding: Dp,
     bubbleHeight: Dp,
+    bubbleWidth: Dp,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val reduced = LocalReducedMotion.current
     val colorSpec = if (reduced) snap() else NavMotion.pillColor
     val iconColor by animateColorAsState(if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant, colorSpec, label = "pillIcon")
-    val labelColor by animateColorAsState(if (selected) colors.onSurface else colors.onSurfaceVariant, colorSpec, label = "pillLabel")
+    // The selected name sits inside the bubble, so it takes the bubble's text colour.
+    val labelColor by animateColorAsState(if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant, colorSpec, label = "pillLabel")
     val scale by animateFloatAsState(
         if (selected) 1.12f else 1f,
         spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
@@ -487,7 +494,7 @@ private fun SidePillItem(
         if (pressed) NavMotion.pressDown else NavMotion.pressRelease,
         label = "sidePillPress",
     )
-    val labelStyle = MaterialTheme.typography.labelMedium
+    val labelStyle = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
 
     Column(
         modifier
@@ -510,7 +517,12 @@ private fun SidePillItem(
             .padding(top = topPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.height(bubbleHeight), contentAlignment = Alignment.Center) {
+        // The icon and its name, centred in the space the bubble covers.
+        Column(
+            Modifier.height(bubbleHeight).width(bubbleWidth),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Icon(
                 if (selected) destination.selectedIcon else destination.unselectedIcon,
                 contentDescription = null,
@@ -522,17 +534,17 @@ private fun SidePillItem(
                         scaleY = scale
                     },
             )
-        }
-        if (showLabel) {
-            Spacer(Modifier.height(4.dp))
-            // Shrinks slightly if needed so long labels like "Collection" always fit whole.
-            BasicText(
-                text = destination.label,
-                style = labelStyle.copy(color = labelColor, textAlign = TextAlign.Center),
-                maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = labelStyle.fontSize),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
-            )
+            if (showLabel) {
+                Spacer(Modifier.height(3.dp))
+                // Shrinks slightly if needed so long labels like "Collection" fit whole inside the bubble.
+                BasicText(
+                    text = destination.label,
+                    style = labelStyle.copy(color = labelColor, textAlign = TextAlign.Center),
+                    maxLines = 1,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = labelStyle.fontSize),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp),
+                )
+            }
         }
     }
 }

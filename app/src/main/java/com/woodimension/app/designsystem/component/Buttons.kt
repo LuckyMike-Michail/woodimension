@@ -1,5 +1,9 @@
 package com.woodimension.app.designsystem.component
 
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -101,5 +105,16 @@ fun ExpressiveButton(
             onClick = click, modifier = buttonModifier, enabled = enabled, shape = shape,
             contentPadding = padding, interactionSource = interaction, content = content,
         )
+    }
+}
+
+/**
+ * The back arrow in a filled circle, used at the top left of Settings screens. The circle keeps
+ * it easy to see and tap, also when content fades under the bar.
+ */
+@Composable
+fun CircleBackButton(onBack: () -> Unit) {
+    FilledTonalIconButton(onClick = onBack, shape = CircleShape) {
+        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
     }
 }

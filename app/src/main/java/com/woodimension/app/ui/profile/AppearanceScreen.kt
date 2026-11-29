@@ -1,5 +1,11 @@
 package com.woodimension.app.ui.profile
 
+import com.woodimension.app.ui.rememberScreenFade
+import com.woodimension.app.ui.fadingContent
+import com.woodimension.app.ui.fadingTopBar
+import com.woodimension.app.ui.barColors
+import com.woodimension.app.ui.paddingExceptTop
+import com.woodimension.app.designsystem.component.CircleBackButton
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -42,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.woodimension.app.data.model.LandscapeNavPosition
+import com.woodimension.app.data.model.SidePillEnd
 import com.woodimension.app.data.model.MAX_BORDER_LEVEL
 import com.woodimension.app.data.model.NavBarStyle
 import com.woodimension.app.data.model.MAX_HIGHLIGHT_LEVEL
@@ -74,24 +81,31 @@ fun AppearanceScreen(
     val tintActive = (prefs.colorTheme != ColorTheme.Woodimension && prefs.colorTheme.isAvailable()) ||
         (prefs.oledBlack && dark)
 
+    val fade = rememberScreenFade()
+
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
-                title = { Text("Appearance", fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") }
-                },
-                scrollBehavior = scrollBehavior,
-            )
+            Box(Modifier.fadingTopBar(fade)) {
+                LargeTopAppBar(
+                    colors = fade.barColors(),
+                    title = { Text("Appearance", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp)) },
+                    navigationIcon = {
+                        CircleBackButton(onBack)
+                    },
+                    scrollBehavior = scrollBehavior,
+                )
+            }
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.fillMaxSize().fadingContent(fade).paddingExceptTop(padding), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier
                     .widthIn(max = 640.dp)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState())
+                    // Starts below the bar, but scrolls up under it.
+                    .padding(top = padding.calculateTopPadding()),
             ) {
                 SettingsSectionHeader("Theme and colours")
                 SettingsGroup {
@@ -149,7 +163,13 @@ fun AppearanceScreen(
                                 append(if (prefs.navBarStyle == NavBarStyle.Pill) "Pill" else "Classic")
                                 if (!prefs.navLabels) append(", icons only")
                                 append(" · landscape ")
-                                append(if (prefs.landscapeNavPosition == LandscapeNavPosition.Side) "side" else "bottom")
+                                append(
+                                    when {
+                                        prefs.landscapeNavPosition != LandscapeNavPosition.Side -> "bottom"
+                                        prefs.sidePillEnd == SidePillEnd.Top -> "side, top"
+                                        else -> "side, bottom"
+                                    },
+                                )
                             },
                             onClick = {
                                 haptics.click()
