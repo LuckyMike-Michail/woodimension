@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
+import { RoundBack } from './components/ui'
 import { Icon, type IconName } from './components/Icons'
 import { Tour } from './components/Tour'
 import { navKind, revealOnScroll, transitionPage } from './motion'
@@ -49,6 +50,8 @@ export function App() {
   const [theme, setTheme] = useState<Theme>(() => readPref<Theme>('theme', 'system'))
   const [reducedMotion, setReducedMotion] = useState(() => readPref('reducedMotion', false))
   const [performance, setPerformance] = useState<Performance>(() => readPref<Performance>('performance', 'default'))
+  // Experimental (Settings › Experimental): on phones, content blurs and fades into the top bar.
+  const [fadingBars, setFadingBars] = useState(() => readPref('fadingBars', false))
   const [designs, setDesigns] = useState<Design[]>([])
   const [passports, setPassports] = useState<Passport[]>([])
   const [storageReady, setStorageReady] = useState(false)
@@ -111,6 +114,12 @@ export function App() {
   }, [theme])
   useEffect(() => { document.documentElement.classList.toggle('reduce-motion', reducedMotion); writePref('reducedMotion', reducedMotion) }, [reducedMotion])
   useEffect(() => { document.documentElement.dataset.performance = performance; writePref('performance', performance) }, [performance])
+  useEffect(() => { document.documentElement.classList.toggle('fading-bars', fadingBars); writePref('fadingBars', fadingBars) }, [fadingBars])
+
+  // Settings and What's new are deeper screens: their round back button returns to the last tab.
+  const lastTab = useRef<Route>('home')
+  if (route !== 'settings' && route !== 'whats-new') lastTab.current = route
+  const deep = route === 'settings' || route === 'whats-new'
 
   const navigate: Navigate = useCallback((path) => { location.hash = `/${path}` }, [])
 
@@ -149,9 +158,18 @@ export function App() {
         </div>
       </aside>
       <div className="main">
-        <header className="mobile-header">
-          <Brand onClick={() => navigate('home')} />
-          <button className={route === 'settings' || route === 'whats-new' ? 'icon-button active' : 'icon-button'} onClick={() => navigate('settings')} aria-label="Open settings"><Icon name="settings" /></button>
+        <header className={deep ? 'mobile-header deep' : 'mobile-header'}>
+          {deep ? (
+            <>
+              <RoundBack onClick={() => navigate(route === 'whats-new' ? 'settings' : lastTab.current)} label={route === 'whats-new' ? 'Settings' : 'previous page'} />
+              <span className="header-title">{route === 'whats-new' ? 'What’s new' : 'Settings'}</span>
+            </>
+          ) : (
+            <>
+              <Brand onClick={() => navigate('home')} />
+              <button className="icon-button" onClick={() => navigate('settings')} aria-label="Open settings"><Icon name="settings" /></button>
+            </>
+          )}
         </header>
         <main id="main" tabIndex={-1} ref={mainRef}>
           {route === 'home' && <Home navigate={navigate} />}
@@ -160,7 +178,7 @@ export function App() {
           {route === 'collection' && <Collection tab={params[0]} data={data} navigate={navigate} />}
           {route === 'orders' && <Orders />}
           {route === 'labs' && <Labs />}
-          {route === 'settings' && <Settings key={visit} installOpen={params[0] === 'install'} {...{ theme, setTheme, reducedMotion, setReducedMotion, performance, setPerformance, persist }} onReplayTour={() => setTour('replay')} navigate={navigate} />}
+          {route === 'settings' && <Settings key={visit} installOpen={params[0] === 'install'} {...{ theme, setTheme, reducedMotion, setReducedMotion, performance, setPerformance, fadingBars, setFadingBars, persist }} onReplayTour={() => setTour('replay')} navigate={navigate} />}
           {route === 'whats-new' && <WhatsNew navigate={navigate} />}
         </main>
       </div>

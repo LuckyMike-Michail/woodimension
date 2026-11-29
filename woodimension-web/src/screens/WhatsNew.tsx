@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { Navigate } from '../App'
 import { Icon, type IconName } from '../components/Icons'
 import { APP_VERSION } from '../version'
@@ -12,6 +13,26 @@ interface Change { icon: IconName; tone: Tone; title: string; detail: string }
 interface Release { version: string; summary: string; sections: { title: 'Added' | 'Changed' | 'Fixed'; changes: Change[] }[] }
 
 const RELEASES: Release[] = [
+  {
+    version: '0.1.6',
+    summary: 'The Android app’s newer look: round back buttons, bolder navigation and an experimental fading top bar.',
+    sections: [
+      {
+        title: 'Added',
+        changes: [
+          { icon: 'sparkle', tone: 'forest', title: 'Fading interfaces (experimental)', detail: 'Turn it on in Settings › Experimental. On phones the top bar stays at the top, and content softly blurs and fades into it as you scroll.' },
+        ],
+      },
+      {
+        title: 'Changed',
+        changes: [
+          { icon: 'back', tone: 'terra', title: 'Round back buttons', detail: 'Settings and What’s new have a round back button at the top left on phones, which takes you back to where you were.' },
+          { icon: 'home', tone: 'beige', title: 'Bolder navigation', detail: 'The tab names in the navigation bar and sidebar are bold.' },
+          { icon: 'check', tone: 'forest', title: 'A tidier What’s new', detail: 'This page opens on the newest version. Show all versions and their features, at the bottom, brings back the rest.' },
+        ],
+      },
+    ],
+  },
   {
     version: '0.1.5',
     summary: 'An even quicker welcome tour that rests when you do, and Balanced animations.',
@@ -132,15 +153,18 @@ const RELEASES: Release[] = [
 ]
 
 export function WhatsNew({ navigate }: { navigate: Navigate }) {
+  // Only the newest version at first, like the app; the rest on request.
+  const [showAll, setShowAll] = useState(false)
+  const shown = showAll ? RELEASES : RELEASES.slice(0, 1)
   return (
     <div className="page whats-new-page">
-      <button className="text-link back-link" onClick={() => navigate('settings')}><Icon name="back" />Settings</button>
+      <button className="back-link" onClick={() => navigate('settings')}><span className="round-back" aria-hidden="true"><Icon name="back" /></span>Settings</button>
       <header className="page-header">
         <span className="eyebrow">Woodimension Web</span>
         <h1>What’s new</h1>
         <p>Everything that has been added, changed or fixed in the web version, newest first. You’re using version {APP_VERSION}.</p>
       </header>
-      {RELEASES.map((release) => (
+      {shown.map((release) => (
         <section className="release-card" key={release.version} aria-labelledby={`release-${release.version}`}>
           <div className="release-head">
             <h2 id={`release-${release.version}`}>Version {release.version}</h2>
@@ -162,6 +186,11 @@ export function WhatsNew({ navigate }: { navigate: Navigate }) {
           ))}
         </section>
       ))}
+      {RELEASES.length > 1 && (
+        <button className="button secondary show-all" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll}>
+          {showAll ? 'Show only the newest version' : 'Show all versions and their features'}
+        </button>
+      )}
     </div>
   )
 }

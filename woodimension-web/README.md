@@ -62,6 +62,13 @@ No advertising, analytics, tracking scripts or automatic diagnostics. "Prepare d
 
 Automated checks run in Chrome. Real-device checks on iPhone/iPad Safari, Huawei Browser, Samsung Internet and Android Chrome still need to be done and recorded before claiming compatibility.
 
+## Changes in 0.1.6
+
+- The Android app's newer look. Settings and What's new have a round back button at the top left on phones, with the screen's title beside it.
+- Bold tab names in the navigation bar and sidebar.
+- What's new opens on the newest version, with "Show all versions and their features" for the rest.
+- Settings › Experimental › Fading interfaces: on phones the top bar stays at the top, and content blurs and fades into it as you scroll (no blur in Performance).
+
 ## Changes in 0.1.5
 
 - Quicker welcome tour: on the first visit the progress line comes in with the text after 2 seconds, and Next after 3.

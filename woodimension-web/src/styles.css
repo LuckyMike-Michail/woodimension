@@ -76,7 +76,7 @@ h3 { font-size: 1.18rem; }
 .brand small { display: block; font-size: .67rem; color: var(--muted); margin-top: 2px; }
 .icon { width: 22px; height: 22px; flex: none; }
 .nav-list { position: relative; display: flex; flex-direction: column; gap: 6px; }
-.nav-item { position: relative; z-index: 1; display: flex; align-items: center; gap: 13px; border: 0; border-radius: 18px; padding: 12px 15px; background: transparent; color: var(--muted); text-align: left; font-weight: 600; transition: color .2s, background .2s; }
+.nav-item { position: relative; z-index: 1; display: flex; align-items: center; gap: 13px; border: 0; border-radius: 18px; padding: 12px 15px; background: transparent; color: var(--muted); text-align: left; font-weight: 700; transition: color .2s, background .2s; }
 .nav-item.active { color: var(--green); }
 .nav-item.active .icon { fill: color-mix(in srgb, currentColor 22%, transparent); }
 @media (hover: hover) { .nav-item:not(.active):hover { background: color-mix(in srgb, var(--surface-2) 55%, transparent); color: var(--green); } }
@@ -275,8 +275,11 @@ h3 { font-size: 1.18rem; }
 
 /* ---------- What's new (screens/WhatsNew.tsx) ---------- */
 .settings-card .install-guide + .install-guide { margin-top: 10px; }
-.back-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: -10px 0 14px; }
-.back-link .icon { width: 20px; height: 20px; }
+.back-link { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; margin: -10px 0 14px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; }
+/* The round back button, like the Android app's (FilledTonalIconButton). */
+.round-back { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--surface-2); color: var(--ink); }
+.round-back .icon { width: 22px; height: 22px; }
+.show-all { display: flex; width: 100%; max-width: 760px; justify-content: center; margin-top: 8px; }
 .release-card { background: var(--surface); border: 1px solid var(--line); border-radius: 30px; padding: 26px; margin-bottom: 18px; max-width: 860px; }
 .release-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .release-head h2 { font-family: var(--font-display); font-size: 1.6rem; margin: 0; }
@@ -450,6 +453,19 @@ main { view-transition-name: page; }
   .mobile-header { display: flex; align-items: center; justify-content: space-between; padding: calc(12px + env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 12px max(18px, env(safe-area-inset-left)); background: var(--surface); border-bottom: 1px solid var(--line); }
   .mobile-header .brand { margin: 0; padding: 0; }
   .mobile-header .brand-mark { width: 35px; height: 35px; font-size: 1.2rem; }
+  /* Settings and What's new: round back button and the screen's title, with room between them. */
+  .mobile-header.deep { justify-content: flex-start; gap: 18px; min-height: 59px; box-sizing: border-box; }
+  .header-title { font-size: 1.2rem; font-weight: 700; }
+  .back-link { display: none; } /* phones use the header's round back button */
+  /* Experimental fading interfaces: the header stays at the top; its top 70% is solid, and down
+     the rest the page colour fades out over a blur of what scrolls underneath (no blur in
+     Performance). The pseudo-element carries it so the header's own content stays sharp. */
+  .fading-bars .mobile-header { position: sticky; top: 0; z-index: 20; background: transparent; border-bottom-color: transparent; isolation: isolate; }
+  .fading-bars .mobile-header::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(var(--cream) 70%, color-mix(in srgb, var(--cream) 55%, transparent) 88%, transparent);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    -webkit-mask-image: linear-gradient(#000 85%, transparent); mask-image: linear-gradient(#000 85%, transparent); }
+  .fading-bars[data-performance=performance] .mobile-header::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
   .icon-button { display: grid; place-items: center; border: 0; background: var(--surface-2); color: var(--ink); border-radius: 50%; width: 44px; height: 44px; }
   .icon-button.active { color: var(--green); }
   .mobile-nav { display: block; position: fixed; z-index: 10; left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); }

@@ -18,10 +18,11 @@ const PERSIST_COPY: Record<PersistState, string> = {
   unsupported: 'This browser doesn’t say whether it keeps site data. Keep a backup of important designs.',
 }
 
-export function Settings({ theme, setTheme, reducedMotion, setReducedMotion, performance, setPerformance, persist, installOpen, onReplayTour, navigate }: {
+export function Settings({ theme, setTheme, reducedMotion, setReducedMotion, performance, setPerformance, fadingBars, setFadingBars, persist, installOpen, onReplayTour, navigate }: {
   theme: Theme; setTheme: (t: Theme) => void
   reducedMotion: boolean; setReducedMotion: (v: boolean) => void
   performance: Performance; setPerformance: (p: Performance) => void
+  fadingBars: boolean; setFadingBars: (on: boolean) => void
   persist: PersistState; installOpen: boolean; onReplayTour: () => void; navigate: Navigate
 }) {
   const [installHint, setInstallHint] = useState(installOpen)
@@ -42,6 +43,12 @@ export function Settings({ theme, setTheme, reducedMotion, setReducedMotion, per
           <Toggle checked={reducedMotion} onChange={setReducedMotion} label="Reduce motion" /></div>
         <div className="setting-row"><div><strong>Animation</strong><small>Performance keeps movement to a minimum on older devices.</small></div>
           <ChoiceGroup label="Animation" value={performance} onChange={setPerformance} options={PERFORMANCE} /></div>
+      </section>
+
+      <section className="settings-card">
+        <h2>Experimental</h2>
+        <div className="setting-row"><div><strong>Fading interfaces</strong><small>On phones, content softly blurs and fades into the top bar as you scroll, like the Android app’s experiment. Unfinished, so it may change or look odd. Performance keeps the fade without the blur.</small></div>
+          <Toggle checked={fadingBars} onChange={setFadingBars} label="Fading interfaces" /></div>
       </section>
 
       <section className="settings-card">

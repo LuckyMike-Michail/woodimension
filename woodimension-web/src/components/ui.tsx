@@ -1,4 +1,5 @@
 import { useId, type InputHTMLAttributes, type ReactNode } from 'react'
+import { Icon } from './Icons'
 
 export function PageHeader({ kicker, title, copy }: { kicker: string; title: string; copy: string }) {
   return <div className="page-header"><span className="eyebrow">{kicker}</span><h1>{title}</h1><p>{copy}</p></div>
@@ -51,4 +52,9 @@ export function ChoiceGroup<T extends string>({ label, options, value, onChange,
 
 export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return <button type="button" role="switch" aria-checked={checked} aria-label={label} className={checked ? 'toggle on' : 'toggle'} onClick={() => onChange(!checked)}><span /></button>
+}
+
+/** The round back button of deeper screens (Settings, What's new), like the Android app's. */
+export function RoundBack({ onClick, label }: { onClick: () => void; label: string }) {
+  return <button className="round-back" onClick={onClick} aria-label={`Back to ${label}`}><Icon name="back" /></button>
 }
