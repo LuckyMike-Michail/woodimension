@@ -590,6 +590,33 @@ main { view-transition-name: page; }
 .badge-how p { margin: 0; }
 :root[data-performance=quality] .badge-detail .badge-art.unlocked { animation: badge-pop .65s cubic-bezier(.22, 1, .36, 1) both; }
 
+/* ---------- Labs ---------- */
+.labs-page .labs-section { margin-bottom: 34px; }
+.labs-section h2 { font-size: 1.3rem; margin: 0 0 14px; }
+.lab-card summary, .news-card summary { list-style: none; cursor: pointer; }
+.lab-card summary::-webkit-details-marker, .news-card summary::-webkit-details-marker { display: none; }
+.lab-card h3, .news-card h3 { margin: 10px 0 4px; }
+.lab-card summary p, .news-card summary p { margin: 0; }
+.lab-card[open], .news-card[open] { border-color: var(--terracotta); }
+.lab-details { margin: 12px 0; }
+.dev-progress { display: grid; gap: 6px; margin-top: 8px; }
+.dev-progress small { color: var(--muted); font-weight: 700; font-size: .75rem; }
+.dev-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.dev-bar span { height: 8px; border-radius: 99px; background: var(--surface-2); }
+.dev-bar span.done { background: var(--green); }
+.dev-labels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; font-size: .68rem; color: var(--muted); }
+.dev-labels .current { color: var(--green); font-weight: 700; }
+.poll-list, .news-list { display: grid; gap: 14px; }
+.poll-card h3 { margin: 10px 0 4px; }
+.poll-card > p { margin: 0 0 12px; color: var(--muted); }
+.poll-options { display: grid; gap: 8px; margin-bottom: 10px; }
+.poll-option { display: grid; gap: 2px; text-align: left; padding: 12px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--cream); color: var(--ink); font: inherit; cursor: pointer; }
+.poll-option small { color: var(--muted); }
+.poll-option.chosen { border-color: var(--green); background: color-mix(in srgb, var(--green) 16%, var(--cream)); }
+.poll-option.chosen strong::after { content: '  ✓'; color: var(--green); }
+.poll-option:disabled { opacity: .55; cursor: default; }
+.news-card p { margin: 10px 0 0; }
+
 /* ---------- Tablet and phone ---------- */
 @media (max-width: 900px) {
   .sidebar { display: none; }

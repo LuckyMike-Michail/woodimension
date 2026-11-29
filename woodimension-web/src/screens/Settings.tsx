@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { readPref, writePref } from '../storage'
 import { Icon } from '../components/Icons'
 import { ChoiceGroup, PageHeader, Toggle } from '../components/ui'
 import { ANDROID_RELEASES_URL, isAndroid, isIOS, isStandalone } from '../platform'
@@ -32,6 +33,8 @@ export function Settings({ theme, setTheme, reducedMotion, setReducedMotion, per
     try { await navigator.clipboard.writeText(text); setDiagnostics({ text, copied: true }) } catch { setDiagnostics({ text, copied: false }) }
   }
 
+  const [previews, setPreviewsState] = useState(() => readPref('featurePreviews', false))
+  const setPreviews = (on: boolean) => { setPreviewsState(on); writePref('featurePreviews', on) }
   return (
     <div className="page settings-page">
       <PageHeader kicker="Settings" title="Make it feel comfortable" copy="These preferences are stored in this browser only. They aren’t account settings." />
@@ -49,6 +52,8 @@ export function Settings({ theme, setTheme, reducedMotion, setReducedMotion, per
         <h2>Experimental</h2>
         <div className="setting-row"><div><strong>Fading interfaces</strong><small>On phones, content softly blurs and fades into the top bar as you scroll, like the Android app’s experiment. Unfinished, so it may change or look odd. Performance keeps the fade without the blur.</small></div>
           <Toggle checked={fadingBars} onChange={setFadingBars} label="Fading interfaces" /></div>
+        <div className="setting-row"><div><strong>Feature previews</strong><small>Early looks at ideas in Woodimension Labs. They don’t do anything yet.</small></div>
+          <Toggle checked={previews} onChange={setPreviews} label="Feature previews" /></div>
       </section>
 
       <section className="settings-card">

@@ -217,7 +217,7 @@ export function App() {
           {route === 'badge' && <Badge key={params[0]} id={params[0]} data={data} navigate={navigate} />}
           {route === 'order' && <Order key={params[0]} reference={params[0]} data={data} navigate={navigate} />}
           {route === 'orders' && <Orders sent={params[0] === 'sent' ? params[1] : undefined} data={data} navigate={navigate} />}
-          {route === 'labs' && <Labs />}
+          {route === 'labs' && <Labs navigate={navigate} />}
           {route === 'settings' && <Settings key={visit} installOpen={params[0] === 'install'} {...{ theme, setTheme, reducedMotion, setReducedMotion, performance, setPerformance, fadingBars, setFadingBars, persist }} onReplayTour={() => setTour('replay')} navigate={navigate} />}
           {route === 'whats-new' && <WhatsNew navigate={navigate} />}
         </main>

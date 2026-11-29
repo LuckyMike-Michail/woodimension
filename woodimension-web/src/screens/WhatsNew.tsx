@@ -14,6 +14,20 @@ interface Release { version: string; summary: string; sections: { title: 'Added'
 
 const RELEASES: Release[] = [
   {
+    version: '0.2.15',
+    summary: 'Woodimension Labs, like the Android app’s.',
+    sections: [
+      {
+        title: 'Added',
+        changes: [
+          { icon: 'labs', tone: 'forest', title: 'Projects by stage', detail: 'Material experiments, prototypes, ideas being explored and planned work, each opening to its details and development progress.' },
+          { icon: 'check', tone: 'terra', title: 'Sample community polls', detail: 'The Android demo build’s three sample polls. One vote each, kept in this browser; no results are shown because there are no real votes.' },
+          { icon: 'sparkle', tone: 'beige', title: 'Feature previews and workshop news', detail: 'Turn on Feature previews in Settings › Experimental for early looks at ideas. Workshop news lists Woodimension’s announcements, and can put the spruce news back on Home.' },
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.1',
     summary: 'A fuller collection: a display shelf, official collections, passports and every badge.',
     sections: [

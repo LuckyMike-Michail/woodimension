@@ -62,6 +62,10 @@ No advertising, analytics, tracking scripts or automatic diagnostics. "Prepare d
 
 Automated checks run in Chrome. Real-device checks on iPhone/iPad Safari, Huawei Browser, Samsung Internet and Android Chrome still need to be done and recorded before claiming compatibility.
 
+## Changes in 0.2.15
+
+- Woodimension Labs, like the Android app's: projects grouped by stage with details and development progress; the demo build's three sample polls (one vote each, kept in the browser, no results); feature previews behind Settings › Experimental; workshop news, which can restore the spruce news on Home.
+
 ## Changes in 0.2.1
 
 - Collection, like the Android app's: My pieces (was Product passports) as a grid, a list or a virtual display shelf in birch or spruce (tap a piece, then a spot; kept in the browser); official collections with progress; favourites.
