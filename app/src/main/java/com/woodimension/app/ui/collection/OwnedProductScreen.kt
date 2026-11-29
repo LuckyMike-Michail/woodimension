@@ -1,5 +1,12 @@
 package com.woodimension.app.ui.collection
 
+import com.woodimension.app.ui.rememberScreenFade
+import com.woodimension.app.ui.fadingContent
+import com.woodimension.app.ui.fadingTopBar
+import com.woodimension.app.ui.barColors
+import com.woodimension.app.ui.paddingExceptTop
+import com.woodimension.app.designsystem.component.CircleBackButton
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -91,32 +98,35 @@ fun OwnedProductScreen(
     state.product?.let { lastShown.product = it }
     val product = state.product ?: if (state.isRemoving) lastShown.product else null
 
+    val fade = rememberScreenFade()
+
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Product details") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                actions = {
-                    if (product != null && !state.isRemoving) {
-                        IconButton(onClick = {
-                            haptics.toggle(!product.isFavourite)
-                            viewModel.toggleFavourite()
-                        }) {
-                            Icon(
-                                if (product.isFavourite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                                contentDescription = if (product.isFavourite) "Remove from favourites" else "Add to favourites",
-                            )
+            Box(Modifier.fadingTopBar(fade)) {
+                TopAppBar(
+                    colors = fade.barColors(),
+                    title = { Text("Product details", modifier = Modifier.padding(start = 8.dp)) },
+                    navigationIcon = {
+                        CircleBackButton(onBack)
+                    },
+                    actions = {
+                        if (product != null && !state.isRemoving) {
+                            IconButton(onClick = {
+                                haptics.toggle(!product.isFavourite)
+                                viewModel.toggleFavourite()
+                            }) {
+                                Icon(
+                                    if (product.isFavourite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                    contentDescription = if (product.isFavourite) "Remove from favourites" else "Add to favourites",
+                                )
+                            }
+                            IconButton(onClick = { confirmDelete = true }) {
+                                Icon(Icons.Rounded.Delete, contentDescription = "Remove from collection")
+                            }
                         }
-                        IconButton(onClick = { confirmDelete = true }) {
-                            Icon(Icons.Rounded.Delete, contentDescription = "Remove from collection")
-                        }
-                    }
-                },
-            )
+                    },
+                )
+            }
         },
     ) { padding ->
         when {
@@ -133,7 +143,8 @@ fun OwnedProductScreen(
                     haptics.tick()
                     viewModel.setShelf(it)
                 },
-                modifier = Modifier.padding(padding),
+                modifier = Modifier.fadingContent(fade).paddingExceptTop(padding),
+                topInset = padding.calculateTopPadding(),
             )
         }
     }
@@ -160,6 +171,8 @@ private fun ProductDetailsContent(
     dimensions: String,
     onShelfSelected: (Shelf?) -> Unit,
     modifier: Modifier = Modifier,
+    /** Space for the top bar, inside the scroll so content can pass under the bar. */
+    topInset: Dp = 0.dp,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -172,6 +185,8 @@ private fun ProductDetailsContent(
         modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
+            // Starts below the bar, but scrolls up under it.
+            .padding(top = topInset)
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

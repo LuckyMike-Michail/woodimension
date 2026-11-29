@@ -3,6 +3,22 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.2.9
+
+Round back buttons and the fading title bar everywhere. Everything below is new since 0.2.8.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Every screen with a back button now has the round back button, with more room before the title
+• Fading interfaces (experimental) now works on every screen: content blurs and fades into the top bar as you scroll
+```
+
+### Changed
+
+- **Round back buttons on every remaining screen:** Product catalogue, product pages, your registered products (with their passport), wood pages, care guides, Woodimension Labs, My orders, order tracking, badge details, Navigation bar, Register a product and Review & request, with a little more space between the button and the title.
+- **Fading interfaces (experimental) on those screens too.** With it on in Settings › Experimental features, content on every screen now scrolls up under the top bar and softly blurs and fades into it.
+
 ## 0.2.8
 
 A big look-and-feel update: an experimental fading title bar, a clearer side pill in landscape,

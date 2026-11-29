@@ -1,5 +1,12 @@
 package com.woodimension.app.ui.catalog
 
+import com.woodimension.app.ui.rememberScreenFade
+import com.woodimension.app.ui.fadingContent
+import com.woodimension.app.ui.fadingTopBar
+import com.woodimension.app.ui.barColors
+import com.woodimension.app.ui.paddingExceptTop
+import com.woodimension.app.designsystem.component.CircleBackButton
+import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -131,16 +138,20 @@ fun CatalogueScreen(
     val studioOnly by viewModel.studioOnly.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val haptics = rememberWoodHaptics()
+    val fade = rememberScreenFade()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
-                title = { Text("Product catalogue") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") }
-                },
-                scrollBehavior = scrollBehavior,
-            )
+            Box(Modifier.fadingTopBar(fade)) {
+                LargeTopAppBar(
+                    colors = fade.barColors(),
+                    title = { Text("Product catalogue", modifier = Modifier.padding(start = 8.dp)) },
+                    navigationIcon = {
+                        CircleBackButton(onBack)
+                    },
+                    scrollBehavior = scrollBehavior,
+                )
+            }
         },
     ) { padding ->
         AnimatedContent(
@@ -149,7 +160,7 @@ fun CatalogueScreen(
             // A plain crossfade, which also suits Reduce motion.
             transitionSpec = { fadeIn() togetherWith fadeOut() },
             label = "catalogueState",
-            modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
+            modifier = Modifier.fillMaxSize().fadingContent(fade),
         ) { current ->
             when (current) {
                 CatalogueState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -165,7 +176,7 @@ fun CatalogueScreen(
                     message = current.message,
                     actionLabel = "Try again",
                     onAction = viewModel::load,
-                    modifier = Modifier.padding(top = 48.dp),
+                    modifier = Modifier.padding(top = padding.calculateTopPadding() + 48.dp),
                 )
                 is CatalogueState.Loaded -> {
                     val products = if (studioOnly) current.products.filter { it.isStudioReady } else current.products
@@ -173,6 +184,7 @@ fun CatalogueScreen(
                         columns = GridCells.Adaptive(minSize = 168.dp),
                         contentPadding = PaddingValues(
                             start = 16.dp, end = 16.dp,
+                            top = padding.calculateTopPadding(),
                             bottom = padding.calculateBottomPadding() + 24.dp,
                         ),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -226,14 +238,18 @@ fun ProductDetailScreen(
     viewModel: ProductDetailViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val product = viewModel.product
+    val fade = rememberScreenFade()
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(product?.category?.shortName ?: "Product") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") }
-                },
-            )
+            Box(Modifier.fadingTopBar(fade)) {
+                TopAppBar(
+                    colors = fade.barColors(),
+                    title = { Text(product?.category?.shortName ?: "Product", modifier = Modifier.padding(start = 8.dp)) },
+                    navigationIcon = {
+                        CircleBackButton(onBack)
+                    },
+                )
+            }
         },
     ) { padding ->
         if (product == null) {
@@ -246,7 +262,7 @@ fun ProductDetailScreen(
                 modifier = Modifier.padding(padding).padding(top = 48.dp),
             )
         } else {
-            ProductDetailContent(product, onDesign, onRegister, Modifier.padding(padding))
+            ProductDetailContent(product, onDesign, onRegister, Modifier.fadingContent(fade).paddingExceptTop(padding), topInset = padding.calculateTopPadding())
         }
     }
 }
@@ -257,6 +273,8 @@ private fun ProductDetailContent(
     onDesign: (categoryId: String) -> Unit,
     onRegister: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Space for the top bar, inside the scroll so content can pass under the bar. */
+    topInset: Dp = 0.dp,
 ) {
     val canDesign = product.isStudioReady
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -264,6 +282,8 @@ private fun ProductDetailContent(
             Modifier
                 .widthIn(max = 640.dp)
                 .verticalScroll(rememberScrollState())
+                // Starts below the bar, but scrolls up under it.
+                .padding(top = topInset)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {

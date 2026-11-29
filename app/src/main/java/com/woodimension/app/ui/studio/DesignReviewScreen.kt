@@ -1,5 +1,12 @@
 package com.woodimension.app.ui.studio
 
+import com.woodimension.app.ui.rememberScreenFade
+import com.woodimension.app.ui.fadingContent
+import com.woodimension.app.ui.fadingTopBar
+import com.woodimension.app.ui.barColors
+import com.woodimension.app.ui.paddingExceptTop
+import com.woodimension.app.designsystem.component.CircleBackButton
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -170,12 +177,16 @@ fun DesignReviewScreen(
             }
         }
     }
+    val fade = rememberScreenFade()
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Review your design") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } },
-            )
+            Box(Modifier.fadingTopBar(fade)) {
+                TopAppBar(
+                    colors = fade.barColors(),
+                    title = { Text("Review your design", modifier = Modifier.padding(start = 8.dp)) },
+                    navigationIcon = { CircleBackButton(onBack) },
+                )
+            }
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
@@ -187,13 +198,13 @@ fun DesignReviewScreen(
                 message = "Save the design in Creative Studio first.", actionLabel = "Go back", onAction = onBack,
                 modifier = Modifier.padding(padding).padding(top = 48.dp),
             )
-            else -> ReviewContent(state, design, viewModel, onEdit, Modifier.padding(padding))
+            else -> ReviewContent(state, design, viewModel, onEdit, Modifier.fadingContent(fade).paddingExceptTop(padding), topInset = padding.calculateTopPadding())
         }
     }
 }
 
 @Composable
-private fun ReviewContent(state: DesignReviewUiState, design: Design, viewModel: DesignReviewViewModel, onEdit: () -> Unit, modifier: Modifier) {
+private fun ReviewContent(state: DesignReviewUiState, design: Design, viewModel: DesignReviewViewModel, onEdit: () -> Unit, modifier: Modifier, topInset: Dp = 0.dp) {
     val product = state.product
     Box(modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
         Column(
@@ -201,6 +212,8 @@ private fun ReviewContent(state: DesignReviewUiState, design: Design, viewModel:
                 .widthIn(max = 640.dp)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
+                // Starts below the bar, but scrolls up under it.
+                .padding(top = topInset)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {

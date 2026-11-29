@@ -1,5 +1,12 @@
 package com.woodimension.app.ui.profile
 
+import com.woodimension.app.ui.rememberScreenFade
+import com.woodimension.app.ui.fadingContent
+import com.woodimension.app.ui.fadingTopBar
+import com.woodimension.app.ui.barColors
+import com.woodimension.app.ui.paddingExceptTop
+import com.woodimension.app.designsystem.component.CircleBackButton
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -71,24 +78,30 @@ fun AchievementDetailScreen(
     viewModel: AchievementDetailViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val fade = rememberScreenFade()
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Badge") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } },
-            )
+            Box(Modifier.fadingTopBar(fade)) {
+                TopAppBar(
+                    colors = fade.barColors(),
+                    title = { Text("Badge", modifier = Modifier.padding(start = 8.dp)) },
+                    navigationIcon = { CircleBackButton(onBack) },
+                )
+            }
         },
     ) { padding ->
         val a = state.achievement
         when {
             !state.loaded -> Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { WoodLoadingIndicator() }
             a == null -> EmptyState(Icons.Rounded.EmojiEvents, "Badge not found", "This badge isn't in this version.", Modifier.padding(padding))
-            else -> Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+            else -> Box(Modifier.fillMaxSize().fadingContent(fade).paddingExceptTop(padding), contentAlignment = Alignment.TopCenter) {
                 Column(
                     Modifier
                         .widthIn(max = 560.dp)
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
+                        // Starts below the bar, but scrolls up under it.
+                        .padding(top = padding.calculateTopPadding())
                         .padding(horizontal = 24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(14.dp),

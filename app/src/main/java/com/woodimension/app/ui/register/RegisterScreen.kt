@@ -1,5 +1,12 @@
 package com.woodimension.app.ui.register
 
+import com.woodimension.app.ui.rememberScreenFade
+import com.woodimension.app.ui.fadingContent
+import com.woodimension.app.ui.fadingTopBar
+import com.woodimension.app.ui.barColors
+import com.woodimension.app.ui.paddingExceptTop
+import com.woodimension.app.designsystem.component.CircleBackButton
+import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -76,16 +83,19 @@ fun RegisterScreen(
         if (state is RegisterUiState.Failure) haptics.reject()
     }
 
+    val fade = rememberScreenFade()
+
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Register a product") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-                    }
-                },
-            )
+            Box(Modifier.fadingTopBar(fade)) {
+                TopAppBar(
+                    colors = fade.barColors(),
+                    title = { Text("Register a product", modifier = Modifier.padding(start = 8.dp)) },
+                    navigationIcon = {
+                        CircleBackButton(onBack)
+                    },
+                )
+            }
         },
     ) { padding ->
         AnimatedContent(
@@ -94,15 +104,18 @@ fun RegisterScreen(
             label = "registerContent",
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .fadingContent(fade)
+                .paddingExceptTop(padding),
         ) { success ->
             val current = state
             if (success && current is RegisterUiState.Success) {
-                SuccessCelebration(
-                    product = current.product,
-                    onViewProduct = { onViewProduct(current.product.id) },
-                    onRegisterAnother = viewModel::reset,
-                )
+                Box(Modifier.padding(top = padding.calculateTopPadding())) {
+                    SuccessCelebration(
+                        product = current.product,
+                        onViewProduct = { onViewProduct(current.product.id) },
+                        onRegisterAnother = viewModel::reset,
+                    )
+                }
             } else {
                 RegisterForm(
                     viewModel = viewModel,
@@ -111,6 +124,7 @@ fun RegisterScreen(
                         haptics.click()
                         viewModel.submit()
                     },
+                    topInset = padding.calculateTopPadding(),
                 )
             }
         }
@@ -118,7 +132,7 @@ fun RegisterScreen(
 }
 
 @Composable
-private fun RegisterForm(viewModel: RegisterViewModel, state: RegisterUiState, onSubmit: () -> Unit) {
+private fun RegisterForm(viewModel: RegisterViewModel, state: RegisterUiState, onSubmit: () -> Unit, topInset: Dp = 0.dp) {
     val verifying = state is RegisterUiState.Verifying
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
@@ -126,6 +140,8 @@ private fun RegisterForm(viewModel: RegisterViewModel, state: RegisterUiState, o
                 .widthIn(max = 560.dp)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
+                // Starts below the bar, but scrolls up under it.
+                .padding(top = topInset)
                 .imePadding()
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),

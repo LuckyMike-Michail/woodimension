@@ -96,6 +96,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("0.2.9", Changes029),
         Release("0.2.8", Changes028),
         Release("0.2.7", Changes027),
         Release("0.2.6", Changes026),
@@ -108,6 +109,18 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes029 = listOf(
+    ChangeSection(
+        "Changed",
+        listOf(
+            Change(Icons.Rounded.TouchApp, IconTone.Green, "Round back buttons everywhere",
+                "The catalogue, product pages, your products and passports, wood pages, care guides, Labs, orders, badges, Navigation bar, registration and Review & request now have the round back button, with more room before the title."),
+            Change(Icons.Rounded.AutoAwesome, IconTone.Lavender, "Fading interfaces on every screen",
+                "With the experiment on, content on every screen now softly blurs and fades into the top bar as you scroll."),
+        ),
+    ),
+)
 
 private val Changes028 = listOf(
     ChangeSection(

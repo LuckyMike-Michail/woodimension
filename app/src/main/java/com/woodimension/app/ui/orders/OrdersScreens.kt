@@ -1,5 +1,12 @@
 package com.woodimension.app.ui.orders
 
+import com.woodimension.app.ui.rememberScreenFade
+import com.woodimension.app.ui.fadingContent
+import com.woodimension.app.ui.fadingTopBar
+import com.woodimension.app.ui.barColors
+import com.woodimension.app.ui.paddingExceptTop
+import com.woodimension.app.designsystem.component.CircleBackButton
+import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -80,24 +87,28 @@ fun OrdersScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val haptics = rememberWoodHaptics()
+    val fade = rememberScreenFade()
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("My orders") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } },
-                actions = {
-                    if (state.availability.canUse) {
-                        val refreshing = state.sync is OrderSyncState.Refreshing
-                        IconButton(onClick = { if (!refreshing) viewModel.refresh() }) {
-                            if (refreshing) {
-                                ShapeShuffleIndicator(active = true, size = 28.dp)
-                            } else {
-                                Icon(Icons.Rounded.Refresh, contentDescription = "Refresh orders")
+            Box(Modifier.fadingTopBar(fade)) {
+                TopAppBar(
+                    colors = fade.barColors(),
+                    title = { Text("My orders", modifier = Modifier.padding(start = 8.dp)) },
+                    navigationIcon = { CircleBackButton(onBack) },
+                    actions = {
+                        if (state.availability.canUse) {
+                            val refreshing = state.sync is OrderSyncState.Refreshing
+                            IconButton(onClick = { if (!refreshing) viewModel.refresh() }) {
+                                if (refreshing) {
+                                    ShapeShuffleIndicator(active = true, size = 28.dp)
+                                } else {
+                                    Icon(Icons.Rounded.Refresh, contentDescription = "Refresh orders")
+                                }
                             }
                         }
-                    }
-                },
-            )
+                    },
+                )
+            }
         },
     ) { padding ->
         if (!state.loaded) {
@@ -105,6 +116,7 @@ fun OrdersScreen(
             return@Scaffold
         }
         LazyColumn(
+            modifier = Modifier.fillMaxSize().fadingContent(fade),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 32.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -235,15 +247,19 @@ fun OrderDetailScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val order = state.order
+    val fade = rememberScreenFade()
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(order?.reference ?: "Order") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } },
-                actions = {
-                    IconButton(onClick = viewModel::refresh) { Icon(Icons.Rounded.Refresh, contentDescription = "Check for updates to this order") }
-                },
-            )
+            Box(Modifier.fadingTopBar(fade)) {
+                TopAppBar(
+                    colors = fade.barColors(),
+                    title = { Text(order?.reference ?: "Order", modifier = Modifier.padding(start = 8.dp)) },
+                    navigationIcon = { CircleBackButton(onBack) },
+                    actions = {
+                        IconButton(onClick = viewModel::refresh) { Icon(Icons.Rounded.Refresh, contentDescription = "Check for updates to this order") }
+                    },
+                )
+            }
         },
     ) { padding ->
         when {
@@ -254,13 +270,13 @@ fun OrderDetailScreen(
                 actionLabel = "Go back", onAction = onBack,
                 modifier = Modifier.padding(padding).padding(top = 48.dp),
             )
-            else -> OrderDetailContent(order, state, onOpenDesign, Modifier.padding(padding))
+            else -> OrderDetailContent(order, state, onOpenDesign, Modifier.fadingContent(fade).paddingExceptTop(padding), topInset = padding.calculateTopPadding())
         }
     }
 }
 
 @Composable
-private fun OrderDetailContent(order: Order, state: OrderDetailUiState, onOpenDesign: (Long) -> Unit, modifier: Modifier = Modifier) {
+private fun OrderDetailContent(order: Order, state: OrderDetailUiState, onOpenDesign: (Long) -> Unit, modifier: Modifier = Modifier, topInset: Dp = 0.dp) {
     val now = Instant.now()
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
@@ -268,6 +284,8 @@ private fun OrderDetailContent(order: Order, state: OrderDetailUiState, onOpenDe
                 .widthIn(max = 640.dp)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
+                // Starts below the bar, but scrolls up under it.
+                .padding(top = topInset)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {

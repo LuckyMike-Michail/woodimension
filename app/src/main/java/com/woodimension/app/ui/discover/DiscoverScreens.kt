@@ -1,5 +1,12 @@
 package com.woodimension.app.ui.discover
 
+import com.woodimension.app.ui.rememberScreenFade
+import com.woodimension.app.ui.fadingContent
+import com.woodimension.app.ui.fadingTopBar
+import com.woodimension.app.ui.barColors
+import com.woodimension.app.ui.paddingExceptTop
+import com.woodimension.app.designsystem.component.CircleBackButton
+import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -339,22 +346,29 @@ fun WoodDetailScreen(
     val wood = viewModel.wood(woodId)
     LaunchedEffect(woodId) { if (wood != null) viewModel.onWoodViewed(woodId) }
 
+    val fade = rememberScreenFade()
+
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(wood?.name ?: "Wood Library") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } },
-            )
+            Box(Modifier.fadingTopBar(fade)) {
+                TopAppBar(
+                    colors = fade.barColors(),
+                    title = { Text(wood?.name ?: "Wood Library", modifier = Modifier.padding(start = 8.dp)) },
+                    navigationIcon = { CircleBackButton(onBack) },
+                )
+            }
         },
     ) { padding ->
         if (wood == null) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { Text("Wood not found.") }
         } else {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.fillMaxSize().fadingContent(fade).paddingExceptTop(padding), contentAlignment = Alignment.TopCenter) {
                 Column(
                     Modifier
                         .widthIn(max = 640.dp)
                         .verticalScroll(rememberScrollState())
+                        // Starts below the bar, but scrolls up under it.
+                        .padding(top = padding.calculateTopPadding())
                         .padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -411,12 +425,17 @@ fun CareGuideScreen(
     val guide = viewModel.guide(guideId)
     val haptics = rememberWoodHaptics()
 
+    val fade = rememberScreenFade()
+
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(guide?.title ?: "Wood care") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } },
-            )
+            Box(Modifier.fadingTopBar(fade)) {
+                TopAppBar(
+                    colors = fade.barColors(),
+                    title = { Text(guide?.title ?: "Wood care", modifier = Modifier.padding(start = 8.dp)) },
+                    navigationIcon = { CircleBackButton(onBack) },
+                )
+            }
         },
     ) { padding ->
         if (guide == null) {
@@ -424,11 +443,13 @@ fun CareGuideScreen(
         } else {
             val completed = state.completedCount(guide)
             val done = completed == guide.steps.size
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.fillMaxSize().fadingContent(fade).paddingExceptTop(padding), contentAlignment = Alignment.TopCenter) {
                 Column(
                     Modifier
                         .widthIn(max = 640.dp)
                         .verticalScroll(rememberScrollState())
+                        // Starts below the bar, but scrolls up under it.
+                        .padding(top = padding.calculateTopPadding())
                         .padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
@@ -503,15 +524,20 @@ fun LabsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val haptics = rememberWoodHaptics()
+    val fade = rememberScreenFade()
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Woodimension Labs") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } },
-            )
+            Box(Modifier.fadingTopBar(fade)) {
+                TopAppBar(
+                    colors = fade.barColors(),
+                    title = { Text("Woodimension Labs", modifier = Modifier.padding(start = 8.dp)) },
+                    navigationIcon = { CircleBackButton(onBack) },
+                )
+            }
         },
     ) { padding ->
         LazyColumn(
+            modifier = Modifier.fillMaxSize().fadingContent(fade),
             contentPadding = PaddingValues(
                 start = 16.dp, end = 16.dp,
                 top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp,
