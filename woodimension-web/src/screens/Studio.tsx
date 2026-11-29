@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { AppData, Navigate } from '../App'
 import { ProductPreview } from '../components/ProductPreview'
 import { ChoiceGroup, PageHeader, TextField } from '../components/ui'
@@ -6,6 +6,9 @@ import { STUDIO_CATEGORIES, categoryById, isStudioCategory, type StudioCategory 
 import { DEPTHS, FONTS, MAX_TEXT, PATTERNS, SIZES, WOODS, newDesign, newId, newReference, shapesFor, type Design } from '../data/design'
 import { downloadText } from '../storage'
 import { APP_VERSION } from '../version'
+
+/** How many changes can be undone, as in the app. */
+const MAX_HISTORY = 50
 
 function initialDesign(params: string[], designs: Design[]): Design | 'missing' {
   const [mode, value = ''] = params
@@ -20,6 +23,11 @@ export function Studio({ params, data, navigate, storageReady }: { params: strin
     return initial && initial !== 'missing' && initial.id ? JSON.stringify(initial) : ''
   })
   const [toast, setToast] = useState('')
+  // Undo and redo, like the app's Studio: up to MAX_HISTORY steps; a run of typing in one field
+  // is a single step. Each step is a whole design, restored with the current id and reference.
+  const [past, setPast] = useState<Design[]>([])
+  const [future, setFuture] = useState<Design[]>([])
+  const typingIn = useRef<string | null>(null)
 
   useEffect(() => {
     if (design === null && storageReady) {
@@ -42,6 +50,21 @@ export function Studio({ params, data, navigate, storageReady }: { params: strin
     return () => removeEventListener('beforeunload', warn)
   }, [dirty])
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return
+      const target = e.target as HTMLElement | null
+      if (target?.closest('input, textarea, [contenteditable="true"]')) return
+      const key = e.key.toLowerCase()
+      if (key === 'z' && !e.shiftKey) { e.preventDefault(); undoRef.current() }
+      else if ((key === 'z' && e.shiftKey) || key === 'y') { e.preventDefault(); redoRef.current() }
+    }
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  }, [])
+  const undoRef = useRef(() => {})
+  const redoRef = useRef(() => {})
+
   if (design === null) return <div className="page"><p role="status">Opening your workshop…</p></div>
   if (design === 'missing') {
     return (
@@ -52,12 +75,52 @@ export function Studio({ params, data, navigate, storageReady }: { params: strin
     )
   }
 
-  const update = <K extends keyof Design>(key: K, value: Design[K]) => setDesign({ ...design, [key]: value })
+  /** Applies a change as one undo step; typing more into the same text field extends the last step. */
+  const apply = (next: Design, field: string | null = null) => {
+    if (JSON.stringify(next) === JSON.stringify(design)) return
+    const continuesTyping = field !== null && field === typingIn.current && past.length > 0
+    if (!continuesTyping) setPast((list) => [...list, design].slice(-MAX_HISTORY))
+    setFuture([])
+    typingIn.current = field
+    setDesign(next)
+  }
+  const keepIdentity = (step: Design): Design => ({ ...step, id: design.id, reference: design.reference, updated: design.updated })
+  const undo = () => {
+    const previous = past.at(-1)
+    if (!previous) return
+    setPast(past.slice(0, -1))
+    setFuture([design, ...future])
+    typingIn.current = null
+    setDesign(keepIdentity(previous))
+  }
+  const redo = () => {
+    const next = future[0]
+    if (!next) return
+    setFuture(future.slice(1))
+    setPast([...past, design].slice(-MAX_HISTORY))
+    typingIn.current = null
+    setDesign(keepIdentity(next))
+  }
+  /** Back to the last saved version (or a fresh design); asks first if that would lose changes. Undo brings it back. */
+  const reset = () => {
+    if (dirty && !confirm('Reset this design? Your unsaved changes will be lost (you can still undo).')) return
+    const saved = savedSnapshot ? (JSON.parse(savedSnapshot) as Design) : newDesign(design.category)
+    apply(saved)
+    typingIn.current = null
+  }
+
+  const update = <K extends keyof Design>(key: K, value: Design[K]) => {
+    const typed = key === 'text' || key === 'name'
+    apply({ ...design, [key]: value }, typed ? key : null)
+  }
   const changeCategory = (category: StudioCategory) => {
     const shapes = shapesFor(category)
     const keepName = design.name !== newDesign(design.category).name
-    setDesign({ ...design, category, shape: shapes.some((s) => s.id === design.shape) ? design.shape : shapes[0].id, name: keepName ? design.name : newDesign(category).name })
+    apply({ ...design, category, shape: shapes.some((s) => s.id === design.shape) ? design.shape : shapes[0].id, name: keepName ? design.name : newDesign(category).name })
   }
+
+  undoRef.current = undo
+  redoRef.current = redo
 
   const commit = (asCopy: boolean) => {
     const base = asCopy ? { ...design, id: '', reference: '', name: `${design.name} (copy)`.slice(0, 40) } : design
@@ -99,6 +162,11 @@ export function Studio({ params, data, navigate, storageReady }: { params: strin
           <div className="toast-slot" role="status" aria-live="polite">{toast && <div className="toast">✓ {toast}</div>}</div>
         </section>
         <section className="studio-controls" aria-label="Design options">
+          <div className="history-bar" role="toolbar" aria-label="Undo and redo">
+            <button className="history-button" onClick={undo} disabled={!past.length} aria-label="Undo" title="Undo (Ctrl+Z)"><span aria-hidden="true">↶</span> Undo</button>
+            <button className="history-button" onClick={redo} disabled={!future.length} aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><span aria-hidden="true">↷</span> Redo</button>
+            <button className="history-button" onClick={reset} disabled={!dirty && !!design.id} title="Back to the last saved version">Reset</button>
+          </div>
           <TextField label="Design name" value={design.name} maxLength={40} onChange={(e) => update('name', e.target.value)} />
           <ChoiceGroup label="Product" value={design.category} onChange={changeCategory}
             options={STUDIO_CATEGORIES.map((id) => ({ id, label: categoryById(id)?.shortName ?? id }))} />

@@ -14,6 +14,19 @@ interface Release { version: string; summary: string; sections: { title: 'Added'
 
 const RELEASES: Release[] = [
   {
+    version: '0.1.9',
+    summary: 'Undo, redo and reset in Creative Studio.',
+    sections: [
+      {
+        title: 'Added',
+        changes: [
+          { icon: 'brush', tone: 'forest', title: 'Undo and redo', detail: 'Step back and forward through up to 50 changes in Creative Studio. Typing a word counts as one step. On a keyboard, Ctrl+Z undoes and Ctrl+Shift+Z or Ctrl+Y redoes.' },
+          { icon: 'back', tone: 'terra', title: 'Reset', detail: 'Go back to the last saved version of a design, or to a fresh one if it isn’t saved. It asks first if you have unsaved changes, and Undo brings your changes back.' },
+        ],
+      },
+    ],
+  },
+  {
     version: '0.1.8',
     summary: 'Review & request: see how a saved design becomes a manufacturing request.',
     sections: [

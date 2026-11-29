@@ -62,6 +62,10 @@ No advertising, analytics, tracking scripts or automatic diagnostics. "Prepare d
 
 Automated checks run in Chrome. Real-device checks on iPhone/iPad Safari, Huawei Browser, Samsung Internet and Android Chrome still need to be done and recorded before claiming compatibility.
 
+## Changes in 0.1.9
+
+- Creative Studio: Undo, Redo and Reset, like the Android app's. Up to 50 steps; a run of typing in one field is one step; Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y outside text fields. Reset returns to the last saved version (or a fresh design), asks first if there are unsaved changes, and can itself be undone.
+
 ## Changes in 0.1.8
 
 - Review & request, like the Android app's: from a saved design (Creative Studio or the collection), review its reference, material, dimensions, estimated price and customisations, add instructions (up to 300 characters), confirm it's a request and not an order, and request manufacturing.
