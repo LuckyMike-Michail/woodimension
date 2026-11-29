@@ -133,7 +133,6 @@ fun StudioScreen(
     val savedDesigns by viewModel.savedDesigns.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
-
     val haptics = rememberWoodHaptics()
     val currentHaptics by rememberUpdatedState(haptics)
     val currentHasUnsavedChanges by rememberUpdatedState(state.hasUnsavedChanges)
