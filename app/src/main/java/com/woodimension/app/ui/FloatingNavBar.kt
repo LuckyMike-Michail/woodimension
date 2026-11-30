@@ -1,5 +1,8 @@
 package com.woodimension.app.ui
 
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -41,6 +44,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,12 +72,15 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavDestination
 import com.woodimension.app.designsystem.theme.LocalButtonBorder
 import com.woodimension.app.designsystem.theme.LocalReducedMotion
+import com.woodimension.app.designsystem.theme.LocalPillAnimation
 import com.woodimension.app.designsystem.theme.NavMotion
+import com.woodimension.app.designsystem.theme.PillMotion
 import com.woodimension.app.designsystem.theme.isPerformanceMode
 import com.woodimension.app.ui.navigation.TopLevelDestination
 import com.woodimension.app.ui.navigation.isTopLevel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 // ---- Bottom pill ---------------------------------------------------------------------------
 
@@ -93,6 +101,11 @@ private val IconOnlyCapsuleExtra = 16.dp
 
 // No gap: the 48dp circles already leave clear space around each 24dp icon.
 private val PillItemGap = 0.dp
+
+/** Side pill: corner size of the selected capsule, and room for the name under the icon. */
+private val StackedCapsuleRadius = 24.dp
+private val StackedLabelExtra = 20.dp
+private val StackedLabelPadding = 7.dp
 private val PillInnerPadding = 8.dp
 private val PillMaxWidth = 560.dp
 
@@ -124,9 +137,27 @@ internal fun FloatingNavigationBar(
     onNavigate: (TopLevelDestination) -> Unit,
     showLabels: Boolean = true,
 ) {
-    val destinations = TopLevelDestination.entries
+    FloatingNavigationBar(
+        currentIndex = TopLevelDestination.entries.indexOfFirst { currentDestination.isTopLevel(it) },
+        onNavigate = onNavigate,
+        showLabels = showLabels,
+    )
+}
+
+/**
+ * The pill for a given selected tab (-1 for none). [preview] draws it as a sample inside a settings
+ * screen: no system-bar padding or screen-edge margin.
+ */
+@Composable
+internal fun FloatingNavigationBar(
+    currentIndex: Int,
+    onNavigate: (TopLevelDestination) -> Unit,
+    showLabels: Boolean = true,
+    preview: Boolean = false,
+    /** The tabs to show: all of them, except in a settings sample, which is narrower. */
+    destinations: List<TopLevelDestination> = TopLevelDestination.entries,
+) {
     val tracker = remember { SelectionTracker(0) }
-    val currentIndex = destinations.indexOfFirst { currentDestination.isTopLevel(it) }
     // While the pill slides away on a deeper screen, keep the last tab selected.
     if (currentIndex >= 0 && currentIndex != tracker.lastIndex) tracker.lastIndex = currentIndex
     val selectedIndex = tracker.lastIndex
@@ -134,14 +165,14 @@ internal fun FloatingNavigationBar(
     BoxWithConstraints(
         Modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
+            .then(if (preview) Modifier else Modifier.navigationBarsPadding())
             // In landscape the camera cutout sits at a side edge; keep the pill clear of it.
-            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
-            .padding(start = 12.dp, end = 12.dp, bottom = FloatingPillMargin),
+            .then(if (preview) Modifier else Modifier.windowInsetsPadding(rememberDisplayCutout().only(WindowInsetsSides.Horizontal)))
+            .padding(start = 12.dp, end = 12.dp, bottom = if (preview) 0.dp else FloatingPillMargin),
         contentAlignment = Alignment.Center,
     ) {
         // Bold, so the selected tab's name reads clearly in the capsule.
-        val labelStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+        val labelStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold)
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
         // Room left for the selected name once every circle, gap and padding fits on screen.
@@ -153,7 +184,7 @@ internal fun FloatingNavigationBar(
         val labelWidths: List<Dp> = remember(labelStyle, density, labelRoom, measurer) {
             destinations.map { destination ->
                 val measured = measurer.measure(destination.label, labelStyle, maxLines = 1, softWrap = false)
-                with(density) { measured.size.width.toDp() }.coerceAtMost(labelRoom)
+                (with(density) { measured.size.width.toDp() } * NavMotion.SelectedLabelScale).coerceAtMost(labelRoom)
             }
         }
         // 1 = names showing in the capsule, 0 = icons only; animates when the setting changes.
@@ -209,12 +240,15 @@ private fun PillTab(
     labelWidth: Dp,
     labelStyle: TextStyle,
     onClick: () -> Unit,
+    /** Side pill: the name sits under the icon, and the capsule grows taller instead of wider. */
+    stacked: Boolean = false,
 ) {
     val reduced = LocalReducedMotion.current
     val colors = MaterialTheme.colorScheme
     val target = if (selected) 1f else 0f
     // Performance mode: quicker, without the springy overshoot.
-    val barSpring = if (isPerformanceMode) NavMotion.snappyBar else NavMotion.pill
+    val motion = PillMotion.of(LocalPillAnimation.current)
+    val barSpring = if (isPerformanceMode) NavMotion.snappyBar else motion.capsule
 
     // 0 = a circle around the icon, 1 = the full capsule. Springs past 1 as it opens.
     val expand = remember { Animatable(target) }
@@ -256,12 +290,65 @@ private fun PillTab(
     // A small press-down, released with a bounce.
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val press by animateFloatAsState(
-        if (pressed && !reduced) NavMotion.PressScale else 1f,
-        if (pressed) NavMotion.pressDown else NavMotion.pressRelease,
-        label = "pillPress",
+    val pressSpec = if (pressed) NavMotion.pressDown else if (isPerformanceMode) NavMotion.pressRelease else motion.release
+    val pressX by animateFloatAsState(if (pressed && !reduced) motion.pressScaleX else 1f, pressSpec, label = "pillPressX")
+    val pressY by animateFloatAsState(if (pressed && !reduced) motion.pressScaleY else 1f, pressSpec, label = "pillPressY")
+    // The selected name grows a little (bolder-looking on any font); the icon pops in.
+    val labelScale by animateFloatAsState(
+        if (selected && !reduced) NavMotion.SelectedLabelScale else 1f,
+        if (isPerformanceMode) NavMotion.snappyBar else motion.label,
+        label = "pillLabelScale",
     )
+    val iconPop = remember { Animatable(1f) }
+    var firstComposition by remember { mutableStateOf(true) }
+    val iconPopSpec: androidx.compose.animation.core.SpringSpec<Float> = if (isPerformanceMode) NavMotion.snappyBar else motion.iconPop
+    LaunchedEffect(selected, reduced) {
+        if (firstComposition) { firstComposition = false; return@LaunchedEffect }
+        if (selected && !reduced && motion.iconPopFrom < 1f) {
+            iconPop.snapTo(motion.iconPopFrom)
+            iconPop.animateTo(1f, iconPopSpec)
+        } else iconPop.snapTo(1f)
+    }
     val capsuleColor = colors.secondaryContainer
+    // A full circle/stadium for the bottom pill; rounded (not a stadium) when stacked, so the name
+    // under the icon isn't cut off by the capsule's curved ends.
+    val shape = if (stacked) RoundedCornerShape(StackedCapsuleRadius) else CircleShape
+
+    // Kept composed with labels off so it can fade and collapse smoothly; hidden from screen
+    // readers then (the tab's content description has the name).
+    val nameText: @Composable (Modifier) -> Unit = { modifier ->
+        BasicText(
+            text = destination.label,
+            style = labelStyle.copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+            color = { labelColor },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            // Long names like "Collection" shrink a little on narrow phones or big text.
+            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = labelStyle.fontSize),
+            modifier = modifier
+                .graphicsLayer {
+                    alpha = labels()
+                    scaleX = labelScale
+                    scaleY = labelScale
+                }
+                .then(if (showLabel) Modifier else Modifier.clearAndSetSemantics { }),
+        )
+    }
+    val iconBox: @Composable () -> Unit = {
+        Box(Modifier.size(CapsuleSize), contentAlignment = Alignment.Center) {
+            Icon(
+                if (selected) destination.selectedIcon else destination.unselectedIcon,
+                contentDescription = null,
+                tint = iconColor,
+                modifier = Modifier
+                    .size(24.dp)
+                    .graphicsLayer {
+                        scaleX = iconPop.value
+                        scaleY = iconPop.value
+                    },
+            )
+        }
+    }
 
     Layout(
         content = {
@@ -269,44 +356,35 @@ private fun PillTab(
             Box(
                 Modifier
                     .graphicsLayer {
-                        scaleX = capsuleSquash.value
+                        // Squashes along the direction it grows in, and gets thinner across while it
+                        // moves fast, so it stretches like jelly as it opens and closes.
+                        val stretch = if (motion.stretchPerSpeed == 0f) 1f
+                            else 1f - (abs(expand.velocity) * motion.stretchPerSpeed).coerceAtMost(motion.stretchMax)
+                        if (stacked) { scaleY = capsuleSquash.value; scaleX = stretch } else { scaleX = capsuleSquash.value; scaleY = stretch }
                         alpha = capsuleAlpha.value
                     }
-                    .background(capsuleColor, CircleShape),
+                    .background(capsuleColor, shape),
             )
-            // Icon and name at full width; the tab's width clips the name as the capsule grows.
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(CapsuleSize), contentAlignment = Alignment.Center) {
-                    Icon(
-                        if (selected) destination.selectedIcon else destination.unselectedIcon,
-                        contentDescription = null,
-                        tint = iconColor,
-                        modifier = Modifier.size(24.dp),
-                    )
+            if (stacked) {
+                // Icon with the name under it; the tab's size clips the name as the capsule grows.
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    iconBox()
+                    nameText(Modifier.width(labelWidth))
                 }
-                // Kept composed with labels off so it can fade and collapse smoothly; hidden
-                // from screen readers then (the tab's content description has the name).
-                BasicText(
-                    text = destination.label,
-                    style = labelStyle,
-                    color = { labelColor },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    // Long names like "Collection" shrink a little on narrow phones or big text.
-                    autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = labelStyle.fontSize),
-                    modifier = Modifier
-                        .width(labelWidth)
-                        .graphicsLayer { alpha = labels() }
-                        .then(if (showLabel) Modifier else Modifier.clearAndSetSemantics { }),
-                )
+            } else {
+                // Icon and name at full width; the tab's width clips the name as the capsule grows.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    iconBox()
+                    nameText(Modifier.width(labelWidth))
+                }
             }
         },
         modifier = Modifier
             .graphicsLayer {
-                scaleX = press
-                scaleY = press
+                scaleX = pressX
+                scaleY = pressY
             }
-            .clip(CircleShape)
+            .clip(shape)
             .clickable(
                 interactionSource = interaction,
                 indication = null, // the capsule is the feedback
@@ -319,6 +397,18 @@ private fun PillTab(
                 if (!showLabel) contentDescription = destination.label
             },
     ) { measurables, _ ->
+        if (stacked) {
+            // Wider than the circle to hold the name, and taller to fit it under the icon.
+            val grow = expand.value.coerceAtLeast(0f)
+            val width = (CapsuleSize + (labelWidth + StackedLabelPadding * 2 - CapsuleSize) * labels() * grow).roundToPx()
+            val height = (CapsuleSize + lerp(IconOnlyCapsuleExtra, StackedLabelExtra, labels()) * grow).roundToPx()
+            val capsule = measurables[0].measure(Constraints.fixed(width, height))
+            val content = measurables[1].measure(Constraints())
+            layout(width, height) {
+                capsule.placeRelative(0, 0)
+                content.placeRelative((width - content.width) / 2, 0)
+            }
+        } else {
         val height = CapsuleSize.roundToPx()
         // Capsule extra width blends between icons-only and with-name as the setting animates.
         val extraWidth = lerp(IconOnlyCapsuleExtra, labelWidth + CapsuleEndPadding, labels())
@@ -327,49 +417,28 @@ private fun PillTab(
         val capsule = measurables[0].measure(Constraints.fixed(width, height))
         val content = measurables[1].measure(Constraints(maxHeight = height))
         layout(width, height) {
-            capsule.place(0, 0)
-            content.place(0, (height - content.height) / 2)
+            capsule.placeRelative(0, 0)
+            content.placeRelative(0, (height - content.height) / 2)
+        }
         }
     }
 }
 
 // ---- Landscape side pill -------------------------------------------------------------------
 
-/**
- * Sizes for the side pill with and without labels under the icons. Without labels the bubble
- * is taller, so the selected tab reads as a bold filled shape around its icon.
- */
-private class SidePillMetrics(
-    val bubbleHeight: Dp,
-    /** Width of the bubble: wider with labels, so the name fits inside it. */
-    val bubbleWidth: Dp,
-    /** Height of each item in the side pill. */
-    val sideItemHeight: Dp,
-    /** Gap above the bubble inside a side-pill item. */
-    val sideItemTop: Dp,
-)
-
-// With labels the bubble holds the icon and the name together.
-private val LabelledMetrics = SidePillMetrics(bubbleHeight = 54.dp, bubbleWidth = 68.dp, sideItemHeight = 60.dp, sideItemTop = 3.dp)
-private val IconOnlyMetrics = SidePillMetrics(bubbleHeight = 40.dp, bubbleWidth = 56.dp, sideItemHeight = 52.dp, sideItemTop = 6.dp)
-
-private fun sideMetrics(showLabels: Boolean) = if (showLabels) LabelledMetrics else IconOnlyMetrics
-
-/** Width of the vertical (landscape side) pill. */
-internal val SidePillWidth: Dp = 76.dp
-
-/** Gap between the left screen edge and the side pill. */
+/** Gap between the screen edge and the side pill. */
 internal val SidePillMargin: Dp = 12.dp
 
-/** Space the side pill takes from the left of the screen, including a small gap after it. */
-internal val SidePillSpace: Dp get() = SidePillMargin + SidePillWidth + 8.dp
-
-private val SidePillPadding = 6.dp
+/** Space kept clear beside the pill, between it and the screens. */
+private val SidePillGap = 8.dp
 
 /**
- * The floating pill standing upright beside the camera cutout, for phones in landscape
- * ([onRight] picks the edge). Its bubble flows up and down between tabs: the leading edge
- * springs ahead and the trailing edge follows, then it settles with a slight bounce.
+ * The side pill is the bottom pill stood upright: the same tabs, capsule, spring, squash and
+ * colours, with the selected tab's name under its icon, so the pill stays narrow. Icons are
+ * centred, and the capsule grows taller to hold the name. The pill keeps one width as you move
+ * between tabs (wide enough for the longest name).
+ *
+ * [onWidthChanged] tells the app how much room to keep beside it (the pill's width).
  */
 @Composable
 internal fun FloatingSideNavigationBar(
@@ -377,16 +446,34 @@ internal fun FloatingSideNavigationBar(
     onNavigate: (TopLevelDestination) -> Unit,
     onRight: Boolean = false,
     showLabels: Boolean = true,
+    onWidthChanged: (Dp) -> Unit = {},
 ) {
-    val m = sideMetrics(showLabels)
     val destinations = TopLevelDestination.entries
     val tracker = remember { SelectionTracker(0) }
     val currentIndex = destinations.indexOfFirst { currentDestination.isTopLevel(it) }
-    if (currentIndex >= 0 && currentIndex != tracker.lastIndex) {
-        tracker.movingForward = currentIndex > tracker.lastIndex // here: moving down
-        tracker.lastIndex = currentIndex
-    }
+    if (currentIndex >= 0 && currentIndex != tracker.lastIndex) tracker.lastIndex = currentIndex
     val selectedIndex = tracker.lastIndex
+
+    val labelStyle = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    // Each name's width (measured even with labels off, so turning them back on can grow the capsule smoothly).
+    val labelWidths: List<Dp> = remember(labelStyle, density, measurer) {
+        destinations.map { destination ->
+            with(density) { measurer.measure(destination.label, labelStyle, maxLines = 1, softWrap = false).size.width.toDp() } * NavMotion.SelectedLabelScale
+        }
+    }
+    val reduced = LocalReducedMotion.current
+    val labels by animateFloatAsState(
+        if (showLabels) 1f else 0f,
+        if (reduced) snap() else NavMotion.labelToggle,
+        label = "sidePillLabels",
+    )
+    // Every capsule is as wide as the longest name needs, so the pill keeps one width. Without
+    // labels the capsules are just circles, and the pill narrows to fit them.
+    val capsuleWidth = CapsuleSize + (labelWidths.max() + StackedLabelPadding * 2 - CapsuleSize).coerceAtLeast(0.dp) * labels
+    val pillWidth = capsuleWidth + PillInnerPadding * 2
+    LaunchedEffect(pillWidth) { onWidthChanged(pillWidth) }
 
     Box(
         Modifier
@@ -394,7 +481,7 @@ internal fun FloatingSideNavigationBar(
             .statusBarsPadding()
             .navigationBarsPadding()
             // Sits just inside the camera cutout, with a small gap.
-            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+            .windowInsetsPadding(rememberDisplayCutout().only(WindowInsetsSides.Horizontal))
             .padding(
                 start = if (onRight) 0.dp else SidePillMargin,
                 end = if (onRight) SidePillMargin else 0.dp,
@@ -404,59 +491,29 @@ internal fun FloatingSideNavigationBar(
         contentAlignment = if (onRight) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
         Surface(
-            shape = RoundedCornerShape(percent = 50),
+            // The same corner size as the bottom pill (half its height), not a full stadium.
+            shape = RoundedCornerShape(CapsuleSize / 2 + PillInnerPadding),
             color = MaterialTheme.colorScheme.surfaceContainer,
             tonalElevation = 3.dp,
             shadowElevation = 8.dp,
             border = LocalButtonBorder.current,
-            modifier = Modifier.width(SidePillWidth),
         ) {
-            Box(Modifier.padding(vertical = SidePillPadding)) {
-                val targetTop = m.sideItemHeight * selectedIndex + m.sideItemTop
-                val reduced = LocalReducedMotion.current
-                val snappy = isPerformanceMode
-                val leading = if (snappy) NavMotion.snappyBubble else NavMotion.bubbleLeading
-                val trailing = if (snappy) NavMotion.snappyBubble else NavMotion.bubbleTrailing
-                val top by animateDpAsState(
-                    targetTop,
-                    when {
-                        reduced -> snap()
-                        tracker.movingForward -> trailing
-                        else -> leading
-                    },
-                    label = "sideBubbleTop",
-                )
-                val bottom by animateDpAsState(
-                    targetTop + m.bubbleHeight,
-                    when {
-                        reduced -> snap()
-                        tracker.movingForward -> leading
-                        else -> trailing
-                    },
-                    label = "sideBubbleBottom",
-                )
-
-                Box(
-                    Modifier
-                        // Lambda form: the moving bubble is re-placed each frame, not recomposed.
-                        .offset { IntOffset(((SidePillWidth - m.bubbleWidth) / 2).roundToPx(), top.roundToPx()) }
-                        .width(m.bubbleWidth)
-                        .height((bottom - top).coerceAtLeast(m.bubbleHeight))
-                        .clip(RoundedCornerShape(percent = 50))
-                        .background(MaterialTheme.colorScheme.secondaryContainer),
-                )
-
-                Column {
+            run {
+                Column(
+                    Modifier.width(pillWidth).padding(PillInnerPadding),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(PillItemGap),
+                ) {
                     destinations.forEachIndexed { index, destination ->
-                        SidePillItem(
+                        PillTab(
                             destination = destination,
                             selected = index == selectedIndex,
-                            onClick = { if (index != currentIndex) onNavigate(destination) },
                             showLabel = showLabels,
-                            topPadding = m.sideItemTop,
-                            bubbleHeight = m.bubbleHeight,
-                            bubbleWidth = m.bubbleWidth,
-                            modifier = Modifier.width(SidePillWidth).height(m.sideItemHeight),
+                            labels = { labels },
+                            labelWidth = labelWidths.max(),
+                            labelStyle = labelStyle,
+                            onClick = { if (index != currentIndex) onNavigate(destination) },
+                            stacked = true,
                         )
                     }
                 }
@@ -465,86 +522,5 @@ internal fun FloatingSideNavigationBar(
     }
 }
 
-@Composable
-private fun SidePillItem(
-    destination: TopLevelDestination,
-    selected: Boolean,
-    onClick: () -> Unit,
-    showLabel: Boolean,
-    topPadding: Dp,
-    bubbleHeight: Dp,
-    bubbleWidth: Dp,
-    modifier: Modifier = Modifier,
-) {
-    val colors = MaterialTheme.colorScheme
-    val reduced = LocalReducedMotion.current
-    val colorSpec = if (reduced) snap() else NavMotion.pillColor
-    val iconColor by animateColorAsState(if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant, colorSpec, label = "pillIcon")
-    // The selected name sits inside the bubble, so it takes the bubble's text colour.
-    val labelColor by animateColorAsState(if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant, colorSpec, label = "pillLabel")
-    val scale by animateFloatAsState(
-        if (selected) 1.12f else 1f,
-        spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
-        label = "pillIconScale",
-    )
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val press by animateFloatAsState(
-        if (pressed && !reduced) NavMotion.PressScale else 1f,
-        if (pressed) NavMotion.pressDown else NavMotion.pressRelease,
-        label = "sidePillPress",
-    )
-    val labelStyle = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
-
-    Column(
-        modifier
-            .fillMaxHeight()
-            .graphicsLayer {
-                scaleX = press
-                scaleY = press
-            }
-            .clickable(
-                interactionSource = interaction,
-                indication = null, // the moving bubble is the feedback
-                role = Role.Tab,
-                onClick = onClick,
-            )
-            .semantics {
-                this.selected = selected
-                // With labels hidden, screen readers still announce the tab's name.
-                if (!showLabel) contentDescription = destination.label
-            }
-            .padding(top = topPadding),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        // The icon and its name, centred in the space the bubble covers.
-        Column(
-            Modifier.height(bubbleHeight).width(bubbleWidth),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Icon(
-                if (selected) destination.selectedIcon else destination.unselectedIcon,
-                contentDescription = null,
-                tint = iconColor,
-                modifier = Modifier
-                    .size(24.dp)
-                    .graphicsLayer {
-                        scaleX = scale
-                        scaleY = scale
-                    },
-            )
-            if (showLabel) {
-                Spacer(Modifier.height(3.dp))
-                // Shrinks slightly if needed so long labels like "Collection" fit whole inside the bubble.
-                BasicText(
-                    text = destination.label,
-                    style = labelStyle.copy(color = labelColor, textAlign = TextAlign.Center),
-                    maxLines = 1,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = labelStyle.fontSize),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp),
-                )
-            }
-        }
-    }
-}
+/** Room the screens leave beside the side pill: its margin, width and a small gap. */
+internal fun sidePillSpace(pillWidth: Dp): Dp = SidePillMargin + pillWidth + SidePillGap

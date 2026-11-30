@@ -1,5 +1,6 @@
 package com.woodimension.app.ui.studio
 
+import com.woodimension.app.ui.sideBarPadding
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -229,6 +230,8 @@ fun StudioScreen(
             Modifier
                 .fillMaxSize()
                 .padding(top = padding.calculateTopPadding())
+                // Keeps clear of the side pill (no content here scrolls sideways).
+                .sideBarPadding()
                 // Shrink above the keyboard so the text fields can scroll into view while typing.
                 .imePadding(),
         ) {

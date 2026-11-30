@@ -25,6 +25,10 @@ import com.woodimension.app.data.model.LandscapeNavPosition
 import com.woodimension.app.data.model.SidePillEnd
 import com.woodimension.app.data.model.NavBarStyle
 import com.woodimension.app.data.model.PerformanceMode
+import com.woodimension.app.data.model.PillAnimation
+import com.woodimension.app.data.model.DEFAULT_ANIMATION_STRENGTH
+import com.woodimension.app.data.model.MAX_ANIMATION_STRENGTH
+import com.woodimension.app.data.model.PageTransition
 import com.woodimension.app.data.model.TextScale
 import com.woodimension.app.data.model.ThemeMode
 import com.woodimension.app.data.model.UserPreferences
@@ -56,6 +60,9 @@ class UserPreferencesRepository(context: Context) {
         // Replaces the old "floating_nav_bar" switch, so everyone starts on the classic bar.
         val NavBarStyle = stringPreferencesKey("nav_bar_style")
         val PerformanceMode = stringPreferencesKey("performance_mode")
+        val PillAnimation = stringPreferencesKey("pill_animation")
+        val AnimationStrength = intPreferencesKey("animation_strength")
+        val PageTransition = stringPreferencesKey("page_transition")
         val OledBlack = booleanPreferencesKey("oled_black")
         val ButtonBorders = booleanPreferencesKey("button_borders")
         val HighlightLevel = intPreferencesKey("highlight_level")
@@ -74,6 +81,7 @@ class UserPreferencesRepository(context: Context) {
         val ExperimentalShelfLighting = booleanPreferencesKey("experimental_shelf_lighting")
         val ExperimentalFeaturePreviews = booleanPreferencesKey("experimental_feature_previews")
         val ExperimentalFadingBars = booleanPreferencesKey("experimental_fading_bars")
+        val ExperimentalThemeShockwave = booleanPreferencesKey("experimental_theme_shockwave")
         val CollectionViewMode = stringPreferencesKey("collection_view_mode")
         val ShelfAppearance = stringPreferencesKey("shelf_appearance")
         val ShelfSlots = stringSetPreferencesKey("shelf_slots")
@@ -96,6 +104,11 @@ class UserPreferencesRepository(context: Context) {
                 highContrast = p[Keys.HighContrast] ?: false,
                 navBarStyle = p[Keys.NavBarStyle]?.let { name -> NavBarStyle.entries.firstOrNull { it.name == name } }
                     ?: NavBarStyle.Classic,
+                pillAnimation = p[Keys.PillAnimation]?.let { name -> PillAnimation.entries.firstOrNull { it.name == name } }
+                    ?: PillAnimation.Jelly,
+                animationStrength = (p[Keys.AnimationStrength] ?: DEFAULT_ANIMATION_STRENGTH).coerceIn(0, MAX_ANIMATION_STRENGTH),
+                pageTransition = p[Keys.PageTransition]?.let { name -> PageTransition.entries.firstOrNull { it.name == name } }
+                    ?: PageTransition.Slide,
                 performanceMode = p[Keys.PerformanceMode]?.let { name -> PerformanceMode.entries.firstOrNull { it.name == name } }
                     ?: PerformanceMode.Default,
                 oledBlack = p[Keys.OledBlack] ?: false,
@@ -124,6 +137,7 @@ class UserPreferencesRepository(context: Context) {
                     shelfLighting = p[Keys.ExperimentalShelfLighting] ?: false,
                     featurePreviews = p[Keys.ExperimentalFeaturePreviews] ?: false,
                     fadingBars = p[Keys.ExperimentalFadingBars] ?: false,
+                    themeShockwave = p[Keys.ExperimentalThemeShockwave] ?: false,
                 ),
                 collectionViewMode = p[Keys.CollectionViewMode]
                     ?.let { name -> CollectionViewMode.entries.firstOrNull { it.name == name } } ?: CollectionViewMode.Grid,
@@ -150,6 +164,9 @@ class UserPreferencesRepository(context: Context) {
     suspend fun setTextScale(scale: TextScale) { store.edit { it[Keys.TextScale] = scale.name } }
     suspend fun setHighContrast(enabled: Boolean) { store.edit { it[Keys.HighContrast] = enabled } }
     suspend fun setNavBarStyle(style: NavBarStyle) { store.edit { it[Keys.NavBarStyle] = style.name } }
+    suspend fun setPillAnimation(animation: PillAnimation) { store.edit { it[Keys.PillAnimation] = animation.name } }
+    suspend fun setAnimationStrength(step: Int) { store.edit { it[Keys.AnimationStrength] = step.coerceIn(0, MAX_ANIMATION_STRENGTH) } }
+    suspend fun setPageTransition(transition: PageTransition) { store.edit { it[Keys.PageTransition] = transition.name } }
     suspend fun setPerformanceMode(mode: PerformanceMode) { store.edit { it[Keys.PerformanceMode] = mode.name } }
 
     /**
@@ -195,6 +212,7 @@ class UserPreferencesRepository(context: Context) {
     suspend fun setExperimentalShelfLighting(on: Boolean) { store.edit { it[Keys.ExperimentalShelfLighting] = on } }
     suspend fun setExperimentalFeaturePreviews(on: Boolean) { store.edit { it[Keys.ExperimentalFeaturePreviews] = on } }
     suspend fun setExperimentalFadingBars(on: Boolean) { store.edit { it[Keys.ExperimentalFadingBars] = on } }
+    suspend fun setExperimentalThemeShockwave(on: Boolean) { store.edit { it[Keys.ExperimentalThemeShockwave] = on } }
 
     /** Turns every experimental feature off. Products, designs, orders and other settings stay. */
     suspend fun resetExperimental() {
@@ -203,6 +221,7 @@ class UserPreferencesRepository(context: Context) {
             it.remove(Keys.ExperimentalShelfLighting)
             it.remove(Keys.ExperimentalFeaturePreviews)
             it.remove(Keys.ExperimentalFadingBars)
+            it.remove(Keys.ExperimentalThemeShockwave)
         }
     }
 

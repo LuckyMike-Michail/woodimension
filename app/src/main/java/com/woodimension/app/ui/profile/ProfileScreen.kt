@@ -1,5 +1,6 @@
 package com.woodimension.app.ui.profile
 
+import com.woodimension.app.ui.sideBarContentPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -115,7 +116,7 @@ fun ProfileScreen(
     TabTitle(destination = TopLevelDestination.Profile, title = "Profile")
 
     Scaffold(contentWindowInsets = tabScreenInsets()) { padding ->
-        LazyColumn(contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 32.dp)) {
+        LazyColumn(contentPadding = sideBarContentPadding(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 32.dp)) {
             item(key = "header") {
                 ProfileHeader(
                     name = prefs.displayName,

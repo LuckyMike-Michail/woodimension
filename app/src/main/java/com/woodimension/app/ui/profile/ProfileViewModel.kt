@@ -77,6 +77,9 @@ class ProfileViewModel(
     fun setHighContrast(enabled: Boolean) = runAsync { preferences.setHighContrast(enabled) }
     fun setNavBarStyle(style: NavBarStyle) = runAsync { preferences.setNavBarStyle(style) }
     fun setPerformanceMode(mode: PerformanceMode) = runAsync { preferences.setPerformanceMode(mode) }
+    fun setPillAnimation(animation: com.woodimension.app.data.model.PillAnimation) = runAsync { preferences.setPillAnimation(animation) }
+    fun setAnimationStrength(step: Int) = runAsync { preferences.setAnimationStrength(step) }
+    fun setPageTransition(transition: com.woodimension.app.data.model.PageTransition) = runAsync { preferences.setPageTransition(transition) }
     fun setOledBlack(enabled: Boolean) = runAsync { preferences.setOledBlack(enabled) }
     fun setNavLabels(enabled: Boolean) = runAsync { preferences.setNavLabels(enabled) }
     fun setButtonBorders(enabled: Boolean) = runAsync { preferences.setButtonBorders(enabled) }
@@ -90,6 +93,7 @@ class ProfileViewModel(
     fun setExperimentalShelfLighting(on: Boolean) = runAsync { preferences.setExperimentalShelfLighting(on) }
     fun setExperimentalFeaturePreviews(on: Boolean) = runAsync { preferences.setExperimentalFeaturePreviews(on) }
     fun setExperimentalFadingBars(on: Boolean) = runAsync { preferences.setExperimentalFadingBars(on) }
+    fun setExperimentalThemeShockwave(on: Boolean) = runAsync { preferences.setExperimentalThemeShockwave(on) }
     /** Only experimental settings: products, designs, orders and other settings are kept. */
     fun resetExperimental() = runAsync { preferences.resetExperimental() }
     fun deleteDesign(id: Long) = runAsync { designs.delete(id) }

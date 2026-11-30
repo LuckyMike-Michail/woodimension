@@ -181,6 +181,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
             "Checking for updates",
             "When you open Profile › Updates or tap Check for updates, the app asks Woodimension's public page on GitHub which version is the latest. " +
                 "Like any website visit, GitHub sees your internet address; the app sends nothing else (no name, products, designs or settings). " +
+                "If an update is found, the What's new button asks GitHub for the notes of the newer versions and shows them in the app; that is one more request of the same kind, made only when you tap it. " +
                 "It never checks in the background, and downloading an update opens your browser.",
         )
         InfoSection(

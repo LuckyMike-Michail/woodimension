@@ -56,6 +56,15 @@ import com.woodimension.app.data.model.LandscapeNavPosition
 import com.woodimension.app.data.model.SidePillEnd
 import androidx.compose.animation.AnimatedVisibility
 import com.woodimension.app.data.model.NavBarStyle
+import com.woodimension.app.data.model.PillAnimation
+import androidx.compose.material.icons.rounded.Animation
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.woodimension.app.designsystem.theme.LocalPillAnimation
+import com.woodimension.app.ui.FloatingNavigationBar
+import com.woodimension.app.ui.navigation.TopLevelDestination
 import com.woodimension.app.designsystem.component.SectionHeader
 import com.woodimension.app.designsystem.rememberWoodHaptics
 import com.woodimension.app.designsystem.theme.LocalReducedMotion
@@ -140,6 +149,40 @@ fun NavigationBarScreen(
                     }
                 }
 
+                SettingsSectionHeader("Animation")
+                SettingsGroup {
+                    tile {
+                        SettingControl(
+                            Icons.Rounded.Animation, IconTone.Peach, "Pill animation",
+                            prefs.pillAnimation.description,
+                        ) {
+                            Column {
+                                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                                    PillAnimation.entries.forEachIndexed { index, option ->
+                                        SegmentedButton(
+                                            selected = prefs.pillAnimation == option,
+                                            onClick = {
+                                                haptics.tick()
+                                                viewModel.setPillAnimation(option)
+                                            },
+                                            shape = SegmentedButtonDefaults.itemShape(index, PillAnimation.entries.size),
+                                            icon = {},
+                                        ) { Text(option.label, maxLines = 1, softWrap = false) }
+                                    }
+                                }
+                                PillAnimationPreview(prefs.pillAnimation, prefs.navLabels)
+                            }
+                        }
+                    }
+                }
+                Text(
+                    "Tap the sample bar to try the motion. It applies to the pill on phones and in landscape. " +
+                        "Performance mode and Reduce motion keep their own quicker, calmer motion.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 28.dp, end = 28.dp, top = 12.dp),
+                )
+
                 SettingsSectionHeader("Landscape")
                 SettingsGroup {
                     tile {
@@ -197,6 +240,24 @@ fun NavigationBarScreen(
                 )
                 Spacer(Modifier.height(32.dp))
             }
+        }
+    }
+}
+
+/** The real pill, as a sample you can tap, moving the way the chosen animation preset says. */
+@Composable
+private fun PillAnimationPreview(animation: PillAnimation, showLabels: Boolean) {
+    var selected by remember { mutableIntStateOf(0) }
+    Box(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp), contentAlignment = Alignment.Center) {
+        CompositionLocalProvider(LocalPillAnimation provides animation) {
+            FloatingNavigationBar(
+                currentIndex = selected,
+                onNavigate = { selected = it.ordinal },
+                showLabels = showLabels,
+                preview = true,
+                // Three tabs, so the selected name has room even with a large font.
+                destinations = TopLevelDestination.entries.take(3),
+            )
         }
     }
 }

@@ -186,11 +186,14 @@ fun WoodimensionApp(
         var railWidth by remember { mutableStateOf(0.dp) }
         var classicBarHeight by remember { mutableStateOf(0.dp) }
         // Side pill: screens move aside while it shows, and use the full width on deeper screens.
+        // Set by the side pill itself (it depends on the longest tab name and the text size).
+        var sidePillWidth by remember { mutableStateOf(150.dp) }
         val sideInset by animateDpAsState(
-            if (layout == NavLayout.SidePill && showNavigation) SidePillSpace else 0.dp,
+            if (layout == NavLayout.SidePill && showNavigation) sidePillSpace(sidePillWidth) else 0.dp,
             spring(stiffness = Spring.StiffnessMediumLow),
             label = "sidePillInset",
         )
+        val cutoutInsets = rememberDisplayCutout()
         val contentPadding = when (layout) {
             NavLayout.Rail -> Modifier.padding(
                 start = if (sideOnRight) 0.dp else railWidth,
@@ -200,11 +203,12 @@ fun WoodimensionApp(
             // so screens don't add that space a second time.
             NavLayout.SidePill -> Modifier
                 .windowInsetsPadding(
-                    WindowInsets.displayCutout
+                    cutoutInsets
                         .union(WindowInsets.navigationBars)
                         .only(if (sideOnRight) WindowInsetsSides.Right else WindowInsetsSides.Left),
                 )
-                .padding(start = if (sideOnRight) 0.dp else sideInset, end = if (sideOnRight) sideInset else 0.dp)
+                // No padding for the pill itself: screens run full width and slide under it
+                // (see SideBarInset), so their content isn't cut off in a line beside it.
             // The pill floats over the screens; tab screens leave room via LocalBottomBarInset.
             NavLayout.Pill -> Modifier
             // The classic bar (which includes the system navigation area) sits below the screens.
@@ -217,7 +221,10 @@ fun WoodimensionApp(
             CompositionLocalProvider(
                 LocalBottomBarInset provides if (layout == NavLayout.Pill) floatingBarSpace(showLabels) else 0.dp,
             ) {
-                CompositionLocalProvider(LocalFadingBars provides fadingBars) {
+                val sideBarInset = if (layout == NavLayout.SidePill) {
+                    SideBarInset(start = if (sideOnRight) 0.dp else sideInset, end = if (sideOnRight) sideInset else 0.dp)
+                } else SideBarInset()
+                CompositionLocalProvider(LocalFadingBars provides fadingBars, LocalSideBarInset provides sideBarInset) {
                     WoodimensionNavHost(navController, Modifier.fillMaxSize().then(contentPadding), fadingBars = fadingBars)
                 }
             }
@@ -244,7 +251,7 @@ fun WoodimensionApp(
                     exit = slideOutHorizontally { if (sideOnRight) it else -it } + fadeOut(),
                     modifier = Modifier.align(if (sideOnRight) Alignment.CenterEnd else Alignment.CenterStart),
                 ) {
-                    FloatingSideNavigationBar(currentDestination, onNavigate, onRight = sideOnRight, showLabels = showLabels)
+                    FloatingSideNavigationBar(currentDestination, onNavigate, onRight = sideOnRight, showLabels = showLabels, onWidthChanged = { sidePillWidth = it })
                 }
                 NavLayout.Pill -> AnimatedVisibility(
                     visible = showNavigation,

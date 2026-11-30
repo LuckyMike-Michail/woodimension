@@ -20,6 +20,11 @@ import com.woodimension.app.designsystem.component.AmbientMotionHost
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.woodimension.app.ui.ThemeShockwave
+import com.woodimension.app.ui.ThemeShockwaveHost
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.woodimension.app.data.model.ThemeMode
@@ -73,10 +78,25 @@ class MainActivity : ComponentActivity() {
         setContent {
             val loaded by appViewModel.preferences.collectAsStateWithLifecycle()
             val prefs = loaded ?: return@setContent
-            val darkTheme = when (prefs.themeMode) {
+            val targetDark = when (prefs.themeMode) {
                 ThemeMode.System -> isSystemInDarkTheme()
                 ThemeMode.Light -> false
                 ThemeMode.Dark -> true
+            }
+            val reducedMotion = prefs.reducedMotion || rememberSystemAnimationsOff()
+
+            // The theme that's showing. It follows the setting straight away, except for the
+            // experimental theme switch effect, which plays first and then switches it.
+            val shockwave = remember { ThemeShockwave() }
+            var darkTheme by remember { mutableStateOf(targetDark) }
+            val shockwaveOn = prefs.experimental.themeShockwaveOn && !reducedMotion
+            LaunchedEffect(targetDark) {
+                if (targetDark == darkTheme) return@LaunchedEffect
+                if (shockwaveOn) {
+                    shockwave.play(window, towardDark = targetDark) { darkTheme = targetDark }
+                } else {
+                    darkTheme = targetDark
+                }
             }
 
             // Keep status/navigation bar icons readable when the in-app theme differs from the system.
@@ -96,13 +116,17 @@ class MainActivity : ComponentActivity() {
                 customAccent = ComposeColor(prefs.customAccentColor),
                 highContrast = prefs.highContrast,
                 // The in-app setting, or the system's "Remove animations" accessibility setting.
-                reducedMotion = prefs.reducedMotion || rememberSystemAnimationsOff(),
+                reducedMotion = reducedMotion,
                 textScale = prefs.textScale.factor,
                 pureBlack = prefs.oledBlack,
                 buttonBorderWidth = if (prefs.buttonBorders) ButtonBorderWidths[prefs.buttonBorderLevel] else null,
                 highlightLevel = prefs.highlightLevel,
                 performanceMode = prefs.performanceMode,
+                pillAnimation = prefs.pillAnimation,
+                animationStrength = prefs.animationStrength,
+                pageTransition = prefs.pageTransition,
             ) {
+            ThemeShockwaveHost(shockwave) {
                 // Quality: the screen's full rate; Default: 60 fps; Performance: 30 fps.
                 FrameRateLimit(prefs.performanceMode) {
                 CompositionLocalProvider(LocalHapticsEnabled provides prefs.hapticsEnabled) {
@@ -137,6 +161,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 }
+            }
             }
         }
     }

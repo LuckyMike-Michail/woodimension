@@ -30,7 +30,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navArgument
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.ui.unit.IntOffset
 import com.woodimension.app.designsystem.theme.LocalReducedMotion
+import com.woodimension.app.designsystem.theme.LocalAnimationStrength
+import com.woodimension.app.designsystem.theme.LocalPageTransition
+import com.woodimension.app.data.model.PageTransition
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import com.woodimension.app.designsystem.theme.NavMotion
 import com.woodimension.app.designsystem.theme.isPerformanceMode
 import com.woodimension.app.ui.LocalTabTitleBar
@@ -62,6 +69,7 @@ import com.woodimension.app.ui.profile.AppearanceScreen
 import com.woodimension.app.ui.profile.DiagnosticsScreen
 import com.woodimension.app.ui.profile.NavigationBarScreen
 import com.woodimension.app.ui.profile.PerformanceScreen
+import com.woodimension.app.ui.profile.UpdateChangesScreen
 import com.woodimension.app.ui.profile.UpdaterScreen
 import com.woodimension.app.ui.profile.WhatsNewScreen
 import com.woodimension.app.ui.profile.PrivacyScreen
@@ -114,6 +122,14 @@ private val deepFadeSpec = tween<Float>(durationMillis = NavMotion.DeepFadeInMil
 
 private typealias NavScope = AnimatedContentTransitionScope<NavBackStackEntry>
 
+/**
+ * Zoom, switching tabs: going to a tab on the right zooms in (the new page grows to full size
+ * while the old one grows away and fades); going to a tab on the left zooms out (the new page
+ * shrinks to full size while the old one shrinks away and fades).
+ */
+private fun tabZoomFrom(zoomingIn: Boolean): Float = if (zoomingIn) NavMotion.ZoomTabFromScale else NavMotion.ZoomTabAwayScale
+private fun tabZoomAway(zoomingIn: Boolean): Float = if (zoomingIn) NavMotion.ZoomTabAwayScale else NavMotion.ZoomTabFromScale
+
 /** True when moving between two tabs; then [tabForward] says whether the new tab is to the right. */
 private val NavScope.isTabSwitch: Boolean get() = initialState.isTopLevel && targetState.isTopLevel
 private val NavScope.tabForward: Boolean get() = targetState.tabIndex > initialState.tabIndex
@@ -124,7 +140,7 @@ private val NavScope.tabForward: Boolean get() = targetState.tabIndex > initialS
  * the two show through each other for a moment. Springs (not tweens) so a quick second tap
  * redirects the motion from where it is instead of queueing or snapping.
  */
-private fun NavScope.tabEnter(performance: Boolean, rtl: Boolean): EnterTransition {
+private fun NavScope.tabEnter(performance: Boolean, rtl: Boolean, pageSlide: SpringSpec<IntOffset>): EnterTransition {
     // In right-to-left languages the tabs run right to left, so "forward" is to the left.
     val sign = if (tabForward != rtl) 1 else -1
     // Performance mode: a plain push from the full width. No fade, so neither page needs
@@ -132,7 +148,7 @@ private fun NavScope.tabEnter(performance: Boolean, rtl: Boolean): EnterTransiti
     if (performance) {
         return slideInHorizontally(NavMotion.snappyPageSlide) { w -> sign * (w * NavMotion.SnappyPageEnterOffset).toInt() }
     }
-    return slideInHorizontally(NavMotion.pageSlide) { w -> sign * (w * NavMotion.PageEnterOffset).toInt() } +
+    return slideInHorizontally(pageSlide) { w -> sign * (w * NavMotion.PageEnterOffset).toInt() } +
         fadeIn(NavMotion.pageFadeIn)
 }
 
@@ -142,18 +158,18 @@ private fun NavScope.tabEnter(performance: Boolean, rtl: Boolean): EnterTransiti
  * Home. So the leaving page slides fully off the side (instead of drifting a little) and
  * never covers Home, which slides in underneath as usual.
  */
-private fun NavScope.tabBackExit(performance: Boolean, rtl: Boolean): ExitTransition {
+private fun NavScope.tabBackExit(performance: Boolean, rtl: Boolean, pageSlide: SpringSpec<IntOffset>): ExitTransition {
     val sign = if (tabForward != rtl) -1 else 1
-    val slide = slideOutHorizontally(if (performance) NavMotion.snappyPageSlide else NavMotion.pageSlide) { w -> sign * w }
+    val slide = slideOutHorizontally(if (performance) NavMotion.snappyPageSlide else pageSlide) { w -> sign * w }
     return if (performance) slide else slide + fadeOut(NavMotion.pageFadeOut)
 }
 
-private fun NavScope.tabExit(performance: Boolean, rtl: Boolean): ExitTransition {
+private fun NavScope.tabExit(performance: Boolean, rtl: Boolean, pageSlide: SpringSpec<IntOffset>): ExitTransition {
     val sign = if (tabForward != rtl) -1 else 1
     if (performance) {
         return slideOutHorizontally(NavMotion.snappyPageSlide) { w -> sign * (w * NavMotion.SnappyPageExitOffset).toInt() }
     }
-    return slideOutHorizontally(NavMotion.pageSlide) { w -> sign * (w * NavMotion.PageExitOffset).toInt() } +
+    return slideOutHorizontally(pageSlide) { w -> sign * (w * NavMotion.PageExitOffset).toInt() } +
         fadeOut(NavMotion.pageFadeOut)
 }
 
@@ -192,7 +208,13 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val start = AnimatedContentTransitionScope.SlideDirection.Start
     val end = AnimatedContentTransitionScope.SlideDirection.End
-    val slide = if (performance) NavMotion.snappyPageSlide else NavMotion.deepSlide
+    val strength = LocalAnimationStrength.current
+    val pageSlide = NavMotion.pageSlideFor(strength)
+    val slide = if (performance) NavMotion.snappyPageSlide else NavMotion.deepSlideFor(strength)
+    // Page transitions: Slide is the app's own. Fade and Zoom replace the slide with a crossfade
+    // or a grow-in. Performance mode keeps its plain quick slide (no fading, no extra drawing).
+    val transition = if (performance) PageTransition.Slide else LocalPageTransition.current
+    val zoom = NavMotion.zoomFor(strength)
     // Performance mode drops the fades on deeper screens too (slide only).
     val deepFadeIn: (Float) -> EnterTransition = { from -> if (performance) EnterTransition.None else fadeIn(deepFadeSpec, initialAlpha = from) }
     val deepFadeOut: (Float) -> ExitTransition = { to -> if (performance) ExitTransition.None else fadeOut(deepFadeSpec, targetAlpha = to) }
@@ -206,28 +228,40 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
     val enter: NavScope.() -> EnterTransition = {
         when {
             reducedMotion -> fadeIn(NavMotion.reducedFade)
-            isTabSwitch -> tabEnter(performance, rtl)
+            transition == PageTransition.Fade -> fadeIn(NavMotion.pageFadeIn)
+            transition == PageTransition.Zoom ->
+                scaleIn(zoom, initialScale = if (isTabSwitch) tabZoomFrom(tabForward != rtl) else NavMotion.ZoomFromScale) + fadeIn(NavMotion.pageFadeIn)
+            isTabSwitch -> tabEnter(performance, rtl, pageSlide)
             else -> slideIntoContainer(start, slide) + deepFadeIn(0.4f)
         }
     }
     val exit: NavScope.() -> ExitTransition = {
         when {
             reducedMotion -> fadeOut(NavMotion.reducedFade)
-            isTabSwitch -> tabExit(performance, rtl)
+            transition == PageTransition.Fade -> fadeOut(NavMotion.pageFadeOut)
+            transition == PageTransition.Zoom ->
+                scaleOut(zoom, targetScale = if (isTabSwitch) tabZoomAway(tabForward != rtl) else NavMotion.ZoomAwayScale) + fadeOut(NavMotion.pageFadeOut)
+            isTabSwitch -> tabExit(performance, rtl, pageSlide)
             else -> slideOutOfContainer(start, slide, targetOffset = { it / 4 }) + deepFadeOut(0.6f)
         }
     }
     val popEnter: NavScope.() -> EnterTransition = {
         when {
             reducedMotion -> fadeIn(NavMotion.reducedFade)
-            isTabSwitch -> tabEnter(performance, rtl)
+            transition == PageTransition.Fade -> fadeIn(NavMotion.pageFadeIn)
+            transition == PageTransition.Zoom ->
+                scaleIn(zoom, initialScale = if (isTabSwitch) tabZoomFrom(tabForward != rtl) else NavMotion.ZoomAwayScale) + fadeIn(NavMotion.pageFadeIn)
+            isTabSwitch -> tabEnter(performance, rtl, pageSlide)
             else -> slideIntoContainer(end, slide, initialOffset = { it / 4 }) + deepFadeIn(0.6f)
         }
     }
     val popExit: NavScope.() -> ExitTransition = {
         when {
             reducedMotion -> fadeOut(NavMotion.reducedFade)
-            isTabSwitch -> tabBackExit(performance, rtl)
+            transition == PageTransition.Fade -> fadeOut(NavMotion.pageFadeOut)
+            transition == PageTransition.Zoom ->
+                scaleOut(zoom, targetScale = if (isTabSwitch) tabZoomAway(tabForward != rtl) else NavMotion.ZoomFromScale) + fadeOut(NavMotion.pageFadeOut)
+            isTabSwitch -> tabBackExit(performance, rtl, pageSlide)
             else -> slideOutOfContainer(end, slide) + deepFadeOut(0.4f)
         }
     }
@@ -405,7 +439,8 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
         }
         composable(Routes.NAVIGATION_BAR) { NavigationBarScreen(onBack = back) }
         composable(Routes.PERFORMANCE) { PerformanceScreen(onBack = back) }
-        composable(Routes.UPDATES) { UpdaterScreen(onBack = back) }
+        composable(Routes.UPDATES) { UpdaterScreen(onBack = back, onOpenChanges = { navController.navigate(Routes.UPDATE_CHANGES) }) }
+        composable(Routes.UPDATE_CHANGES) { UpdateChangesScreen(onBack = back) }
         composable(Routes.WHATS_NEW) { WhatsNewScreen(onBack = back) }
         composable(Routes.DIAGNOSTICS) { DiagnosticsScreen(onBack = back) }
         composable(Routes.NOTIFICATIONS) { NotificationSettingsScreen(onBack = back) }

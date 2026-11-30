@@ -171,7 +171,7 @@ internal fun TabTitleBar(
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                     .fillMaxWidth()
                     .height(TabTitleBarHeight)
-                    .padding(horizontal = 4.dp),
+                    .padding(start = 4.dp + LocalSideBarInset.current.start, end = 4.dp + LocalSideBarInset.current.end),
             ) {
                 AnimatedContent(
                     targetState = shownRoute,

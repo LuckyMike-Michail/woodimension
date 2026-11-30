@@ -93,6 +93,8 @@ import kotlin.math.sin
 @Composable
 fun UpdaterScreen(
     onBack: () -> Unit,
+    /** Opens the in-app screen listing what changed in the new version(s). */
+    onOpenChanges: () -> Unit = {},
     viewModel: UpdaterViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -188,7 +190,7 @@ fun UpdaterScreen(
                             Spacer(Modifier.height(8.dp))
                             ExpressiveButton(
                                 text = "What's new in ${status.latest.version}",
-                                onClick = { context.openLink(status.latest.pageUrl) },
+                                onClick = onOpenChanges,
                                 icon = Icons.Rounded.NewReleases,
                                 style = ExpressiveButtonStyle.Tonal,
                                 modifier = Modifier.fillMaxWidth(),
@@ -327,7 +329,7 @@ private const val ProgressSlideMillis = 650
 private const val CheckingSlideMillis = 1_400
 
 /** Opens a link in the browser (or whichever app handles it). */
-private fun Context.openLink(url: String) {
+internal fun Context.openLink(url: String) {
     val uri = runCatching { Uri.parse(url) }.getOrNull()
     if (uri?.scheme != "https" || uri.host != "github.com" || uri.userInfo != null || uri.query != null || uri.fragment != null) return
     try {

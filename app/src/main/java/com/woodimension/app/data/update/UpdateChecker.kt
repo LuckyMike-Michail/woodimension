@@ -14,6 +14,8 @@ object UpdateConfig {
     const val OWNER = "LuckyMike-Michail"
     const val REPO = "woodimension"
     const val LATEST_RELEASE_API = "https://api.github.com/repos/$OWNER/$REPO/releases/latest"
+    /** The most recent releases, newest first (for "what changed since your version"). */
+    const val RELEASE_LIST_API = "https://api.github.com/repos/$OWNER/$REPO/releases?per_page=30"
     const val RELEASES_PAGE = "https://github.com/$OWNER/$REPO/releases"
 }
 
@@ -26,6 +28,20 @@ data class ReleaseInfo(
     /** Direct download of the APK matching this build (release or demo), if attached. */
     val apkUrl: String?,
 )
+
+/** One published release with its notes, for the in-app "What's new in this update" screen. */
+data class ReleaseNotes(
+    val version: String,
+    /** GitHub's release title, e.g. "Woodimension 0.3.0 — Open Beta". */
+    val title: String,
+    /** ISO date it was published, e.g. "2026-11-30", or empty. */
+    val publishedOn: String,
+    /** What changed, as readable blocks (the install table and known issues are left out). */
+    val blocks: List<NoteBlock>,
+)
+
+/** What changed since the installed version: every newer release up to the latest, newest first. */
+data class UpdateChanges(val releases: List<ReleaseNotes>, val apkUrl: String?, val pageUrl: String)
 
 sealed interface UpdateCheckResult {
     data class UpToDate(val latest: ReleaseInfo) : UpdateCheckResult
@@ -56,8 +72,26 @@ object AppVersion {
  * list, like any browser would make.
  */
 class UpdateChecker(
+    private val fetchReleases: suspend () -> String = { httpGet(UpdateConfig.RELEASE_LIST_API) },
+    // Last, so a trailing lambda (UpdateChecker { json }) is still the "latest release" fetch.
     private val fetchLatest: suspend () -> String = { httpGet(UpdateConfig.LATEST_RELEASE_API) },
 ) {
+    /**
+     * The release notes of every version newer than [installedVersionName], newest first, so
+     * someone who skipped versions sees all of them. Runs only when the person opens "What's new"
+     * on the update screen. Null if GitHub couldn't be reached or read.
+     */
+    suspend fun changesSince(installedVersionName: String, isDemo: Boolean): UpdateChanges? = try {
+        parseChanges(fetchReleases(), installedVersionName, isDemo)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: IOException) {
+        null
+    } catch (e: Exception) {
+        com.woodimension.app.data.diagnostics.AppErrorLog.record("Update notes", e)
+        null
+    }
+
     suspend fun check(installedVersionName: String, isDemo: Boolean): UpdateCheckResult = try {
         val latest = parseRelease(fetchLatest(), isDemo)
         if (AppVersion.compare(latest.version, installedVersionName) > 0) {
@@ -80,6 +114,43 @@ class UpdateChecker(
     }
 
     companion object {
+        /**
+         * Reads GitHub's release list: drafts are ignored, only versions newer than the installed
+         * one are kept, sorted newest first, and each release's notes are tidied for reading.
+         */
+        fun parseChanges(json: String, installedVersionName: String, isDemo: Boolean): UpdateChanges {
+            val array = org.json.JSONArray(json)
+            val newer = (0 until array.length()).map { array.getJSONObject(it) }
+                .filter { !it.optBoolean("draft", false) }
+                .filter { AppVersion.compare(AppVersion.clean(it.optString("tag_name")), installedVersionName) > 0 }
+                .sortedWith { a, b -> AppVersion.compare(AppVersion.clean(b.optString("tag_name")), AppVersion.clean(a.optString("tag_name"))) }
+            val latest = newer.firstOrNull()
+            return UpdateChanges(
+                releases = newer.map { o ->
+                    ReleaseNotes(
+                        version = AppVersion.clean(o.optString("tag_name")),
+                        title = o.optString("name").ifBlank { "Woodimension ${AppVersion.clean(o.optString("tag_name"))}" },
+                        publishedOn = o.optString("published_at").take(10),
+                        blocks = ReleaseNotesText.blocks(o.optString("body")),
+                    )
+                },
+                apkUrl = latest?.let { apkUrlFor(it.optJSONArray("assets"), isDemo) },
+                pageUrl = latest?.optString("html_url")?.takeIf(::isTrustedGitHubUrl) ?: UpdateConfig.RELEASES_PAGE,
+            )
+        }
+
+        /** The attached APK for this build (release or demo), only if its link stays on GitHub. */
+        internal fun apkUrlFor(assets: org.json.JSONArray?, isDemo: Boolean): String? {
+            if (assets == null) return null
+            for (i in 0 until assets.length()) {
+                val asset = assets.getJSONObject(i)
+                val name = asset.optString("name")
+                if (!name.endsWith(".apk")) continue
+                if (name.endsWith("-demo.apk") == isDemo) return asset.optString("browser_download_url").takeIf(::isTrustedGitHubUrl)
+            }
+            return null
+        }
+
         /** Reads GitHub's "latest release" answer. Picks the demo APK for the demo build. */
         fun parseRelease(json: String, isDemo: Boolean): ReleaseInfo {
             val o = JSONObject(json)

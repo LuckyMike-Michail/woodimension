@@ -9,7 +9,7 @@ plugins {
 }
 
 /** App version shown to users; also used in the APK file names (Woodimension-<version>.apk). */
-val appVersionName = "0.3.0"
+val appVersionName = "0.3.3"
 
 // ---- Release signing ----------------------------------------------------------------------
 // Read from keystore.properties in the project root (git-ignored). Any value that's missing
@@ -70,7 +70,7 @@ android {
         minSdk = 26
         targetSdk = 36
         // Raise versionCode by 1 for every APK you publish, or phones won't install it as an update.
-        versionCode = 13
+        versionCode = 14
         versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

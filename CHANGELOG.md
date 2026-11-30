@@ -3,6 +3,42 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.3.3
+
+The biggest update so far, with lots of changes and additions: how the app moves, a new look for the landscape bar, a new Update screen and an experimental theme switch. Everything below is new since 0.3.0.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• The biggest update so far: lots of changes and additions
+• Animation: three pill presets (Calm, Bouncy, Jelly), page transitions (Slide, Fade, Zoom) and a 12-step Animation strength slider
+• A redesigned side pill in landscape, clear of the camera cutout, with content sliding behind it
+• Update screen: What's new shows what changed since your version
+• Experimental: a shockwave when switching between light and dark
+```
+
+### Added
+
+- **Pill animation presets** (Profile › Appearance › Navigation bar › Animation): **Calm** (a smooth glide, no bounce), **Bouncy** (the pill's earlier feel) and **Jelly** (tabs squish when pressed, the capsule stretches as it moves and the icon pops, the new default). A sample bar lets you tap and try each one.
+- **Page transitions** (Appearance › Motion and feedback): **Slide** (as before), **Fade**, and a new **Zoom** that zooms in when you go to a tab on the right and out when you go to one on the left. Performance mode and Reduce motion keep their own quick transitions.
+- **Animation strength:** a 12-step slider from **Softer** to **Rougher** for every spring in the app (page slides, sheets, switches). The middle step keeps the app as it was; Softer settles without overshoot, Rougher bounces more.
+- **Theme shockwave (experimental, Settings › Experimental features):** switching from dark to light zooms the content out and blurs it, then a thick glowing wave rises from the bottom to the top over three seconds, rippling the content and clearing the blur as it passes. Switching to dark does the same from the top down. Off by default, skipped with Reduce motion; the blur needs Android 12 and the ripple Android 13.
+- **What's new in the update:** on the Check for updates screen, **What's new** opens a screen listing what changed in every release newer than yours, instead of opening GitHub.
+- **Camera cutout:** the navigation pill and screens now stay clear of the camera cutout even on phones that draw under it without reporting it (for example with Samsung's "Hide camera cutout" turned off).
+- Four new saved settings (pill animation, animation strength, page transition and the shockwave switch), included in your data backup.
+
+### Changed
+
+- **The landscape side bar** is rebuilt from the bottom pill: the selected tab's name sits under its icon, the capsule moves with the same springs, and the bar is clear of the camera. The selected name is drawn a little larger, so it looks bolder on any font.
+- **Screens run the full width in landscape.** Rows and the title bar slide behind the side pill and come out the other side, and floating buttons move clear of it.
+- **Saved-as-PDF requests** no longer say they were sent: the order says it's saved as a PDF to send to Woodimension, and "Made" instead of "Last updated by Woodimension". The online-ordering notice now mentions the PDF route.
+
+### Removed
+
+- The old horizontal side-pill look.
+- The side padding that cut sideways-scrolling rows off in a straight line beside the side pill.
+- The **What's new** button's link to the GitHub page.
+
 ## 0.3.0 (Open Beta)
 
 The first **Open Beta**: public, but still being worked on. Your data, requests without the online service, and wood care reminders. Everything below is new

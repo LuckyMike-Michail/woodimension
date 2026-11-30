@@ -1,5 +1,8 @@
 package com.woodimension.app.ui.collection
 
+import com.woodimension.app.ui.sideBarPadding
+import com.woodimension.app.ui.sideBarContentPadding
+import com.woodimension.app.ui.LocalSideBarInset
 import com.woodimension.app.data.content.WoodCare
 import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.animation.AnimatedVisibility
@@ -111,6 +114,7 @@ fun CollectionScreen(
                         onRegisterProduct()
                     },
                     shape = RoundedCornerShape(32.dp),
+                    modifier = Modifier.sideBarPadding(),
                 ) { Icon(Icons.Rounded.Add, contentDescription = "Register a product") }
             }
         },
@@ -131,8 +135,8 @@ fun CollectionScreen(
             }
             else -> LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 164.dp),
-                contentPadding = PaddingValues(
-                    start = GridSidePadding, end = GridSidePadding,
+                contentPadding = sideBarContentPadding(
+                    horizontal = GridSidePadding,
                     top = padding.calculateTopPadding(),
                     bottom = padding.calculateBottomPadding() + 120.dp,
                 ),
@@ -234,12 +238,20 @@ fun CollectionScreen(
 /** Side padding of the product grid. */
 private val GridSidePadding = 16.dp
 
-/** Stretches a horizontal row across the grid's side padding, so it scrolls edge to edge. */
-private fun Modifier.bleed(): Modifier = layout { measurable, constraints ->
-    val bleed = GridSidePadding.roundToPx()
-    val width = constraints.maxWidth + bleed * 2
-    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-    layout(constraints.maxWidth, placeable.height) { placeable.place(-bleed, 0) }
+/**
+ * Stretches a horizontal row across the grid's side padding (and the room beside the side
+ * pill), so it scrolls edge to edge: under the pill, and out the other side.
+ */
+@Composable
+private fun Modifier.bleed(): Modifier {
+    val inset = LocalSideBarInset.current
+    return layout { measurable, constraints ->
+        val start = (GridSidePadding + inset.start).roundToPx()
+        val end = (GridSidePadding + inset.end).roundToPx()
+        val width = constraints.maxWidth + start + end
+        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+        layout(constraints.maxWidth, placeable.height) { placeable.placeRelative(-start, 0) }
+    }
 }
 
 @Composable
@@ -271,9 +283,9 @@ private fun CollectionsRow(collections: List<CollectionProgress>, modifier: Modi
         Text(
             "Collections",
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(start = GridSidePadding, bottom = 8.dp).semantics { heading() },
+            modifier = Modifier.padding(start = GridSidePadding + LocalSideBarInset.current.start, bottom = 8.dp).semantics { heading() },
         )
-        LazyRow(contentPadding = PaddingValues(horizontal = GridSidePadding), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyRow(contentPadding = sideBarContentPadding(horizontal = GridSidePadding), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(collections, key = { it.collection.id }) { progress ->
                 Surface(
                     shape = MaterialTheme.shapes.large,
@@ -309,9 +321,9 @@ private fun BadgesRow(achievements: List<AchievementState>, onOpen: (String) -> 
         Text(
             "Badges · ${achievements.count { it.isUnlocked }} of ${achievements.size}",
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(start = GridSidePadding, bottom = 8.dp).semantics { heading() },
+            modifier = Modifier.padding(start = GridSidePadding + LocalSideBarInset.current.start, bottom = 8.dp).semantics { heading() },
         )
-        LazyRow(contentPadding = PaddingValues(horizontal = GridSidePadding), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        LazyRow(contentPadding = sideBarContentPadding(horizontal = GridSidePadding), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             items(achievements, key = { it.definition.id.key }) { a ->
                 Column(
                     Modifier
@@ -369,7 +381,7 @@ private fun FilterRow(selected: CollectionFilter, onSelect: (CollectionFilter) -
     LazyRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(horizontal = GridSidePadding, vertical = 4.dp),
+        contentPadding = sideBarContentPadding(horizontal = GridSidePadding, top = 4.dp, bottom = 4.dp),
     ) {
         items(options, key = { it.second }) { (filter, label) ->
             FilterChip(

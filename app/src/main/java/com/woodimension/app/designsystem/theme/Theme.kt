@@ -108,6 +108,12 @@ fun WoodimensionTheme(
     highlightLevel: Int = 2,
     /** High quality or Performance (Profile › Settings › Performance). */
     performanceMode: PerformanceMode = PerformanceMode.HighQuality,
+    /** How the floating navigation pill moves. */
+    pillAnimation: com.woodimension.app.data.model.PillAnimation = com.woodimension.app.data.model.PillAnimation.Jelly,
+    /** How strong the app's springs are (0 = Softer to 11 = Rougher). */
+    animationStrength: Int = com.woodimension.app.data.model.DEFAULT_ANIMATION_STRENGTH,
+    /** How screens change: slide, fade or zoom. */
+    pageTransition: com.woodimension.app.data.model.PageTransition = com.woodimension.app.data.model.PageTransition.Slide,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -138,13 +144,17 @@ fun WoodimensionTheme(
     CompositionLocalProvider(
         LocalReducedMotion provides reducedMotion,
         LocalPerformanceMode provides performanceMode,
+        LocalPillAnimation provides pillAnimation,
+        LocalAnimationStrength provides animationStrength,
+        LocalPageTransition provides pageTransition,
         LocalDarkTheme provides darkTheme,
         LocalDensity provides scaledDensity,
         LocalButtonBorder provides buttonBorder,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            motionScheme = if (reducedMotion) MotionScheme.standard() else MotionScheme.expressive(),
+            // The softest strengths use Material's standard motion (settles without overshoot) wherever it applies.
+            motionScheme = if (reducedMotion || AnimationStrength.usesStandardMotion(animationStrength)) MotionScheme.standard() else MotionScheme.expressive(),
             shapes = WoodimensionShapes,
             typography = typography,
         ) {

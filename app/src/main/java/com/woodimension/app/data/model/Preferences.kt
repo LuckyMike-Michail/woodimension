@@ -58,6 +58,32 @@ enum class PerformanceMode(val label: String) {
     Performance("Performance"),
 }
 
+/** How the floating navigation pill moves when you press and switch tabs (Navigation bar › Animation). */
+enum class PillAnimation(val label: String, val description: String) {
+    /** Smooth and settled: a gentle glide, no bounce. */
+    Calm("Calm", "Smooth and settled: the capsule glides to the new tab with no bounce, and a press is a light dip."),
+    /** The pill's original feel: a small bounce as the capsule opens, and a press that shrinks and springs back. */
+    Bouncy("Bouncy", "The capsule opens with a small bounce, and a press shrinks the tab and springs it back."),
+    /** The most playful: tabs squish when pressed, the capsule stretches as it moves, and the icon pops. */
+    Jelly("Jelly", "Tabs squish like jelly when pressed, the capsule stretches as it moves and the icon pops."),
+}
+
+/** How screens change when you open them or switch tabs (Appearance › Page transitions). */
+enum class PageTransition(val label: String, val description: String) {
+    /** The app's own: the new screen slides in (and fades in) while the old one drifts away. */
+    Slide("Slide", "The new screen slides in while the old one drifts away."),
+    /** One screen fades out as the next fades in. */
+    Fade("Fade", "One screen fades into the next, with no movement."),
+    /** The new screen grows in from slightly smaller while the old one fades away. */
+    Zoom("Zoom", "The new screen grows in from slightly smaller while the old one fades away."),
+}
+
+/** Steps on the animation strength slider: positions 0 (Softer) to [MAX_ANIMATION_STRENGTH] (Rougher). */
+const val MAX_ANIMATION_STRENGTH: Int = 11
+
+/** The step that keeps the app's springs exactly as they have always been. */
+const val DEFAULT_ANIMATION_STRENGTH: Int = 5
+
 /** Look of the bottom navigation bar on phones. */
 enum class NavBarStyle(val label: String) {
     /** Full-width bar along the bottom, with a bubble that slides between tabs. */
@@ -84,10 +110,13 @@ data class ExperimentalSettings(
     val featurePreviews: Boolean = false,
     /** Fading interfaces: content blurs and fades into the tab title bar as it scrolls under it. */
     val fadingBars: Boolean = false,
+    /** Switching theme: the content zooms out and blurs, then a glowing wave crosses the screen (up to light, down to dark). */
+    val themeShockwave: Boolean = false,
 ) {
     val shelfLightingOn: Boolean get() = enabled && shelfLighting
     val featurePreviewsOn: Boolean get() = enabled && featurePreviews
     val fadingBarsOn: Boolean get() = enabled && fadingBars
+    val themeShockwaveOn: Boolean get() = enabled && themeShockwave
 }
 
 data class UserPreferences(
@@ -105,6 +134,12 @@ data class UserPreferences(
     val highContrast: Boolean = false,
     /** Quality, Balanced (Default) or Performance. Balanced on a fresh install. */
     val performanceMode: PerformanceMode = PerformanceMode.Default,
+    /** How the floating pill moves (Navigation bar › Animation). */
+    val pillAnimation: PillAnimation = PillAnimation.Jelly,
+    /** How strong the app's springs are, from 0 (Softer) to [MAX_ANIMATION_STRENGTH] (Rougher). */
+    val animationStrength: Int = DEFAULT_ANIMATION_STRENGTH,
+    /** How screens change (Appearance › Page transitions). */
+    val pageTransition: PageTransition = PageTransition.Slide,
     /** Bottom navigation style on phones: the classic full-width bar, or the floating pill. */
     val navBarStyle: NavBarStyle = NavBarStyle.Classic,
     /** Show tab names: under the icons (classic bar, rail) or in the selected capsule (pill). */

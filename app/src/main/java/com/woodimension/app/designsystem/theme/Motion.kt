@@ -24,7 +24,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.Immutable
 import com.woodimension.app.data.model.PerformanceMode
+import com.woodimension.app.data.model.PillAnimation
+import com.woodimension.app.data.model.DEFAULT_ANIMATION_STRENGTH
+import com.woodimension.app.data.model.MAX_ANIMATION_STRENGTH
+import com.woodimension.app.data.model.PageTransition
 
 /** True when the user (in Appearance) or the system ("Remove animations") asked for reduced motion. */
 val LocalReducedMotion = staticCompositionLocalOf { false }
@@ -53,6 +58,107 @@ val isPerformanceMode: Boolean
 val isDefaultPerformanceMode: Boolean
     @Composable @ReadOnlyComposable get() = LocalPerformanceMode.current == PerformanceMode.Default
 
+/** The app-wide animation strength step, 0 (Softer) to 11 (Rougher) (Appearance › Animation strength). */
+val LocalAnimationStrength = staticCompositionLocalOf { DEFAULT_ANIMATION_STRENGTH }
+
+/** How screens change: slide, fade or zoom (Appearance › Page transitions). */
+val LocalPageTransition = staticCompositionLocalOf { PageTransition.Slide }
+
+/** How the floating pill moves (Navigation bar › Animation). */
+val LocalPillAnimation = staticCompositionLocalOf { PillAnimation.Jelly }
+
+/**
+ * The animation strength slider's effect on every spring. Step [DEFAULT_ANIMATION_STRENGTH] leaves
+ * the app's springs exactly as designed. Going Softer lifts the damping toward 1 (no overshoot,
+ * reached at step 0) and slows them a little; going Rougher lowers the damping (more overshoot and
+ * wobble) and speeds them up.
+ */
+object AnimationStrength {
+    fun damped(step: Int, damping: Float): Float {
+        val s = step.coerceIn(0, MAX_ANIMATION_STRENGTH)
+        return if (s <= DEFAULT_ANIMATION_STRENGTH) {
+            val softer = (DEFAULT_ANIMATION_STRENGTH - s) / DEFAULT_ANIMATION_STRENGTH.toFloat()
+            damping + (1f - damping) * softer
+        } else {
+            val rougher = (s - DEFAULT_ANIMATION_STRENGTH) / (MAX_ANIMATION_STRENGTH - DEFAULT_ANIMATION_STRENGTH).toFloat()
+            (damping - 0.2f * rougher).coerceAtLeast(0.3f)
+        }
+    }
+
+    fun stiffer(step: Int, stiffness: Float): Float {
+        val s = step.coerceIn(0, MAX_ANIMATION_STRENGTH)
+        return if (s <= DEFAULT_ANIMATION_STRENGTH) {
+            stiffness * (1f - 0.12f * (DEFAULT_ANIMATION_STRENGTH - s) / DEFAULT_ANIMATION_STRENGTH.toFloat())
+        } else {
+            stiffness * (1f + 0.15f * (s - DEFAULT_ANIMATION_STRENGTH) / (MAX_ANIMATION_STRENGTH - DEFAULT_ANIMATION_STRENGTH).toFloat())
+        }
+    }
+
+    /** The softest steps also use Material's standard (non-bouncy) motion for its own components. */
+    fun usesStandardMotion(step: Int): Boolean = step <= 2
+}
+
+/**
+ * Everything that makes up how the floating pill moves, for each ready-made preset. Springs:
+ * dampingRatio 1 is no bounce, lower is bouncier; stiffness is speed.
+ */
+@Immutable
+data class PillMotion(
+    /** The capsule growing and shrinking. */
+    val capsuleDamping: Float,
+    val capsuleStiffness: Float,
+    /** A tab's size while it is held down (1 = unchanged) and its spring back when let go. */
+    val pressScaleX: Float,
+    val pressScaleY: Float,
+    val releaseDamping: Float,
+    val releaseStiffness: Float,
+    /** The selected name growing to [NavMotion.SelectedLabelScale]. */
+    val labelDamping: Float,
+    val labelStiffness: Float,
+    /** The icon popping from this size (1 = no pop) to full, when its tab is picked. */
+    val iconPopFrom: Float,
+    val iconPopDamping: Float,
+    val iconPopStiffness: Float,
+    /** The capsule thinning across while it moves fast: per unit of speed, up to the max. 0 = off. */
+    val stretchPerSpeed: Float,
+    val stretchMax: Float,
+) {
+    val capsule: SpringSpec<Float> get() = spring(capsuleDamping, capsuleStiffness)
+    val release: SpringSpec<Float> get() = spring(releaseDamping, releaseStiffness)
+    val label: SpringSpec<Float> get() = spring(labelDamping, labelStiffness)
+    val iconPop: SpringSpec<Float> get() = spring(iconPopDamping, iconPopStiffness)
+
+    companion object {
+        fun of(animation: PillAnimation): PillMotion = when (animation) {
+            PillAnimation.Calm -> Calm
+            PillAnimation.Bouncy -> Bouncy
+            PillAnimation.Jelly -> Jelly
+        }
+
+        val Calm = PillMotion(
+            capsuleDamping = 0.92f, capsuleStiffness = 380f,
+            pressScaleX = 0.97f, pressScaleY = 0.985f, releaseDamping = 0.9f, releaseStiffness = 700f,
+            labelDamping = 0.9f, labelStiffness = 500f,
+            iconPopFrom = 1f, iconPopDamping = 1f, iconPopStiffness = 600f,
+            stretchPerSpeed = 0f, stretchMax = 0f,
+        )
+        val Bouncy = PillMotion(
+            capsuleDamping = NavMotion.PillDamping.coerceAtMost(0.65f), capsuleStiffness = 400f,
+            pressScaleX = 0.92f, pressScaleY = 0.92f, releaseDamping = 0.45f, releaseStiffness = 600f,
+            labelDamping = 0.6f, labelStiffness = 500f,
+            iconPopFrom = 1f, iconPopDamping = 1f, iconPopStiffness = 600f,
+            stretchPerSpeed = 0f, stretchMax = 0f,
+        )
+        val Jelly = PillMotion(
+            capsuleDamping = 0.55f, capsuleStiffness = 420f,
+            pressScaleX = 0.86f, pressScaleY = 0.93f, releaseDamping = 0.36f, releaseStiffness = 520f,
+            labelDamping = 0.5f, labelStiffness = 500f,
+            iconPopFrom = 0.68f, iconPopDamping = 0.36f, iconPopStiffness = 520f,
+            stretchPerSpeed = 0.02f, stretchMax = 0.14f,
+        )
+    }
+}
+
 object AmbientMotion {
     /** How long after the last touch decorative animations keep running. */
     const val IdleMillis = 10_000L
@@ -63,6 +169,14 @@ object AmbientMotion {
  * Every spec collapses to an instant snap when reduced motion is on.
  */
 object WoodMotion {
+    /** A spring with the app-wide animation style applied (Calm: no overshoot; Bouncy: more). */
+    @Composable
+    @ReadOnlyComposable
+    private fun <T> tuned(damping: Float, stiffness: Float): FiniteAnimationSpec<T> {
+        val step = LocalAnimationStrength.current
+        return spring(dampingRatio = AnimationStrength.damped(step, damping), stiffness = AnimationStrength.stiffer(step, stiffness))
+    }
+
     /** Bouncy spring for position, size and shape changes. */
     @Composable
     @ReadOnlyComposable
@@ -70,8 +184,8 @@ object WoodMotion {
         when {
             LocalReducedMotion.current -> snap()
             isPerformanceMode -> spring(dampingRatio = 0.85f, stiffness = 620f)
-            isDefaultPerformanceMode -> spring(dampingRatio = 0.72f, stiffness = 500f)
-            else -> spring(dampingRatio = 0.6f, stiffness = 380f)
+            isDefaultPerformanceMode -> tuned(0.72f, 500f)
+            else -> tuned(0.6f, 380f)
         }
 
     /** Slower, softer spring for large or celebratory movements. */
@@ -81,8 +195,8 @@ object WoodMotion {
         when {
             LocalReducedMotion.current -> snap()
             isPerformanceMode -> spring(dampingRatio = 0.9f, stiffness = 320f)
-            isDefaultPerformanceMode -> spring(dampingRatio = 0.7f, stiffness = 230f)
-            else -> spring(dampingRatio = 0.55f, stiffness = 160f)
+            isDefaultPerformanceMode -> tuned(0.7f, 230f)
+            else -> tuned(0.55f, 160f)
         }
 
     /** Non-bouncy spring for colour and opacity. */
@@ -126,6 +240,16 @@ object NavMotion {
     const val PageFadeOutStiffness = 1800f
 
     // ---- Deeper screens (opening a product, settings page…), unchanged from before ------
+
+    /** Zoom transition: the new page grows in from this scale, the old one shrinks away to the other. */
+    const val ZoomDamping = 0.85f
+    const val ZoomStiffness = 420f
+    const val ZoomFromScale = 0.9f
+    const val ZoomAwayScale = 1.08f
+
+    /** Zoom between tabs: a gentler grow and shrink than for deeper screens. */
+    const val ZoomTabFromScale = 0.95f
+    const val ZoomTabAwayScale = 1.05f
 
     const val DeepSlideDamping = 0.78f
     const val DeepSlideStiffness = 400f
@@ -175,6 +299,9 @@ object NavMotion {
     const val PressReleaseDamping = 0.45f
     const val PressReleaseStiffness = 600f
 
+    /** The selected name is drawn a little larger, which reads as bolder on any font. Same in every preset. */
+    const val SelectedLabelScale = 1.1f
+
     // ---- Sliding bubble: classic bar and landscape side pill --------------------------------
 
     /**
@@ -212,6 +339,17 @@ object NavMotion {
     val pageFadeOut: SpringSpec<Float> = spring(1f, PageFadeOutStiffness)
     val deepSlide: SpringSpec<IntOffset> =
         spring(DeepSlideDamping, DeepSlideStiffness, IntOffset.VisibilityThreshold)
+
+    /** The page slides, tuned by the app-wide animation strength (Appearance › Animation strength). */
+    fun pageSlideFor(strength: Int): SpringSpec<IntOffset> =
+        spring(AnimationStrength.damped(strength, PageSlideDamping), AnimationStrength.stiffer(strength, PageSlideStiffness), IntOffset.VisibilityThreshold)
+
+    fun deepSlideFor(strength: Int): SpringSpec<IntOffset> =
+        spring(AnimationStrength.damped(strength, DeepSlideDamping), AnimationStrength.stiffer(strength, DeepSlideStiffness), IntOffset.VisibilityThreshold)
+
+    /** The Zoom page transition's grow and shrink, tuned by the strength. */
+    fun zoomFor(strength: Int): SpringSpec<Float> =
+        spring(AnimationStrength.damped(strength, ZoomDamping), AnimationStrength.stiffer(strength, ZoomStiffness))
     val reducedFade: FiniteAnimationSpec<Float> = tween(ReducedCrossfadeMillis)
 
     val titleFade: SpringSpec<Float> = spring(1f, TitleFadeStiffness)

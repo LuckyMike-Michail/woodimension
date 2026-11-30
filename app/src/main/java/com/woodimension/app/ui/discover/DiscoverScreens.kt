@@ -1,5 +1,7 @@
 package com.woodimension.app.ui.discover
 
+import com.woodimension.app.ui.sideBarBleed
+import com.woodimension.app.ui.sideBarContentPadding
 import com.woodimension.app.ui.rememberScreenFade
 import com.woodimension.app.ui.fadingContent
 import com.woodimension.app.ui.fadingTopBar
@@ -117,7 +119,7 @@ fun DiscoverScreen(
     TabTitle(destination = TopLevelDestination.Discover, title = "Discover")
 
     Scaffold(contentWindowInsets = tabScreenInsets()) { padding ->
-        LazyColumn(contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 32.dp)) {
+        LazyColumn(contentPadding = sideBarContentPadding(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 32.dp)) {
             item(key = "woodHeader") { SectionHeader("Wood Library") }
             item(key = "woodIntro") {
                 Text(
@@ -128,7 +130,7 @@ fun DiscoverScreen(
                 )
             }
             item(key = "woods") {
-                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyRow(modifier = Modifier.sideBarBleed(), contentPadding = sideBarContentPadding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(state.woods, key = { it.id }) { wood ->
                         WoodCard(wood, explored = wood.id in state.exploredWoods, onClick = { onOpenWood(wood.id) })
                     }
@@ -142,7 +144,7 @@ fun DiscoverScreen(
 
             item(key = "catalogueHeader") { SectionHeader("Product Catalogue", actionLabel = "Browse all", onAction = onOpenCatalogue) }
             item(key = "catalogue") {
-                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyRow(modifier = Modifier.sideBarBleed(), contentPadding = sideBarContentPadding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(state.products, key = { it.id }) { product ->
                         CatalogProductCard(product, onClick = { onOpenProduct(product.id) }, modifier = Modifier.width(184.dp))
                     }

@@ -42,6 +42,7 @@ object AppViewModelProvider {
         initializer { DesignReviewViewModel(createSavedStateHandle(), container().designs, container().catalog, container().orders) }
         initializer { AchievementDetailViewModel(createSavedStateHandle(), container().achievements) }
         initializer { RegisterViewModel(container().registration) }
+        initializer { com.woodimension.app.ui.profile.UpdateChangesViewModel(this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as Application, container().updates) }
         initializer { com.woodimension.app.ui.profile.YourDataViewModel(container().backup, container().designs) }
         initializer { ProductDetailViewModel(createSavedStateHandle(), container().catalog) }
         initializer { CatalogueViewModel(container().catalog) }

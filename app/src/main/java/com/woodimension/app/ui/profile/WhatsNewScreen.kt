@@ -46,6 +46,8 @@ import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RemoveCircle
 import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Animation
+import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.Science
@@ -97,6 +99,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("0.3.3", Changes033),
         Release("0.3.0", Changes030),
         Release("0.2.9", Changes029),
         Release("0.2.8", Changes028),
@@ -111,6 +114,42 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes033 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.Animation, IconTone.Peach, "Pill animation presets",
+                "Calm, Bouncy or Jelly for the navigation pill, in Appearance › Navigation bar. Jelly squishes tabs when pressed, stretches the capsule as it moves and pops the icon. A sample bar lets you try each one."),
+            Change(Icons.Rounded.Animation, IconTone.Lavender, "Page transitions",
+                "Slide, Fade or the new Zoom, which zooms in when you go to a tab on the right and out when you go to one on the left."),
+            Change(Icons.Rounded.Waves, IconTone.Teal, "Animation strength",
+                "A 12-step slider from Softer to Rougher for every spring in the app. The middle keeps the app as it was."),
+            Change(Icons.Rounded.Science, IconTone.Cyan, "Theme shockwave (experimental)",
+                "Switching between light and dark zooms the content out and blurs it, then a thick glowing wave crosses the screen over three seconds. Turn it on in Settings › Experimental features."),
+            Change(Icons.Rounded.SystemUpdate, IconTone.Blue, "What's new in the update",
+                "The Check for updates screen shows what changed in every release newer than yours, instead of opening GitHub."),
+            Change(Icons.Rounded.ScreenRotation, IconTone.Green, "Clear of the camera cutout",
+                "The navigation pill and screens stay clear of the camera, even on phones that draw under it without reporting it."),
+        ),
+    ),
+    ChangeSection(
+        "Changed",
+        listOf(
+            Change(Icons.Rounded.CallToAction, IconTone.Blue, "Landscape side bar rebuilt",
+                "It now matches the bottom pill: the name sits under the selected icon, it moves with the same springs, and the selected name is a little larger. Screens run the full width and slide behind it."),
+            Change(Icons.Rounded.Save, IconTone.Peach, "Saved-as-PDF requests",
+                "A request saved as a PDF no longer says it was sent to Woodimension."),
+        ),
+    ),
+    ChangeSection(
+        "Removed",
+        listOf(
+            Change(Icons.Rounded.Tune, IconTone.Pink, "The old side-bar look",
+                "The horizontal side pill, the padding that cut rows off beside it, and the What's new link to GitHub are gone."),
+        ),
+    ),
+)
 
 private val Changes030 = listOf(
     ChangeSection(

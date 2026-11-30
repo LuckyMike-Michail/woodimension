@@ -90,7 +90,7 @@ private const val NoServerReason =
 /** Used while there is no ordering server. Never sends anything. */
 class UnavailableOrderService : OrderService {
     override val availability = ServiceAvailability.NotConfigured(
-        "Manufacturing requests open when Woodimension's online ordering service launches. Your designs stay saved on this phone until then.",
+        "Woodimension's online ordering service isn't set up yet. Until it is, you can save a manufacturing request as a PDF to send to Woodimension yourself. Your designs stay saved on this phone.",
     )
 
     override suspend fun submit(request: ManufacturingRequest): RemoteResult<Order> = RemoteResult.NotConfigured

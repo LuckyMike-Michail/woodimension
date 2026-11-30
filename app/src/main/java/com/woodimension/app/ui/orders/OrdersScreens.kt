@@ -323,7 +323,11 @@ private fun OrderDetailContent(order: Order, state: OrderDetailUiState, onOpenDe
                         Text(label, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
                     }
                     Text(
-                        order.issue?.let { issueExplanation(it) } ?: order.stage.description,
+                        order.issue?.let { issueExplanation(it) } ?: if (order.sentVia.isOffline) {
+                            // Not sent through the app, so don't say it was.
+                            if (order.sentVia == com.woodimension.app.data.model.RequestChannel.Email) "Your request was emailed to Woodimension. Woodimension will reply by email."
+                            else "Your request is saved as a PDF. Send it to Woodimension to start."
+                        } else order.stage.description,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -334,7 +338,8 @@ private fun OrderDetailContent(order: Order, state: OrderDetailUiState, onOpenDe
                         Spacer(Modifier.height(14.dp))
                     }
                     Text(
-                        "Last updated by Woodimension ${order.updatedAt.localDateTime()}",
+                        // A request sent outside the app is only ever "made" here, never updated by Woodimension.
+                        (if (order.sentVia.isOffline) "Made " else "Last updated by Woodimension ") + order.updatedAt.localDateTime(),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

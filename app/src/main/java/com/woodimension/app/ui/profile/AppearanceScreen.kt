@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BorderStyle
 import androidx.compose.material.icons.rounded.CallToAction
@@ -49,6 +50,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.woodimension.app.data.model.LandscapeNavPosition
 import com.woodimension.app.data.model.SidePillEnd
+import com.woodimension.app.data.model.DEFAULT_ANIMATION_STRENGTH
+import com.woodimension.app.data.model.MAX_ANIMATION_STRENGTH
+import com.woodimension.app.data.model.PageTransition
+import androidx.compose.material.icons.rounded.Waves
 import com.woodimension.app.data.model.MAX_BORDER_LEVEL
 import com.woodimension.app.data.model.NavBarStyle
 import com.woodimension.app.data.model.MAX_HIGHLIGHT_LEVEL
@@ -236,6 +241,48 @@ fun AppearanceScreen(
 
                 SettingsSectionHeader("Motion and feedback")
                 SettingsGroup {
+                    tile {
+                        SettingControl(
+                            Icons.Rounded.Animation, IconTone.Peach, "Page transitions",
+                            prefs.pageTransition.description,
+                        ) {
+                            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                                PageTransition.entries.forEachIndexed { index, option ->
+                                    SegmentedButton(
+                                        selected = prefs.pageTransition == option,
+                                        onClick = {
+                                            haptics.tick()
+                                            viewModel.setPageTransition(option)
+                                        },
+                                        shape = SegmentedButtonDefaults.itemShape(index, PageTransition.entries.size),
+                                        icon = {},
+                                    ) { Text(option.label, maxLines = 1, softWrap = false) }
+                                }
+                            }
+                        }
+                    }
+                    tile {
+                        SettingControl(
+                            Icons.Rounded.Waves, IconTone.Teal, "Animation strength",
+                            when {
+                                prefs.animationStrength == DEFAULT_ANIMATION_STRENGTH -> "Step ${prefs.animationStrength + 1} of ${MAX_ANIMATION_STRENGTH + 1} (the app's usual feel)"
+                                prefs.animationStrength < DEFAULT_ANIMATION_STRENGTH -> "Step ${prefs.animationStrength + 1} of ${MAX_ANIMATION_STRENGTH + 1} (softer than usual)"
+                                else -> "Step ${prefs.animationStrength + 1} of ${MAX_ANIMATION_STRENGTH + 1} (rougher than usual)"
+                            },
+                        ) {
+                            StepSlider(
+                                level = prefs.animationStrength,
+                                maxLevel = MAX_ANIMATION_STRENGTH,
+                                onLevelChange = { level ->
+                                    haptics.tick()
+                                    viewModel.setAnimationStrength(level)
+                                },
+                                startLabel = "Softer",
+                                endLabel = "Rougher",
+                                contentDescription = "Animation strength",
+                            )
+                        }
+                    }
                     tile {
                         SettingSwitch(
                             icon = Icons.Rounded.SlowMotionVideo,

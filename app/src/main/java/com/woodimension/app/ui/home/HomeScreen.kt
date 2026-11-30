@@ -1,5 +1,8 @@
 package com.woodimension.app.ui.home
 
+import com.woodimension.app.ui.sideBarBleed
+import com.woodimension.app.ui.sideBarContentPadding
+import com.woodimension.app.ui.sideBarPadding
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -183,12 +186,13 @@ fun HomeScreen(
                     icon = { Icon(Icons.Rounded.Brush, contentDescription = null) },
                     text = { Text("Open Creative Studio") },
                     shape = RoundedCornerShape(26.dp),
+                    modifier = Modifier.sideBarPadding(),
                 )
         },
     ) { padding ->
         LazyColumn(
             state = listState,
-            contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 104.dp),
+            contentPadding = sideBarContentPadding(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 104.dp),
         ) {
             revealItem(reveal, "hero") { HomeHero() }
 
@@ -201,7 +205,8 @@ fun HomeScreen(
             }
             revealItem(reveal, "featured") {
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    modifier = Modifier.sideBarBleed(),
+                    contentPadding = sideBarContentPadding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(state.featuredProducts, key = { it.id }) { product ->
@@ -313,7 +318,8 @@ fun HomeScreen(
                     RegisterPromptCard(onRegisterProduct)
                 } else {
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        modifier = Modifier.sideBarBleed(),
+                        contentPadding = sideBarContentPadding(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         items(state.recentProducts, key = { it.id }) { product ->
@@ -336,7 +342,8 @@ fun HomeScreen(
                     )
                 } else {
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        modifier = Modifier.sideBarBleed(),
+                        contentPadding = sideBarContentPadding(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         items(state.recentAchievements, key = { it.definition.id.key }) { achievement ->
