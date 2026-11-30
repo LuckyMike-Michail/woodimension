@@ -1,5 +1,6 @@
 package com.woodimension.app.data.repository
 
+import com.woodimension.app.data.care.CareReminderRules
 import com.woodimension.app.data.model.AchievementId
 import com.woodimension.app.data.model.CareGuide
 import com.woodimension.app.data.model.Order
@@ -58,6 +59,8 @@ class AchievementEvaluator(
         refreshOrders(orders().first())
         val steps = preferences.preferences.first().completedCareSteps
         if (AchievementRules.allCareGuidesComplete(careGuides(), steps)) achievements.unlock(AchievementId.WoodCareExpert)
+        // Following care reminders counts too: care marked as done on enough pieces earns it as well.
+        if (CareReminderRules.countsTowardExpert(collection.totalCareDone())) achievements.unlock(AchievementId.WoodCareExpert)
     }
 
     suspend fun refreshOrders(current: List<Order>) {

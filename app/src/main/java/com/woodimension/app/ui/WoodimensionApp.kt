@@ -103,6 +103,9 @@ private enum class NavLayout {
 @Composable
 fun WoodimensionApp(
     unlockEvents: Flow<AchievementDefinition>,
+    /** A screen to open, from a tapped notification (e.g. "owned/3"). */
+    openRoute: String? = null,
+    onRouteOpened: () -> Unit = {},
     navBarStyle: NavBarStyle = NavBarStyle.Classic,
     landscapeNavPosition: LandscapeNavPosition = LandscapeNavPosition.Bottom,
     sidePillEnd: SidePillEnd = SidePillEnd.Top,
@@ -114,6 +117,11 @@ fun WoodimensionApp(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
+    LaunchedEffect(openRoute) {
+        val route = openRoute ?: return@LaunchedEffect
+        runCatching { navController.navigate(route) }
+        onRouteOpened()
+    }
     val showNavigation = currentDestination == null || TopLevelDestination.entries.any { currentDestination.isTopLevel(it) }
     val haptics = rememberWoodHaptics()
     // The collector below lives for the whole session; read the latest haptics so the

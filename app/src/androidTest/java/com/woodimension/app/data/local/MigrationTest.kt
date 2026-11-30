@@ -1,0 +1,74 @@
+package com.woodimension.app.data.local
+
+import androidx.room.testing.MigrationTestHelper
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Runs the real migrations on a device against the exported schemas (app/schemas), and checks
+ * that what people already have survives: designs, registered pieces and orders.
+ */
+@RunWith(AndroidJUnit4::class)
+class MigrationTest {
+    private val dbName = "migration-test"
+
+    @get:Rule
+    val helper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), WoodimensionDatabase::class.java)
+
+    @Test
+    fun version3To4KeepsPiecesAndOrders() {
+        helper.createDatabase(dbName, 3).apply {
+            execSQL(
+                "INSERT INTO registered_products (id, registration_code, product_name, category_id, model_number, wood_type_id, " +
+                    "manufactured_epoch_day, registered_at, personalisation, shelf_id, is_favourite, verification_source, serial_number) " +
+                    "VALUES (1, 'WDKC12345678', 'Keychain', 'keychain', 'KC-1', 'birch', NULL, 1000, 'AB', 'desk', 1, 'demo', 'WDS-2026-KC-00001')",
+            )
+            execSQL(
+                "INSERT INTO orders (id, reference, design_id, design_json, product_name, stage, issue, submitted_at, " +
+                    "estimated_collection_epoch_day, confirmed_price_cents, currency, customer_instructions, message, updated_at, " +
+                    "last_synced_at, is_sample, last_seen_stage) VALUES (1, 'WDO-AAAA-BBBB', NULL, '{}', 'Keychain', 'submitted', NULL, " +
+                    "2000, NULL, NULL, 'EUR', '', '', 2000, NULL, 0, NULL)",
+            )
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(dbName, 4, true, WoodimensionMigrations.MIGRATION_3_4)
+        db.query("SELECT registration_code, serial_number, is_favourite, care_reminder_since, care_last_done, care_done_count FROM registered_products").use {
+            assertTrue(it.moveToFirst())
+            assertEquals("WDKC12345678", it.getString(0))
+            assertEquals("WDS-2026-KC-00001", it.getString(1))
+            assertEquals(1, it.getInt(2))
+            assertTrue("reminders start off", it.isNull(3))
+            assertTrue(it.isNull(4))
+            assertEquals(0, it.getInt(5))
+        }
+        db.query("SELECT reference, sent_via FROM orders").use {
+            assertTrue(it.moveToFirst())
+            assertEquals("WDO-AAAA-BBBB", it.getString(0))
+            assertEquals("existing orders were sent through the service", "service", it.getString(1))
+        }
+    }
+
+    @Test
+    fun version1To4KeepsDesigns() {
+        helper.createDatabase(dbName, 1).apply {
+            execSQL(
+                "INSERT INTO designs (id, name, category_id, wood_type_id, shape_id, text, font_id, pattern_id, depth_id, " +
+                    "text_size_id, text_offset_x, text_offset_y, is_complete, created_at, updated_at) " +
+                    "VALUES (7, 'My tag', 'keychain', 'birch', 'tag', 'HI', 'rounded', 'none', 'medium', 'm', 0, 0, 1, 1, 2)",
+            )
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(dbName, 4, true, *WoodimensionMigrations.ALL)
+        db.query("SELECT name, text, reference FROM designs WHERE id = 7").use {
+            assertTrue(it.moveToFirst())
+            assertEquals("My tag", it.getString(0))
+            assertEquals("HI", it.getString(1))
+            assertTrue("a reference was given", it.getString(2).startsWith("WDD-"))
+        }
+    }
+}

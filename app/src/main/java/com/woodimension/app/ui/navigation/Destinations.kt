@@ -49,6 +49,7 @@ object Routes {
     const val WOOD_PATTERN = "wood/{$ARG_WOOD_ID}"
     const val ARG_GUIDE_ID = "guideId"
     const val CARE_PATTERN = "care/{$ARG_GUIDE_ID}"
+    const val WOOD_CARE_PATTERN = "woodcare/{$ARG_WOOD_ID}"
     const val LABS = "labs"
 
     const val ABOUT = "about"
@@ -62,6 +63,7 @@ object Routes {
     const val ONBOARDING = "onboarding"
     const val NOTIFICATIONS = "notifications"
     const val EXPERIMENTAL = "experimental"
+    const val YOUR_DATA = "your_data"
 
     const val ORDERS = "orders"
     const val ARG_ORDER_ID = "orderId"
@@ -88,6 +90,7 @@ object Routes {
     fun product(id: String) = "product/$id"
     fun wood(id: String) = "wood/$id"
     fun care(id: String) = "care/$id"
+    fun woodCare(woodId: String) = "woodcare/$woodId"
 }
 
 /** The route without its query arguments, e.g. "studio" for the Studio pattern. */

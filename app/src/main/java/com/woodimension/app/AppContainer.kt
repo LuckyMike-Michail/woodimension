@@ -1,6 +1,9 @@
 package com.woodimension.app
 
 import android.content.Context
+import com.woodimension.app.data.backup.BackupManager
+import com.woodimension.app.data.care.CareReminderWorker
+import com.woodimension.app.data.care.CareReminders
 import com.woodimension.app.data.content.DemoCodes
 import com.woodimension.app.data.local.WoodimensionDatabase
 import com.woodimension.app.data.model.NotificationCategory
@@ -48,10 +51,15 @@ class AppContainer(context: Context, foreground: ForegroundTracker) {
     val preferences: UserPreferencesRepository by lazy { UserPreferencesRepository(appContext) }
     val achievements: AchievementRepository by lazy { AchievementRepository(database.achievementDao()) }
     val catalog: CatalogRepository by lazy { LocalCatalogRepository() }
-    val collection: CollectionRepository by lazy { CollectionRepository(database.registeredProductDao(), achievements) }
+    val collection: CollectionRepository by lazy {
+        CollectionRepository(database.registeredProductDao(), achievements, onCareDone = { evaluator.refresh() })
+    }
     val designs: DesignRepository by lazy { DesignRepository(database.designDao(), achievements) }
 
     val notifier: Notifier by lazy { Notifier(appContext, foreground) }
+
+    /** Care reminders: the daily check that sends the ones that are due. */
+    val careReminders: CareReminders by lazy { CareReminders(database.registeredProductDao(), preferences, notifier) }
 
     /**
      * DEMONSTRATION verifier in debug and demo builds. Release builds contain no demo codes,
@@ -85,6 +93,14 @@ class AppContainer(context: Context, foreground: ForegroundTracker) {
     /** Autosaved, unsaved Creative Studio work. */
     val studioDrafts: StudioDraftStore by lazy { StudioDraftStore(appContext) }
 
+    /** The installed version, e.g. "0.2.9" (written into exports and request PDFs). */
+    val appVersion: String by lazy {
+        runCatching { appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName }.getOrNull().orEmpty()
+    }
+
+    /** Profile › Your data: export, restore and delete all. */
+    val backup: BackupManager by lazy { BackupManager(appContext, database, preferences, studioDrafts, appVersion) }
+
     val registration: RegistrationRepository by lazy {
         DefaultRegistrationRepository(codeVerifier, database.registeredProductDao(), achievements) {
             evaluator.refresh()
@@ -94,6 +110,7 @@ class AppContainer(context: Context, foreground: ForegroundTracker) {
 
     /** Starts app-wide work: badge check at start-up and optional unlock notifications. */
     fun start() {
+        CareReminderWorker.schedule(appContext)
         appScope.launch { runCatching { evaluator.refresh() } }
         appScope.launch {
             achievements.unlockEvents.collect { definition ->

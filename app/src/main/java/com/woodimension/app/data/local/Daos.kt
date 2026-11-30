@@ -24,6 +24,23 @@ interface RegisteredProductDao {
     @Query("UPDATE registered_products SET shelf_id = :shelfId WHERE id = :id")
     suspend fun updateShelf(id: Long, shelfId: String?)
 
+    /** Switches care reminders on (with the time they started) or off (null) for a piece. */
+    @Query("UPDATE registered_products SET care_reminder_since = :since WHERE id = :id")
+    suspend fun setCareReminder(id: Long, since: Long?)
+
+    /** The person did the care: the next reminder counts from [at], and the count goes up. */
+    @Query("UPDATE registered_products SET care_last_done = :at, care_done_count = care_done_count + 1 WHERE id = :id")
+    suspend fun markCareDone(id: Long, at: Long)
+
+    @Query("UPDATE registered_products SET care_last_notified = :at WHERE id = :id")
+    suspend fun markCareNotified(id: Long, at: Long)
+
+    @Query("SELECT * FROM registered_products WHERE care_reminder_since IS NOT NULL")
+    suspend fun withCareReminders(): List<RegisteredProductEntity>
+
+    @Query("SELECT COALESCE(SUM(care_done_count), 0) FROM registered_products")
+    suspend fun totalCareDone(): Int
+
     @Query("UPDATE registered_products SET is_favourite = :favourite WHERE id = :id")
     suspend fun updateFavourite(id: Long, favourite: Boolean)
 
@@ -117,7 +134,8 @@ abstract class OrderDao {
     @Query("UPDATE orders SET last_seen_stage = :stage WHERE id = :id")
     abstract suspend fun markSeen(id: Long, stage: String)
 
-    @Query("DELETE FROM orders WHERE reference NOT IN (:keep) AND is_sample = 0")
+    // Requests sent by email or saved as a PDF aren't on the server, so a sync never removes them.
+    @Query("DELETE FROM orders WHERE reference NOT IN (:keep) AND is_sample = 0 AND sent_via = 'service'")
     abstract suspend fun deleteMissing(keep: List<String>)
 
     @Query("DELETE FROM orders")
@@ -137,4 +155,33 @@ interface AchievementDao {
 
     @Query("DELETE FROM achievement_progress")
     suspend fun clear()
+}
+
+/**
+ * Whole-table reads and writes for Your data (export, restore, delete all). Rows go in with
+ * the ids they had, so a "Replace everything" restore keeps shelves and order links intact.
+ */
+@Dao
+interface BackupDao {
+    @Query("SELECT * FROM designs") suspend fun designs(): List<DesignEntity>
+    @Query("SELECT * FROM registered_products") suspend fun products(): List<RegisteredProductEntity>
+    @Query("SELECT * FROM achievement_progress") suspend fun achievements(): List<AchievementProgressEntity>
+    @Query("SELECT * FROM orders") suspend fun orders(): List<OrderEntity>
+    @Query("SELECT * FROM production_events") suspend fun events(): List<ProductionEventEntity>
+
+    @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insertDesign(row: DesignEntity): Long
+    @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insertProduct(row: RegisteredProductEntity): Long
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertAchievement(row: AchievementProgressEntity)
+    @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insertOrder(row: OrderEntity): Long
+    @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insertEvent(row: ProductionEventEntity): Long
+
+    @Query("DELETE FROM production_events") suspend fun deleteEvents()
+    @Query("DELETE FROM orders") suspend fun deleteOrders()
+    @Query("DELETE FROM registered_products") suspend fun deleteProducts()
+    @Query("DELETE FROM designs") suspend fun deleteDesigns()
+    @Query("DELETE FROM achievement_progress") suspend fun deleteAchievements()
+
+    /** Every table, inside one transaction (foreign keys: events go before orders). */
+    @androidx.room.Transaction
+    suspend fun deleteEverything() { deleteEvents(); deleteOrders(); deleteProducts(); deleteDesigns(); deleteAchievements() }
 }

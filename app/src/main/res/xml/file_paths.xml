@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Files the app may share with other apps: only exported design images, from its cache. -->
+<!-- Files the app may share with other apps, from its cache: exported design and passport
+     images, and manufacturing request PDFs. -->
 <paths>
     <cache-path name="exports" path="exports/" />
 </paths>

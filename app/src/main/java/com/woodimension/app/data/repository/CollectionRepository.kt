@@ -17,6 +17,8 @@ import java.time.LocalDate
 class CollectionRepository(
     private val dao: RegisteredProductDao,
     private val achievements: AchievementRepository,
+    /** Called after care is marked as done, so Wood Care Expert can be checked. */
+    private val onCareDone: suspend () -> Unit = {},
 ) {
     val products: Flow<List<RegisteredProduct>> = dao.observeAll().map { list -> list.map { it.toDomain() } }
 
@@ -43,6 +45,18 @@ class CollectionRepository(
         refreshCuratorProgress()
     }
 
+    /** Switches care reminders on or off for one piece. Turning them on starts the first interval now. */
+    suspend fun setCareReminder(id: Long, on: Boolean) = dao.setCareReminder(id, if (on) System.currentTimeMillis() else null)
+
+    /** The person did the care. The next reminder counts from now, and it counts toward Wood Care Expert. */
+    suspend fun markCareDone(id: Long) {
+        dao.markCareDone(id, System.currentTimeMillis())
+        onCareDone()
+    }
+
+    /** How many times care has been marked as done across all pieces. */
+    suspend fun totalCareDone(): Int = dao.totalCareDone()
+
     suspend fun clear() = dao.clear()
 
     /** Everything registered, once (for working out badges). */
@@ -67,4 +81,8 @@ internal fun RegisteredProductEntity.toDomain() = RegisteredProduct(
     isFavourite = isFavourite,
     verificationSource = VerificationSource.fromId(verificationSource),
     serialNumber = serialNumber,
+    careReminderSince = careReminderSince?.let(Instant::ofEpochMilli),
+    careLastDone = careLastDone?.let(Instant::ofEpochMilli),
+    careLastNotified = careLastNotified?.let(Instant::ofEpochMilli),
+    careDoneCount = careDoneCount,
 )

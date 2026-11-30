@@ -28,6 +28,14 @@ data class RegisteredProductEntity(
     @ColumnInfo(name = "verification_source") val verificationSource: String,
     /** Public serial number (database version 3). Empty for products registered earlier. */
     @ColumnInfo(name = "serial_number") val serialNumber: String = "",
+    /** When care reminders were switched on for this piece (version 4); null = off. */
+    @ColumnInfo(name = "care_reminder_since") val careReminderSince: Long? = null,
+    /** When the person last marked this piece's care as done (version 4). */
+    @ColumnInfo(name = "care_last_done") val careLastDone: Long? = null,
+    /** When a reminder was last sent for this piece, so one is never repeated early (version 4). */
+    @ColumnInfo(name = "care_last_notified") val careLastNotified: Long? = null,
+    /** How many times care was marked as done for this piece (version 4); counts toward Wood Care Expert. */
+    @ColumnInfo(name = "care_done_count", defaultValue = "0") val careDoneCount: Int = 0,
 )
 
 /**
@@ -58,6 +66,8 @@ data class OrderEntity(
     @ColumnInfo(name = "last_synced_at") val lastSyncedAt: Long?,
     @ColumnInfo(name = "is_sample") val isSample: Boolean,
     @ColumnInfo(name = "last_seen_stage") val lastSeenStage: String?,
+    /** How the request reached Woodimension (version 4): "service", "email" or "pdf". */
+    @ColumnInfo(name = "sent_via", defaultValue = "'service'") val sentVia: String = "service",
 )
 
 /** One step in an order's history, as reported by the server. */

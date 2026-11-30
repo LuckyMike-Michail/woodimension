@@ -36,12 +36,13 @@ object AppViewModelProvider {
             )
         }
         initializer { CollectionViewModel(container().collection, container().preferences, container().achievements) }
-        initializer { OwnedProductViewModel(createSavedStateHandle(), container().collection, container().catalog) }
+        initializer { OwnedProductViewModel(createSavedStateHandle(), container().collection, container().catalog, container().preferences) }
         initializer { OrdersViewModel(container().orders, container().designs) }
         initializer { OrderDetailViewModel(createSavedStateHandle(), container().orders) }
         initializer { DesignReviewViewModel(createSavedStateHandle(), container().designs, container().catalog, container().orders) }
         initializer { AchievementDetailViewModel(createSavedStateHandle(), container().achievements) }
         initializer { RegisterViewModel(container().registration) }
+        initializer { com.woodimension.app.ui.profile.YourDataViewModel(container().backup, container().designs) }
         initializer { ProductDetailViewModel(createSavedStateHandle(), container().catalog) }
         initializer { CatalogueViewModel(container().catalog) }
         initializer { LabsViewModel(container().catalog, container().preferences, container().polls) }

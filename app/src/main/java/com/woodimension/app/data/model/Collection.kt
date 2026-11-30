@@ -51,7 +51,13 @@ data class RegisteredProduct(
     val shelf: Shelf?,
     val isFavourite: Boolean,
     val verificationSource: VerificationSource,
+    /** When care reminders were switched on for this piece; null = off. */
+    val careReminderSince: Instant? = null,
+    val careLastDone: Instant? = null,
+    val careLastNotified: Instant? = null,
+    val careDoneCount: Int = 0,
 ) {
+    val careRemindersOn: Boolean get() = careReminderSince != null
     val careInstructions: List<String> get() = CareContent.instructionsFor(category, woodType)
     val passport: ProductPassport get() = ProductPassport.from(this)
     val isDemo: Boolean get() = verificationSource == VerificationSource.DemoLocal

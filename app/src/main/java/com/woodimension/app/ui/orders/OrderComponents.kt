@@ -142,6 +142,9 @@ internal fun OrderCard(order: Order, onClick: () -> Unit, modifier: Modifier = M
                     OrderStatusTag(order)
                     if (order.isSample) SampleTag()
                 }
+                if (order.sentVia.isOffline) {
+                    Text("${order.sentVia.label} · won't update by itself", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
     }

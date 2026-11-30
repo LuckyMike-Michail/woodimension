@@ -8,6 +8,7 @@ import com.woodimension.app.data.model.ManufacturingRequest
 import com.woodimension.app.data.model.Order
 import com.woodimension.app.data.model.OrderIssue
 import com.woodimension.app.data.model.OrderStage
+import com.woodimension.app.data.model.RequestChannel
 import com.woodimension.app.data.model.ProductionEvent
 import com.woodimension.app.data.remote.OrderService
 import com.woodimension.app.data.remote.RemoteResult
@@ -122,6 +123,35 @@ class OrderRepository(
         }
     }
 
+    /**
+     * Keeps a request that was emailed or saved as a PDF (while the online service isn't set
+     * up) in My orders, at "Design submitted". It never moves on by itself: only Woodimension's
+     * service could update it, and there isn't one yet.
+     */
+    suspend fun saveOffline(request: ManufacturingRequest, productName: String, via: RequestChannel, reference: String): Long {
+        val now = Instant.now()
+        return store(
+            Order(
+                reference = reference,
+                designId = request.design.id,
+                design = request.design,
+                productName = productName,
+                stage = OrderStage.Submitted,
+                submittedAt = now,
+                customerInstructions = request.customerInstructions,
+                message = if (via == RequestChannel.Email) {
+                    "Sent by email. Woodimension will reply by email; this page won't update by itself until the app's online service exists."
+                } else {
+                    "Saved as a PDF to send to Woodimension yourself. This page won't update by itself until the app's online service exists."
+                },
+                events = listOf(ProductionEvent(OrderStage.Submitted, null, now)),
+                updatedAt = now,
+                sentVia = via,
+            ),
+            now,
+        )
+    }
+
     /** Remembers which stage the customer has seen, so only later changes are animated. */
     suspend fun markSeen(order: Order) {
         if (order.lastSeenStage != order.stage) dao.markSeen(order.localId, order.stage.id)
@@ -147,6 +177,7 @@ class OrderRepository(
             lastSyncedAt = syncedAt.toEpochMilli(),
             isSample = order.isSample,
             lastSeenStage = null,
+            sentVia = order.sentVia.id,
         ),
         order.events.map { e ->
             ProductionEventEntity(orderId = 0, stage = e.stage?.id, issue = e.issue?.id, at = e.at.toEpochMilli(), message = e.message)
@@ -173,4 +204,5 @@ internal fun OrderEntity.toDomain(events: List<ProductionEventEntity>) = Order(
     lastSyncedAt = lastSyncedAt?.let(Instant::ofEpochMilli),
     isSample = isSample,
     lastSeenStage = OrderStage.fromId(lastSeenStage),
+    sentVia = RequestChannel.fromId(sentVia),
 )

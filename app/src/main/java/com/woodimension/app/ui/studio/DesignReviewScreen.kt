@@ -1,5 +1,18 @@
 package com.woodimension.app.ui.studio
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.material.icons.rounded.PictureAsPdf
+import com.woodimension.app.data.orders.OrdersConfig
+import com.woodimension.app.data.orders.RequestDocument
+import com.woodimension.app.data.model.RequestChannel
+import com.woodimension.app.data.model.DesignReference
+import com.woodimension.app.designsystem.component.ExpressiveButtonStyle
 import com.woodimension.app.ui.rememberScreenFade
 import com.woodimension.app.ui.fadingContent
 import com.woodimension.app.ui.fadingTopBar
@@ -102,10 +115,16 @@ data class DesignReviewUiState(
         }
 
     val canSend: Boolean get() = design != null && problems.isEmpty() && understood && !sending && availability.canUse
+
+    /** Release builds without the online service: the request goes as a PDF or by email instead. */
+    val offline: Boolean get() = availability is ServiceAvailability.NotConfigured
+    val canSendOffline: Boolean get() = offline && design != null && problems.isEmpty() && understood && !sending
 }
 
 sealed interface ReviewEvent {
     data class Sent(val orderId: Long) : ReviewEvent
+    /** Saved in My orders after a PDF was saved or an email was prepared. */
+    data class SavedOffline(val orderId: Long, val via: RequestChannel) : ReviewEvent
     data class Failed(val message: String) : ReviewEvent
 }
 
@@ -127,6 +146,30 @@ class DesignReviewViewModel(
             // The catalogue is the source of truth for the product's name, size and prices.
             val product = design?.let { d -> catalog.products().firstOrNull { it.category == d.category } }
             _state.update { it.copy(loaded = true, design = design, product = product) }
+        }
+    }
+
+    /** A request document with a fresh reference, for "Save as PDF" or "Send by email". */
+    fun offlineDocument(appVersion: String): RequestDocument? {
+        val current = _state.value
+        val design = current.design ?: return null
+        if (!current.canSendOffline) return null
+        val reference = "WDO-" + DesignReference.generate().removePrefix("WDD-")
+        return RequestDocument.from(design, current.product, current.instructions, reference, appVersion)
+    }
+
+    /** Keeps the request in My orders once its PDF was saved or its email prepared. */
+    fun savedOffline(document: RequestDocument, via: RequestChannel) {
+        val current = _state.value
+        val design = current.design ?: return
+        viewModelScope.launch {
+            val id = orders.saveOffline(
+                ManufacturingRequest(design.copy(isComplete = true), current.product?.id, current.instructions.trim()),
+                productName = "${design.category.shortName}: ${design.name}",
+                via = via,
+                reference = document.reference,
+            )
+            events.send(ReviewEvent.SavedOffline(id, via))
         }
     }
 
@@ -174,6 +217,10 @@ fun DesignReviewScreen(
                     haptics.reject()
                     snackbar.showSnackbar(event.message)
                 }
+                is ReviewEvent.SavedOffline -> {
+                    haptics.confirm()
+                    onSent(event.orderId)
+                }
             }
         }
     }
@@ -206,6 +253,19 @@ fun DesignReviewScreen(
 @Composable
 private fun ReviewContent(state: DesignReviewUiState, design: Design, viewModel: DesignReviewViewModel, onEdit: () -> Unit, modifier: Modifier, topInset: Dp = 0.dp) {
     val product = state.product
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val previewLayer = rememberGraphicsLayer()
+    val appVersion = remember(context) { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
+    var pdfDocument by remember { mutableStateOf<RequestDocument?>(null) }
+    val savePdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        val document = pdfDocument ?: return@rememberLauncherForActivityResult
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val ok = RequestFiles.writeToUri(context, uri, document, RequestFiles.capture(previewLayer))
+            if (ok) viewModel.savedOffline(document, RequestChannel.Pdf)
+        }
+    }
     Box(modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier
@@ -219,7 +279,16 @@ private fun ReviewContent(state: DesignReviewUiState, design: Design, viewModel:
         ) {
             Surface(shape = RoundedCornerShape(36.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
                 DesignPreview(
-                    design, Modifier.fillMaxWidth().aspectRatio(1.4f).padding(12.dp),
+                    design,
+                    Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1.4f)
+                        .padding(12.dp)
+                        // Recorded as it's drawn, for the preview in the request PDF.
+                        .drawWithContent {
+                            previewLayer.record { this@drawWithContent.drawContent() }
+                            drawLayer(previewLayer)
+                        },
                     holeColor = MaterialTheme.colorScheme.surfaceContainer,
                 )
             }
@@ -277,15 +346,53 @@ private fun ReviewContent(state: DesignReviewUiState, design: Design, viewModel:
                 Text("•  $problem", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
             }
 
-            ExpressiveButton(
-                text = if (state.sending) "Sending request…" else "Request manufacturing",
-                onClick = viewModel::send,
-                enabled = state.canSend,
-                large = true,
-                leading = if (state.sending) ({ ShapeShuffleIndicator(active = true) }) else null,
-                icon = Icons.AutoMirrored.Rounded.Send,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            if (state.offline) {
+                // No online ordering service yet: send the request as a PDF or by email instead.
+                Text(
+                    "Until Woodimension's online service is ready, send your request as a PDF" +
+                        (if (OrdersConfig.emailAvailable) " or by email" else "") +
+                        ". It's kept in My orders, but its tracking won't update by itself.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                if (OrdersConfig.emailAvailable) {
+                    ExpressiveButton(
+                        text = "Send by email",
+                        onClick = {
+                            val document = viewModel.offlineDocument(appVersion) ?: return@ExpressiveButton
+                            scope.launch {
+                                if (RequestFiles.email(context, document, RequestFiles.capture(previewLayer))) viewModel.savedOffline(document, RequestChannel.Email)
+                            }
+                        },
+                        enabled = state.canSendOffline,
+                        large = true,
+                        icon = Icons.AutoMirrored.Rounded.Send,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                ExpressiveButton(
+                    text = "Save as PDF",
+                    onClick = {
+                        val document = viewModel.offlineDocument(appVersion) ?: return@ExpressiveButton
+                        pdfDocument = document
+                        savePdf.launch("Woodimension request ${document.reference}.pdf")
+                    },
+                    enabled = state.canSendOffline,
+                    large = !OrdersConfig.emailAvailable,
+                    style = if (OrdersConfig.emailAvailable) ExpressiveButtonStyle.Tonal else ExpressiveButtonStyle.Filled,
+                    icon = Icons.Rounded.PictureAsPdf,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            } else {
+                ExpressiveButton(
+                    text = if (state.sending) "Sending request…" else "Request manufacturing",
+                    onClick = viewModel::send,
+                    enabled = state.canSend,
+                    large = true,
+                    leading = if (state.sending) ({ ShapeShuffleIndicator(active = true) }) else null,
+                    icon = Icons.AutoMirrored.Rounded.Send,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             Spacer(Modifier.height(24.dp))
         }
     }

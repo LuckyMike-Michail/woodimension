@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -97,6 +98,7 @@ fun ProfileScreen(
     onReplayIntroduction: () -> Unit,
     onOpenOrders: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
+    onOpenYourData: () -> Unit = {},
     onOpenExperimental: () -> Unit = {},
     onOpenAchievement: (String) -> Unit = {},
     viewModel: ProfileViewModel = viewModel(factory = AppViewModelProvider.Factory),
@@ -255,6 +257,14 @@ fun ProfileScreen(
                                 onOpenExperimental()
                             },
                             leading = { SettingIcon(Icons.Rounded.Science, IconTone.Lavender) },
+                        )
+                    }
+                    tile {
+                        NavigationRow(
+                            title = "Your data",
+                            subtitle = "Export, restore or delete everything on this phone",
+                            onClick = onOpenYourData,
+                            leading = { SettingIcon(Icons.Rounded.SaveAlt, IconTone.Green) },
                         )
                     }
                     tile {

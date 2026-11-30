@@ -105,6 +105,7 @@ class OwnedProductViewModel(
     savedStateHandle: SavedStateHandle,
     private val collection: CollectionRepository,
     private val catalog: CatalogRepository,
+    private val preferences: com.woodimension.app.data.preferences.UserPreferencesRepository,
 ) : ViewModel() {
     private val productId: Long = checkNotNull(savedStateHandle.get<Long>(Routes.ARG_PRODUCT_ID))
     private val removing = MutableStateFlow(false)
@@ -117,6 +118,21 @@ class OwnedProductViewModel(
             dimensions = product?.let { p -> catalog.products().firstOrNull { it.category == p.category }?.dimensionsLabel } ?: "Not published yet",
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OwnedProductUiState())
+
+    /** Switches care reminders on or off for this piece. Turning them on also turns on the Care reminders kind. */
+    fun setCareReminder(on: Boolean) {
+        val product = uiState.value.product ?: return
+        viewModelScope.launch {
+            collection.setCareReminder(product.id, on)
+            if (on) preferences.setNotificationCategory(com.woodimension.app.data.model.NotificationCategory.CareReminders, true)
+        }
+    }
+
+    /** The person did the care: the next reminder counts from now. */
+    fun markCareDone() {
+        val product = uiState.value.product ?: return
+        viewModelScope.launch { collection.markCareDone(product.id) }
+    }
 
     fun toggleFavourite() {
         val product = uiState.value.product ?: return

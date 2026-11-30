@@ -1,5 +1,6 @@
 package com.woodimension.app.ui.profile
 
+import com.woodimension.app.data.orders.OrdersConfig
 import com.woodimension.app.ui.rememberScreenFade
 import com.woodimension.app.ui.fadingContent
 import com.woodimension.app.ui.fadingTopBar
@@ -130,7 +131,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
         InfoSection(
             "What is stored, and where",
             "Your display name, settings, registered products, saved designs (with their local references), achievements, learning progress and the news you dismissed are stored only on this device, in the app's private storage. " +
-                "Cloud backups and device-to-device transfers are switched off for this data.",
+                "Cloud backups and device-to-device transfers are switched off for this data, so Android's own backup copies none of it. Profile › Your data can export it to a file you choose, and restore it.",
         )
         InfoSection(
             "Sharing",
@@ -138,10 +139,18 @@ fun PrivacyScreen(onBack: () -> Unit) {
                 "Saving or exporting a design is not an order: nothing is sent to Woodimension.",
         )
         InfoSection(
+            "Your data export",
+            "Profile › Your data › Export my data saves one .zip file, in a place you choose with Android's file picker, holding your designs and their pictures, collection and shelf layout, passports, badges, the saved copy of your orders and your settings. " +
+                "Private registration codes are left out unless you switch them on, and the screen warns that anyone with the file could then see them. The file isn't sent anywhere by the app: keeping it safe is up to you. " +
+                "Restore reads a file you pick and shows what's in it first; Delete all my data removes everything from this phone.",
+        )
+        InfoSection(
             "Manufacturing requests and orders",
             "When Woodimension's ordering service launches, Review & request will send the design (its product, wood, shape, text, font, pattern and reference) and any instructions you type. " +
                 "No name, address, school, date of birth or location is asked for. A copy of your orders is kept on this phone so you can read them offline. " +
-                "The ordering service isn't set up in this version, so nothing is sent" +
+                "The ordering service isn't set up in this version, so the app sends nothing itself. Instead, Review & request can save the request as a PDF" +
+                (if (OrdersConfig.emailAvailable) " or open your email app with that PDF attached, addressed to Woodimension. The PDF holds the design, its preview and your instructions, with no name, address or registration code; you press Send in your email app. " else ". ") +
+                "A request saved this way appears in My orders, but its tracking can't update by itself" +
                 (if (isDemoBuild) "; in the demo build, requests go to a sample service stored on this phone only." else "."),
         )
         InfoSection(
@@ -157,7 +166,11 @@ fun PrivacyScreen(onBack: () -> Unit) {
         InfoSection(
             "Notifications",
             "Optional, and you choose each kind in Settings › Notifications. Nothing promotional is sent. Order notifications hide their details on the lock screen. " +
-                "Right now only things that happen on this phone (a registered product, an unlocked badge) can notify you; notifications from Woodimension need a service that isn't set up yet.",
+                "Right now only things that happen on this phone (a registered product, an unlocked badge, a care reminder) can notify you; notifications from Woodimension need a service that isn't set up yet.",
+        )
+        InfoSection(
+            "Care reminders",
+            "In a piece's passport you can switch on care reminders. They're scheduled on this phone with Android's WorkManager, using only the date you switched them on and when you last marked care as done. Nothing about them is sent anywhere, and you can turn them off for each piece or for all in Settings › Notifications.",
         )
         InfoSection(
             "Error log",
@@ -183,7 +196,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
         )
         InfoSection(
             "Deleting your data",
-            "Use Profile › ${if (isDemoBuild) "Reset demo data" else "Reset app data"} to clear products, designs, the saved copy of orders, the shelf arrangement and achievements. " +
+            "Profile › Your data › Delete all my data removes everything from this phone and starts again with the welcome tour. Or use Profile › ${if (isDemoBuild) "Reset demo data" else "Reset app data"} to clear products, designs, the saved copy of orders, the shelf arrangement and achievements. " +
                 "Settings › Experimental features › Reset only turns experiments off. Clearing the app's storage in Android settings removes everything.",
         )
         InfoSection(

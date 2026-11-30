@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.PrecisionManufacturing
 import androidx.compose.material.icons.rounded.Preview
 import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.Icon
@@ -67,6 +68,7 @@ private val NotificationCategory.icon: ImageVector
         NotificationCategory.Achievements -> Icons.Rounded.Celebration
         NotificationCategory.Polls -> Icons.Rounded.HowToVote
         NotificationCategory.Updates -> Icons.Rounded.SystemUpdate
+        NotificationCategory.CareReminders -> Icons.Rounded.Spa
     }
 
 private val NotificationCategory.tone: IconTone
@@ -78,6 +80,7 @@ private val NotificationCategory.tone: IconTone
         NotificationCategory.Achievements -> IconTone.Purple
         NotificationCategory.Polls -> IconTone.Lavender
         NotificationCategory.Updates -> IconTone.Cyan
+        NotificationCategory.CareReminders -> IconTone.Green
     }
 
 /**

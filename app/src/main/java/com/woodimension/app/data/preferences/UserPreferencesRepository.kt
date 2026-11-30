@@ -30,6 +30,7 @@ import com.woodimension.app.data.model.ThemeMode
 import com.woodimension.app.data.model.UserPreferences
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
@@ -249,7 +250,53 @@ class UserPreferencesRepository(context: Context) {
         }
     }
 
+    // ---- Your data (export, restore, delete all) ------------------------------------------------
+
+    /** Every setting, by key, for an export. Values are String, Boolean, Int, Long or Set<String>. */
+    suspend fun exportSettings(): Map<String, Any> =
+        store.data.first().asMap().mapKeys { it.key.name }.filterKeys { it !in DEVICE_ONLY_KEYS }
+
+    /**
+     * Restores settings from an export. Replace: the file's settings replace these (the
+     * welcome tour stays done). Add: settings already here win; only missing ones are added.
+     * The shelf arrangement is only restored with Replace, because Add gives pieces new ids.
+     */
+    suspend fun restoreSettings(settings: Map<String, Any>, replace: Boolean) {
+        store.edit { p ->
+            if (replace) {
+                val keep = DEVICE_ONLY_KEYS.mapNotNull { name -> p.asMap().keys.firstOrNull { it.name == name }?.let { it to p[it] } }
+                p.clear()
+                @Suppress("UNCHECKED_CAST")
+                keep.forEach { (key, value) -> if (value != null) p[key as Preferences.Key<Any>] = value }
+            }
+            val present = p.asMap().keys.map { it.name }.toSet()
+            settings.forEach { (name, value) ->
+                if (name in DEVICE_ONLY_KEYS || (!replace && (name in present || name == Keys.ShelfSlots.name))) return@forEach
+                when (value) {
+                    is Boolean -> p[booleanPreferencesKey(name)] = value
+                    is Int -> p[intPreferencesKey(name)] = value
+                    is Long -> p[longPreferencesKey(name)] = value
+                    is Set<*> -> p[stringSetPreferencesKey(name)] = value.map { it.toString() }.toSet()
+                    else -> p[stringPreferencesKey(name)] = value.toString()
+                }
+            }
+            p[Keys.OnboardingCompleted] = true
+        }
+    }
+
+    /** Delete all my data: every setting goes, and the welcome tour shows again as on a new phone. */
+    suspend fun clearAll() {
+        store.edit {
+            it.clear()
+            it[Keys.OnboardingCompleted] = false
+            it[Keys.PerformanceMode] = PerformanceMode.Default.name
+        }
+    }
+
     companion object {
         const val MAX_NAME_LENGTH = 30
+
+        /** Belong to this phone, not to the person's data: never exported or overwritten. */
+        private val DEVICE_ONLY_KEYS = setOf("notification_permission_asked", "onboarding_completed")
     }
 }

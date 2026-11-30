@@ -290,6 +290,9 @@ private fun OrderDetailContent(order: Order, state: OrderDetailUiState, onOpenDe
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             if (order.isSample) DemoNotice("Sample order from the demo build. It shows how tracking looks; it isn't a real order.")
+            if (order.sentVia.isOffline) {
+                DemoNotice("${order.sentVia.label}. Tracking won't update by itself: only Woodimension's online service could move it on, and that isn't set up yet.")
+            }
             if (state.sync is OrderSyncState.Cached || order.isStale(now)) {
                 Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -359,6 +362,7 @@ private fun OrderDetailContent(order: Order, state: OrderDetailUiState, onOpenDe
                     InfoRow("Design reference", order.design.reference.ifBlank { "Not recorded" })
                     InfoRow("Material", "${order.design.wood.displayName} wood")
                     InfoRow("Sent", order.submittedAt.localDateTime())
+                    if (order.sentVia.isOffline) InfoRow("How it was sent", order.sentVia.label)
                     InfoRow("Estimated collection", order.estimatedCollection?.format(dateFormat) ?: "Not confirmed yet")
                     InfoRow("Price", order.confirmedPriceLabel ?: "Confirmed by Woodimension when the design is approved")
                     InfoRow("Status", if (order.isConfirmedOrder) "Confirmed order" else if (order.issue?.ends == true) "Closed" else "Request (not an order yet)")

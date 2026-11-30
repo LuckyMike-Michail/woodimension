@@ -33,6 +33,14 @@ import com.woodimension.app.ui.AppViewModelProvider
 import com.woodimension.app.ui.WoodimensionApp
 
 class MainActivity : ComponentActivity() {
+    /** A screen to open, from a notification that was tapped (a navigation route). */
+    private val pendingRoute = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        pendingRoute.value = intent.getStringExtra(EXTRA_ROUTE)
+    }
+
     private val appViewModel: AppViewModel by viewModels { AppViewModelProvider.Factory }
 
     /** True on a fresh install that has never been updated (install time = last update time). */
@@ -46,6 +54,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) pendingRoute.value = intent.getStringExtra(EXTRA_ROUTE)
         appViewModel.settlePerformanceMode(isFreshInstall)
 
         // Hold the first frame until saved settings have loaded (a few milliseconds), so the
@@ -113,7 +122,10 @@ class MainActivity : ComponentActivity() {
                                 OnboardingScreen(onFinish = appViewModel::completeOnboarding, staged = true)
                             }
                         } else {
+                            val route by pendingRoute.collectAsStateWithLifecycle()
                             WoodimensionApp(
+                                openRoute = route,
+                                onRouteOpened = { pendingRoute.value = null },
                                 unlockEvents = appViewModel.unlockEvents,
                                 navBarStyle = prefs.navBarStyle,
                                 landscapeNavPosition = prefs.landscapeNavPosition,
@@ -129,9 +141,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private companion object {
-        val LightScrim = Color.argb(0xE6, 0xFA, 0xF0, 0xE2)
-        val DarkScrim = Color.argb(0x80, 0x1B, 0x13, 0x0E)
-        val BlackScrim = Color.argb(0x99, 0x00, 0x00, 0x00)
+    companion object {
+        /** Extra on a notification's intent naming the screen to open. */
+        const val EXTRA_ROUTE = "woodimension.route"
+
+        private val LightScrim = Color.argb(0xE6, 0xFA, 0xF0, 0xE2)
+        private val DarkScrim = Color.argb(0x80, 0x1B, 0x13, 0x0E)
+        private val BlackScrim = Color.argb(0x99, 0x00, 0x00, 0x00)
     }
 }

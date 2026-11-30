@@ -87,6 +87,7 @@ fun OwnedProductScreen(
     onBack: () -> Unit,
     /** Called once the product has been removed; closes the screen if it's still showing. */
     onRemoved: () -> Unit = onBack,
+    onOpenWoodCare: (woodId: String) -> Unit = {},
     viewModel: OwnedProductViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -139,6 +140,12 @@ fun OwnedProductScreen(
             else -> ProductDetailsContent(
                 product = product,
                 dimensions = state.dimensions,
+                onToggleCare = viewModel::setCareReminder,
+                onCareDone = {
+                    haptics.confirm()
+                    viewModel.markCareDone()
+                },
+                onOpenWoodCare = onOpenWoodCare,
                 onShelfSelected = {
                     haptics.tick()
                     viewModel.setShelf(it)
@@ -170,6 +177,9 @@ private fun ProductDetailsContent(
     product: RegisteredProduct,
     dimensions: String,
     onShelfSelected: (Shelf?) -> Unit,
+    onToggleCare: (Boolean) -> Unit,
+    onCareDone: () -> Unit,
+    onOpenWoodCare: (woodId: String) -> Unit,
     modifier: Modifier = Modifier,
     /** Space for the top bar, inside the scroll so content can pass under the bar. */
     topInset: Dp = 0.dp,
@@ -249,7 +259,14 @@ private fun ProductDetailsContent(
                     Spacer(Modifier.height(8.dp))
                     InfoRow("Serial number", product.serialLabel)
                     // Private: proves ownership once. Hidden until asked, and never on passport images.
-                    InfoRow("Registration code", if (showCode) product.registrationCode else "Hidden (private)")
+                    InfoRow(
+                        "Registration code",
+                        when {
+                            com.woodimension.app.data.backup.BackupFormat.isMissingCode(product.registrationCode) -> "Not in the restored file (exported without codes)"
+                            showCode -> product.registrationCode
+                            else -> "Hidden (private)"
+                        },
+                    )
                     TextButton(onClick = {
                         haptics.tick()
                         showCode = !showCode
@@ -302,6 +319,8 @@ private fun ProductDetailsContent(
                     Text("•  $line", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 3.dp))
                 }
             }
+
+            CareRemindersCard(product, onToggleCare, onCareDone, onOpenWoodCare)
 
             val passport = product.passport
             ExpandableCard(

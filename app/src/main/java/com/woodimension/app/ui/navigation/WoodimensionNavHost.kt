@@ -1,5 +1,6 @@
 package com.woodimension.app.ui.navigation
 
+import com.woodimension.app.ui.discover.WoodCareScreen
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -53,6 +54,7 @@ import com.woodimension.app.ui.orders.OrderDetailScreen
 import com.woodimension.app.ui.orders.OrdersScreen
 import com.woodimension.app.ui.profile.AchievementDetailScreen
 import com.woodimension.app.ui.profile.ExperimentalFeaturesScreen
+import com.woodimension.app.ui.profile.YourDataScreen
 import com.woodimension.app.ui.profile.NotificationSettingsScreen
 import com.woodimension.app.ui.studio.DesignReviewScreen
 import com.woodimension.app.ui.profile.AboutScreen
@@ -266,6 +268,7 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
                 onRegisterProduct = { navController.navigate(Routes.REGISTER) },
                 onOpenProduct = { navController.navigate(Routes.owned(it)) },
                 onOpenAchievement = { navController.navigate(Routes.achievement(it)) },
+                onOpenWoodCare = { navController.navigate(Routes.woodCare(it)) },
             )
         }
         composable(
@@ -314,6 +317,7 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
                 onReplayIntroduction = { navController.navigate(Routes.ONBOARDING) { launchSingleTop = true } },
                 onOpenOrders = { navController.navigate(Routes.ORDERS) },
                 onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                onOpenYourData = { navController.navigate(Routes.YOUR_DATA) },
                 onOpenExperimental = { navController.navigate(Routes.EXPERIMENTAL) },
                 onOpenAchievement = { navController.navigate(Routes.achievement(it)) },
             )
@@ -341,7 +345,14 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
                 onRemoved = {
                     if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack()
                 },
+                onOpenWoodCare = { navController.navigate(Routes.woodCare(it)) },
             )
+        }
+        composable(
+            Routes.WOOD_CARE_PATTERN,
+            arguments = listOf(navArgument(Routes.ARG_WOOD_ID) { type = NavType.StringType }),
+        ) { entry ->
+            WoodCareScreen(woodId = entry.arguments?.getString(Routes.ARG_WOOD_ID).orEmpty(), onBack = back)
         }
         composable(
             Routes.PRODUCT_PATTERN,
@@ -399,6 +410,7 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
         composable(Routes.DIAGNOSTICS) { DiagnosticsScreen(onBack = back) }
         composable(Routes.NOTIFICATIONS) { NotificationSettingsScreen(onBack = back) }
         composable(Routes.EXPERIMENTAL) { ExperimentalFeaturesScreen(onBack = back) }
+        composable(Routes.YOUR_DATA) { YourDataScreen(onBack = back) }
         composable(
             Routes.ACHIEVEMENT_PATTERN,
             arguments = listOf(navArgument(Routes.ARG_ACHIEVEMENT) { type = NavType.StringType }),

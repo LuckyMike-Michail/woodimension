@@ -50,6 +50,7 @@ import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SwipeLeft
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -96,6 +97,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("0.3.0", Changes030),
         Release("0.2.9", Changes029),
         Release("0.2.8", Changes028),
         Release("0.2.7", Changes027),
@@ -109,6 +111,22 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes030 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.Storage, IconTone.Green, "Your data",
+                "Profile › Your data exports everything on your phone (designs with pictures, collection and shelf, passports, badges, orders and settings) to one .zip file you can read, restores it, and can delete it all. Private registration codes are left out unless you switch them on."),
+            Change(Icons.Rounded.Save, IconTone.Blue, "Send a request without the online service",
+                "Review & request can save your request as a one-page PDF, and email it once Woodimension's orders address is set. It's kept in My orders as sent by email or saved as a PDF; its tracking won't update by itself until the online service exists."),
+            Change(Icons.Rounded.Spa, IconTone.Teal, "Wood care guides and reminders",
+                "Each wood has a care guide, from a piece's passport and from My collection. Switch on care reminders for a piece and your phone reminds you, even after a restart or an update. Following reminders counts toward the Wood Care Expert badge."),
+            Change(Icons.Rounded.Tune, IconTone.Lavender, "Care reminders notifications",
+                "A new Care reminders kind in Settings › Notifications turns all of them on or off."),
+        ),
+    ),
+)
 
 private val Changes029 = listOf(
     ChangeSection(

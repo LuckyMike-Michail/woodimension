@@ -9,7 +9,7 @@ plugins {
 }
 
 /** App version shown to users; also used in the APK file names (Woodimension-<version>.apk). */
-val appVersionName = "0.2.9"
+val appVersionName = "0.3.0"
 
 // ---- Release signing ----------------------------------------------------------------------
 // Read from keystore.properties in the project root (git-ignored). Any value that's missing
@@ -70,8 +70,9 @@ android {
         minSdk = 26
         targetSdk = 36
         // Raise versionCode by 1 for every APK you publish, or phones won't install it as an update.
-        versionCode = 12
+        versionCode = 13
         versionName = appVersionName
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -103,6 +104,8 @@ android {
     // Demonstration codes are compiled into debug and demo builds only, never release. The
     // baseline profile plugin adds "nonMinified…" and "benchmark…" copies of the demo and
     // release build types; they get the same code as the build type they copy.
+    // Room's migration tests read the exported schemas.
+    sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
     sourceSets.configureEach {
         when (name) {
             "debug", "demo", "nonMinifiedDemo", "benchmarkDemo" -> kotlin.srcDir("src/demoData/java")
@@ -175,6 +178,14 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+// Room's migration test helper reads schemas with kotlinx.serialization 1.8; another test library
+// pins 1.7.3, which crashes it. Align the versions for device tests only; the app is unaffected.
+configurations.matching { it.name.contains("AndroidTest") }.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.jetbrains.kotlinx" && requested.name.startsWith("kotlinx-serialization")) useVersion("1.8.1")
+    }
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -197,10 +208,15 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.work.runtime.ktx)
 
     // Installs the baseline profile on phones that sideload the APK (e.g. from GitHub).
     implementation(libs.androidx.profileinstaller)
 
     testImplementation(libs.junit)
     testImplementation(libs.org.json)
+
+    androidTestImplementation(libs.androidx.room.testing)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
 }

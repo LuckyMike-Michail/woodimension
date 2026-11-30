@@ -3,6 +3,23 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.3.0 (Open Beta)
+
+The first **Open Beta**: public, but still being worked on. Your data, requests without the online service, and wood care reminders. Everything below is new
+since 0.2.9.
+
+### Added
+
+- **Your data** (Profile › Your data): export everything the app stores to one .zip file (a readable JSON file, a short readme and a preview picture of each design), restore from a file (showing what's in it first, then "Add to what's here" or "Replace everything"; broken, newer or non-Woodimension files are refused with a plain explanation), and delete all data (asks twice, offers an export first, then the welcome tour starts again). Private registration codes are left out unless switched on. Android's own backup stays off: it copies nothing.
+- **Save as PDF / Send by email** on Review & request while the online service isn't set up. The PDF is one page with the preview and every detail. Email appears only once `OrdersConfig.EMAIL_ADDRESS` is filled in. The request is kept in My orders as "Sent by email" or "Saved as a PDF", and says its tracking won't update by itself.
+- **Wood care guides** for birch and spruce, from a piece's passport and My collection, and **care reminders** per piece, scheduled with WorkManager (kept across restarts and updates). A new **Care reminders** kind in Settings › Notifications. Marking care as done on three pieces counts toward Wood Care Expert.
+
+### Behind the scenes
+
+- **Database version 4** (migration 3 → 4, with device migration tests): care reminder fields on registered products, and how each order was sent.
+- New library: WorkManager. Test-only: Room testing.
+- Placeholders to fill in: see `WoodCare.kt` (care text and intervals, the number of care actions for Wood Care Expert) and `OrdersConfig.kt` (orders email).
+
 ## 0.2.9
 
 Round back buttons and the fading title bar everywhere. Everything below is new since 0.2.8.

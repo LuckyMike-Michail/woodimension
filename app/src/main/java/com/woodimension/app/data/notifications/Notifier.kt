@@ -69,12 +69,25 @@ class Notifier(private val context: Context, private val foreground: ForegroundT
     }
 
     /** Posts a notification if [NotificationPolicy] allows it. Returns true if it was shown. */
-    fun show(category: NotificationCategory, preferences: NotificationPreferences, title: String, text: String): Boolean {
+    /**
+     * Shows a notification. [route] (a navigation route such as "owned/3") is opened when it's tapped;
+     * [notificationId] lets several notifications of one kind sit side by side (one per piece).
+     */
+    fun show(
+        category: NotificationCategory,
+        preferences: NotificationPreferences,
+        title: String,
+        text: String,
+        route: String? = null,
+        notificationId: Int = category.ordinal + 1000,
+    ): Boolean {
         if (!NotificationPolicy.shouldShow(category, preferences, permissionGranted(), foreground.isInForeground)) return false
         ensureChannel(category)
         val open = PendingIntent.getActivity(
-            context, 0,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            context, notificationId,
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).apply {
+                if (route != null) putExtra(MainActivity.EXTRA_ROUTE, route)
+            },
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val builder = NotificationCompat.Builder(context, channelId(category))
@@ -95,7 +108,7 @@ class Notifier(private val context: Context, private val foreground: ForegroundT
             )
         }
         return try {
-            NotificationManagerCompat.from(context).notify(category.ordinal + 1000, builder.build())
+            NotificationManagerCompat.from(context).notify(notificationId, builder.build())
             true
         } catch (e: SecurityException) {
             false

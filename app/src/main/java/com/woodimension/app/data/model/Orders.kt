@@ -41,6 +41,23 @@ enum class OrderIssue(val id: String, val label: String, val ends: Boolean) {
     }
 }
 
+/**
+ * How a request reached Woodimension. Until the online ordering service is set up, release
+ * builds send requests by email or as a saved PDF; their tracking can't update by itself.
+ */
+enum class RequestChannel(val id: String, val label: String) {
+    Service("service", "Sent through the app"),
+    Email("email", "Sent by email"),
+    Pdf("pdf", "Saved as a PDF");
+
+    /** True when Woodimension can't send updates back to the app for this request. */
+    val isOffline: Boolean get() = this != Service
+
+    companion object {
+        fun fromId(id: String?): RequestChannel = entries.firstOrNull { it.id == id } ?: Service
+    }
+}
+
 /** How My Orders groups orders. Drafts are saved designs, not orders. */
 enum class OrderCategory(val label: String) {
     Drafts("Drafts"),
@@ -95,6 +112,8 @@ data class Order(
     val isSample: Boolean = false,
     /** The stage the customer last looked at, to animate only real changes since then. */
     val lastSeenStage: OrderStage? = null,
+    /** How the request was sent (by email or as a PDF while the online service isn't set up). */
+    val sentVia: RequestChannel = RequestChannel.Service,
 ) {
     val category: OrderCategory
         get() = when {

@@ -1,5 +1,7 @@
 package com.woodimension.app.ui.collection
 
+import com.woodimension.app.data.content.WoodCare
+import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -82,6 +84,7 @@ fun CollectionScreen(
     onRegisterProduct: () -> Unit,
     onOpenProduct: (Long) -> Unit,
     onOpenAchievement: (String) -> Unit = {},
+    onOpenWoodCare: (woodId: String) -> Unit = {},
     viewModel: CollectionViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -148,6 +151,20 @@ fun CollectionScreen(
                 }
                 item(span = { GridItemSpan(maxLineSpan) }, key = "badges") {
                     BadgesRow(state.achievements, onOpenAchievement, Modifier.bleed())
+                }
+                item(span = { GridItemSpan(maxLineSpan) }, key = "woodCare") {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Wood care guides", style = MaterialTheme.typography.titleMedium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            WoodCare.guides.forEach { g ->
+                                androidx.compose.material3.AssistChip(
+                                    onClick = { haptics.click(); onOpenWoodCare(g.wood.id) },
+                                    label = { Text(g.wood.displayName) },
+                                    leadingIcon = { Icon(Icons.Rounded.Spa, contentDescription = null) },
+                                )
+                            }
+                        }
+                    }
                 }
 
                 when (state.viewMode) {

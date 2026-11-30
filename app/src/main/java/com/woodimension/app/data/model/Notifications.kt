@@ -22,7 +22,8 @@ enum class NotificationCategory(
     Registration("registration", "Product registered", "When a product joins your collection.", true, needsServer = false, private = false),
     Achievements("achievements", "Badges unlocked", "When you unlock an achievement.", true, needsServer = false, private = false),
     Polls("polls", "New community polls", "When a new poll opens in Woodimension Labs.", false, needsServer = true, private = false),
-    Updates("updates", "App updates", "When a new version of Woodimension is out.", false, needsServer = true, private = false);
+    Updates("updates", "App updates", "When a new version of Woodimension is out.", false, needsServer = true, private = false),
+    CareReminders("care_reminders", "Care reminders", "When a piece you switched reminders on for is due some care. Scheduled on this phone.", true, needsServer = false, private = false);
 
     companion object {
         fun fromKey(key: String): NotificationCategory? = entries.firstOrNull { it.key == key }

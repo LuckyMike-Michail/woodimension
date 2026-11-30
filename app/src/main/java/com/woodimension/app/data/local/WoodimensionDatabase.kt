@@ -13,7 +13,7 @@ import androidx.room.RoomDatabase
         OrderEntity::class,
         ProductionEventEntity::class,
     ],
-    version = 3,
+    version = 4,
     // Each version's schema is exported to app/schemas (see room.schemaLocation in
     // app/build.gradle.kts). Commit those files; see WoodimensionMigrations before changing this.
     exportSchema = true,
@@ -23,6 +23,7 @@ abstract class WoodimensionDatabase : RoomDatabase() {
     abstract fun designDao(): DesignDao
     abstract fun achievementDao(): AchievementDao
     abstract fun orderDao(): OrderDao
+    abstract fun backupDao(): BackupDao
 
     companion object {
         fun build(context: Context): WoodimensionDatabase =

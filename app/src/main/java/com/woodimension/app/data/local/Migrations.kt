@@ -65,8 +65,24 @@ object WoodimensionMigrations {
         }
     }
 
+    /**
+     * Version 4 (Phase 1): care reminders on registered products, and how a request was sent
+     * (by email or saved as a PDF while Woodimension's online service isn't set up).
+     * Existing rows keep everything: reminders start off, and existing orders were sent "service".
+     */
+    val MIGRATION_3_4 = object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE registered_products ADD COLUMN care_reminder_since INTEGER")
+            db.execSQL("ALTER TABLE registered_products ADD COLUMN care_last_done INTEGER")
+            db.execSQL("ALTER TABLE registered_products ADD COLUMN care_last_notified INTEGER")
+            db.execSQL("ALTER TABLE registered_products ADD COLUMN care_done_count INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE orders ADD COLUMN sent_via TEXT NOT NULL DEFAULT 'service'")
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2,
         MIGRATION_2_3,
+        MIGRATION_3_4,
     )
 }
