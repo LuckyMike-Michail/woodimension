@@ -82,6 +82,33 @@ export function App() {
 
   const routeRef = useRef(route)
   routeRef.current = route
+
+  // A new version of the site installs itself in the background, but a page that's already open
+  // (or an installed web app) keeps running the old one until it's reloaded. So when a new version
+  // takes over, reload to it, unless that could lose work (Creative Studio, Review & request, the
+  // welcome tour): then offer a Reload button instead. Also look for a new version whenever the
+  // page comes back to the front.
+  const [updateReady, setUpdateReady] = useState(false)
+  const tourOpenRef = useRef(false)
+  tourOpenRef.current = tourOpen
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return
+    const hadController = !!navigator.serviceWorker.controller
+    const onChange = () => {
+      if (!hadController) return // the very first install isn't an update
+      const risky = routeRef.current === 'studio' || routeRef.current === 'request' || tourOpenRef.current
+      if (risky) setUpdateReady(true)
+      else location.reload()
+    }
+    const check = () => { if (document.visibilityState === 'visible') navigator.serviceWorker.getRegistration().then((r) => r?.update()).catch(() => {}) }
+    navigator.serviceWorker.addEventListener('controllerchange', onChange)
+    document.addEventListener('visibilitychange', check)
+    check()
+    return () => {
+      navigator.serviceWorker.removeEventListener('controllerchange', onChange)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [])
   const mainRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -224,6 +251,12 @@ export function App() {
       </div>
       <nav className="mobile-nav" aria-label="Main"><NavItems route={navRoute} navigate={navigate} short /></nav>
     </div>
+    {updateReady && (
+      <div className="update-banner" role="status">
+        <span>A new version of Woodimension Web is ready.</span>
+        <button className="button primary" onClick={() => location.reload()}>Reload</button>
+      </div>
+    )}
     {tour && <Tour onFinish={finishTour} staged={tour === 'first'} />}
     </>
   )

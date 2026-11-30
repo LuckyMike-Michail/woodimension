@@ -617,6 +617,11 @@ main { view-transition-name: page; }
 .poll-option:disabled { opacity: .55; cursor: default; }
 .news-card p { margin: 10px 0 0; }
 
+/* ---------- Update banner ---------- */
+.update-banner { position: fixed; z-index: 40; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 24px); padding: 10px 10px 10px 18px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); font-weight: 700; }
+.update-banner .button { padding: 10px 16px; }
+@media (min-width: 901px) { .update-banner { bottom: 24px; } }
+
 /* ---------- Tablet and phone ---------- */
 @media (max-width: 900px) {
   .sidebar { display: none; }

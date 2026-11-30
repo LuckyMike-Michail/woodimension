@@ -14,6 +14,18 @@ interface Release { version: string; summary: string; sections: { title: 'Added'
 
 const RELEASES: Release[] = [
   {
+    version: '0.2.16',
+    summary: 'Open pages now switch to new versions by themselves.',
+    sections: [
+      {
+        title: 'Fixed',
+        changes: [
+          { icon: 'check', tone: 'forest', title: 'Old version number and old screens', detail: 'A page that was already open, or the installed web app, could keep showing an old version (for example 0.1.4) until it had been reloaded twice. It now reloads itself when a new version is ready, and checks whenever you come back to it. In Creative Studio, Review & request and the welcome tour it asks first, so no work is lost.' },
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.15',
     summary: 'Woodimension Labs, like the Android app’s.',
     sections: [
