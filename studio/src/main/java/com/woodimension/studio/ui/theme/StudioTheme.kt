@@ -79,6 +79,7 @@ fun StudioTheme(
     pureBlack: Boolean = false,
     textSize: TextSize = TextSize.Default,
     font: StudioFont = StudioFont.Rounded,
+    boldText: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val dark = when (themeChoice) {
@@ -96,7 +97,7 @@ fun StudioTheme(
     val finalScheme = if (dark && pureBlack) scheme.toPureBlack() else scheme
     val density = LocalDensity.current
     val scaledDensity = remember(density, textSize) { Density(density.density, density.fontScale * textSize.factor) }
-    val typography = studioTypography(rememberStudioFontFamily(font))
+    val typography = studioTypography(rememberStudioFontFamily(font), boldText)
     CompositionLocalProvider(LocalReducedMotion provides reducedMotion, LocalDensity provides scaledDensity) {
         MaterialTheme(
             colorScheme = finalScheme,

@@ -29,6 +29,10 @@ class StudioSettings(context: Context) {
     var performance by mutableStateOf(StudioPerformance.entries.firstOrNull { it.name == prefs.getString("performance", null) } ?: StudioPerformance.Balanced)
         private set
 
+    var boldText by mutableStateOf(prefs.getBoolean("bold_text", false))
+        private set
+    fun chooseBoldText(on: Boolean) { boldText = on; prefs.edit().putBoolean("bold_text", on).apply() }
+
     fun choosePureBlack(on: Boolean) { pureBlack = on; prefs.edit().putBoolean("pure_black", on).apply() }
     fun chooseTextSize(size: TextSize) { textSize = size; prefs.edit().putString("text_size", size.name).apply() }
     fun chooseFont(choice: StudioFont) { font = choice; prefs.edit().putString("font", choice.name).apply() }

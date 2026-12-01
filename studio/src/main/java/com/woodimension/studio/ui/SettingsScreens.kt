@@ -33,6 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.woodimension.studio.ui.components.rememberFreshShape
 import com.woodimension.studio.ui.theme.LocalReducedMotion
 import com.woodimension.studio.ui.components.ShapeShuffleIndicator
 import com.woodimension.studio.ui.components.BrandMark
@@ -171,6 +172,7 @@ private fun AppearanceSettings(settings: StudioSettings) {
         StudioFont.entries.forEach { option ->
             RadioRow<StudioFont>(settings.font == option, option.label, option.description, rememberStudioFontFamily(option)) { settings.chooseFont(option) }
         }
+        SwitchRow("Bold text", "Step every text weight up for a heavier, punchier look", settings.boldText, settings::chooseBoldText)
         Text("The quick brown fox jumps over the lazy dog 0123456789", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 4.dp))
     }
     SectionTitle("Motion")
@@ -228,7 +230,7 @@ private fun UpdateSettings() {
 
     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(36.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.padding(horizontal = 24.dp, vertical = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            BrandMark(size = 64.dp)
+            BrandMark(size = 64.dp, polygon = rememberFreshShape("update-mark", OrganicShapes.Spinnable))
             Spacer(Modifier.height(16.dp))
             Text("You have", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(StudioVersion.clean(installed).ifBlank { "—" }, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)

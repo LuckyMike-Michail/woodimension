@@ -120,6 +120,14 @@ data class StudioReleaseNotes(val version: String, val date: String, val summary
 
 val StudioReleaseHistory = listOf(
     StudioReleaseNotes(
+        "0.1.3", "2026-12-01", "A plain fade between screens, bold text and a new shape every visit.",
+        listOf(
+            StudioChange("Fade between screens", "Screens now cross-fade with no movement, the same as the Woodimension app's Fade page transition, and settle in a fraction of a second. This replaces the slow slide of 0.1.2."),
+            StudioChange("Bold text", "Settings › Appearance › Bold text steps every text weight up for a heavier look."),
+            StudioChange("A new shape every visit", "The spinning W mark on the Overview and Check for updates screens takes a different shape each time the screen opens, at the same speed."),
+        ),
+    ),
+    StudioReleaseNotes(
         "0.1.2", "2026-12-01", "Soft slide-and-fade between screens, and a better update screen.",
         listOf(
             StudioChange("Gentle screen changes", "Moving between tabs, settings pages and lists slides a short way and fades, unhurried rather than snappy. Reduce motion turns it into a short fade."),

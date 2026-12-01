@@ -22,7 +22,7 @@ private const val FONT_FILE = "fonts/GoogleSansFlex.ttf"
 /** Google Sans Flex (SIL OFL, bundled in assets/fonts) at its rounded or standard setting; null if the file is missing. */
 private fun loadFlex(assets: AssetManager, rounded: Boolean): FontFamily? = runCatching {
     FontFamily(
-        listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { weight ->
+        listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold, FontWeight.ExtraBold, FontWeight.Black).map { weight ->
             Font(
                 FONT_FILE, assets, weight = weight,
                 variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight), FontVariation.Setting("ROND", if (rounded) 100f else 0f)),

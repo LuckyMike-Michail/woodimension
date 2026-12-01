@@ -19,9 +19,11 @@ val StudioShapes = Shapes(
 )
 
 /** Expressive hierarchy, as in the customer app: heavier, tighter display and headline styles. */
-fun studioTypography(family: FontFamily = FontFamily.Default): Typography = Typography().let { base ->
+fun studioTypography(family: FontFamily = FontFamily.Default, bold: Boolean = false): Typography = Typography().let { base ->
+    // Bold text steps every weight up two levels (Normal to SemiBold, ... capped at Black).
+    fun FontWeight.boosted() = if (bold) FontWeight((weight + 200).coerceAtMost(900)) else this
     fun TextStyle.tuned(weight: FontWeight? = null, tracking: Float? = null) =
-        copy(fontFamily = family, fontWeight = weight ?: fontWeight, letterSpacing = tracking?.em ?: letterSpacing)
+        copy(fontFamily = family, fontWeight = (weight ?: fontWeight ?: FontWeight.Normal).boosted(), letterSpacing = tracking?.em ?: letterSpacing)
     Typography(
         displayLarge = base.displayLarge.tuned(FontWeight.SemiBold, -0.02f),
         displayMedium = base.displayMedium.tuned(FontWeight.SemiBold, -0.02f),

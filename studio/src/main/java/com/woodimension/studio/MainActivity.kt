@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
                 pureBlack = app.settings.pureBlack,
                 textSize = app.settings.textSize,
                 font = app.settings.font,
+                boldText = app.settings.boldText,
             ) {
                 // Quality: the screen's full rate; Balanced: 60 fps; Performance: 30 fps.
                 FrameRateLimit(app.settings.performance) {

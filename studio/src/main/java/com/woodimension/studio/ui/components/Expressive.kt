@@ -78,9 +78,8 @@ fun WoodBanner(title: String, subtitle: String, modifier: Modifier = Modifier, s
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Box(Modifier.size(64.dp).clip(OrganicShape(OrganicShapes.Cookie)).background(colors.primary), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.Forest, contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(34.dp))
-        }
+        // The same spinning W mark as the Woodimension app's Home, in a different shape each time the screen opens.
+        BrandMark(size = 64.dp, polygon = rememberFreshShape("banner-$seed", OrganicShapes.Spinnable))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.headlineMedium, color = colors.onPrimaryContainer)
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.onPrimaryContainer.copy(alpha = 0.85f))
