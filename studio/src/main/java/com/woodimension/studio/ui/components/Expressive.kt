@@ -27,6 +27,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import kotlin.math.sqrt
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableFloatStateOf
 import kotlin.math.roundToInt
 import kotlin.math.min
 import kotlin.math.abs
@@ -196,21 +202,41 @@ fun FloatingPill(
 
     // Where each tab sits along the pill, so the one capsule can glide between them.
     val bounds = remember { mutableStateMapOf<Int, Rect>() }
-    val target = bounds[selectedIndex]
-    val pos = remember { Animatable(0f) }
-    val extent = remember { Animatable(0f) }
+    var capsulePos by remember { mutableFloatStateOf(0f) }
+    var capsuleExtent by remember { mutableFloatStateOf(0f) }
+    var capsuleSpeed by remember { mutableFloatStateOf(0f) }
     var placed by remember { mutableStateOf(false) }
-    LaunchedEffect(target, vertical, reduced, strength) {
-        val t = target ?: return@LaunchedEffect
-        val to = if (vertical) t.top else t.left
-        val size = if (vertical) t.height else t.width
-        if (!placed || reduced) {
-            pos.snapTo(to); extent.snapTo(size); placed = true
-        } else {
-            val spec = spring<Float>(AnimationStrength.damped(strength, Jelly.CapsuleDamping), AnimationStrength.stiffer(strength, Jelly.CapsuleStiffness))
-            coroutineScope {
-                launch { pos.animateTo(to, spec) }
-                launch { extent.animateTo(size, spec) }
+    val selected by rememberUpdatedState(selectedIndex)
+    // The capsule is a spring that chases the chosen tab's CURRENT position and size on every frame. (Restarting an
+    // animation each time the tab's size changes, which it does on every frame while its name opens, would freeze it.)
+    LaunchedEffect(vertical, reduced, strength) {
+        val stiffness = AnimationStrength.stiffer(strength, Jelly.CapsuleStiffness)
+        val damping = 2f * AnimationStrength.damped(strength, Jelly.CapsuleDamping) * sqrt(stiffness)
+        var v = 0f; var ve = 0f
+        var last = 0L
+        var calm = 0
+        while (true) {
+            // Asleep while nothing moves; wakes when the chosen tab's place changes.
+            if (calm > 20) { snapshotFlow { bounds[selected] }.first { t -> t != null && (kotlin.math.abs((if (vertical) t.top else t.left) - capsulePos) > 0.5f || kotlin.math.abs((if (vertical) t.height else t.width) - capsuleExtent) > 0.5f) }; calm = 0; last = 0L }
+            withFrameNanos { now ->
+                val t = bounds[selected] ?: return@withFrameNanos
+                val to = if (vertical) t.top else t.left
+                val size = if (vertical) t.height else t.width
+                if (!placed || reduced) {
+                    capsulePos = to; capsuleExtent = size; capsuleSpeed = 0f; v = 0f; ve = 0f; placed = true; calm = 21
+                } else {
+                    val dt = if (last == 0L) 0f else ((now - last) / 1_000_000_000f).coerceAtMost(0.04f)
+                    var left = dt
+                    while (left > 0f) {
+                        val h = minOf(left, 0.008f); left -= h
+                        v += (-stiffness * (capsulePos - to) - damping * v) * h; capsulePos += v * h
+                        ve += (-stiffness * (capsuleExtent - size) - damping * ve) * h; capsuleExtent += ve * h
+                    }
+                    capsuleSpeed = v
+                    val settled = kotlin.math.abs(capsulePos - to) < 0.5f && kotlin.math.abs(v) < 2f && kotlin.math.abs(capsuleExtent - size) < 0.5f && kotlin.math.abs(ve) < 2f
+                    if (settled) { calm++; if (calm > 20) { capsulePos = to; capsuleExtent = size; capsuleSpeed = 0f; v = 0f; ve = 0f } } else calm = 0
+                }
+                last = now
             }
         }
     }
@@ -222,14 +248,14 @@ fun FloatingPill(
         ) {
             Box(if (vertical) Modifier.padding(8.dp) else Modifier.padding(horizontal = 6.dp, vertical = 8.dp)) {
                 if (placed) {
-                    val extentDp = with(density) { extent.value.coerceAtLeast(0f).toDp() }
+                    val extentDp = with(density) { capsuleExtent.coerceAtLeast(0f).toDp() }
                     Box(
                         Modifier
-                            .offset { if (vertical) IntOffset(0, pos.value.roundToInt()) else IntOffset(pos.value.roundToInt(), 0) }
+                            .offset { if (vertical) IntOffset(0, capsulePos.roundToInt()) else IntOffset(capsulePos.roundToInt(), 0) }
                             .then(if (vertical) Modifier.width(72.dp).height(extentDp) else Modifier.height(48.dp).width(extentDp))
                             .graphicsLayer {
                                 // Thins across while it moves fast, like jelly being stretched.
-                                val speedDpPerSecond = abs(pos.velocity) / density.density
+                                val speedDpPerSecond = abs(capsuleSpeed) / density.density
                                 val thin = if (reduced) 0f else min(Jelly.StretchMax, speedDpPerSecond / 100f * Jelly.StretchPerSpeed)
                                 if (vertical) scaleX = 1f - thin else scaleY = 1f - thin
                             }

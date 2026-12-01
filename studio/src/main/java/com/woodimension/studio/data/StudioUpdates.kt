@@ -120,6 +120,12 @@ data class StudioReleaseNotes(val version: String, val date: String, val summary
 
 val StudioReleaseHistory = listOf(
     StudioReleaseNotes(
+        "0.1.6", "2026-12-01", "The jelly pill no longer freezes halfway.",
+        listOf(
+            StudioChange("Pill fix", "Found by recording the screen on a real phone: the capsule shot across, froze for about a third of a second while the tab's name opened, then carried on. It now chases its tab smoothly, crossing in about a tenth of a second, overshooting and wobbling into place within about 0.3 seconds."),
+        ),
+    ),
+    StudioReleaseNotes(
         "0.1.5", "2026-12-01", "A jelly navigation pill, and pull down to reload the Overview.",
         listOf(
             StudioChange("Jelly pill", "One capsule now springs from tab to tab, thinning as it moves fast and overshooting a little. Tabs squish when pressed, spring back, and the icon pops when you pick it. Same numbers as the Woodimension app's Jelly pill, tuned by Animation strength."),
