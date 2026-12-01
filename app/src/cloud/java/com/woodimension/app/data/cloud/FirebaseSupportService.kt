@@ -83,6 +83,8 @@ class FirebaseSupportService(private val identity: FirebaseGuestIdentity) : Supp
         when (e.code) {
             FirebaseFirestoreException.Code.UNAVAILABLE, FirebaseFirestoreException.Code.DEADLINE_EXCEEDED -> RemoteResult.Offline
             FirebaseFirestoreException.Code.PERMISSION_DENIED -> RemoteResult.Forbidden
+            // A freshly published index can take a few minutes before it can be used.
+            FirebaseFirestoreException.Code.FAILED_PRECONDITION -> RemoteResult.Rejected("Woodimension is still getting ready. Your earlier conversations will show in a few minutes; you can already write a new message.")
             else -> RemoteResult.ServerError(e.code.name)
         }
     }

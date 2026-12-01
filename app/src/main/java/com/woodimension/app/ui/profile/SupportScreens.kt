@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -96,6 +99,9 @@ class SupportViewModel(private val repository: SupportRepository) : ViewModel() 
             }
         }
     }
+
+    /** Forget an old error, for instance when the customer starts writing. */
+    fun clearProblem() { _state.value = _state.value.copy(problem = null, sentNote = null) }
 
     fun open(ticket: SupportTicket?) {
         _state.value = _state.value.copy(openTicket = ticket, messages = emptyList(), problem = null, sentNote = null)
@@ -193,7 +199,7 @@ fun SupportScreen(onBack: () -> Unit, viewModel: SupportViewModel = viewModel(fa
                 !viewModel.available -> UnavailableNote(viewModel.unavailableReason, padding)
                 composing -> Compose(state, padding, onSend = { kind, subject, text -> viewModel.startConversation(kind, subject, text) { composing = false } })
                 inConversation -> Conversation(state, padding, onReply = { viewModel.reply(it) {} }, onDelete = { viewModel.delete(state.openTicket!!) })
-                else -> Inbox(state, padding, onNew = { composing = true }, onOpen = viewModel::open, onReload = viewModel::reload)
+                else -> Inbox(state, padding, onNew = { viewModel.clearProblem(); composing = true }, onOpen = viewModel::open, onReload = viewModel::reload)
             }
         }
     }
@@ -215,7 +221,7 @@ private fun PolicyCard() {
 
 @Composable
 private fun UnavailableNote(reason: String, padding: PaddingValues) {
-    Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = padding.calculateTopPadding()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PolicyCard()
         Text(reason, style = MaterialTheme.typography.bodyLarge)
         Text("You can still use Profile › Send diagnostics to copy a problem report and send it yourself.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -250,7 +256,12 @@ private fun Compose(state: SupportUiState, padding: PaddingValues, onSend: (Supp
     var kind by rememberSaveable { mutableStateOf(SupportKind.Question) }
     var subject by rememberSaveable { mutableStateOf("") }
     var text by rememberSaveable { mutableStateOf("") }
-    Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // Scrolls, so the Send button is always reachable (large text, small screens, or the keyboard open).
+    Column(
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
+            .padding(top = padding.calculateTopPadding()).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = padding.calculateBottomPadding() + 32.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         PolicyCard()
         Text("What's it about?", style = MaterialTheme.typography.labelLarge)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -274,7 +285,7 @@ private fun Compose(state: SupportUiState, padding: PaddingValues, onSend: (Supp
 private fun Conversation(state: SupportUiState, padding: PaddingValues, onReply: (String) -> Unit, onDelete: () -> Unit) {
     var reply by rememberSaveable { mutableStateOf("") }
     var confirmDelete by remember { mutableStateOf(false) }
-    LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + 32.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(modifier = Modifier.imePadding(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + 32.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         items(state.messages, key = { it.id }) { m ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.fromStaff) Arrangement.Start else Arrangement.End) {
                 Surface(
