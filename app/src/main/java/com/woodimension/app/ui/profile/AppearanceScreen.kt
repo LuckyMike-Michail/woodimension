@@ -58,6 +58,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import com.woodimension.app.designsystem.theme.rememberAppFontFamily
 import com.woodimension.app.data.model.AppFont
+import androidx.compose.material.icons.rounded.FormatBold
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.RadioButton
@@ -230,6 +231,13 @@ fun AppearanceScreen(
                                 )
                             }
                         }
+                    }
+                    tile {
+                        SettingSwitch(
+                            icon = Icons.Rounded.FormatBold, tone = IconTone.Purple, title = "Bold text",
+                            subtitle = "Step every text weight up for a heavier, punchier look",
+                            checked = prefs.boldText, onCheckedChange = { haptics.tick(); viewModel.setBoldText(it) },
+                        )
                     }
                 }
 

@@ -54,6 +54,27 @@ object OrganicShapes {
     /** Material 3 Expressive's 8-leaf clover: eight soft, fully rounded lobes. */
     val Clover8Leaf: RoundedPolygon by lazy { MaterialShapes.Clover8Leaf.normalized() }
 
+    /**
+     * Round-ish shapes that can turn without a corner swinging outside their box (cookies, clovers, suns, flowers),
+     * for the logo mark that spins on Home.
+     */
+    val Spinnable: List<RoundedPolygon> by lazy {
+        listOf(
+            MaterialShapes.Cookie4Sided, MaterialShapes.Cookie6Sided, MaterialShapes.Cookie7Sided, MaterialShapes.Cookie9Sided,
+            MaterialShapes.Cookie12Sided, MaterialShapes.Clover4Leaf, MaterialShapes.Clover8Leaf, MaterialShapes.Sunny,
+            MaterialShapes.VerySunny, MaterialShapes.Flower, MaterialShapes.Puffy, MaterialShapes.SoftBurst,
+            MaterialShapes.Circle, MaterialShapes.Pentagon,
+        ).map { it.normalized() }
+    }
+
+    /** Shapes with room for a letter in the middle, for the Profile avatar (it doesn't turn, so corners are fine). */
+    val Avatar: List<RoundedPolygon> by lazy {
+        Spinnable + listOf(
+            MaterialShapes.Pill, MaterialShapes.Slanted, MaterialShapes.Oval, MaterialShapes.Square, MaterialShapes.Gem,
+            MaterialShapes.Diamond, MaterialShapes.Bun, MaterialShapes.PuffyDiamond,
+        ).map { it.normalized() }
+    }
+
     fun forBadge(shape: BadgeShape): RoundedPolygon = when (shape) {
         BadgeShape.Cookie -> Cookie
         BadgeShape.Sunny -> Sunny
@@ -142,3 +163,23 @@ class MorphShape(
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
         Outline.Generic(morph.toPath(progress, Rect(0f, 0f, size.width, size.height), rotationDegrees))
 }
+
+/** Remembers which shape each screen showed last, so the next visit never repeats it. */
+object FreshShape {
+    private val last = HashMap<String, RoundedPolygon>()
+
+    /** A random shape from [from], different from the one [key] showed last time (when there's a choice). */
+    fun pick(key: String, from: List<RoundedPolygon>): RoundedPolygon {
+        val previous = last[key]
+        val choices = if (from.size > 1) from.filter { it !== previous } else from
+        return choices.random().also { last[key] = it }
+    }
+}
+
+/**
+ * A different shape every time this screen (or the part of it holding the mark) appears: it is chosen when the content
+ * enters the screen and kept until it leaves, so it doesn't change while you look at it.
+ */
+@androidx.compose.runtime.Composable
+fun rememberFreshShape(key: String, from: List<RoundedPolygon>): RoundedPolygon =
+    androidx.compose.runtime.remember { FreshShape.pick(key, from) }

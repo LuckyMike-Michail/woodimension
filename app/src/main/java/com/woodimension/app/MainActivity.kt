@@ -126,6 +126,7 @@ class MainActivity : ComponentActivity() {
                 animationStrength = prefs.animationStrength,
                 pageTransition = prefs.pageTransition,
                 appFont = prefs.appFont,
+                boldText = prefs.boldText,
             ) {
             ThemeShockwaveHost(shockwave) {
                 // Quality: the screen's full rate; Default: 60 fps; Performance: 30 fps.

@@ -65,6 +65,9 @@ import com.woodimension.app.data.preferences.UserPreferencesRepository
 import com.woodimension.app.designsystem.component.AchievementBadge
 import com.woodimension.app.designsystem.component.CloverIcon
 import com.woodimension.app.designsystem.component.MorphingIconBlob
+import com.woodimension.app.designsystem.shapes.OrganicShape
+import com.woodimension.app.designsystem.shapes.OrganicShapes
+import com.woodimension.app.designsystem.shapes.rememberFreshShape
 import com.woodimension.app.designsystem.component.SectionHeader
 import com.woodimension.app.designsystem.component.StatTile
 import com.woodimension.app.designsystem.component.Tag
@@ -456,9 +459,9 @@ private fun ProfileHeader(name: String, unlocked: Int, total: Int, onEditName: (
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            // A different shape every time Profile opens.
             Surface(
-                // The slanted pill from the Material 3 Expressive shapes.
-                shape = MaterialShapes.Pill.toShape(),
+                shape = OrganicShape(rememberFreshShape("profile-avatar", OrganicShapes.Avatar)),
                 color = MaterialTheme.colorScheme.secondary,
                 contentColor = MaterialTheme.colorScheme.onSecondary,
                 modifier = Modifier.size(96.dp),

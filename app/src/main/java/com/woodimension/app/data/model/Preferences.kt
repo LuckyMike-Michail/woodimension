@@ -154,6 +154,8 @@ data class UserPreferences(
     val pageTransition: PageTransition = PageTransition.Slide,
     /** The typeface used across the app (Appearance › Font). */
     val appFont: AppFont = AppFont.Rounded,
+    /** Every text weight is stepped up two levels (Appearance › Font › Bold text). */
+    val boldText: Boolean = false,
     /** Bottom navigation style on phones: the classic full-width bar, or the floating pill. */
     val navBarStyle: NavBarStyle = NavBarStyle.Classic,
     /** Show tab names: under the icons (classic bar, rail) or in the selected capsule (pill). */

@@ -28,7 +28,7 @@ internal fun loadBrandFontFamily(assets: AssetManager, rounded: Boolean = true):
     val present = runCatching { assets.list(FONT_DIR)?.contains(FONT_FILE) == true }.getOrDefault(false)
     if (!present) return null
     return runCatching {
-        val weights = listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold)
+        val weights = listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold, FontWeight.ExtraBold, FontWeight.Black)
         FontFamily(
             weights.map { weight ->
                 Font(
@@ -100,16 +100,18 @@ fun PreloadAppFonts(font: AppFont = AppFont.Rounded) {
 }
 
 @Composable
-internal fun rememberWoodTypography(font: AppFont = AppFont.Rounded): Typography {
+internal fun rememberWoodTypography(font: AppFont = AppFont.Rounded, bold: Boolean = false): Typography {
     val family = rememberAppFontFamily(font)
-    return remember(family) { woodTypography(family) }
+    return remember(family, bold) { woodTypography(family, bold) }
 }
 
-private fun woodTypography(family: FontFamily): Typography {
+private fun woodTypography(family: FontFamily, bold: Boolean = false): Typography {
     val base = Typography()
+    // Bold text steps every weight up two levels (Normal to SemiBold, Medium to Bold, ... capped at Black).
+    fun FontWeight.boosted() = if (bold) FontWeight((weight + 200).coerceAtMost(900)) else this
     fun TextStyle.brand(weight: FontWeight? = null, tracking: Float? = null) = copy(
         fontFamily = family,
-        fontWeight = weight ?: fontWeight,
+        fontWeight = (weight ?: fontWeight ?: FontWeight.Normal).boosted(),
         letterSpacing = tracking?.em ?: letterSpacing,
     )
     // Expressive hierarchy: heavier, tighter display and headline styles.

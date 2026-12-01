@@ -65,6 +65,7 @@ class UserPreferencesRepository(context: Context) {
         val AnimationStrength = intPreferencesKey("animation_strength")
         val PageTransition = stringPreferencesKey("page_transition")
         val AppFont = stringPreferencesKey("app_font")
+        val BoldText = booleanPreferencesKey("bold_text")
         val OledBlack = booleanPreferencesKey("oled_black")
         val ButtonBorders = booleanPreferencesKey("button_borders")
         val HighlightLevel = intPreferencesKey("highlight_level")
@@ -109,6 +110,7 @@ class UserPreferencesRepository(context: Context) {
                 pillAnimation = p[Keys.PillAnimation]?.let { name -> PillAnimation.entries.firstOrNull { it.name == name } }
                     ?: PillAnimation.Jelly,
                 animationStrength = (p[Keys.AnimationStrength] ?: DEFAULT_ANIMATION_STRENGTH).coerceIn(0, MAX_ANIMATION_STRENGTH),
+                boldText = p[Keys.BoldText] ?: false,
                 appFont = p[Keys.AppFont]?.let { name -> AppFont.entries.firstOrNull { it.name == name } } ?: AppFont.Rounded,
                 pageTransition = p[Keys.PageTransition]?.let { name -> PageTransition.entries.firstOrNull { it.name == name } }
                     ?: PageTransition.Slide,
@@ -169,6 +171,7 @@ class UserPreferencesRepository(context: Context) {
     suspend fun setNavBarStyle(style: NavBarStyle) { store.edit { it[Keys.NavBarStyle] = style.name } }
     suspend fun setPillAnimation(animation: PillAnimation) { store.edit { it[Keys.PillAnimation] = animation.name } }
     suspend fun setAnimationStrength(step: Int) { store.edit { it[Keys.AnimationStrength] = step.coerceIn(0, MAX_ANIMATION_STRENGTH) } }
+    suspend fun setBoldText(on: Boolean) { store.edit { it[Keys.BoldText] = on } }
     suspend fun setAppFont(font: AppFont) { store.edit { it[Keys.AppFont] = font.name } }
     suspend fun setPageTransition(transition: PageTransition) { store.edit { it[Keys.PageTransition] = transition.name } }
     suspend fun setPerformanceMode(mode: PerformanceMode) { store.edit { it[Keys.PerformanceMode] = mode.name } }

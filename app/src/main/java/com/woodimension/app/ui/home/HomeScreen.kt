@@ -76,6 +76,8 @@ import com.woodimension.app.R
 import com.woodimension.app.data.model.Announcement
 import com.woodimension.app.designsystem.component.AchievementBadge
 import com.woodimension.app.designsystem.component.BrandMark
+import com.woodimension.app.designsystem.shapes.OrganicShapes
+import com.woodimension.app.designsystem.shapes.rememberFreshShape
 import com.woodimension.app.data.content.isDemoBuild
 import androidx.compose.material.icons.rounded.CloudOff
 import com.woodimension.app.designsystem.component.ExpressiveButton
@@ -473,7 +475,8 @@ private fun HomeHero() {
                     .padding(20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                BrandMark(size = 52.dp)
+                // A different shape each time Home opens; it turns at the same speed whichever it is.
+                BrandMark(size = 52.dp, polygon = rememberFreshShape("home-mark", OrganicShapes.Spinnable))
                 Spacer(Modifier.width(14.dp))
                 Column {
                     Text("Woodimension", style = MaterialTheme.typography.titleLarge)

@@ -116,6 +116,8 @@ fun WoodimensionTheme(
     pageTransition: com.woodimension.app.data.model.PageTransition = com.woodimension.app.data.model.PageTransition.Slide,
     /** The typeface used across the app. */
     appFont: com.woodimension.app.data.model.AppFont = com.woodimension.app.data.model.AppFont.Rounded,
+    /** Steps every text weight up two levels. */
+    boldText: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -129,7 +131,7 @@ fun WoodimensionTheme(
     // Highlight strength applies to every theme except Woodimension's own (unless pure black is on).
     val accented = theme != ColorTheme.Woodimension || (darkTheme && pureBlack)
     val colorScheme = if (accented) blackened.withAccentContainers(darkTheme, highlightLevel) else blackened
-    val typography = rememberWoodTypography(appFont)
+    val typography = rememberWoodTypography(appFont, boldText)
 
     // Accent-coloured borders alongside the accent tint; a neutral outline otherwise.
     val borderColor = if (accented) colorScheme.primary.copy(alpha = 0.7f) else colorScheme.outline

@@ -282,15 +282,17 @@ private fun rememberSlowSpin(durationMillis: Int): State<Float>? {
     return angle.asState()
 }
 
-/** Woodimension mark: a slowly turning 8-leaf clover with an upright "W". Static when Reduce motion is on. */
+/** Woodimension mark: a slowly turning shape (the 8-leaf clover by default) with an upright "W". Static when Reduce motion is on. */
 @Composable
 fun BrandMark(
     modifier: Modifier = Modifier,
     size: Dp = 56.dp,
     color: Color = WoodBrand.Terracotta,
     letterColor: Color = WoodBrand.BirchCream,
+    /** The outline; the 8-leaf clover unless a screen picks another. The speed of the turn doesn't depend on it. */
+    polygon: androidx.graphics.shapes.RoundedPolygon = OrganicShapes.Clover8Leaf,
 ) {
-    val clover = OrganicShapes.Clover8Leaf
+    val clover = polygon
     val spin = rememberSlowSpin(26_000) // one full turn every 26 seconds
     val letterSize = with(LocalDensity.current) { (size * 0.44f).toSp() }
     Box(
