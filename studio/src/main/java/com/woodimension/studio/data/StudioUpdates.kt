@@ -101,7 +101,7 @@ class StudioUpdateChecker(private val fetch: suspend () -> String = { httpGet(St
     }
 }
 
-private suspend fun httpGet(url: String): String = withContext(Dispatchers.IO) {
+internal suspend fun httpGet(url: String): String = withContext(Dispatchers.IO) {
     val connection = URL(url).openConnection() as HttpURLConnection
     try {
         connection.connectTimeout = 10_000

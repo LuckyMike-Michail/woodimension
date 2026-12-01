@@ -62,4 +62,50 @@ class CloudCommunityMapperTest {
         assertEquals("Bookmark", CloudCommunityMapper.certificate("WD-BK-ABCD", mapOf("categoryId" to "bookmark"))!!.productName)
         assertNull(CloudCommunityMapper.certificate("WD-BK-ABCD", mapOf("categoryId" to "sofa")))
     }
+
+    private fun flags(vararg pairs: Pair<String, Map<String, Any?>>) = mapOf(*pairs)
+
+    @Test fun everythingIsOffWhenNothingWasPublished() {
+        val s = CloudCommunityMapper.settings(emptyMap(), null)
+        assertEquals(false, s.maintenance); assertEquals(false, s.noticeOn); assertEquals(0, s.minVersionCode); assertNull(s.latestVersionName)
+        assertTrue(com.woodimension.app.data.model.RemoteSettingsRules.notices(s, 16).isEmpty())
+    }
+    @Test fun switchesAreReadAndTextIsBounded() {
+        val s = CloudCommunityMapper.settings(flags(
+            "maintenanceMode" to mapOf("enabled" to true, "text" to "Back soon"),
+            "notice" to mapOf("enabled" to true, "text" to "x".repeat(500)),
+            "minVersion" to mapOf("enabled" to true, "value" to 17L),
+        ), mapOf("versionName" to "0.4.0", "versionCode" to 17L, "notes" to "New things"))
+        assertTrue(s.maintenance); assertEquals("Back soon", s.maintenanceText); assertEquals(300, s.noticeText.length)
+        assertEquals(17, s.minVersionCode); assertEquals("0.4.0", s.latestVersionName); assertEquals(17, s.latestVersionCode)
+    }
+    @Test fun aMinimumVersionThatIsSwitchedOffCountsAsNone() {
+        assertEquals(0, CloudCommunityMapper.settings(flags("minVersion" to mapOf("enabled" to false, "value" to 99L)), null).minVersionCode)
+    }
+    @Test fun noticesShowMaintenanceThenUpdateThenNotice() {
+        val s = CloudCommunityMapper.settings(flags(
+            "maintenanceMode" to mapOf("enabled" to true), "notice" to mapOf("enabled" to true, "text" to "Workshop closed Friday"),
+        ), mapOf("versionName" to "0.4.0", "versionCode" to 17L, "notes" to "Notes"))
+        val cards = com.woodimension.app.data.model.RemoteSettingsRules.notices(s, 16)
+        assertEquals(listOf("maintenance", "update", "notice"), cards.map { it.key })
+        assertTrue((cards[1] as com.woodimension.app.data.model.HomeNotice.UpdateAvailable).required.not())
+    }
+    @Test fun aNewerVersionIsNotMentionedToSomeoneAlreadyOnIt() {
+        val s = CloudCommunityMapper.settings(emptyMap(), mapOf("versionName" to "0.4.0", "versionCode" to 17L))
+        assertTrue(com.woodimension.app.data.model.RemoteSettingsRules.notices(s, 17).isEmpty())
+        assertTrue(com.woodimension.app.data.model.RemoteSettingsRules.notices(s, 18).isEmpty())
+    }
+    @Test fun belowTheMinimumVersionTheUpdateIsRequired() {
+        val s = CloudCommunityMapper.settings(flags("minVersion" to mapOf("enabled" to true, "value" to 16L)), mapOf("versionName" to "0.4.0", "versionCode" to 17L))
+        val card = com.woodimension.app.data.model.RemoteSettingsRules.notices(s, 15).single() as com.woodimension.app.data.model.HomeNotice.UpdateAvailable
+        assertTrue(card.required)
+    }
+    @Test fun aPublishedLabsProjectBecomesOneAndBadOnesAreSkipped() {
+        val ok = mapOf("published" to true, "title" to "Walnut", "status" to "Testing", "summary" to "S", "details" to "D")
+        val p = CloudCommunityMapper.labsProject("p1", ok)!!
+        assertEquals("cloud-p1", p.id); assertEquals(com.woodimension.app.data.model.LabsStatus.Testing, p.status)
+        assertNull(CloudCommunityMapper.labsProject("p", ok + ("published" to false)))
+        assertNull(CloudCommunityMapper.labsProject("p", ok + ("status" to "Done")))
+        assertNull(CloudCommunityMapper.labsProject("p", ok + ("title" to " ")))
+    }
 }

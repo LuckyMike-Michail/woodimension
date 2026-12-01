@@ -104,6 +104,36 @@ object NoPushRegistrar : PushRegistrar {
     override suspend fun sync(preferences: com.woodimension.app.data.model.NotificationPreferences, permissionGranted: Boolean) = Unit
 }
 
+/**
+ * Writing to Woodimension. Optional, and only ever what the customer typed and chose to send: no device details, logs or
+ * location are attached. The customer can read their conversations and delete any of them.
+ */
+interface SupportService {
+    val availability: ServiceAvailability
+
+    /** This customer's conversations. Looking never creates an account: with none yet, the list is empty. */
+    suspend fun tickets(): RemoteResult<List<com.woodimension.app.data.model.SupportTicket>>
+
+    suspend fun messages(ticketId: String): RemoteResult<List<com.woodimension.app.data.model.SupportMessage>>
+
+    /** Starts a conversation ([ticketId] null, with a subject) or adds to one. Returns the conversation's id. */
+    suspend fun send(ticketId: String?, kind: com.woodimension.shared.SupportKind, subject: String, text: String): RemoteResult<String>
+
+    /** Deletes a conversation and every message in it. */
+    suspend fun delete(ticketId: String): RemoteResult<Unit>
+}
+
+/** Used where there is no online service (demo builds, or a release without a project). Never sends anything. */
+class UnavailableSupportService : SupportService {
+    override val availability = ServiceAvailability.NotConfigured(
+        "Messaging Woodimension needs its online service, which this version doesn't have. Nothing is sent from here.",
+    )
+    override suspend fun tickets(): RemoteResult<List<com.woodimension.app.data.model.SupportTicket>> = RemoteResult.NotConfigured
+    override suspend fun messages(ticketId: String): RemoteResult<List<com.woodimension.app.data.model.SupportMessage>> = RemoteResult.NotConfigured
+    override suspend fun send(ticketId: String?, kind: com.woodimension.shared.SupportKind, subject: String, text: String): RemoteResult<String> = RemoteResult.NotConfigured
+    override suspend fun delete(ticketId: String): RemoteResult<Unit> = RemoteResult.NotConfigured
+}
+
 private const val NoServerReason =
     "Woodimension's online service isn't set up yet, so this can't be used in this version."
 

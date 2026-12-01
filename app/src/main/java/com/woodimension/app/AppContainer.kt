@@ -63,9 +63,18 @@ class AppContainer(context: Context, foreground: ForegroundTracker) {
                 LocalCatalogRepository(), source, java.io.File(appContext.filesDir, "catalog-cache.json"),
                 newsSource = com.woodimension.app.data.cloud.CloudBootstrap.newsSource(appContext),
                 newsCacheFile = java.io.File(appContext.filesDir, "news-cache.json"),
+                labsSource = com.woodimension.app.data.cloud.CloudBootstrap.labsSource(appContext),
+                labsCacheFile = java.io.File(appContext.filesDir, "labs-cache.json"),
             )
                 .also { repository -> appScope.launch { repository.refresh() } }
         }
+    }
+    /** The staff switches and the new-version notice (read only; off when there is no online service or it can't connect). */
+    val remoteSettings: com.woodimension.app.data.repository.RemoteSettingsRepository by lazy {
+        val code = runCatching { androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(appContext.packageManager.getPackageInfo(appContext.packageName, 0)).toInt() }.getOrDefault(0)
+        com.woodimension.app.data.repository.RemoteSettingsRepository(
+            com.woodimension.app.data.cloud.CloudBootstrap.settingsSource(appContext), java.io.File(appContext.filesDir, "settings-cache.json"), code,
+        )
     }
     val collection: CollectionRepository by lazy {
         CollectionRepository(database.registeredProductDao(), achievements, onCareDone = { evaluator.refresh() })
@@ -129,6 +138,13 @@ class AppContainer(context: Context, foreground: ForegroundTracker) {
     }
     val polls: PollRepository by lazy { PollRepository(pollService) }
 
+    /** Optional messages to Woodimension. Release builds with a project only; demo builds can't send. */
+    val support: com.woodimension.app.data.repository.SupportRepository by lazy {
+        com.woodimension.app.data.repository.SupportRepository(
+            com.woodimension.app.data.cloud.CloudBootstrap.supportService(appContext) ?: com.woodimension.app.data.remote.UnavailableSupportService(),
+        )
+    }
+
     /** Checks badges that depend on the whole collection, orders and learning progress. */
     val evaluator: AchievementEvaluator by lazy {
         AchievementEvaluator(achievements, collection, { orders.orders }, preferences, { catalog.careGuides() })
@@ -158,6 +174,7 @@ class AppContainer(context: Context, foreground: ForegroundTracker) {
     /** Starts app-wide work: badge check at start-up and optional unlock notifications. */
     fun start() {
         CareReminderWorker.schedule(appContext)
+        appScope.launch { remoteSettings.refresh() }
         if (pushRegistrar.isAvailable) {
             // Whenever a notification switch (or the permission prompt) changes, the sign-ups follow.
             appScope.launch {

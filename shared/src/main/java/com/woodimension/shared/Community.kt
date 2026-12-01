@@ -81,3 +81,38 @@ object PollRules {
         }
     }
 }
+
+/** What a conversation with Woodimension is about. Chosen by the customer; nothing else is attached to a message. */
+enum class SupportKind(val id: String, val label: String) {
+    Question("question", "Question"),
+    Bug("bug", "Something's wrong"),
+    Suggestion("suggestion", "Suggestion"),
+    Order("order", "My order"),
+    Other("other", "Something else"),
+    ;
+
+    companion object {
+        fun fromId(id: String?): SupportKind = entries.firstOrNull { it.id == id } ?: Other
+    }
+}
+
+/** The same checks the server makes, so the screen can say what's wrong before anything is sent. */
+object SupportRules {
+    const val SUBJECT_MAX = 140
+    const val TEXT_MAX = 2000
+
+    fun check(subject: String?, text: String): CommunityCheck = when {
+        text.trim().isEmpty() -> CommunityCheck.Invalid("Write your message first.")
+        text.trim().length > TEXT_MAX -> CommunityCheck.Invalid("Messages can be at most $TEXT_MAX characters.")
+        subject != null && subject.trim().length < 2 -> CommunityCheck.Invalid("Give it a short subject, like \"Question about my order\".")
+        subject != null && subject.trim().length > SUBJECT_MAX -> CommunityCheck.Invalid("The subject can be at most $SUBJECT_MAX characters.")
+        else -> CommunityCheck.Valid
+    }
+}
+
+/** Remote config switches staff can flip from Studio. Everything defaults to off when the app can't read them. */
+object FlagIds {
+    const val MAINTENANCE = "maintenanceMode"
+    const val NOTICE = "notice"
+    const val MIN_VERSION = "minVersion"
+}

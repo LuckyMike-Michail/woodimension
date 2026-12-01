@@ -174,13 +174,29 @@ fun PrivacyScreen(onBack: () -> Unit) {
         )
         InfoSection(
             "Community voting",
-            "Polls in Woodimension Labs are anonymous: no profiles, comments or messages. When voting goes live, only your choice is sent, and one vote per person is checked by Woodimension's server. " +
-                "Live voting isn't available in this version" + (if (isDemoBuild) "; the demo build's sample polls keep your vote on this phone." else "."),
+            "Polls in Woodimension Labs are anonymous: no profiles, comments or messages. When you vote, only your choice is sent (with the random guest identity), and Woodimension's server checks one vote per person. " +
+                "Voting is " + (if (onlineService) "live in this build." else "not available in this build") + (if (isDemoBuild) "; the demo build's sample polls keep your vote on this phone." else "."),
         )
         InfoSection(
             "Notifications",
-            "Optional, and you choose each kind in Settings › Notifications. Nothing promotional is sent. Order notifications hide their details on the lock screen. " +
-                "Right now only things that happen on this phone (a registered product, an unlocked badge, a care reminder) can notify you; notifications from Woodimension need a service that isn't set up yet.",
+            "Optional, and you choose each kind in Settings › Notifications. Nothing promotional is sent. Order and reply notifications hide their details on the lock screen. " +
+                "Things that happen on this phone (a registered product, an unlocked badge, a care reminder) notify you directly. " +
+                (if (onlineService) "News, new polls, order updates and replies to your messages come from Woodimension as push messages, but only for the kinds you switch on and only after you allow Android's notification permission. " +
+                    "To send an order update or a reply to you, Woodimension keeps your phone's push address next to your random guest identity; it is deleted when you switch those kinds off. " +
+                    "A push never contains your product, price or message: only a generic sentence." else "Notifications from Woodimension need an online service, which this build doesn't have."),
+        )
+        InfoSection(
+            "Help & support (optional)",
+            if (onlineService) "Profile › Help & support lets you write to Woodimension. It is entirely optional, and Woodimension receives only what you type and press Send on, plus the time and your random guest identity. " +
+                "Nothing else is attached: no device details, logs, location, contacts or settings. Please don't put personal details like addresses or phone numbers in a message. " +
+                "You can read the replies in the app, delete a conversation (and all its messages) whenever you like, and closed conversations are deleted automatically after 90 days. Just opening the screen sends nothing and doesn't create an account."
+            else "Messaging Woodimension needs an online service, which this build doesn't have, so nothing can be sent from here.",
+        )
+        InfoSection(
+            "What Woodimension does not collect",
+            "No analytics, no advertising identifiers, no crash reports sent automatically, no usage statistics, no device identifiers (like IMEI or serial number) and no location. " +
+                "The app doesn't report what you open or how long you use it. The only things that reach Woodimension are the ones described on this page, each started by you: a request you send, a vote you cast, a code you register, a message you write, and a push address if you switch on notifications about orders or replies. " +
+                "Reading news, polls, Labs, notices and the product catalogue sends nothing about you; like any website visit, the service can see your internet address.",
         )
         InfoSection(
             "Care reminders",
@@ -189,7 +205,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
         InfoSection(
             "Error log",
             "To help with problem reports, the app keeps a short log of recent errors and the last crash on this device. Before anything is written, registration codes, design references, email addresses, links, file paths, long numbers and anything that looks like a password or key are removed. " +
-                "It keeps only the latest 20 errors, is never sent automatically, and you can clear it in Send diagnostics.",
+                "It keeps only the latest 20 errors, stays on this phone, is never sent automatically and is never uploaded by the app. If you choose to share a report, you copy it or send it yourself from your own email app, and you can clear the log in Send diagnostics.",
         )
         InfoSection(
             "Checking for updates",

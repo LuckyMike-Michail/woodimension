@@ -295,6 +295,7 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
                 onOpenWood = { navController.navigate(Routes.wood(it)) },
                 onOpenCatalogue = { navController.navigate(Routes.CATALOGUE) },
                 onOpenLabs = { navController.navigate(Routes.LABS) },
+                onOpenUpdates = { navController.navigate(Routes.UPDATES) },
             )
         }
         composable(Routes.COLLECTION) {
@@ -351,6 +352,7 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
                 onReplayIntroduction = { navController.navigate(Routes.ONBOARDING) { launchSingleTop = true } },
                 onOpenOrders = { navController.navigate(Routes.ORDERS) },
                 onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                onOpenSupport = { navController.navigate(Routes.SUPPORT) },
                 onOpenYourData = { navController.navigate(Routes.YOUR_DATA) },
                 onOpenExperimental = { navController.navigate(Routes.EXPERIMENTAL) },
                 onOpenAchievement = { navController.navigate(Routes.achievement(it)) },
@@ -444,6 +446,7 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
         composable(Routes.WHATS_NEW) { WhatsNewScreen(onBack = back) }
         composable(Routes.DIAGNOSTICS) { DiagnosticsScreen(onBack = back) }
         composable(Routes.NOTIFICATIONS) { NotificationSettingsScreen(onBack = back) }
+        composable(Routes.SUPPORT) { com.woodimension.app.ui.profile.SupportScreen(onBack = back) }
         composable(Routes.EXPERIMENTAL) { ExperimentalFeaturesScreen(onBack = back) }
         composable(Routes.YOUR_DATA) { YourDataScreen(onBack = back) }
         composable(

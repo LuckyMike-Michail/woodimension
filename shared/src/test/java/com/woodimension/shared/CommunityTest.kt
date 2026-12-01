@@ -32,3 +32,21 @@ class CommunityTest {
         assertEquals(listOf("dark-walnut", "oak", "oak-2", "option"), PollRules.optionIds(listOf("Dark walnut!", "Oak", "oak", "???")))
     }
 }
+
+class SupportRulesTest {
+    @Test fun aFilledInMessageIsValid() = assertEquals(CommunityCheck.Valid, SupportRules.check("About my order", "Hello"))
+    @Test fun aReplyNeedsNoSubject() = assertEquals(CommunityCheck.Valid, SupportRules.check(null, "Thanks!"))
+    @Test fun emptyOrHugeTextIsRefused() {
+        assertTrue(SupportRules.check("Hi there", "   ") is CommunityCheck.Invalid)
+        assertTrue(SupportRules.check("Hi there", "x".repeat(2001)) is CommunityCheck.Invalid)
+    }
+    @Test fun aNewConversationNeedsAnOrdinarySubject() {
+        assertTrue(SupportRules.check("x", "Hello") is CommunityCheck.Invalid)
+        assertTrue(SupportRules.check("s".repeat(141), "Hello") is CommunityCheck.Invalid)
+    }
+    @Test fun kindsRoundTripAndUnknownBecomesOther() {
+        SupportKind.entries.forEach { assertEquals(it, SupportKind.fromId(it.id)) }
+        assertEquals(SupportKind.Other, SupportKind.fromId("spam"))
+        assertEquals(SupportKind.Other, SupportKind.fromId(null))
+    }
+}

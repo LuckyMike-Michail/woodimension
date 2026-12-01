@@ -22,6 +22,8 @@ object Collections {
     const val ADMIN_AUDIT_LOGS = "adminAuditLogs"
     const val POLL_TALLIES = "pollTallies"
     const val PUSH_TOKENS = "pushTokens"
+    const val LABS_PROJECTS = "labsProjects"
+    const val ADMIN_STATS = "adminStats"
 }
 
 /** Cloud Functions the apps call (region [FUNCTIONS_REGION]). */
@@ -33,6 +35,9 @@ object CloudFunctions {
     const val ADMIN_CREATE_CODES = "adminCreateCodes"
     const val REDEEM_CODE = "redeemCode"
     const val ADMIN_PUBLISH_POLL_RESULTS = "adminPublishPollResults"
+    const val SEND_SUPPORT_MESSAGE = "sendSupportMessage"
+    const val DELETE_SUPPORT_TICKET = "deleteSupportTicket"
+    const val ADMIN_REFRESH_STATS = "adminRefreshStats"
 }
 
 /** Feature flags (`featureFlags/<id>`). Every flag has a safe default for when the backend can't be reached. */

@@ -37,6 +37,8 @@ data class HomeUiState(
     val dismissedCount: Int = 0,
     /** An open poll this customer hasn't voted in yet (voting happens in Woodimension Labs). */
     val openPoll: Poll? = null,
+    /** Cards from Woodimension: maintenance, a notice, or a newer version. */
+    val notices: List<com.woodimension.app.data.model.HomeNotice> = emptyList(),
     /** The service status note was closed. */
     val serviceNoticeDismissed: Boolean = false,
 )
@@ -51,6 +53,7 @@ class HomeViewModel(
     catalog: CatalogRepository,
     private val preferences: UserPreferencesRepository,
     private val polls: PollRepository? = null,
+    private val remoteSettings: com.woodimension.app.data.repository.RemoteSettingsRepository? = null,
 ) : ViewModel() {
 
     private val openPoll = MutableStateFlow<Poll?>(null)
@@ -58,6 +61,7 @@ class HomeViewModel(
     init {
         // Pick up news posted since the app started, and any poll waiting for a vote.
         viewModelScope.launch { catalog.refreshNews() }
+        viewModelScope.launch { remoteSettings?.refresh() }
         loadOpenPoll()
     }
 
@@ -75,7 +79,7 @@ class HomeViewModel(
 
     private val staticContent = HomeUiState(featuredProducts = catalog.featuredProducts())
 
-    private val extras = combine(news, openPoll) { list, poll -> list to poll }
+    private val extras = combine(news, openPoll, remoteSettings?.notices ?: kotlinx.coroutines.flow.flowOf(emptyList())) { list, poll, notices -> Triple(list, poll, notices) }
 
     val uiState: StateFlow<HomeUiState> = combine(
         collection.products,
@@ -83,7 +87,7 @@ class HomeViewModel(
         designs.designs,
         preferences.preferences,
         extras,
-    ) { products, achievementStates, savedDesigns, prefs, (allAnnouncements, poll) ->
+    ) { products, achievementStates, savedDesigns, prefs, (allAnnouncements, poll, notices) ->
         val unlocked = achievementStates.filter { it.isUnlocked }
         val dismissed = prefs.dismissedAnnouncements
         staticContent.copy(
@@ -97,6 +101,7 @@ class HomeViewModel(
             announcements = allAnnouncements.filterNot { it.id in dismissed },
             dismissedCount = allAnnouncements.count { it.id in dismissed },
             openPoll = poll,
+            notices = notices,
             serviceNoticeDismissed = ServiceNoticeId in dismissed,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), staticContent)

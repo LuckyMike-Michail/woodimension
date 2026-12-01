@@ -88,7 +88,7 @@ private fun showDate(millis: Long): String = OrdersRepository.showIrishDate(java
 private fun parseDate(text: String): LocalDate? = OrdersRepository.parseIrishDate(text)?.let(LocalDate::parse)
 
 @Composable
-private fun Header(title: String, onNew: (() -> Unit)?) {
+internal fun Header(title: String, onNew: (() -> Unit)?) {
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
         if (onNew != null) FilledTonalButton(onClick = onNew) { Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp)); Text("  New") }
@@ -96,7 +96,7 @@ private fun Header(title: String, onNew: (() -> Unit)?) {
 }
 
 @Composable
-private fun Note(title: String, text: String, error: Boolean = false) {
+internal fun Note(title: String, text: String, error: Boolean = false) {
     Card(Modifier.fillMaxWidth().padding(16.dp), colors = if (error) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer) else CardDefaults.cardColors()) {
         Column(Modifier.padding(16.dp)) { Text(title, style = MaterialTheme.typography.titleMedium); Text(text) }
     }

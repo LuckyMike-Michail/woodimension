@@ -111,9 +111,9 @@ class LabsViewModel(
     private val polls = MutableStateFlow<PollsState>(PollsState.Loading)
     private val voting = MutableStateFlow<Pair<String?, String?>>(null to null)
 
-    val uiState: StateFlow<LabsUiState> = combine(preferences.preferences, polls, voting, catalog.announcementFlow) { prefs, p, (sending, message), news ->
+    val uiState: StateFlow<LabsUiState> = combine(preferences.preferences, polls, voting, catalog.announcementFlow, catalog.labsFlow) { prefs, p, (sending, message), news, labs ->
         staticContent.copy(
-            announcements = news,
+            announcements = news, labs = labs,
             dismissed = prefs.dismissedAnnouncements, polls = p, sendingVote = sending, voteMessage = message,
             featurePreviews = prefs.experimental.featurePreviewsOn,
         )

@@ -166,3 +166,5 @@ export const submitOrder = onCall(callableOptions, async (request) => {
 export {
   adminCreateCodes, redeemCode, onPollVote, adminPublishPollResults, onAnnouncementWritten, pushScheduledNews, onPollCreated, onOrderEvent,
 } from "./community.js";
+export { sendSupportMessage, deleteSupportTicket, onSupportMessage, cleanupSupport } from "./support.js";
+export { collectStats, adminRefreshStats } from "./ops.js";

@@ -56,6 +56,14 @@ object CloudBootstrap {
     fun newsSource(context: Context): com.woodimension.app.data.repository.NewsSource? =
         (identity(context) as? FirebaseGuestIdentity)?.let { FirestoreNewsSource(it) }
 
+    /** The staff switches and version notice; null when this build has none. */
+    fun settingsSource(context: Context): com.woodimension.app.data.repository.RemoteSettingsSource? =
+        (identity(context) as? FirebaseGuestIdentity)?.let { FirestoreSettingsSource(it) }
+
+    /** The Labs projects staff published; null when this build has none. */
+    fun labsSource(context: Context): com.woodimension.app.data.repository.NewsSource? =
+        (identity(context) as? FirebaseGuestIdentity)?.let { FirestoreLabsSource(it) }
+
     /** Community polls from the backend; null when this build has none. */
     fun pollService(context: Context): com.woodimension.app.data.remote.PollService? =
         (identity(context) as? FirebaseGuestIdentity)?.let { FirebasePollService(it) }
@@ -63,6 +71,10 @@ object CloudBootstrap {
     /** Checks and claims certificate codes on the server; null when this build has no server. */
     fun codeVerifier(context: Context): com.woodimension.app.data.repository.ProductCodeVerifier? =
         (identity(context) as? FirebaseGuestIdentity)?.let { FirebaseProductCodeVerifier(it) }
+
+    /** Messages to Woodimension (optional, only what the customer types); null when this build has none. */
+    fun supportService(context: Context): com.woodimension.app.data.remote.SupportService? =
+        (identity(context) as? FirebaseGuestIdentity)?.let { FirebaseSupportService(it) }
 
     /** Push messages; null when this build has none. */
     fun pushRegistrar(context: Context): com.woodimension.app.data.remote.PushRegistrar? =

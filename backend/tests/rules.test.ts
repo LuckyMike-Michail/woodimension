@@ -319,54 +319,101 @@ describe("registration codes and collections", () => {
   });
 });
 
-describe("diagnostics", () => {
-  const report = (uid: string, over: Record<string, unknown> = {}) => ({
+describe("diagnostics and feedback are never collected", () => {
+  const report = (uid: string) => ({
     schemaVersion: 1, ownerUid: uid, consent: "manual", category: "performance", severity: "low",
-    appVersion: "0.3.3", build: 14, platform: "android", osVersion: "16", deviceModel: "SM-S938B",
-    message: "Slow on Home", status: "new", createdAt: serverTimestamp(), ...over,
+    appVersion: "0.3.5", build: 16, platform: "android", message: "Slow on Home", status: "new", createdAt: serverTimestamp(),
   });
-  it("accepts a consented report with allowed fields only", async () => {
-    await assertSucceeds(setDoc(doc(anon("alice"), "diagnostics", "r1"), report("alice")));
+  it("refuses a diagnostics report from any client, even a well-formed consented one", async () => {
+    await assertFails(setDoc(doc(anon("alice"), "diagnostics", "r1"), report("alice")));
+    await assertFails(setDoc(doc(admin(), "diagnostics", "r2"), report("owner-1")));
   });
-  it("refuses fields that identify a person or device, and impersonation", async () => {
-    const db = anon("alice");
-    await assertFails(setDoc(doc(db, "diagnostics", "r2"), report("alice", { imei: "123" })));
-    await assertFails(setDoc(doc(db, "diagnostics", "r3"), report("alice", { serial: "ABC" })));
-    await assertFails(setDoc(doc(db, "diagnostics", "r4"), report("alice", { location: "53.3,-6.2" })));
-    await assertFails(setDoc(doc(db, "diagnostics", "r5"), report("bob")));
-    await assertFails(setDoc(doc(db, "diagnostics", "r6"), report("alice", { consent: "none" })));
+  it("refuses feedback from any client", async () => {
+    await assertFails(setDoc(doc(anon("alice"), "feedback", "f1"), { ownerUid: "alice", kind: "bug", message: "x", createdAt: serverTimestamp() }));
   });
-  it("can't be read back by customers, only by staff, and only status is editable", async () => {
-    await seed((db) => setDoc(doc(db, "diagnostics", "r1"), { ...report("alice"), createdAt: Timestamp.now() }));
-    await assertFails(getDoc(doc(anon("alice"), "diagnostics", "r1")));
-    await assertFails(getDoc(doc(anon("bob"), "diagnostics", "r1")));
-    await assertSucceeds(getDoc(doc(admin(), "diagnostics", "r1")));
-    await assertSucceeds(updateDoc(doc(admin(), "diagnostics", "r1"), { status: "confirmed" }));
-    await assertFails(updateDoc(doc(admin(), "diagnostics", "r1"), { message: "edited" }));
-    await assertFails(updateDoc(doc(anon("alice"), "diagnostics", "r1"), { status: "resolved" }));
+  it("lets only staff read, tidy and delete anything stored earlier", async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, "diagnostics", "old"), { ...report("alice"), createdAt: Timestamp.now() });
+      await setDoc(doc(db, "feedback", "oldf"), { ownerUid: "alice", kind: "bug", message: "x", createdAt: Timestamp.now() });
+    });
+    await assertFails(getDoc(doc(anon("alice"), "diagnostics", "old")));
+    await assertFails(getDoc(doc(anon("alice"), "feedback", "oldf")));
+    await assertSucceeds(getDoc(doc(admin(), "diagnostics", "old")));
+    await assertSucceeds(updateDoc(doc(admin(), "diagnostics", "old"), { status: "confirmed" }));
+    await assertFails(updateDoc(doc(admin(), "diagnostics", "old"), { message: "edited" }));
+    await assertSucceeds(deleteDoc(doc(admin(), "diagnostics", "old")));
+    await assertSucceeds(deleteDoc(doc(admin(), "feedback", "oldf")));
   });
 });
 
-describe("support and feedback", () => {
-  it("lets a customer open a ticket and read only their own conversation", async () => {
-    await assertSucceeds(setDoc(doc(anon("alice"), "supportTickets", "t1"), {
-      ownerUid: "alice", kind: "bug", subject: "Crash", status: "open", createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
-    }));
-    await assertSucceeds(setDoc(doc(anon("alice"), "supportTickets", "t1", "messages", "m1"), { author: "customer", text: "Hello", at: serverTimestamp() }));
-    await assertSucceeds(getDoc(doc(anon("alice"), "supportTickets", "t1", "messages", "m1")));
-    await assertFails(getDoc(doc(anon("bob"), "supportTickets", "t1", "messages", "m1")));
-    await assertFails(getDoc(doc(anon("bob"), "supportTickets", "t1")));
-    await assertFails(setDoc(doc(anon("bob"), "supportTickets", "t1", "messages", "m2"), { author: "customer", text: "Hi", at: serverTimestamp() }));
-    await assertFails(setDoc(doc(anon("alice"), "supportTickets", "t1", "messages", "m3"), { author: "staff", text: "Fake reply", at: serverTimestamp() }));
-    await assertSucceeds(setDoc(doc(admin(), "supportTickets", "t1", "messages", "m4"), { author: "staff", text: "Reply", at: serverTimestamp() }));
+describe("support: only what a customer typed, written by the server", () => {
+  const seedTicket = () => seed(async (db) => {
+    await setDoc(doc(db, "supportTickets", "t1"), { ownerUid: "alice", kind: "bug", subject: "Crash", status: "open", createdAt: Timestamp.now(), updatedAt: Timestamp.now() });
+    await setDoc(doc(db, "supportTickets", "t1", "messages", "m1"), { author: "customer", text: "Hello", at: Timestamp.now() });
   });
-  it("refuses a ticket opened for someone else or with an oversized subject", async () => {
-    await assertFails(setDoc(doc(anon("alice"), "supportTickets", "t2"), {
-      ownerUid: "bob", kind: "bug", subject: "x", status: "open", createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
-    }));
-    await assertFails(setDoc(doc(anon("alice"), "supportTickets", "t3"), {
-      ownerUid: "alice", kind: "bug", subject: "x".repeat(141), status: "open", createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
-    }));
+  it("lets a customer read only their own conversation", async () => {
+    await seedTicket();
+    await assertSucceeds(getDoc(doc(anon("alice"), "supportTickets", "t1")));
+    await assertSucceeds(getDoc(doc(anon("alice"), "supportTickets", "t1", "messages", "m1")));
+    await assertFails(getDoc(doc(anon("bob"), "supportTickets", "t1")));
+    await assertFails(getDoc(doc(anon("bob"), "supportTickets", "t1", "messages", "m1")));
+  });
+  it("refuses any customer write: tickets and messages only come through the server", async () => {
+    await seedTicket();
+    const alice = anon("alice");
+    await assertFails(setDoc(doc(alice, "supportTickets", "t9"), { ownerUid: "alice", kind: "bug", subject: "x", status: "open", createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(alice, "supportTickets", "t1", "messages", "m9"), { author: "customer", text: "Hi", at: serverTimestamp() }));
+    await assertFails(updateDoc(doc(alice, "supportTickets", "t1"), { status: "closed" }));
+    await assertFails(deleteDoc(doc(alice, "supportTickets", "t1")));
+  });
+  it("lets staff reply as staff only, with a bounded message, and close or reopen", async () => {
+    await seedTicket();
+    const staff = admin();
+    await assertSucceeds(setDoc(doc(staff, "supportTickets", "t1", "messages", "s1"), { author: "staff", text: "Reply", at: serverTimestamp() }));
+    await assertFails(setDoc(doc(staff, "supportTickets", "t1", "messages", "s2"), { author: "customer", text: "Faking the customer", at: serverTimestamp() }));
+    await assertFails(setDoc(doc(staff, "supportTickets", "t1", "messages", "s3"), { author: "staff", text: "", at: serverTimestamp() }));
+    await assertFails(setDoc(doc(staff, "supportTickets", "t1", "messages", "s4"), { author: "staff", text: "x".repeat(2001), at: serverTimestamp() }));
+    await assertFails(setDoc(doc(staff, "supportTickets", "t1", "messages", "s5"), { author: "staff", text: "Hi", at: serverTimestamp(), deviceModel: "x" }));
+    await assertSucceeds(updateDoc(doc(staff, "supportTickets", "t1"), { status: "closed", closedAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(staff, "supportTickets", "t1"), { ownerUid: "mallory", updatedAt: serverTimestamp() }));
+  });
+});
+
+describe("remote config, release notice, labs and stats", () => {
+  it("lets staff set only the named switches, in a bounded shape; everyone reads them", async () => {
+    const staff = admin();
+    await assertSucceeds(setDoc(doc(staff, "featureFlags", "maintenanceMode"), { enabled: true, text: "Back soon", updatedAt: serverTimestamp() }));
+    await assertSucceeds(setDoc(doc(staff, "featureFlags", "minVersion"), { enabled: true, value: 16, updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(staff, "featureFlags", "madeUp"), { enabled: true, updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(staff, "featureFlags", "notice"), { enabled: true, text: "x".repeat(301), updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(staff, "featureFlags", "notice"), { enabled: true, secret: "x", updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(anon("alice"), "featureFlags", "notice"), { enabled: true, updatedAt: serverTimestamp() }));
+    await assertSucceeds(getDoc(doc(nobody(), "featureFlags", "maintenanceMode")));
+  });
+  it("lets staff announce a version and everyone read it", async () => {
+    const note = { versionName: "0.4.0", versionCode: 17, notes: "New things", minVersionCode: 0, publishedAt: serverTimestamp() };
+    await assertSucceeds(setDoc(doc(admin(), "appReleases", "customer"), note));
+    await assertFails(setDoc(doc(admin(), "appReleases", "other"), note));
+    await assertFails(setDoc(doc(admin(), "appReleases", "customer"), { ...note, versionCode: -1 }));
+    await assertFails(setDoc(doc(anon("alice"), "appReleases", "customer"), note));
+    await assertSucceeds(getDoc(doc(nobody(), "appReleases", "customer")));
+  });
+  it("shows customers only published Labs projects, and only staff write them", async () => {
+    const project = (published: boolean) => ({ title: "Walnut", summary: "Testing", details: "Details", status: "Testing", sortOrder: 1, published, updatedAt: serverTimestamp() });
+    await assertSucceeds(setDoc(doc(admin(), "labsProjects", "p1"), project(true)));
+    await assertSucceeds(setDoc(doc(admin(), "labsProjects", "p2"), project(false)));
+    await assertFails(setDoc(doc(admin(), "labsProjects", "p3"), { ...project(true), status: "Done" }));
+    await assertFails(setDoc(doc(anon("alice"), "labsProjects", "p4"), project(true)));
+    await assertSucceeds(getDoc(doc(nobody(), "labsProjects", "p1")));
+    await assertFails(getDoc(doc(nobody(), "labsProjects", "p2")));
+    await assertSucceeds(getDoc(doc(admin(), "labsProjects", "p2")));
+    await assertSucceeds(getDocs(query(collection(nobody(), "labsProjects"), where("published", "==", true))));
+  });
+  it("keeps the stats for staff to read and nobody to write", async () => {
+    await seed((db) => setDoc(doc(db, "adminStats", "latest"), { counts: { ordersTotal: 3 }, at: Timestamp.now() }));
+    await assertSucceeds(getDoc(doc(admin(), "adminStats", "latest")));
+    await assertFails(getDoc(doc(anon("alice"), "adminStats", "latest")));
+    await assertFails(setDoc(doc(admin(), "adminStats", "latest"), { counts: {} }));
   });
 });
 
@@ -408,8 +455,8 @@ describe("audit logs and flags", () => {
   it("lets everyone read feature flags but only staff change them", async () => {
     await seed((db) => setDoc(doc(db, "featureFlags", "phoneAuth"), { enabled: false }));
     await assertSucceeds(getDoc(doc(nobody(), "featureFlags", "phoneAuth")));
-    await assertFails(updateDoc(doc(anon("alice"), "featureFlags", "phoneAuth"), { enabled: true }));
-    await assertSucceeds(updateDoc(doc(admin(), "featureFlags", "phoneAuth"), { enabled: true }));
+    await assertFails(updateDoc(doc(anon("alice"), "featureFlags", "phoneAuth"), { enabled: true, updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(doc(admin(), "featureFlags", "phoneAuth"), { enabled: true, updatedAt: serverTimestamp() }));
   });
 });
 

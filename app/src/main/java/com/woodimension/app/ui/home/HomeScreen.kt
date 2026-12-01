@@ -123,6 +123,7 @@ fun HomeScreen(
     onOpenWood: (String) -> Unit,
     onOpenCatalogue: () -> Unit,
     onOpenLabs: () -> Unit,
+    onOpenUpdates: () -> Unit = {},
     viewModel: HomeViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -267,6 +268,39 @@ fun HomeScreen(
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         onClick = onOpenProfile,
                     )
+                    }
+                }
+            }
+
+            // Cards from Woodimension: maintenance, a notice, or a newer version.
+            items(state.notices, key = { "notice-" + it.key }) { notice ->
+                val (container, content) = when (notice) {
+                    is com.woodimension.app.data.model.HomeNotice.UpdateAvailable -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+                    is com.woodimension.app.data.model.HomeNotice.Maintenance -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+                    else -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+                }
+                Surface(
+                    onClick = { if (notice is com.woodimension.app.data.model.HomeNotice.UpdateAvailable) onOpenUpdates() },
+                    enabled = notice is com.woodimension.app.data.model.HomeNotice.UpdateAvailable,
+                    shape = MaterialTheme.shapes.extraLarge, color = container, contentColor = content,
+                    modifier = Modifier.animateItem().padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(),
+                ) {
+                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        when (notice) {
+                            is com.woodimension.app.data.model.HomeNotice.Maintenance -> {
+                                Text("Paused for a short while", style = MaterialTheme.typography.titleMedium)
+                                Text(notice.text, style = MaterialTheme.typography.bodyMedium)
+                            }
+                            is com.woodimension.app.data.model.HomeNotice.Notice -> {
+                                Text("From Woodimension", style = MaterialTheme.typography.labelLarge)
+                                Text(notice.text, style = MaterialTheme.typography.bodyLarge)
+                            }
+                            is com.woodimension.app.data.model.HomeNotice.UpdateAvailable -> {
+                                Text(if (notice.required) "Please update Woodimension" else "Version ${notice.versionName} is out", style = MaterialTheme.typography.titleMedium)
+                                if (notice.notes.isNotBlank()) Text(notice.notes, style = MaterialTheme.typography.bodyMedium, maxLines = 4)
+                                Text("Tap to check for updates.", style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
                     }
                 }
             }

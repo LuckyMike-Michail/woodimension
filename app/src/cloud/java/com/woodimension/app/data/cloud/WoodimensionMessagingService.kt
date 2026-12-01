@@ -24,6 +24,7 @@ class WoodimensionMessagingService : FirebaseMessagingService() {
             "orders" -> data["orderId"]?.takeIf { it.matches(Regex("^WDO-[A-Z0-9]{4}-[A-Z0-9]{4}$")) }?.let { "order/$it" } ?: "orders"
             "news" -> "discover"
             "polls" -> "labs"
+            "support" -> "support"
             else -> null
         }
         val prefs = runBlocking { container.preferences.preferences.first().notifications }

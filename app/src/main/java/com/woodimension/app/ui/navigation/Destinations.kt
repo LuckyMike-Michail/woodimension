@@ -63,6 +63,7 @@ object Routes {
     const val WHATS_NEW = "whats_new"
     const val ONBOARDING = "onboarding"
     const val NOTIFICATIONS = "notifications"
+    const val SUPPORT = "support"
     const val EXPERIMENTAL = "experimental"
     const val YOUR_DATA = "your_data"
 

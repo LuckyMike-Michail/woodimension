@@ -30,7 +30,7 @@ class FcmPushRegistrar(private val identity: FirebaseGuestIdentity, environment:
         topic(messaging, "news", on(NotificationCategory.News))
         topic(messaging, "polls", on(NotificationCategory.Polls))
 
-        val orderCategories = listOf(NotificationCategory.DesignApproval, NotificationCategory.ChangesRequested, NotificationCategory.Manufacturing, NotificationCategory.ReadyForCollection)
+        val orderCategories = listOf(NotificationCategory.DesignApproval, NotificationCategory.ChangesRequested, NotificationCategory.Manufacturing, NotificationCategory.ReadyForCollection, NotificationCategory.Support)
         val wantOrders = orderCategories.any(::on)
         if (wantOrders) {
             val uid = (identity.ensureGuest() as? GuestState.Guest)?.uid ?: return

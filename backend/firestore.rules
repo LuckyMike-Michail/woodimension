@@ -70,13 +70,51 @@ service cloud.firestore {
       allow read: if true;
       allow create, update, delete: if isAdmin();
     }
+    // The "a new version is out" notice for each app, written by staff from Studio's Releases screen.
     match /appReleases/{releaseId} {
       allow read: if true;
-      allow create, update, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && releaseId in ['customer']
+        && request.resource.data.keys().hasOnly(['versionName', 'versionCode', 'notes', 'minVersionCode', 'publishedAt'])
+        && str('versionName', 20) && request.resource.data.versionCode is int && request.resource.data.versionCode > 0
+        && str('notes', 1000)
+        && request.resource.data.minVersionCode is int && request.resource.data.minVersionCode >= 0
+        && nowTs('publishedAt');
+      allow delete: if isAdmin();
     }
+
+    // Woodimension Labs projects, edited from Studio. Customers read only the published ones.
+    match /labsProjects/{projectId} {
+      allow read: if resource.data.published == true;
+      allow read: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['title', 'summary', 'details', 'status', 'sortOrder', 'published', 'updatedAt'])
+        && str('title', 80) && request.resource.data.title.size() >= 2
+        && str('summary', 200)
+        && str('details', 1500)
+        && request.resource.data.status in ['Planned', 'Exploring', 'Prototype', 'Testing']
+        && request.resource.data.sortOrder is int
+        && request.resource.data.published is bool
+        && nowTs('updatedAt');
+      allow delete: if isAdmin();
+    }
+
+    // Daily business counts for Studio's Cloud monitor, written by a function. Never anything about a person.
+    match /adminStats/{statId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    // Remote config: a few named switches staff can flip. Customers only read them (nothing is sent about them).
     match /featureFlags/{flagId} {
       allow read: if true;
-      allow create, update, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && flagId in ['phoneAuth', 'maintenanceMode', 'notice', 'minVersion']
+        && request.resource.data.keys().hasOnly(['enabled', 'text', 'value', 'updatedAt'])
+        && request.resource.data.enabled is bool
+        && (!('text' in request.resource.data) || str('text', 300))
+        && (!('value' in request.resource.data) || request.resource.data.value is int)
+        && nowTs('updatedAt');
+      allow delete: if isAdmin();
     }
 
     // ---------- announcements: published ones are public, drafts only for staff ----------
@@ -251,51 +289,39 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // ---------- diagnostics: write-only for customers, readable by staff ----------
+    // ---------- diagnostics and feedback: NOT collected ----------
+    // Woodimension collects no data from customers. A diagnostics report stays on the phone; the customer can send it
+    // only through their own email app. So no client may write here at all (a modified app can't either); the
+    // collections stay so staff can keep, read and delete anything that was ever stored.
     match /diagnostics/{reportId} {
-      allow create: if signedIn()
-        && onlyKeys(['schemaVersion', 'ownerUid', 'consent', 'category', 'severity', 'appVersion', 'build',
-                     'platform', 'osVersion', 'deviceModel', 'deviceManufacturer', 'ramMb', 'screen',
-                     'startupMs', 'fps', 'performancePreset', 'message', 'stack', 'status', 'createdAt'])
-        && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.consent in ['automatic', 'manual']
-        && request.resource.data.status == 'new'
-        && request.resource.data.schemaVersion == 1
-        && str('message', 2000)
-        && (!('stack' in request.resource.data) || str('stack', 8000))
-        && nowTs('createdAt');
-      allow read: if isAdmin();
+      allow read, delete: if isAdmin();
+      allow create: if false;
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'adminNote']);
-      allow delete: if isAdmin();
+    }
+    match /feedback/{feedbackId} {
+      allow read, delete: if isAdmin();
+      allow create, update: if false;
     }
 
-    // ---------- feedback and support ----------
-    match /feedback/{feedbackId} {
-      allow create: if signedIn()
-        && onlyKeys(['ownerUid', 'kind', 'message', 'createdAt'])
-        && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.kind in ['bug', 'suggestion', 'product', 'manufacturing', 'order', 'general']
-        && str('message', 2000)
-        && nowTs('createdAt');
-      allow read: if isOwner(resource.data.ownerUid) || isAdmin();
-      allow update: if isAdmin();
-      allow delete: if isAdmin();
-    }
+    // ---------- support: only what a customer typed and chose to send ----------
+    // A customer writes through the sendSupportMessage function (it checks the text, limits how many a customer can
+    // send, and attaches nothing: no device details, logs or location). They can read their own conversation and delete it
+    // (deleteSupportTicket); closed conversations are removed after 90 days. Staff reply and close from Studio.
     match /supportTickets/{ticketId} {
       allow read: if isOwner(resource.data.ownerUid) || isAdmin();
-      allow create: if signedIn()
-        && onlyKeys(['ownerUid', 'kind', 'subject', 'status', 'createdAt', 'updatedAt'])
-        && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.status == 'open'
-        && str('subject', 140)
-        && nowTs('createdAt') && nowTs('updatedAt');
-      allow update: if isAdmin();
+      allow create, delete: if false;
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'closedAt', 'updatedAt', 'lastStaffReplyAt'])
+        && request.resource.data.status in ['open', 'closed']
+        && request.resource.data.updatedAt == request.time;
       match /messages/{messageId} {
         allow read: if isAdmin() || isOwner(get(/databases/$(database)/documents/supportTickets/$(ticketId)).data.ownerUid);
-        allow create: if (isOwner(get(/databases/$(database)/documents/supportTickets/$(ticketId)).data.ownerUid)
-                          && request.resource.data.author == 'customer')
-                      || (isAdmin() && request.resource.data.author == 'staff');
+        allow create: if isAdmin()
+          && onlyKeys(['author', 'text', 'at'])
+          && request.resource.data.author == 'staff'
+          && str('text', 2000) && request.resource.data.text.size() >= 1
+          && nowTs('at');
         allow update, delete: if false;
       }
     }

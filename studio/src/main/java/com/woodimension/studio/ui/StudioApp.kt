@@ -65,12 +65,12 @@ enum class StudioSection(val label: String, val icon: ImageVector, val phase: In
     Passport("Passport & codes", Icons.Rounded.QrCode2, null),
     News("News", Icons.Rounded.Campaign, null),
     Polls("Polls", Icons.Rounded.HowToVote, null),
-    Support("Support", Icons.Rounded.SupportAgent, 4),
-    Diagnostics("Diagnostics", Icons.Rounded.BugReport, 4),
-    Labs("Labs", Icons.Rounded.Science, 4),
-    Config("Remote config", Icons.Rounded.Tune, 4),
-    Releases("Releases", Icons.Rounded.NewReleases, 4),
-    Monitor("Cloud monitor", Icons.Rounded.Cloud, 4),
+    Support("Support", Icons.Rounded.SupportAgent, null),
+    Diagnostics("Diagnostics", Icons.Rounded.BugReport, null),
+    Labs("Labs", Icons.Rounded.Science, null),
+    Config("Remote config", Icons.Rounded.Tune, null),
+    Releases("Releases", Icons.Rounded.NewReleases, null),
+    Monitor("Cloud monitor", Icons.Rounded.Cloud, null),
     Analytics("Analytics", Icons.Rounded.Analytics, 5),
 }
 
@@ -140,6 +140,12 @@ private fun StudioShell(viewModel: StudioViewModel, cloud: StudioCloud, settings
                             k.section == StudioSection.News -> NewsScreen(cloud)
                             k.section == StudioSection.Polls -> PollsScreen(cloud)
                             k.section == StudioSection.Passport -> CodesScreen(cloud)
+                            k.section == StudioSection.Support -> SupportScreen(cloud)
+                            k.section == StudioSection.Diagnostics -> DiagnosticsScreen()
+                            k.section == StudioSection.Labs -> LabsScreen(cloud)
+                            k.section == StudioSection.Config -> ConfigScreen(cloud)
+                            k.section == StudioSection.Releases -> ReleasesScreen(cloud)
+                            k.section == StudioSection.Monitor -> MonitorScreen(cloud)
                             else -> SectionComingScreen(k.section)
                         }
                     }

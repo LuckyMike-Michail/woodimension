@@ -32,7 +32,7 @@ object AppViewModelProvider {
         initializer {
             HomeViewModel(
                 container().collection, container().achievements, container().designs,
-                container().catalog, container().preferences, container().polls,
+                container().catalog, container().preferences, container().polls, container().remoteSettings,
             )
         }
         initializer { CollectionViewModel(container().collection, container().preferences, container().achievements) }
@@ -46,6 +46,7 @@ object AppViewModelProvider {
         initializer { com.woodimension.app.ui.profile.YourDataViewModel(container().backup, container().designs) }
         initializer { ProductDetailViewModel(createSavedStateHandle(), container().catalog) }
         initializer { CatalogueViewModel(container().catalog) }
+        initializer { com.woodimension.app.ui.profile.SupportViewModel(container().support) }
         initializer { LabsViewModel(container().catalog, container().preferences, container().polls) }
         initializer { StudioViewModel(createSavedStateHandle(), container().designs, container().studioDrafts) }
         initializer {

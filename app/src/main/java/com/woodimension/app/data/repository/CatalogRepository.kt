@@ -40,7 +40,11 @@ interface CatalogRepository {
     val announcementFlow: kotlinx.coroutines.flow.Flow<List<Announcement>>
         get() = kotlinx.coroutines.flow.flowOf(announcements())
 
-    /** Fetches the latest news now, if this build has an online service. A no-op otherwise. */
+    /** The Labs projects, updated when staff publish new ones. */
+    val labsFlow: kotlinx.coroutines.flow.Flow<List<LabsProject>>
+        get() = kotlinx.coroutines.flow.flowOf(labs())
+
+    /** Fetches the latest news and Labs projects now, if this build has an online service. A no-op otherwise. */
     suspend fun refreshNews() {}
     fun labs(): List<LabsProject>
     fun woodLibrary(): List<WoodLibraryEntry>
@@ -86,7 +90,13 @@ class CloudCatalogRepository(
     private val cacheFile: File,
     private val newsSource: NewsSource? = null,
     private val newsCacheFile: File? = null,
+    private val labsSource: NewsSource? = null,
+    private val labsCacheFile: File? = null,
 ) : CatalogRepository by local {
+    private val onlineLabs = kotlinx.coroutines.flow.MutableStateFlow(readLabsCache())
+    override fun labs(): List<LabsProject> = onlineLabs.value.ifEmpty { local.labs() }
+    override val labsFlow: kotlinx.coroutines.flow.Flow<List<LabsProject>> = onlineLabs.map { it.ifEmpty { local.labs() } }
+
     @Volatile private var online: List<CatalogProduct> = readCache()
     private val onlineNews = kotlinx.coroutines.flow.MutableStateFlow(readNewsCache())
 
@@ -120,7 +130,32 @@ class CloudCatalogRepository(
         }
     }
 
+    private suspend fun refreshLabsOnline() {
+        val source = labsSource ?: return
+        try {
+            val rows = source.published()
+            onlineLabs.value = rows.mapNotNull { (id, data) -> CloudCommunityMapper.labsProject(id, data) }
+            writeRows(labsCacheFile, rows)
+        } catch (e: Exception) {
+            // Offline or not reachable: keep what we have.
+        }
+    }
+
+    private fun readLabsCache(): List<LabsProject> = try {
+        val file = labsCacheFile
+        if (file == null || !file.exists()) emptyList() else {
+            val array = JSONArray(file.readText())
+            (0 until array.length()).mapNotNull { i ->
+                val row = array.optJSONObject(i) ?: return@mapNotNull null
+                CloudCommunityMapper.labsProject(row.getString("id"), CloudOrderMapper.jsonToMap(row.getJSONObject("data")))
+            }
+        }
+    } catch (e: Exception) {
+        emptyList()
+    }
+
     private suspend fun refreshNewsOnline() {
+        refreshLabsOnline()
         val source = newsSource ?: return
         try {
             val rows = source.published()

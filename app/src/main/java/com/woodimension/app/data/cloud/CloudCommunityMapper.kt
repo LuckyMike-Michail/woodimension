@@ -50,6 +50,31 @@ object CloudCommunityMapper {
         )
     }
 
+    /** The switches and the new-version notice staff set in Studio. Anything missing or malformed stays off. */
+    fun settings(flags: Map<String, Map<String, Any?>>, release: Map<String, Any?>?): com.woodimension.app.data.model.RemoteSettings {
+        fun on(id: String) = flags[id]?.get("enabled") == true
+        fun text(id: String) = (flags[id]?.get("text") as? String)?.trim().orEmpty().take(300)
+        return com.woodimension.app.data.model.RemoteSettings(
+            maintenance = on(com.woodimension.shared.FlagIds.MAINTENANCE), maintenanceText = text(com.woodimension.shared.FlagIds.MAINTENANCE),
+            noticeOn = on(com.woodimension.shared.FlagIds.NOTICE), noticeText = text(com.woodimension.shared.FlagIds.NOTICE),
+            minVersionCode = if (on(com.woodimension.shared.FlagIds.MIN_VERSION)) ((flags[com.woodimension.shared.FlagIds.MIN_VERSION]?.get("value") as? Number)?.toInt() ?: 0).coerceAtLeast(0) else 0,
+            latestVersionName = (release?.get("versionName") as? String)?.trim()?.takeIf { it.isNotEmpty() },
+            latestVersionCode = (release?.get("versionCode") as? Number)?.toInt() ?: 0,
+            latestNotes = (release?.get("notes") as? String)?.trim().orEmpty().take(1000),
+        )
+    }
+
+    /** A Labs project staff published from Studio. Unknown status or no title: skipped. */
+    fun labsProject(id: String, data: Map<String, Any?>): com.woodimension.app.data.model.LabsProject? {
+        if (data["published"] != true) return null
+        val title = (data["title"] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val status = com.woodimension.app.data.model.LabsStatus.entries.firstOrNull { it.name == data["status"] } ?: return null
+        return com.woodimension.app.data.model.LabsProject(
+            id = "cloud-$id", title = title, status = status,
+            summary = (data["summary"] as? String)?.trim().orEmpty(), details = (data["details"] as? String)?.trim().orEmpty(),
+        )
+    }
+
     /** What the server says about a code it has just checked and claimed for this customer. Null: the answer isn't usable. */
     fun certificate(code: String, data: Map<String, Any?>): CertificateRecord? {
         val category = ProductCategory.entries.firstOrNull { it.id == data["categoryId"] } ?: return null

@@ -36,7 +36,7 @@ async function seedOrder(status: string, owner = "alice") {
   });
 }
 async function clearAll() {
-  for (const c of ["orders", "orderEvents", "orderNotes", "adminAuditLogs", "redemptionCodes", "collections", "redeemAttempts", "polls", "pollVotes", "pollTallies"]) {
+  for (const c of ["orders", "orderEvents", "orderNotes", "adminAuditLogs", "redemptionCodes", "collections", "redeemAttempts", "polls", "pollVotes", "pollTallies", "supportTickets", "supportLimits", "adminStats"]) {
     const snap = await db.collection(c).get();
     await Promise.all(snap.docs.map((d) => d.ref.delete()));
   }
@@ -261,4 +261,86 @@ describe("polls", () => {
     await failsWith(owner.call("adminPublishPollResults", { pollId: "nope" }), "not-found");
     await alice.close(); await owner.close();
   }, 30_000);
+});
+
+describe("support", () => {
+  const messagesOf = async (ticketId: string) => (await db.collection("supportTickets").doc(ticketId).collection("messages").orderBy("at").get()).docs.map((d) => d.data());
+
+  it("stores exactly what the customer typed, and nothing else", async () => {
+    const alice = await clientFor("alice");
+    const { ticketId } = (await alice.call("sendSupportMessage", { kind: "bug", subject: "Crash on Home", text: "It closed by itself.", deviceModel: "SM-S938B", logs: "secret", imei: "123" })).data as { ticketId: string };
+    const ticket = (await db.collection("supportTickets").doc(ticketId).get()).data()!;
+    expect(Object.keys(ticket).sort()).toEqual(["createdAt", "kind", "ownerUid", "status", "subject", "updatedAt"]);
+    expect(ticket).toMatchObject({ ownerUid: "alice", kind: "bug", subject: "Crash on Home", status: "open" });
+    const messages = await messagesOf(ticketId);
+    expect(messages).toHaveLength(1);
+    expect(Object.keys(messages[0]).sort()).toEqual(["at", "author", "text"]);
+    expect(messages[0]).toMatchObject({ author: "customer", text: "It closed by itself." });
+    await alice.close();
+  });
+
+  it("lets the owner add a message (reopening a closed conversation) but nobody else", async () => {
+    const alice = await clientFor("alice");
+    const bob = await clientFor("bob");
+    const { ticketId } = (await alice.call("sendSupportMessage", { subject: "Question", text: "Hello?" })).data as { ticketId: string };
+    await db.collection("supportTickets").doc(ticketId).update({ status: "closed", closedAt: Timestamp.now() });
+    await alice.call("sendSupportMessage", { ticketId, text: "One more thing" });
+    const after = (await db.collection("supportTickets").doc(ticketId).get()).data()!;
+    expect(after.status).toBe("open");
+    expect(after.closedAt).toBeUndefined();
+    expect(await messagesOf(ticketId)).toHaveLength(2);
+    await failsWith(bob.call("sendSupportMessage", { ticketId, text: "I am not the owner" }), "not-found");
+    await failsWith(bob.call("sendSupportMessage", { ticketId: "no-such-ticket", text: "Nothing here" }), "not-found");
+    await alice.close(); await bob.close();
+  });
+
+  it("checks the text, the subject and who is asking", async () => {
+    const alice = await clientFor("alice");
+    await failsWith(alice.call("sendSupportMessage", { subject: "Hi", text: "   " }), "invalid-argument");
+    await failsWith(alice.call("sendSupportMessage", { subject: "Hi", text: "x".repeat(2001) }), "invalid-argument");
+    await failsWith(alice.call("sendSupportMessage", { subject: "x", text: "Hello" }), "invalid-argument");
+    await failsWith(alice.call("sendSupportMessage", { kind: "spam", subject: "Hello", text: "Hello" }), "invalid-argument");
+    const app = initializeApp({ projectId: PROJECT, apiKey: "fake" }, `anon-support-${counter++}`);
+    const fns = getFunctions(app, "europe-west1"); connectFunctionsEmulator(fns, "127.0.0.1", 5001);
+    await failsWith(httpsCallable(fns, "sendSupportMessage")({ subject: "Hello", text: "Hello" }), "unauthenticated");
+    await deleteApp(app); await alice.close();
+  });
+
+  it("limits how many messages and open conversations one customer can have", async () => {
+    const mallory = await clientFor("mallory");
+    for (let i = 0; i < 5; i++) await mallory.call("sendSupportMessage", { subject: `Topic ${i}`, text: "Hello" });
+    await failsWith(mallory.call("sendSupportMessage", { subject: "A sixth", text: "Hello" }), "resource-exhausted");
+    const spammer = await clientFor("spammer");
+    const { ticketId } = (await spammer.call("sendSupportMessage", { subject: "Once", text: "Hello" })).data as { ticketId: string };
+    for (let i = 0; i < 9; i++) await spammer.call("sendSupportMessage", { ticketId, text: `Again ${i}` });
+    await failsWith(spammer.call("sendSupportMessage", { ticketId, text: "Too many" }), "resource-exhausted");
+    await mallory.close(); await spammer.close();
+  }, 60_000);
+
+  it("lets a customer delete their whole conversation, and only their own", async () => {
+    const alice = await clientFor("alice");
+    const bob = await clientFor("bob");
+    const { ticketId } = (await alice.call("sendSupportMessage", { subject: "Delete me", text: "Hello" })).data as { ticketId: string };
+    await failsWith(bob.call("deleteSupportTicket", { ticketId }), "not-found");
+    await alice.call("deleteSupportTicket", { ticketId });
+    expect((await db.collection("supportTickets").doc(ticketId).get()).exists).toBe(false);
+    expect(await messagesOf(ticketId)).toHaveLength(0);
+    await alice.close(); await bob.close();
+  });
+});
+
+describe("cloud monitor stats", () => {
+  it("lets staff refresh the business counts, which hold totals only", async () => {
+    await seedOrder("submitted");
+    const alice = await clientFor("alice");
+    await failsWith(alice.call("adminRefreshStats", {}), "permission-denied");
+    const owner = await clientFor("owner", { admin: true });
+    const { counts } = (await owner.call("adminRefreshStats", {})).data as { counts: Record<string, number> };
+    expect(counts.ordersTotal).toBe(1);
+    expect(counts.ordersPending).toBe(1);
+    expect(Object.keys(counts).sort()).toEqual(["codesMade", "codesRegistered", "newsPublished", "ordersDone", "ordersInProduction", "ordersPending", "ordersTotal", "polls", "productsPublished", "supportOpen"]);
+    const stored = (await db.collection("adminStats").doc("latest").get()).data()!;
+    expect(stored.counts.ordersTotal).toBe(1);
+    await alice.close(); await owner.close();
+  });
 });

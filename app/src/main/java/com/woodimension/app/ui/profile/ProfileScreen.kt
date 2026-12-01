@@ -81,6 +81,7 @@ import com.woodimension.app.ui.common.RenameDesignDialog
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.ui.platform.LocalContext
 import com.woodimension.app.designsystem.theme.LocalButtonBorder
@@ -102,6 +103,7 @@ fun ProfileScreen(
     onReplayIntroduction: () -> Unit,
     onOpenOrders: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
+    onOpenSupport: () -> Unit = {},
     onOpenYourData: () -> Unit = {},
     onOpenExperimental: () -> Unit = {},
     onOpenAchievement: (String) -> Unit = {},
@@ -250,6 +252,17 @@ fun ProfileScreen(
                                 onOpenNotifications()
                             },
                             leading = { SettingIcon(Icons.Rounded.Notifications, IconTone.Cyan) },
+                        )
+                    }
+                    tile {
+                        NavigationRow(
+                            title = "Help & support",
+                            subtitle = "Write to Woodimension (optional)",
+                            onClick = {
+                                haptics.click()
+                                onOpenSupport()
+                            },
+                            leading = { SettingIcon(Icons.Rounded.SupportAgent, IconTone.Teal) },
                         )
                     }
                     tile {

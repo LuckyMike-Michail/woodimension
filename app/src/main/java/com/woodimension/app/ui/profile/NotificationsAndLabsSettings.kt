@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Campaign
+import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material.icons.rounded.HowToVote
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.LightMode
@@ -71,6 +72,7 @@ private val NotificationCategory.icon: ImageVector
         NotificationCategory.Updates -> Icons.Rounded.SystemUpdate
         NotificationCategory.CareReminders -> Icons.Rounded.Spa
         NotificationCategory.News -> Icons.Rounded.Campaign
+        NotificationCategory.Support -> Icons.Rounded.SupportAgent
     }
 
 private val NotificationCategory.tone: IconTone
@@ -84,6 +86,7 @@ private val NotificationCategory.tone: IconTone
         NotificationCategory.Updates -> IconTone.Cyan
         NotificationCategory.CareReminders -> IconTone.Green
         NotificationCategory.News -> IconTone.Blue
+        NotificationCategory.Support -> IconTone.Cyan
     }
 
 /**
