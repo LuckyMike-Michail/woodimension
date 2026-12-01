@@ -99,6 +99,7 @@ fun StudioApp(viewModel: StudioViewModel, cloud: StudioCloud, settings: StudioSe
 private fun StudioShell(viewModel: StudioViewModel, cloud: StudioCloud, settings: StudioSettings, email: String?) {
     var section by rememberSaveable { mutableStateOf(StudioSection.Overview) }
     var showMore by rememberSaveable { mutableStateOf(false) }
+    var settingsPage by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     LaunchedEffect(Unit) { viewModel.refresh() }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -117,9 +118,11 @@ private fun StudioShell(viewModel: StudioViewModel, cloud: StudioCloud, settings
                 Box(Modifier.fillMaxSize().padding(start = if (wide) 104.dp else 0.dp, bottom = if (wide) 0.dp else 92.dp), contentAlignment = Alignment.TopCenter) {
                     Box(Modifier.widthIn(max = 840.dp).fillMaxSize()) {
                         when {
+                            showMore && settingsPage != null -> SettingsPageScreen(settingsPage!!, settings, onBack = { settingsPage = null })
                             showMore -> MoreScreen(
                                 email = email, settings = settings, wide = wide,
                                 onOpen = { section = it; showMore = false },
+                                onOpenPage = { settingsPage = it },
                                 onSignOut = viewModel.auth::signOut,
                             )
                             section == StudioSection.Overview -> OverviewScreen(viewModel, cloud, onOpen = { section = it; showMore = false })
@@ -134,7 +137,7 @@ private fun StudioShell(viewModel: StudioViewModel, cloud: StudioCloud, settings
                 }
                 FloatingPill(
                     items = items, selectedIndex = selected, vertical = wide,
-                    onSelect = { i -> if (i == tabs.size) showMore = true else { section = tabs[i]; showMore = false } },
+                    onSelect = { i -> settingsPage = null; if (i == tabs.size) showMore = true else { section = tabs[i]; showMore = false } },
                     modifier = if (wide) Modifier.align(Alignment.CenterStart).padding(start = 12.dp) else Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
                 )
             }

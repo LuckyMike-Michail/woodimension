@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.woodimension.studio.cloud.StudioCloud
 import com.woodimension.studio.data.Loadable
 import com.woodimension.studio.ui.components.ColorTile
+import com.woodimension.studio.ui.components.ListCard
 import com.woodimension.studio.ui.components.OrganicBadge
 import com.woodimension.studio.ui.components.OrganicShapes
 import com.woodimension.studio.ui.components.SectionTitle
@@ -200,52 +201,44 @@ fun SectionComingScreen(section: StudioSection) {
     }
 }
 
-/** The "More" screen: the areas that don't fit in the bottom bar, plus Studio's display settings and sign-out. */
+/** The "More" screen: Settings, the areas that don't fit in the pill, the account, and the installed version. */
 @Composable
 fun MoreScreen(
     email: String?,
     settings: StudioSettings,
     wide: Boolean,
     onOpen: (StudioSection) -> Unit,
+    onOpenPage: (SettingsPage) -> Unit,
     onSignOut: () -> Unit,
 ) {
+    val version = rememberStudioVersion()
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(if (wide) "Settings" else "More", style = MaterialTheme.typography.headlineMedium)
+        SettingsList(onOpenPage)
         if (!wide) {
-            StudioSection.entries.filter { it !in setOf(StudioSection.Overview, StudioSection.Orders, StudioSection.Products, StudioSection.News) }.forEach { s ->
-                Card(onClick = { onOpen(s) }, modifier = Modifier.fillMaxWidth()) {
-                    ListItem(
-                        headlineContent = { Text(s.label) },
-                        supportingContent = { Text(if (s.phase == null) "Ready" else "Planned for phase ${s.phase}") },
-                        leadingContent = { Icon(s.icon, contentDescription = null) },
-                    )
-                }
-            }
-        }
-        Text("Display", style = MaterialTheme.typography.titleLarge)
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Theme", style = MaterialTheme.typography.titleMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ThemeChoice.entries.forEach { choice ->
-                        if (settings.theme == choice) {
-                            FilledTonalButton(onClick = { settings.chooseTheme(choice) }) { Text(choice.label) }
-                        } else {
-                            OutlinedButton(onClick = { settings.chooseTheme(choice) }) { Text(choice.label) }
-                        }
+            SectionTitle("More areas")
+            StudioSection.entries.filter { it !in setOf(StudioSection.Overview, StudioSection.Orders, StudioSection.Products, StudioSection.News) }.forEachIndexed { i, s ->
+                ListCard(s.icon, seed = i, onClick = { onOpen(s) }) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(s.label, style = MaterialTheme.typography.titleMedium)
+                        Text(if (s.phase == null) "Ready" else "Planned for phase ${s.phase}", style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                SettingRow("Dynamic colours", "Use your wallpaper's colours (Android 12 and newer)", settings.dynamicColour, settings::chooseDynamicColour)
-                SettingRow("Reduce motion", "Instant changes instead of springy animations", settings.reduceMotion, settings::chooseReduceMotion)
             }
         }
-        Text("Account", style = MaterialTheme.typography.titleLarge)
+        SectionTitle("Account")
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(email ?: "Signed in as staff", style = MaterialTheme.typography.titleMedium)
                 OutlinedButton(onClick = onSignOut) { Text("Sign out") }
             }
         }
+        Text(
+            "Woodimension-Studio $version",
+            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp),
+        )
     }
 }
 

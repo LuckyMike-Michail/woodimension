@@ -10,6 +10,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.woodimension.studio.ui.StudioApp
 import com.woodimension.studio.ui.StudioViewModel
+import com.woodimension.studio.ui.theme.FrameRateLimit
+import com.woodimension.studio.ui.theme.StudioPerformance
 import com.woodimension.studio.ui.theme.StudioTheme
 
 class MainActivity : ComponentActivity() {
@@ -26,9 +28,15 @@ class MainActivity : ComponentActivity() {
             StudioTheme(
                 themeChoice = app.settings.theme,
                 dynamicColour = app.settings.dynamicColour,
-                reducedMotion = app.settings.reduceMotion || systemAnimationsOff,
+                reducedMotion = app.settings.reduceMotion || app.settings.performance == StudioPerformance.Performance || systemAnimationsOff,
+                pureBlack = app.settings.pureBlack,
+                textSize = app.settings.textSize,
+                font = app.settings.font,
             ) {
-                StudioApp(viewModel = viewModel, cloud = app.cloud, settings = app.settings)
+                // Quality: the screen's full rate; Balanced: 60 fps; Performance: 30 fps.
+                FrameRateLimit(app.settings.performance) {
+                    StudioApp(viewModel = viewModel, cloud = app.cloud, settings = app.settings)
+                }
             }
         }
     }

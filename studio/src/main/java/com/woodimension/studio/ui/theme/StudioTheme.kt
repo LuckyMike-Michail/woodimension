@@ -13,7 +13,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.runtime.remember
 
 /** True when Reduce motion is on (in Studio, or the system's "Remove animations"). */
 val LocalReducedMotion = staticCompositionLocalOf { false }
@@ -54,6 +58,17 @@ private val Dark: ColorScheme = darkColorScheme(
     surfaceContainer = Color(0xFF281E17), surfaceContainerHigh = Color(0xFF332821), surfaceContainerHighest = Color(0xFF3E322B),
 )
 
+/** True black backgrounds (pixels off on OLED screens), with the cards still tinted so they stand apart. */
+private fun ColorScheme.toPureBlack(): ColorScheme {
+    fun dim(color: Color, amount: Float) = lerp(color, Color.Black, amount)
+    return copy(
+        background = Color.Black, surface = Color.Black, surfaceDim = Color.Black, surfaceContainerLowest = Color.Black,
+        surfaceContainerLow = dim(surfaceContainerLow, 0.65f), surfaceContainer = dim(surfaceContainer, 0.55f),
+        surfaceContainerHigh = dim(surfaceContainerHigh, 0.45f), surfaceContainerHighest = dim(surfaceContainerHighest, 0.35f),
+        surfaceVariant = dim(surfaceVariant, 0.35f),
+    )
+}
+
 enum class ThemeChoice(val label: String) { System("System"), Light("Light"), Dark("Dark") }
 
 @Composable
@@ -61,6 +76,9 @@ fun StudioTheme(
     themeChoice: ThemeChoice = ThemeChoice.System,
     dynamicColour: Boolean = false,
     reducedMotion: Boolean = false,
+    pureBlack: Boolean = false,
+    textSize: TextSize = TextSize.Default,
+    font: StudioFont = StudioFont.Rounded,
     content: @Composable () -> Unit,
 ) {
     val dark = when (themeChoice) {
@@ -75,11 +93,15 @@ fun StudioTheme(
         dark -> Dark
         else -> Light
     }
-    CompositionLocalProvider(LocalReducedMotion provides reducedMotion) {
+    val finalScheme = if (dark && pureBlack) scheme.toPureBlack() else scheme
+    val density = LocalDensity.current
+    val scaledDensity = remember(density, textSize) { Density(density.density, density.fontScale * textSize.factor) }
+    val typography = studioTypography(rememberStudioFontFamily(font))
+    CompositionLocalProvider(LocalReducedMotion provides reducedMotion, LocalDensity provides scaledDensity) {
         MaterialTheme(
-            colorScheme = scheme,
+            colorScheme = finalScheme,
             shapes = StudioShapes,
-            typography = StudioTypography,
+            typography = typography,
             motionScheme = if (reducedMotion) MotionScheme.standard() else MotionScheme.expressive(),
             content = content,
         )

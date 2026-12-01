@@ -4,6 +4,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -18,9 +19,9 @@ val StudioShapes = Shapes(
 )
 
 /** Expressive hierarchy, as in the customer app: heavier, tighter display and headline styles. */
-val StudioTypography: Typography = Typography().let { base ->
+fun studioTypography(family: FontFamily = FontFamily.Default): Typography = Typography().let { base ->
     fun TextStyle.tuned(weight: FontWeight? = null, tracking: Float? = null) =
-        copy(fontWeight = weight ?: fontWeight, letterSpacing = tracking?.em ?: letterSpacing)
+        copy(fontFamily = family, fontWeight = weight ?: fontWeight, letterSpacing = tracking?.em ?: letterSpacing)
     Typography(
         displayLarge = base.displayLarge.tuned(FontWeight.SemiBold, -0.02f),
         displayMedium = base.displayMedium.tuned(FontWeight.SemiBold, -0.02f),
@@ -31,9 +32,14 @@ val StudioTypography: Typography = Typography().let { base ->
         titleLarge = base.titleLarge.tuned(FontWeight.SemiBold),
         titleMedium = base.titleMedium.tuned(FontWeight.SemiBold),
         titleSmall = base.titleSmall.tuned(FontWeight.Medium),
-        bodyLarge = base.bodyLarge, bodyMedium = base.bodyMedium, bodySmall = base.bodySmall,
+        bodyLarge = base.bodyLarge.tuned(), bodyMedium = base.bodyMedium.tuned(), bodySmall = base.bodySmall.tuned(),
         labelLarge = base.labelLarge.tuned(FontWeight.SemiBold),
         labelMedium = base.labelMedium.tuned(FontWeight.Medium),
         labelSmall = base.labelSmall.tuned(FontWeight.Medium),
     )
+}
+
+/** Studio's text size, on top of the phone's own (Settings › Appearance). */
+enum class TextSize(val label: String, val factor: Float) {
+    Small("Small", 0.9f), Default("Default", 1f), Large("Large", 1.15f), Larger("Larger", 1.3f),
 }

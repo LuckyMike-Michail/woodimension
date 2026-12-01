@@ -1,0 +1,138 @@
+package com.woodimension.studio.data
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import java.net.HttpURLConnection
+import java.net.URL
+
+/** Where Studio's releases are published: the same GitHub repo as the customer app, under tags like `studio-v0.1.1`. */
+object StudioUpdateConfig {
+    const val OWNER = "LuckyMike-Michail"
+    const val REPO = "woodimension"
+    const val TAG_PREFIX = "studio-v"
+    const val LIST_API = "https://api.github.com/repos/$OWNER/$REPO/releases?per_page=30"
+    const val RELEASES_PAGE = "https://github.com/$OWNER/$REPO/releases"
+}
+
+/** Version numbers as people read them: "0.1.10" is newer than "0.1.9". */
+object StudioVersion {
+    /** "0.1.1-debug" gives "0.1.1"; "studio-v0.1.1" gives "0.1.1". */
+    fun clean(name: String): String = name.trim().removePrefix(StudioUpdateConfig.TAG_PREFIX).removePrefix("v").removePrefix("V").substringBefore('-')
+
+    fun compare(a: String, b: String): Int {
+        val x = clean(a).split('.').map { it.toIntOrNull() ?: 0 }
+        val y = clean(b).split('.').map { it.toIntOrNull() ?: 0 }
+        for (i in 0 until maxOf(x.size, y.size)) {
+            val diff = x.getOrElse(i) { 0 } - y.getOrElse(i) { 0 }
+            if (diff != 0) return diff
+        }
+        return 0
+    }
+}
+
+data class StudioRelease(val version: String, val title: String, val publishedOn: String, val notes: String, val apkUrl: String?, val pageUrl: String)
+
+sealed interface StudioUpdateResult {
+    data class UpToDate(val version: String) : StudioUpdateResult
+    data class Available(val release: StudioRelease) : StudioUpdateResult
+    data class Failed(val message: String) : StudioUpdateResult
+}
+
+/**
+ * Asks GitHub for Studio's newest release. It runs only when you open Check for updates and tap the button, and sends
+ * nothing about you: a plain request for the public release list, like any browser would make. Only releases tagged
+ * `studio-v…` count, so the customer app's releases are never mistaken for Studio's.
+ */
+class StudioUpdateChecker(private val fetch: suspend () -> String = { httpGet(StudioUpdateConfig.LIST_API) }) {
+    suspend fun check(installedVersionName: String): StudioUpdateResult = try {
+        val releases = parse(fetch())
+        val newest = releases.firstOrNull()
+        when {
+            newest == null -> StudioUpdateResult.Failed("No Studio release has been published yet.")
+            StudioVersion.compare(newest.version, installedVersionName) > 0 -> StudioUpdateResult.Available(newest)
+            else -> StudioUpdateResult.UpToDate(StudioVersion.clean(installedVersionName))
+        }
+    } catch (e: Exception) {
+        StudioUpdateResult.Failed("Couldn't reach GitHub. Check the connection and try again.")
+    }
+
+    companion object {
+        /** Studio's releases from GitHub's list, newest first. Drafts and everything not tagged `studio-v…` are ignored. */
+        fun parse(json: String): List<StudioRelease> {
+            val array = JSONArray(json)
+            return (0 until array.length()).map { array.getJSONObject(it) }
+                .filter { !it.optBoolean("draft", false) && it.optString("tag_name").startsWith(StudioUpdateConfig.TAG_PREFIX) }
+                .sortedWith { a, b -> StudioVersion.compare(b.optString("tag_name"), a.optString("tag_name")) }
+                .map { o ->
+                    val version = StudioVersion.clean(o.optString("tag_name"))
+                    StudioRelease(
+                        version = version,
+                        title = o.optString("name").ifBlank { "Woodimension Studio $version" },
+                        publishedOn = o.optString("published_at").take(10),
+                        notes = tidy(o.optString("body")),
+                        apkUrl = apkUrl(o.optJSONArray("assets")),
+                        pageUrl = o.optString("html_url").takeIf(::isTrustedGitHubUrl) ?: StudioUpdateConfig.RELEASES_PAGE,
+                    )
+                }
+        }
+
+        internal fun apkUrl(assets: JSONArray?): String? {
+            if (assets == null) return null
+            for (i in 0 until assets.length()) {
+                val asset = assets.getJSONObject(i)
+                if (asset.optString("name").endsWith(".apk")) return asset.optString("browser_download_url").takeIf(::isTrustedGitHubUrl)
+            }
+            return null
+        }
+
+        /** Release notes are Markdown; this keeps them readable as plain text. */
+        internal fun tidy(body: String): String = body.lineSequence()
+            .map { it.trim().removePrefix("#").removePrefix("#").removePrefix("#").trim().replace("**", "").replace("`", "") }
+            .filter { it.isNotEmpty() && !it.startsWith("```") }
+            .joinToString("\n")
+            .take(2000)
+
+        /** Only follow links that stay on GitHub; the API response is external input. */
+        internal fun isTrustedGitHubUrl(value: String): Boolean = runCatching {
+            val url = URL(value)
+            url.protocol == "https" && (url.host == "github.com" || url.host.endsWith(".github.com") || url.host.endsWith(".githubusercontent.com"))
+        }.getOrDefault(false)
+    }
+}
+
+private suspend fun httpGet(url: String): String = withContext(Dispatchers.IO) {
+    val connection = URL(url).openConnection() as HttpURLConnection
+    try {
+        connection.connectTimeout = 10_000
+        connection.readTimeout = 10_000
+        connection.setRequestProperty("Accept", "application/vnd.github+json")
+        check(connection.responseCode == 200) { "GitHub answered ${connection.responseCode}" }
+        connection.inputStream.bufferedReader().use { it.readText() }
+    } finally {
+        connection.disconnect()
+    }
+}
+
+/** What changed in each Studio version, newest first. Add the next version at the top when it's released. */
+data class StudioChange(val title: String, val detail: String)
+data class StudioReleaseNotes(val version: String, val date: String, val summary: String, val changes: List<StudioChange>)
+
+val StudioReleaseHistory = listOf(
+    StudioReleaseNotes(
+        "0.1.1", "2026-12-01", "A new look, Settings and in-app updates.",
+        listOf(
+            StudioChange("New look", "Studio now looks like the customer app: wood-grain banner, organic badges, colour tiles and a floating navigation pill."),
+            StudioChange("Settings", "Appearance (theme, colours, pure black, text size, font, motion), Performance, Check for updates and What's new."),
+            StudioChange("Check for updates", "Studio looks for new versions of itself on GitHub and links you to the download."),
+            StudioChange("News, Polls and Passport & codes", "Write news posts, run polls and make certificate codes."),
+        ),
+    ),
+    StudioReleaseNotes(
+        "0.1.0", "2026-11-30", "The first Studio.",
+        listOf(
+            StudioChange("Orders", "See requests, approve them with a price and move them through production."),
+            StudioChange("Products", "Add, edit, publish and archive products."),
+        ),
+    ),
+)

@@ -26,6 +26,13 @@ class UpdateChangesTest {
     }
 
     @Test
+    fun aStudioReleaseInTheSameRepoIsNeverShownAsAnUpdate() {
+        val json = list(release("studio-v0.1.1"), release("studio-v9.9.9"), release("v0.3.1"))
+        val changes = UpdateChecker.parseChanges(json, "0.3.0", isDemo = false)
+        assertEquals(listOf("0.3.1"), changes.releases.map { it.version })
+    }
+
+    @Test
     fun skippedVersionsAreAllListed_andVersionNumbersCompareAsNumbers() {
         val json = list(release("v0.1.10"), release("v0.1.9"), release("v0.1.2"), release("v0.2.0"))
         // "0.1.10" is newer than "0.1.9", not older.
