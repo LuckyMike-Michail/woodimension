@@ -62,6 +62,10 @@ No advertising, analytics, tracking scripts or automatic diagnostics. "Prepare d
 
 Automated checks run in Chrome. Real-device checks on iPhone/iPad Safari, Huawei Browser, Samsung Internet and Android Chrome still need to be done and recorded before claiming compatibility.
 
+## Changes in 0.2.17
+
+- Connected to Woodimension's online service: manufacturing requests reach Woodimension and can be followed and cancelled until approved; published products replace the samples; news and real, anonymous polls. A random guest identity (no personal details) is kept in the browser to make orders yours. Set `VITE_ONLINE=0` at build time to get the old sample-only site.
+
 ## Changes in 0.2.16
 
 - Fixed: an open page or installed web app could keep showing an old version (such as 0.1.4) until reloaded twice. It now reloads itself when a new version is ready and checks for one whenever it returns to the front. In Creative Studio, Review & request and the welcome tour it shows a Reload button instead of reloading, so no work is lost.

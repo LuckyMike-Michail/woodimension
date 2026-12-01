@@ -14,6 +14,26 @@ interface Release { version: string; summary: string; sections: { title: 'Added'
 
 const RELEASES: Release[] = [
   {
+    version: '0.2.17',
+    summary: 'Connected to Woodimension: send requests, follow orders, news and polls.',
+    sections: [
+      {
+        title: 'Added',
+        changes: [
+          { icon: 'orders', tone: 'forest', title: 'Requests and orders reach Woodimension', detail: 'Send a manufacturing request, follow its progress, read updates and cancel it until it is approved. Nothing is shown as sent until Woodimension has it; offline, it says so instead of queueing the request.' },
+          { icon: 'shop', tone: 'terra', title: 'Online catalogue', detail: 'Products Woodimension publishes replace the built-in samples, and are kept in this browser for offline.' },
+          { icon: 'labs', tone: 'beige', title: 'News and real polls', detail: 'Woodimension’s news appears on Home and in Labs. Community polls are real: one anonymous vote each, and results show when Woodimension shares them.' },
+        ],
+      },
+      {
+        title: 'Changed',
+        changes: [
+          { icon: 'check', tone: 'forest', title: 'Anonymous guest identity', detail: 'To make your orders yours, this browser gets a random guest identity with no name, email or phone number. Clearing the browser’s data forgets it.' },
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.16',
     summary: 'Open pages now switch to new versions by themselves.',
     sections: [
