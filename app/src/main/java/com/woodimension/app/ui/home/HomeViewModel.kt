@@ -11,9 +11,14 @@ import com.woodimension.app.data.repository.AchievementRepository
 import com.woodimension.app.data.repository.CatalogRepository
 import com.woodimension.app.data.repository.CollectionRepository
 import com.woodimension.app.data.repository.DesignRepository
+import com.woodimension.app.data.model.Poll
+import com.woodimension.app.data.remote.RemoteResult
+import com.woodimension.app.data.repository.PollRepository
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -30,6 +35,8 @@ data class HomeUiState(
     val announcements: List<Announcement> = emptyList(),
     /** How many announcements were dismissed (they're kept in Woodimension Labs). */
     val dismissedCount: Int = 0,
+    /** An open poll this customer hasn't voted in yet (voting happens in Woodimension Labs). */
+    val openPoll: Poll? = null,
     /** The service status note was closed. */
     val serviceNoticeDismissed: Boolean = false,
 )
@@ -43,18 +50,40 @@ class HomeViewModel(
     designs: DesignRepository,
     catalog: CatalogRepository,
     private val preferences: UserPreferencesRepository,
+    private val polls: PollRepository? = null,
 ) : ViewModel() {
 
-    private val allAnnouncements = catalog.announcements().sortedByDescending { it.featured }
+    private val openPoll = MutableStateFlow<Poll?>(null)
+
+    init {
+        // Pick up news posted since the app started, and any poll waiting for a vote.
+        viewModelScope.launch { catalog.refreshNews() }
+        loadOpenPoll()
+    }
+
+    /** Looks for an open poll the customer hasn't voted in. Quietly shows nothing if there is none or it can't be reached. */
+    fun loadOpenPoll() {
+        val repository = polls ?: return
+        viewModelScope.launch {
+            val result = repository.polls()
+            openPoll.value = (result as? RemoteResult.Success)?.value
+                ?.firstOrNull { it.isOpen(java.time.Instant.now()) && it.myVote == null }
+        }
+    }
+
+    private val news = catalog.announcementFlow.map { list -> list.sortedByDescending { it.featured } }
 
     private val staticContent = HomeUiState(featuredProducts = catalog.featuredProducts())
+
+    private val extras = combine(news, openPoll) { list, poll -> list to poll }
 
     val uiState: StateFlow<HomeUiState> = combine(
         collection.products,
         achievements.achievements,
         designs.designs,
         preferences.preferences,
-    ) { products, achievementStates, savedDesigns, prefs ->
+        extras,
+    ) { products, achievementStates, savedDesigns, prefs, (allAnnouncements, poll) ->
         val unlocked = achievementStates.filter { it.isUnlocked }
         val dismissed = prefs.dismissedAnnouncements
         staticContent.copy(
@@ -67,6 +96,7 @@ class HomeViewModel(
             designCount = savedDesigns.size,
             announcements = allAnnouncements.filterNot { it.id in dismissed },
             dismissedCount = allAnnouncements.count { it.id in dismissed },
+            openPoll = poll,
             serviceNoticeDismissed = ServiceNoticeId in dismissed,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), staticContent)

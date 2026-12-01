@@ -2,6 +2,7 @@ package com.woodimension.app.designsystem.theme
 
 import android.content.res.AssetManager
 import androidx.compose.material3.Typography
+import com.woodimension.app.data.model.AppFont
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -20,10 +21,10 @@ private const val FONT_DIR = "fonts"
 private const val FONT_FILE = "GoogleSansFlex.ttf"
 
 /**
- * Loads Google Sans Flex (SIL OFL) from assets/fonts/GoogleSansFlex.ttf if it has been added,
- * using its rounded axis (ROND). Falls back to the system sans-serif otherwise.
+ * Loads Google Sans Flex (SIL OFL, assets/fonts/GoogleSansFlex.ttf) at its rounded setting ([rounded] true, ROND = 100)
+ * or its standard one (ROND = 0). Null if the file isn't there, and the caller falls back to the system font.
  */
-internal fun loadBrandFontFamily(assets: AssetManager): FontFamily? {
+internal fun loadBrandFontFamily(assets: AssetManager, rounded: Boolean = true): FontFamily? {
     val present = runCatching { assets.list(FONT_DIR)?.contains(FONT_FILE) == true }.getOrDefault(false)
     if (!present) return null
     return runCatching {
@@ -36,7 +37,7 @@ internal fun loadBrandFontFamily(assets: AssetManager): FontFamily? {
                     weight = weight,
                     variationSettings = FontVariation.Settings(
                         FontVariation.weight(weight.weight),
-                        FontVariation.Setting("ROND", 100f),
+                        FontVariation.Setting("ROND", if (rounded) 100f else 0f),
                     ),
                 )
             },
@@ -45,25 +46,40 @@ internal fun loadBrandFontFamily(assets: AssetManager): FontFamily? {
 }
 
 /**
- * One brand font family for the whole app. It used to be rebuilt by every screen that asked
- * for it, and each new instance made Compose read and load the font file again on the main
- * thread (a visible stall when opening Creative Studio). Sharing one instance means the file
- * is loaded once and then served from Compose's font cache.
+ * One family per font choice for the whole app. Each used to be rebuilt by every screen that asked for it, and each new
+ * instance made Compose read and load the font file again on the main thread (a visible stall when opening Creative
+ * Studio). Sharing one instance means the file is loaded once and then served from Compose's font cache.
  */
 private object BrandFont {
-    @Volatile private var family: FontFamily? = null
+    @Volatile private var rounded: FontFamily? = null
+    @Volatile private var flex: FontFamily? = null
 
-    fun get(assets: AssetManager): FontFamily =
-        family ?: synchronized(this) {
-            family ?: (loadBrandFontFamily(assets) ?: FontFamily.SansSerif).also { family = it }
-        }
+    fun rounded(assets: AssetManager): FontFamily =
+        rounded ?: synchronized(this) { rounded ?: (loadBrandFontFamily(assets, true) ?: FontFamily.SansSerif).also { rounded = it } }
+
+    fun flex(assets: AssetManager): FontFamily =
+        flex ?: synchronized(this) { flex ?: (loadBrandFontFamily(assets, false) ?: FontFamily.SansSerif).also { flex = it } }
+
+    fun forChoice(font: AppFont, assets: AssetManager): FontFamily = when (font) {
+        AppFont.Rounded -> rounded(assets)
+        AppFont.Flex -> flex(assets)
+        AppFont.System -> FontFamily.Default
+        AppFont.Serif -> FontFamily.Serif
+    }
 }
 
-/** The brand font family if available, otherwise the default sans-serif. */
+/** The brand font family (Google Sans Flex Rounded) if available, otherwise the default sans-serif. Used for the engraving "Brand" font. */
 @Composable
 fun rememberBrandFontFamily(): FontFamily {
     val context = LocalContext.current
-    return remember(context) { BrandFont.get(context.applicationContext.assets) }
+    return remember(context) { BrandFont.rounded(context.applicationContext.assets) }
+}
+
+/** The family for one of the Appearance › Font choices (also used to preview each choice in its own font). */
+@Composable
+fun rememberAppFontFamily(font: AppFont): FontFamily {
+    val context = LocalContext.current
+    return remember(context, font) { BrandFont.forChoice(font, context.applicationContext.assets) }
 }
 
 /**
@@ -71,8 +87,8 @@ fun rememberBrandFontFamily(): FontFamily {
  * so the first screen to show them, Creative Studio in particular, doesn't pause to load them.
  */
 @Composable
-fun PreloadAppFonts() {
-    val family = rememberBrandFontFamily()
+fun PreloadAppFonts(font: AppFont = AppFont.Rounded) {
+    val family = rememberAppFontFamily(font)
     val resolver = LocalFontFamilyResolver.current
     LaunchedEffect(family, resolver) {
         withContext(Dispatchers.Default) {
@@ -84,8 +100,8 @@ fun PreloadAppFonts() {
 }
 
 @Composable
-internal fun rememberWoodTypography(): Typography {
-    val family = rememberBrandFontFamily()
+internal fun rememberWoodTypography(font: AppFont = AppFont.Rounded): Typography {
+    val family = rememberAppFontFamily(font)
     return remember(family) { woodTypography(family) }
 }
 

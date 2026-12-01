@@ -79,6 +79,7 @@ class ProfileViewModel(
     fun setPerformanceMode(mode: PerformanceMode) = runAsync { preferences.setPerformanceMode(mode) }
     fun setPillAnimation(animation: com.woodimension.app.data.model.PillAnimation) = runAsync { preferences.setPillAnimation(animation) }
     fun setAnimationStrength(step: Int) = runAsync { preferences.setAnimationStrength(step) }
+    fun setAppFont(font: com.woodimension.app.data.model.AppFont) = runAsync { preferences.setAppFont(font) }
     fun setPageTransition(transition: com.woodimension.app.data.model.PageTransition) = runAsync { preferences.setPageTransition(transition) }
     fun setOledBlack(enabled: Boolean) = runAsync { preferences.setOledBlack(enabled) }
     fun setNavLabels(enabled: Boolean) = runAsync { preferences.setNavLabels(enabled) }

@@ -60,7 +60,7 @@
         },
         {
           "fieldPath": "publishAt",
-          "order": "DESCENDING"
+          "order": "ASCENDING"
         }
       ]
     },
@@ -148,7 +148,7 @@
         },
         {
           "fieldPath": "publishAt",
-          "order": "DESCENDING"
+          "order": "ASCENDING"
         }
       ]
     }

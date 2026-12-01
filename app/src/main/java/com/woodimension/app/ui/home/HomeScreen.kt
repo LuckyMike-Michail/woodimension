@@ -269,6 +269,25 @@ fun HomeScreen(
                 }
             }
 
+            // An open poll waiting for the customer's vote.
+            state.openPoll?.let { poll ->
+                item(key = "openPoll") {
+                    Surface(
+                        onClick = onOpenLabs,
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.animateItem().padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(),
+                    ) {
+                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Community poll", style = MaterialTheme.typography.labelLarge)
+                            Text(poll.title, style = MaterialTheme.typography.titleMedium)
+                            Text("One anonymous vote each. Tap to vote in Woodimension Labs.", style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            }
+
             // 3. Workshop news: compact cards you can expand or dismiss.
             revealItem(reveal, "newsHeader") {
                 SectionHeader(

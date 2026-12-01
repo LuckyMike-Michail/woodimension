@@ -11,6 +11,7 @@ import com.woodimension.app.data.model.LabsProject
 import com.woodimension.app.data.model.WoodLibraryEntry
 import com.woodimension.app.data.cloud.CloudOrderMapper
 import com.woodimension.app.data.cloud.CloudProductMapper
+import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -34,6 +35,13 @@ interface CatalogRepository {
     fun product(id: String): CatalogProduct?
     fun featuredProducts(): List<CatalogProduct>
     fun announcements(): List<Announcement>
+
+    /** The news, updated when newer posts arrive (screens that are already open pick them up). */
+    val announcementFlow: kotlinx.coroutines.flow.Flow<List<Announcement>>
+        get() = kotlinx.coroutines.flow.flowOf(announcements())
+
+    /** Fetches the latest news now, if this build has an online service. A no-op otherwise. */
+    suspend fun refreshNews() {}
     fun labs(): List<LabsProject>
     fun woodLibrary(): List<WoodLibraryEntry>
     fun wood(id: String): WoodLibraryEntry?
@@ -80,10 +88,15 @@ class CloudCatalogRepository(
     private val newsCacheFile: File? = null,
 ) : CatalogRepository by local {
     @Volatile private var online: List<CatalogProduct> = readCache()
-    @Volatile private var onlineNews: List<Announcement> = readNewsCache()
+    private val onlineNews = kotlinx.coroutines.flow.MutableStateFlow(readNewsCache())
 
     /** Woodimension's published news once there is any; the built-in posts until then, and when offline with nothing saved. */
-    override fun announcements(): List<Announcement> = onlineNews.ifEmpty { local.announcements() }
+    override fun announcements(): List<Announcement> = onlineNews.value.ifEmpty { local.announcements() }
+
+    override val announcementFlow: kotlinx.coroutines.flow.Flow<List<Announcement>> =
+        onlineNews.map { it.ifEmpty { local.announcements() } }
+
+    override suspend fun refreshNews() = refreshNewsOnline()
 
     override fun products(): List<CatalogProduct> = online.ifEmpty { local.products() }
     override fun product(id: String): CatalogProduct? = products().firstOrNull { it.id == id }
@@ -97,7 +110,7 @@ class CloudCatalogRepository(
 
     /** Fetches the published products and news and keeps them. On any failure the last good copy stays. */
     suspend fun refresh() {
-        refreshNews()
+        refreshNewsOnline()
         try {
             val rows = source.published()
             online = rows.mapNotNull { (id, data) -> CloudProductMapper.product(id, data) }.sortedBy { it.name.lowercase() }
@@ -107,11 +120,11 @@ class CloudCatalogRepository(
         }
     }
 
-    private suspend fun refreshNews() {
+    private suspend fun refreshNewsOnline() {
         val source = newsSource ?: return
         try {
             val rows = source.published()
-            onlineNews = rows.mapNotNull { (id, data) -> CloudCommunityMapper.announcement(id, data) }.sortedByDescending { it.featured }
+            onlineNews.value = rows.mapNotNull { (id, data) -> CloudCommunityMapper.announcement(id, data) }.sortedByDescending { it.featured }
             writeRows(newsCacheFile, rows)
         } catch (e: Exception) {
             // Offline or not reachable: keep what we have.

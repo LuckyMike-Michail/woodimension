@@ -53,6 +53,15 @@ import com.woodimension.app.data.model.SidePillEnd
 import com.woodimension.app.data.model.DEFAULT_ANIMATION_STRENGTH
 import com.woodimension.app.data.model.MAX_ANIMATION_STRENGTH
 import com.woodimension.app.data.model.PageTransition
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import com.woodimension.app.designsystem.theme.rememberAppFontFamily
+import com.woodimension.app.data.model.AppFont
+import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.RadioButton
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.rounded.Waves
 import com.woodimension.app.data.model.MAX_BORDER_LEVEL
 import com.woodimension.app.data.model.NavBarStyle
@@ -182,6 +191,45 @@ fun AppearanceScreen(
                             },
                             leading = { SettingIcon(Icons.Rounded.CallToAction, IconTone.Blue) },
                         )
+                    }
+                }
+
+                SettingsSectionHeader("Font")
+                SettingsGroup {
+                    tile {
+                        SettingControl(Icons.Rounded.TextFields, IconTone.Purple, "App font", prefs.appFont.label) {
+                            Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                AppFont.entries.forEach { option ->
+                                    val family = rememberAppFontFamily(option)
+                                    Row(
+                                        Modifier.fillMaxWidth()
+                                            .selectable(
+                                                selected = prefs.appFont == option,
+                                                role = Role.RadioButton,
+                                                onClick = { haptics.tick(); viewModel.setAppFont(option) },
+                                            )
+                                            .padding(vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        RadioButton(selected = prefs.appFont == option, onClick = null)
+                                        Column {
+                                            Text(option.label, style = MaterialTheme.typography.titleMedium.copy(fontFamily = family))
+                                            Text(
+                                                option.description,
+                                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = family),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    }
+                                }
+                                Text(
+                                    "The quick brown fox jumps over the lazy dog 0123456789",
+                                    style = MaterialTheme.typography.bodyLarge.copy(fontFamily = rememberAppFontFamily(prefs.appFont)),
+                                    modifier = Modifier.padding(top = 4.dp),
+                                )
+                            }
+                        }
                     }
                 }
 

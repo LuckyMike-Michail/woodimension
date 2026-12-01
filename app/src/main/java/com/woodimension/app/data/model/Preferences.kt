@@ -68,6 +68,18 @@ enum class PillAnimation(val label: String, val description: String) {
     Jelly("Jelly", "Tabs squish like jelly when pressed, the capsule stretches as it moves and the icon pops."),
 }
 
+/** The typeface the whole app is written in (Appearance › Font). */
+enum class AppFont(val label: String, val description: String) {
+    /** Google Sans Flex with its rounded axis fully on: the app's own look. */
+    Rounded("Google Sans Flex Rounded", "Soft, round letter ends. The app's own look."),
+    /** The same family with its standard, sharper letter ends. */
+    Flex("Google Sans Flex", "The same family with standard, sharper letter ends."),
+    /** Whatever font the phone itself uses. */
+    System("System font", "Your phone's own font."),
+    /** A classic serif, for a bookish feel. */
+    Serif("Serif", "A classic, bookish look."),
+}
+
 /** How screens change when you open them or switch tabs (Appearance › Page transitions). */
 enum class PageTransition(val label: String, val description: String) {
     /** The app's own: the new screen slides in (and fades in) while the old one drifts away. */
@@ -140,6 +152,8 @@ data class UserPreferences(
     val animationStrength: Int = DEFAULT_ANIMATION_STRENGTH,
     /** How screens change (Appearance › Page transitions). */
     val pageTransition: PageTransition = PageTransition.Slide,
+    /** The typeface used across the app (Appearance › Font). */
+    val appFont: AppFont = AppFont.Rounded,
     /** Bottom navigation style on phones: the classic full-width bar, or the floating pill. */
     val navBarStyle: NavBarStyle = NavBarStyle.Classic,
     /** Show tab names: under the icons (classic bar, rail) or in the selected capsule (pill). */
