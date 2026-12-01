@@ -3,6 +3,32 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.3.5
+
+A font choice, a bold switch and a fresh shape on Home and Profile each visit, plus news and polls that show up while you use the app. Everything below is new since 0.3.4.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Choose your font: Google Sans Flex Rounded (default), Google Sans Flex, System font or Serif
+• A Bold text switch for a heavier look
+• The Profile badge and the spinning logo on Home take a new shape every visit
+• An open poll card on Home
+• News appears while you use the app, not only after a restart
+```
+
+### Added
+
+- **Font** (Profile › Appearance › Font): **Google Sans Flex Rounded** (the default), **Google Sans Flex**, **System font** and **Serif**, each previewed in its own font, applied across the whole app.
+- **Bold text:** steps every text weight up two levels (Normal to SemiBold, up to Black). Off by default.
+- **A fresh shape every visit:** the letter badge on Profile and the spinning logo on Home pick a different shape each time you open them, never the same one twice in a row. The logo turns at the same speed whichever shape it has.
+- **Open poll on Home:** a card appears when a poll is waiting for your vote, and takes you to Woodimension Labs.
+
+### Changed
+
+- **News** on Home, Discover and Labs updates as new posts arrive and refreshes when you open the screen. It used to read the news once, when the screen was created.
+- **Google Sans Flex is bundled** (SIL Open Font Licence), so the brand font shows on every phone. Before, the app fell back to the system font because the file wasn't included. The app is about 2 MB bigger.
+
 ## 0.3.4
 
 Woodimension now talks to Woodimension: send a request and follow it, register products with a verified code, read the workshop's news, vote in polls and (if you want) get notifications. Everything below is new since 0.3.3.

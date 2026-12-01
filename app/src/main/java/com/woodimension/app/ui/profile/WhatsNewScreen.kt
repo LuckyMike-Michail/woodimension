@@ -47,6 +47,8 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RemoveCircle
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Animation
+import androidx.compose.material.icons.rounded.FormatBold
+import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Notifications
@@ -104,6 +106,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("0.3.5", Changes035),
         Release("0.3.4", Changes034),
         Release("0.3.3", Changes033),
         Release("0.3.0", Changes030),
@@ -120,6 +123,31 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes035 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.TextFields, IconTone.Purple, "Choose your font",
+                "Appearance › Font: Google Sans Flex Rounded (the new default), Google Sans Flex, your System font or Serif. Each is shown in its own font."),
+            Change(Icons.Rounded.FormatBold, IconTone.Peach, "Bold text",
+                "A switch under Font that steps every text weight up for a heavier, punchier look."),
+            Change(Icons.Rounded.Animation, IconTone.Lavender, "A fresh shape every visit",
+                "The letter badge on Profile and the spinning logo on Home take a different shape each time you open them. The logo turns at the same speed whichever it is."),
+            Change(Icons.Rounded.HowToVote, IconTone.Teal, "Open poll on Home",
+                "When a poll is waiting for your vote, a card on Home takes you to it in Woodimension Labs."),
+        ),
+    ),
+    ChangeSection(
+        "Changed",
+        listOf(
+            Change(Icons.Rounded.Campaign, IconTone.Green, "News arrives while you use the app",
+                "Home, Discover and Labs pick up new posts as they come in and refresh when you open them, instead of waiting for the next launch."),
+            Change(Icons.Rounded.TextFields, IconTone.Blue, "Google Sans Flex is bundled",
+                "The app now carries its brand font, so it looks the same on every phone. This makes the app a little bigger."),
+        ),
+    ),
+)
 
 private val Changes034 = listOf(
     ChangeSection(
