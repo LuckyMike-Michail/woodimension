@@ -120,6 +120,13 @@ data class StudioReleaseNotes(val version: String, val date: String, val summary
 
 val StudioReleaseHistory = listOf(
     StudioReleaseNotes(
+        "0.1.2", "2026-12-01", "Soft slide-and-fade between screens, and a better update screen.",
+        listOf(
+            StudioChange("Gentle screen changes", "Moving between tabs, settings pages and lists slides a short way and fades, unhurried rather than snappy. Reduce motion turns it into a short fade."),
+            StudioChange("Update screen", "Check for updates now looks like the Woodimension app's: the spinning mark, your version in big numbers, a wavy line and a shape that keeps morphing while it checks."),
+        ),
+    ),
+    StudioReleaseNotes(
         "0.1.1", "2026-12-01", "A new look, Settings and in-app updates.",
         listOf(
             StudioChange("New look", "Studio now looks like the customer app: wood-grain banner, organic badges, colour tiles and a floating navigation pill."),

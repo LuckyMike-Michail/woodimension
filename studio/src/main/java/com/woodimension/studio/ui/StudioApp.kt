@@ -39,6 +39,7 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.woodimension.studio.ui.components.rememberStudioTransition
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -116,22 +117,30 @@ private fun StudioShell(viewModel: StudioViewModel, cloud: StudioCloud, settings
             Box(Modifier.fillMaxSize().padding(padding)) {
                 // Screens run under the pill, so they leave room for it.
                 Box(Modifier.fillMaxSize().padding(start = if (wide) 104.dp else 0.dp, bottom = if (wide) 0.dp else 92.dp), contentAlignment = Alignment.TopCenter) {
-                    Box(Modifier.widthIn(max = 840.dp).fillMaxSize()) {
+                    // Moving between screens fades and slides softly, towards the side the new screen is "ahead" on.
+                    val forward = rememberStudioTransition(forward = true)
+                    val backward = rememberStudioTransition(forward = false)
+                    AnimatedContent(
+                        targetState = ScreenKey(section, showMore, settingsPage),
+                        transitionSpec = { if (targetState.order >= initialState.order) forward else backward },
+                        modifier = Modifier.widthIn(max = 840.dp).fillMaxSize(),
+                        label = "studioScreen",
+                    ) { k ->
                         when {
-                            showMore && settingsPage != null -> SettingsPageScreen(settingsPage!!, settings, onBack = { settingsPage = null })
-                            showMore -> MoreScreen(
+                            k.more && k.page != null -> SettingsPageScreen(k.page, settings, onBack = { settingsPage = null })
+                            k.more -> MoreScreen(
                                 email = email, settings = settings, wide = wide,
                                 onOpen = { section = it; showMore = false },
                                 onOpenPage = { settingsPage = it },
                                 onSignOut = viewModel.auth::signOut,
                             )
-                            section == StudioSection.Overview -> OverviewScreen(viewModel, cloud, onOpen = { section = it; showMore = false })
-                            section == StudioSection.Orders -> OrdersScreen(cloud)
-                            section == StudioSection.Products -> ProductsScreen(cloud)
-                            section == StudioSection.News -> NewsScreen(cloud)
-                            section == StudioSection.Polls -> PollsScreen(cloud)
-                            section == StudioSection.Passport -> CodesScreen(cloud)
-                            else -> SectionComingScreen(section)
+                            k.section == StudioSection.Overview -> OverviewScreen(viewModel, cloud, onOpen = { section = it; showMore = false })
+                            k.section == StudioSection.Orders -> OrdersScreen(cloud)
+                            k.section == StudioSection.Products -> ProductsScreen(cloud)
+                            k.section == StudioSection.News -> NewsScreen(cloud)
+                            k.section == StudioSection.Polls -> PollsScreen(cloud)
+                            k.section == StudioSection.Passport -> CodesScreen(cloud)
+                            else -> SectionComingScreen(k.section)
                         }
                     }
                 }
@@ -143,6 +152,16 @@ private fun StudioShell(viewModel: StudioViewModel, cloud: StudioCloud, settings
             }
         }
     }
+}
+
+/** Which screen is showing; its [order] says whether a change moves forward (right) or back (left), like the pill's order. */
+private data class ScreenKey(val section: StudioSection, val more: Boolean, val page: SettingsPage?) {
+    val order: Int
+        get() = when {
+            more && page != null -> 200 + page.ordinal
+            more -> 100
+            else -> WideTabs.indexOf(section).let { if (it >= 0) it else 20 + section.ordinal }
+        }
 }
 
 private val CompactTabs = listOf(StudioSection.Overview, StudioSection.Orders, StudioSection.Products, StudioSection.News)

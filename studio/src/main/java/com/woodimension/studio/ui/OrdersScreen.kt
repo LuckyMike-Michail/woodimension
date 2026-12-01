@@ -34,6 +34,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.woodimension.studio.ui.components.rememberStudioTransition
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.material.icons.rounded.ShoppingBag
 import com.woodimension.studio.ui.components.ListCard
 import androidx.compose.runtime.collectAsState
@@ -71,11 +73,15 @@ fun OrdersScreen(cloud: StudioCloud) {
     val orders by vm.orders.collectAsState()
     BackHandler(enabled = selected != null) { vm.open(null) }
 
-    val order = (orders as? Loadable.Loaded)?.value?.firstOrNull { it.reference == selected }
-    if (selected != null && order != null) {
-        OrderDetail(vm, order)
-    } else {
-        OrderList(vm, orders)
+    val forward = rememberStudioTransition(forward = true)
+    val backward = rememberStudioTransition(forward = false)
+    AnimatedContent(targetState = selected, transitionSpec = { if (targetState != null) forward else backward }, label = "orders") { ref ->
+        val order = (orders as? Loadable.Loaded)?.value?.firstOrNull { it.reference == ref }
+        if (ref != null && order != null) {
+            OrderDetail(vm, order)
+        } else {
+            OrderList(vm, orders)
+        }
     }
 }
 

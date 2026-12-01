@@ -36,6 +36,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.woodimension.studio.ui.components.rememberStudioTransition
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.material.icons.rounded.Inventory2
 import com.woodimension.studio.ui.components.ListCard
 import androidx.compose.runtime.collectAsState
@@ -131,11 +133,15 @@ fun ProductsScreen(cloud: StudioCloud) {
     val editing by vm.editing.collectAsState()
     val products by vm.products.collectAsState()
     BackHandler(enabled = editing != null) { vm.edit(null) }
-    if (editing != null) {
-        val existing = (products as? Loadable.Loaded)?.value?.firstOrNull { it.id == editing }
-        ProductEditor(vm, existing)
-    } else {
-        ProductList(vm, products)
+    val forward = rememberStudioTransition(forward = true)
+    val backward = rememberStudioTransition(forward = false)
+    AnimatedContent(targetState = editing, transitionSpec = { if (targetState != null) forward else backward }, label = "products") { e ->
+        if (e != null) {
+            val existing = (products as? Loadable.Loaded)?.value?.firstOrNull { it.id == e }
+            ProductEditor(vm, existing)
+        } else {
+            ProductList(vm, products)
+        }
     }
 }
 

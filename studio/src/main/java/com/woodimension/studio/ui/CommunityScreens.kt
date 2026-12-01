@@ -34,6 +34,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.woodimension.studio.ui.components.rememberStudioTransition
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.material.icons.rounded.HowToVote
 import androidx.compose.material.icons.rounded.Campaign
 import com.woodimension.studio.ui.components.ListCard
@@ -139,7 +141,11 @@ fun NewsScreen(cloud: StudioCloud) {
     val editing by vm.editing.collectAsState()
     val posts by vm.posts.collectAsState()
     BackHandler(enabled = editing != null) { vm.edit(null) }
-    if (editing != null) NewsEditor(vm, (posts as? Loadable.Loaded)?.value?.firstOrNull { it.id == editing }) else NewsList(vm, posts)
+    val forward = rememberStudioTransition(forward = true)
+    val backward = rememberStudioTransition(forward = false)
+    AnimatedContent(targetState = editing, transitionSpec = { if (targetState != null) forward else backward }, label = "news") { e ->
+        if (e != null) NewsEditor(vm, (posts as? Loadable.Loaded)?.value?.firstOrNull { it.id == e }) else NewsList(vm, posts)
+    }
 }
 
 @Composable
@@ -266,7 +272,10 @@ fun PollsScreen(cloud: StudioCloud) {
     val polls by vm.polls.collectAsState()
     val problem by vm.problem.collectAsState()
     BackHandler(enabled = creating) { vm.setCreating(false) }
-    if (creating) PollEditor(vm) else Column(Modifier.fillMaxSize()) {
+    val forward = rememberStudioTransition(forward = true)
+    val backward = rememberStudioTransition(forward = false)
+    AnimatedContent(targetState = creating, transitionSpec = { if (targetState) forward else backward }, label = "polls") { isCreating ->
+    if (isCreating) PollEditor(vm) else Column(Modifier.fillMaxSize()) {
         Header("Polls", onNew = { vm.setCreating(true) })
         problem?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp)) }
         when (val p = polls) {
@@ -280,6 +289,7 @@ fun PollsScreen(cloud: StudioCloud) {
                 }
             }
         }
+    }
     }
 }
 

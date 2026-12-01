@@ -33,6 +33,25 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.woodimension.studio.ui.theme.LocalReducedMotion
+import com.woodimension.studio.ui.components.ShapeShuffleIndicator
+import com.woodimension.studio.ui.components.BrandMark
+import com.woodimension.studio.data.StudioUpdateConfig
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -174,6 +193,12 @@ private fun PerformanceSettings(settings: StudioSettings) {
     }
 }
 
+/**
+ * Check for updates, in the customer app's style: the mark, "You have" and the installed version in a big number, a wavy
+ * line that slides along while GitHub is asked, one line saying what was found, and a button whose icon is a shape that
+ * keeps morphing into another while it checks.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun UpdateSettings() {
     val context = LocalContext.current
@@ -182,44 +207,106 @@ private fun UpdateSettings() {
     val checker = remember { StudioUpdateChecker() }
     var checking by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<StudioUpdateResult?>(null) }
-    Panel {
-        Text("Installed version", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("Woodimension-Studio $installed", style = MaterialTheme.typography.titleLarge)
-        Text(
-            "Studio looks for new versions on GitHub, only when you tap the button, and sends nothing about you.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Button(
-            enabled = !checking, modifier = Modifier.fillMaxWidth(),
-            onClick = { checking = true; scope.launch { result = checker.check(installed); checking = false } },
-        ) {
-            if (checking) CircularProgressIndicator(Modifier.size(18.dp).semantics { contentDescription = "Checking for updates" }, strokeWidth = 2.dp)
-            else Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text("  Check for updates")
-        }
+    var showNotes by remember { mutableStateOf(false) }
+    val reduced = LocalReducedMotion.current
+
+    fun check() {
+        if (checking) return
+        checking = true; showNotes = false; result = null
+        scope.launch { result = checker.check(installed); checking = false }
     }
-    when (val r = result) {
-        is StudioUpdateResult.UpToDate -> Panel {
-            Text("You're up to date", style = MaterialTheme.typography.titleMedium)
-            Text("Version ${r.version} is the newest Studio.", style = MaterialTheme.typography.bodyMedium)
-        }
-        is StudioUpdateResult.Failed -> Panel {
-            Text("Couldn't check", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
-            Text(r.message, style = MaterialTheme.typography.bodyMedium)
-        }
-        is StudioUpdateResult.Available -> Panel {
-            Text("Studio ${r.release.version} is available", style = MaterialTheme.typography.titleMedium)
-            if (r.release.notes.isNotBlank()) Text(r.release.notes, style = MaterialTheme.typography.bodyMedium)
-            r.release.apkUrl?.let { url ->
-                Button(modifier = Modifier.fillMaxWidth(), onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }) {
-                    Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text("  Download ${r.release.version}")
+
+    // The line slides most of the way across while checking, then to the end when done.
+    val progress = remember { androidx.compose.animation.core.Animatable(1f) }
+    androidx.compose.runtime.LaunchedEffect(checking, reduced) {
+        if (reduced) progress.snapTo(1f)
+        else if (checking) {
+            progress.snapTo(0.02f)
+            progress.animateTo(0.85f, androidx.compose.animation.core.tween(1_400, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        } else progress.animateTo(1f, androidx.compose.animation.core.tween(650, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+    }
+
+    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(36.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(Modifier.padding(horizontal = 24.dp, vertical = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            BrandMark(size = 64.dp)
+            Spacer(Modifier.height(16.dp))
+            Text("You have", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(StudioVersion.clean(installed).ifBlank { "—" }, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
+            Text("Woodimension Studio", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+            val failed = result is StudioUpdateResult.Failed
+            val line = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 20.dp)
+            val lineColor = if (failed) MaterialTheme.colorScheme.error else androidx.compose.material3.ProgressIndicatorDefaults.linearColor
+            if (reduced) {
+                androidx.compose.material3.LinearProgressIndicator(progress = { progress.value }, modifier = line, color = lineColor)
+            } else {
+                androidx.compose.material3.LinearWavyProgressIndicator(
+                    progress = { progress.value }, modifier = line, color = lineColor,
+                    // Stays wavy when full, so it reads as a squiggle.
+                    amplitude = { p -> if (p <= 0f) 0f else 1f },
+                )
+            }
+
+            AnimatedContent(
+                targetState = Pair(checking, result), transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "updateStatus",
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            ) { (isChecking, r) ->
+                val (text, emphasis) = when {
+                    isChecking -> "Checking GitHub for updates…" to false
+                    r is StudioUpdateResult.UpToDate -> "You're up to date. The latest version is ${r.version}." to false
+                    r is StudioUpdateResult.Available -> "Version ${r.release.version} is available!" to true
+                    r is StudioUpdateResult.Failed -> r.message to false
+                    else -> "Tap the button to look for a newer Studio." to false
                 }
-                Text("Open the downloaded file to install it over this version. Your sign-in and settings are kept.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } ?: OutlinedButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(r.release.pageUrl))) }) { Text("Open the release page") }
+                Text(
+                    text,
+                    style = if (emphasis) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge,
+                    fontWeight = if (emphasis) FontWeight.Bold else null,
+                    color = when (r) {
+                        is StudioUpdateResult.Available -> MaterialTheme.colorScheme.primary
+                        is StudioUpdateResult.Failed -> MaterialTheme.colorScheme.error
+                        else -> MaterialTheme.colorScheme.onSurface
+                    },
+                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Spacer(Modifier.height(20.dp))
+
+            val available = (result as? StudioUpdateResult.Available)?.release
+            if (available != null) {
+                Button(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(available.apkUrl ?: available.pageUrl))) },
+                ) {
+                    Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Text("  Download ${available.version}")
+                }
+                Spacer(Modifier.height(8.dp))
+                FilledTonalButton(modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), onClick = { showNotes = !showNotes }) {
+                    Icon(Icons.Rounded.NewReleases, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Text("  What's new in ${available.version}")
+                }
+                AnimatedVisibility(visible = showNotes) {
+                    Text(available.notes.ifBlank { "No notes were published for this version." }, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 12.dp))
+                }
+                TextButton(onClick = { check() }) { Text("Check again") }
+            } else {
+                Button(
+                    onClick = { check() },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).semantics { if (checking) stateDescription = "Checking for updates" },
+                ) {
+                    ShapeShuffleIndicator(active = checking)
+                    Text(if (checking) "  Checking…" else "  Check for updates")
+                }
+                TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(StudioUpdateConfig.RELEASES_PAGE))) }) { Text("See all releases") }
+            }
         }
-        null -> Unit
     }
+    Text(
+        "Updates come from Woodimension's page on GitHub, from releases named Studio. Studio only connects when you tap the button, and sends nothing about you. Downloading opens your browser, and Android asks before installing. Your sign-in and settings are kept.",
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+    )
 }
 
 @Composable
