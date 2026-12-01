@@ -27,6 +27,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import kotlin.math.roundToInt
+import kotlin.math.min
+import kotlin.math.abs
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.coroutineScope
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.foundation.layout.offset
+import androidx.compose.animation.core.Animatable
 import com.woodimension.studio.ui.theme.LocalAnimationStrength
 import com.woodimension.studio.ui.theme.AnimationStrength
 import kotlinx.coroutines.delay
@@ -139,9 +153,26 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 /** One destination in the floating pill. */
 data class PillItem(val label: String, val icon: ImageVector)
 
+/** The Jelly feel, the numbers of the customer app's Jelly pill preset (PillMotion.Jelly). */
+private object Jelly {
+    const val CapsuleDamping = 0.55f
+    const val CapsuleStiffness = 420f
+    const val PressX = 0.86f
+    const val PressY = 0.93f
+    const val ReleaseDamping = 0.36f
+    const val ReleaseStiffness = 520f
+    const val IconPopFrom = 0.68f
+    const val IconPopDamping = 0.36f
+    const val IconPopStiffness = 520f
+    const val StretchPerSpeed = 0.02f
+    const val StretchMax = 0.14f
+}
+
 /**
- * The floating navigation pill: icons in a rounded capsule, with the chosen one stretched into a coloured capsule that
- * shows its name. Horizontal along the bottom on a phone, upright at the side on a wide screen. It presses with a spring.
+ * The floating navigation pill with Jelly physics, as in the Woodimension app: one coloured capsule springs from tab to
+ * tab (stretching thin while it moves fast and overshooting a little), tabs squish when pressed and spring back, and the
+ * chosen icon pops. On a phone it lies along the bottom and the chosen tab shows its name for a moment before the name
+ * melts away; on a wide screen it stands upright at the side. The Animation strength slider tunes every spring.
  */
 @Composable
 fun FloatingPill(
@@ -152,66 +183,128 @@ fun FloatingPill(
     vertical: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
+    val density = LocalDensity.current
     val shape = RoundedCornerShape(if (vertical) 36.dp else 40.dp)
     val strength = LocalAnimationStrength.current
     val reduced = LocalReducedMotion.current
-    // On a phone the chosen tab shows its name for a moment when you arrive, then the name melts away with a jelly-like
-    // wobble and fade, which leaves the pill narrow and clear of the screen's edges.
+    // The chosen tab shows its name for a moment when you arrive, then the name melts away (phone pill).
     var labelOn by remember { mutableStateOf(true) }
     LaunchedEffect(selectedIndex) { labelOn = true; delay(1600); labelOn = false }
-    val jelly = if (reduced) tween<IntSize>(120) else spring<IntSize>(
-        dampingRatio = AnimationStrength.damped(strength, 0.45f), stiffness = AnimationStrength.stiffer(strength, 300f),
+    val labelSpec: FiniteAnimationSpec<IntSize> = if (reduced) tween(120) else spring(
+        dampingRatio = AnimationStrength.damped(strength, Jelly.CapsuleDamping), stiffness = AnimationStrength.stiffer(strength, Jelly.CapsuleStiffness),
     )
-    val surface = @Composable {
+
+    // Where each tab sits along the pill, so the one capsule can glide between them.
+    val bounds = remember { mutableStateMapOf<Int, Rect>() }
+    val target = bounds[selectedIndex]
+    val pos = remember { Animatable(0f) }
+    val extent = remember { Animatable(0f) }
+    var placed by remember { mutableStateOf(false) }
+    LaunchedEffect(target, vertical, reduced, strength) {
+        val t = target ?: return@LaunchedEffect
+        val to = if (vertical) t.top else t.left
+        val size = if (vertical) t.height else t.width
+        if (!placed || reduced) {
+            pos.snapTo(to); extent.snapTo(size); placed = true
+        } else {
+            val spec = spring<Float>(AnimationStrength.damped(strength, Jelly.CapsuleDamping), AnimationStrength.stiffer(strength, Jelly.CapsuleStiffness))
+            coroutineScope {
+                launch { pos.animateTo(to, spec) }
+                launch { extent.animateTo(size, spec) }
+            }
+        }
+    }
+
+    Box(modifier) {
         Surface(
             shape = shape, color = colors.surfaceContainerHigh, tonalElevation = 3.dp,
             modifier = Modifier.shadow(10.dp, shape, ambientColor = colors.primary.copy(alpha = 0.25f), spotColor = colors.primary.copy(alpha = 0.25f)),
         ) {
-            if (vertical) {
-                Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    items.forEachIndexed { i, item -> PillTab(item, i == selectedIndex, vertical = true) { onSelect(i) } }
+            Box(if (vertical) Modifier.padding(8.dp) else Modifier.padding(horizontal = 6.dp, vertical = 8.dp)) {
+                if (placed) {
+                    val extentDp = with(density) { extent.value.coerceAtLeast(0f).toDp() }
+                    Box(
+                        Modifier
+                            .offset { if (vertical) IntOffset(0, pos.value.roundToInt()) else IntOffset(pos.value.roundToInt(), 0) }
+                            .then(if (vertical) Modifier.width(72.dp).height(extentDp) else Modifier.height(48.dp).width(extentDp))
+                            .graphicsLayer {
+                                // Thins across while it moves fast, like jelly being stretched.
+                                val speedDpPerSecond = abs(pos.velocity) / density.density
+                                val thin = if (reduced) 0f else min(Jelly.StretchMax, speedDpPerSecond / 100f * Jelly.StretchPerSpeed)
+                                if (vertical) scaleX = 1f - thin else scaleY = 1f - thin
+                            }
+                            .clip(RoundedCornerShape(28.dp))
+                            .background(colors.primaryContainer),
+                    )
                 }
-            } else {
-                Row(Modifier.padding(horizontal = 6.dp, vertical = 8.dp).animateContentSize(jelly), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    items.forEachIndexed { i, item -> PillTab(item, i == selectedIndex, vertical = false, showLabel = i == selectedIndex && labelOn, sizeSpec = jelly) { onSelect(i) } }
+                if (vertical) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        items.forEachIndexed { i, item ->
+                            PillTab(item, i == selectedIndex, vertical = true, showLabel = false, labelSpec = labelSpec, onBounds = { bounds[i] = it }) { onSelect(i) }
+                        }
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        items.forEachIndexed { i, item ->
+                            PillTab(item, i == selectedIndex, vertical = false, showLabel = i == selectedIndex && labelOn, labelSpec = labelSpec, onBounds = { bounds[i] = it }) { onSelect(i) }
+                        }
+                    }
                 }
             }
         }
     }
-    Box(modifier) { surface() }
 }
 
 @Composable
-private fun PillTab(item: PillItem, selected: Boolean, vertical: Boolean, showLabel: Boolean = false, sizeSpec: FiniteAnimationSpec<IntSize> = spring(), onClick: () -> Unit) {
+private fun PillTab(
+    item: PillItem,
+    selected: Boolean,
+    vertical: Boolean,
+    showLabel: Boolean,
+    labelSpec: FiniteAnimationSpec<IntSize>,
+    onBounds: (Rect) -> Unit,
+    onClick: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
+    val strength = LocalAnimationStrength.current
+    val reduced = LocalReducedMotion.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val reduced = LocalReducedMotion.current
-    val scale by animateFloatAsState(if (pressed && !reduced) 0.9f else 1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium), label = "pillPress")
-    val tabShape = RoundedCornerShape(28.dp)
+    // Squishes while held down and springs back with a wobble when let go.
+    val release = spring<Float>(AnimationStrength.damped(strength, Jelly.ReleaseDamping), AnimationStrength.stiffer(strength, Jelly.ReleaseStiffness))
+    val scaleX by animateFloatAsState(if (pressed && !reduced) Jelly.PressX else 1f, release, label = "pillPressX")
+    val scaleY by animateFloatAsState(if (pressed && !reduced) Jelly.PressY else 1f, release, label = "pillPressY")
+    // The icon pops up from small when its tab is picked.
+    val pop = remember { Animatable(1f) }
+    LaunchedEffect(selected, reduced) {
+        if (selected && !reduced) {
+            pop.snapTo(Jelly.IconPopFrom)
+            pop.animateTo(1f, spring(AnimationStrength.damped(strength, Jelly.IconPopDamping), AnimationStrength.stiffer(strength, Jelly.IconPopStiffness)))
+        } else pop.snapTo(1f)
+    }
     Box(
-        Modifier.graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(tabShape)
-            .background(if (selected) colors.primaryContainer else Color.Transparent)
+        Modifier
+            .onGloballyPositioned { c -> onBounds(Rect(c.positionInParent(), c.size.toSize())) }
+            .graphicsLayer { this.scaleX = scaleX; this.scaleY = scaleY }
+            .clip(RoundedCornerShape(28.dp))
             .clickable(interactionSource = interaction, indication = null, role = Role.Tab, onClick = onClick)
-            .semantics { this.selected = selected; contentDescription = item.label }
-            .animateContentSize(sizeSpec),
+            .semantics { this.selected = selected; contentDescription = item.label },
         contentAlignment = Alignment.Center,
     ) {
         val tint = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant
         if (vertical) {
             Column(Modifier.width(72.dp).padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Icon(item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+                Icon(item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp).graphicsLayer { this.scaleX = pop.value; this.scaleY = pop.value })
                 Text(item.label, style = MaterialTheme.typography.labelSmall, color = tint, maxLines = 1, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
             }
         } else {
             Row(Modifier.height(48.dp).padding(horizontal = if (showLabel) 14.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+                Icon(item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp).graphicsLayer { this.scaleX = pop.value; this.scaleY = pop.value })
                 // The name fades and the capsule shrinks around it with the jelly spring, instead of cutting off.
                 AnimatedVisibility(
                     visible = showLabel,
-                    enter = fadeIn(tween(180)) + expandHorizontally(sizeSpec as FiniteAnimationSpec<IntSize>),
-                    exit = fadeOut(tween(200)) + shrinkHorizontally(sizeSpec as FiniteAnimationSpec<IntSize>),
+                    enter = fadeIn(tween(180)) + expandHorizontally(labelSpec),
+                    exit = fadeOut(tween(200)) + shrinkHorizontally(labelSpec),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Spacer(Modifier.width(8.dp))

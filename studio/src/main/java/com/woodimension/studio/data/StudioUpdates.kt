@@ -120,6 +120,13 @@ data class StudioReleaseNotes(val version: String, val date: String, val summary
 
 val StudioReleaseHistory = listOf(
     StudioReleaseNotes(
+        "0.1.5", "2026-12-01", "A jelly navigation pill, and pull down to reload the Overview.",
+        listOf(
+            StudioChange("Jelly pill", "One capsule now springs from tab to tab, thinning as it moves fast and overshooting a little. Tabs squish when pressed, spring back, and the icon pops when you pick it. Same numbers as the Woodimension app's Jelly pill, tuned by Animation strength."),
+            StudioChange("Pull to reload", "Pull the Overview down to reload it. The page stays on screen while it updates. The Refresh button is gone."),
+        ),
+    ),
+    StudioReleaseNotes(
         "0.1.4", "2026-12-01", "Slide or Fade, animation strength, and a navigation pill that fits.",
         listOf(
             StudioChange("Slide or Fade", "Settings › Appearance › Motion: choose how screens change. Fade is a plain cross-fade; Slide is the Woodimension app's slide."),

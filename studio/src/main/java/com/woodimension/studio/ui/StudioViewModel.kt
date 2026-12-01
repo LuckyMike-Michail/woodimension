@@ -14,6 +14,7 @@ import com.woodimension.studio.data.Loadable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 
 /** Real order counts, read from the backend. */
@@ -37,12 +38,26 @@ class StudioViewModel(
         viewModelScope.launch { auth.resume() }
     }
 
+    private val _refreshing = MutableStateFlow(false)
+    /** True while the Overview is being reloaded (drives the pull-to-refresh spinner). */
+    val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
+
+    /**
+     * Reloads the Overview. What is already on screen stays until the new answers arrive (only a screen with nothing yet
+     * shows a spinner), so pulling down to refresh doesn't blank the page.
+     */
     fun refresh() {
-        if (!cloud.isAvailable) return
-        _counts.value = Loadable.Loading
-        _status.value = Loadable.Loading
-        viewModelScope.launch { _status.value = checkBackend() }
-        viewModelScope.launch { _counts.value = loadCounts() }
+        if (!cloud.isAvailable || _refreshing.value) return
+        _refreshing.value = true
+        if (_counts.value !is Loadable.Loaded) _counts.value = Loadable.Loading
+        if (_status.value !is Loadable.Loaded) _status.value = Loadable.Loading
+        viewModelScope.launch {
+            val status = async { checkBackend() }
+            val counts = async { loadCounts() }
+            _status.value = status.await()
+            _counts.value = counts.await()
+            _refreshing.value = false
+        }
     }
 
     private suspend fun loadCounts(): Loadable<OrderCounts> = try {

@@ -34,6 +34,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -58,8 +60,11 @@ import com.woodimension.studio.ui.theme.ThemeChoice
 fun OverviewScreen(viewModel: StudioViewModel, cloud: StudioCloud, onOpen: (StudioSection) -> Unit = {}) {
     val counts by viewModel.counts.collectAsState()
     val status by viewModel.status.collectAsState()
+    val refreshing by viewModel.refreshing.collectAsState()
     val colors = MaterialTheme.colorScheme
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    // Pull the page down to reload it.
+    PullToRefreshBox(isRefreshing = refreshing, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         WoodBanner("Woodimension Studio", "Data source: ${cloud.environmentLabel}")
 
         BackendCard(status)
@@ -105,12 +110,11 @@ fun OverviewScreen(viewModel: StudioViewModel, cloud: StudioCloud, onOpen: (Stud
             style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp),
         )
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalButton(onClick = viewModel::refresh) {
-                Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text("  Refresh")
-            }
-        }
+        Text(
+            "Pull the page down to reload it.",
+            style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp),
+        )
+    }
     }
 }
 
