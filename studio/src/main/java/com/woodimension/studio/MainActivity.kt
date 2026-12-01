@@ -33,6 +33,8 @@ class MainActivity : ComponentActivity() {
                 textSize = app.settings.textSize,
                 font = app.settings.font,
                 boldText = app.settings.boldText,
+                pageTransition = app.settings.pageTransition,
+                animationStrength = app.settings.animationStrength,
             ) {
                 // Quality: the screen's full rate; Balanced: 60 fps; Performance: 30 fps.
                 FrameRateLimit(app.settings.performance) {

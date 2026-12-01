@@ -27,6 +27,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.woodimension.studio.ui.theme.LocalAnimationStrength
+import com.woodimension.studio.ui.theme.AnimationStrength
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -139,6 +153,15 @@ fun FloatingPill(
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(if (vertical) 36.dp else 40.dp)
+    val strength = LocalAnimationStrength.current
+    val reduced = LocalReducedMotion.current
+    // On a phone the chosen tab shows its name for a moment when you arrive, then the name melts away with a jelly-like
+    // wobble and fade, which leaves the pill narrow and clear of the screen's edges.
+    var labelOn by remember { mutableStateOf(true) }
+    LaunchedEffect(selectedIndex) { labelOn = true; delay(1600); labelOn = false }
+    val jelly = if (reduced) tween<IntSize>(120) else spring<IntSize>(
+        dampingRatio = AnimationStrength.damped(strength, 0.45f), stiffness = AnimationStrength.stiffer(strength, 300f),
+    )
     val surface = @Composable {
         Surface(
             shape = shape, color = colors.surfaceContainerHigh, tonalElevation = 3.dp,
@@ -149,8 +172,8 @@ fun FloatingPill(
                     items.forEachIndexed { i, item -> PillTab(item, i == selectedIndex, vertical = true) { onSelect(i) } }
                 }
             } else {
-                Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp).animateContentSize(spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow)), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    items.forEachIndexed { i, item -> PillTab(item, i == selectedIndex, vertical = false) { onSelect(i) } }
+                Row(Modifier.padding(horizontal = 6.dp, vertical = 8.dp).animateContentSize(jelly), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    items.forEachIndexed { i, item -> PillTab(item, i == selectedIndex, vertical = false, showLabel = i == selectedIndex && labelOn, sizeSpec = jelly) { onSelect(i) } }
                 }
             }
         }
@@ -159,7 +182,7 @@ fun FloatingPill(
 }
 
 @Composable
-private fun PillTab(item: PillItem, selected: Boolean, vertical: Boolean, onClick: () -> Unit) {
+private fun PillTab(item: PillItem, selected: Boolean, vertical: Boolean, showLabel: Boolean = false, sizeSpec: FiniteAnimationSpec<IntSize> = spring(), onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -172,7 +195,7 @@ private fun PillTab(item: PillItem, selected: Boolean, vertical: Boolean, onClic
             .background(if (selected) colors.primaryContainer else Color.Transparent)
             .clickable(interactionSource = interaction, indication = null, role = Role.Tab, onClick = onClick)
             .semantics { this.selected = selected; contentDescription = item.label }
-            .animateContentSize(spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMediumLow)),
+            .animateContentSize(sizeSpec),
         contentAlignment = Alignment.Center,
     ) {
         val tint = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant
@@ -182,11 +205,18 @@ private fun PillTab(item: PillItem, selected: Boolean, vertical: Boolean, onClic
                 Text(item.label, style = MaterialTheme.typography.labelSmall, color = tint, maxLines = 1, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
             }
         } else {
-            Row(Modifier.height(48.dp).padding(horizontal = if (selected) 18.dp else 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.height(48.dp).padding(horizontal = if (showLabel) 14.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
-                if (selected) {
-                    Spacer(Modifier.width(8.dp))
-                    Text(item.label, style = MaterialTheme.typography.labelLarge, color = tint, maxLines = 1, fontWeight = FontWeight.Bold)
+                // The name fades and the capsule shrinks around it with the jelly spring, instead of cutting off.
+                AnimatedVisibility(
+                    visible = showLabel,
+                    enter = fadeIn(tween(180)) + expandHorizontally(sizeSpec as FiniteAnimationSpec<IntSize>),
+                    exit = fadeOut(tween(200)) + shrinkHorizontally(sizeSpec as FiniteAnimationSpec<IntSize>),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(item.label, style = MaterialTheme.typography.labelLarge, color = tint, maxLines = 1, softWrap = false, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }

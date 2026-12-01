@@ -2,6 +2,9 @@ package com.woodimension.studio.ui
 
 import android.content.Context
 import androidx.compose.runtime.getValue
+import com.woodimension.studio.ui.theme.StudioPageTransition
+import com.woodimension.studio.ui.theme.MAX_ANIMATION_STRENGTH
+import com.woodimension.studio.ui.theme.DEFAULT_ANIMATION_STRENGTH
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.woodimension.studio.ui.theme.StudioFont
@@ -32,6 +35,13 @@ class StudioSettings(context: Context) {
     var boldText by mutableStateOf(prefs.getBoolean("bold_text", false))
         private set
     fun chooseBoldText(on: Boolean) { boldText = on; prefs.edit().putBoolean("bold_text", on).apply() }
+
+    var pageTransition by mutableStateOf(StudioPageTransition.entries.firstOrNull { it.name == prefs.getString("page_transition", null) } ?: StudioPageTransition.Fade)
+        private set
+    var animationStrength by mutableStateOf(prefs.getInt("animation_strength", DEFAULT_ANIMATION_STRENGTH).coerceIn(0, MAX_ANIMATION_STRENGTH))
+        private set
+    fun choosePageTransition(choice: StudioPageTransition) { pageTransition = choice; prefs.edit().putString("page_transition", choice.name).apply() }
+    fun chooseAnimationStrength(step: Int) { animationStrength = step.coerceIn(0, MAX_ANIMATION_STRENGTH); prefs.edit().putInt("animation_strength", animationStrength).apply() }
 
     fun choosePureBlack(on: Boolean) { pureBlack = on; prefs.edit().putBoolean("pure_black", on).apply() }
     fun chooseTextSize(size: TextSize) { textSize = size; prefs.edit().putString("text_size", size.name).apply() }

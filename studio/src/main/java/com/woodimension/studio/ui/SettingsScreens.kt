@@ -33,6 +33,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.woodimension.studio.ui.theme.MAX_ANIMATION_STRENGTH
+import com.woodimension.studio.ui.theme.StudioPageTransition
+import kotlin.math.roundToInt
+import androidx.compose.material3.Slider
 import com.woodimension.studio.ui.components.rememberFreshShape
 import com.woodimension.studio.ui.theme.LocalReducedMotion
 import com.woodimension.studio.ui.components.ShapeShuffleIndicator
@@ -178,6 +182,28 @@ private fun AppearanceSettings(settings: StudioSettings) {
     SectionTitle("Motion")
     Panel {
         SwitchRow("Reduce motion", "Instant changes instead of springy animations", settings.reduceMotion, settings::chooseReduceMotion)
+        Text("Page transitions", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+        Text(settings.pageTransition.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StudioPageTransition.entries.forEach { option ->
+                FilterChip(selected = settings.pageTransition == option, onClick = { settings.choosePageTransition(option) }, label = { Text(option.label) })
+            }
+        }
+        Text("Animation strength", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+        Text(
+            "How springy Studio's animations are, from Softer (no overshoot) to Rougher (more wobble). The middle keeps them as designed.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Slider(
+            value = settings.animationStrength.toFloat(),
+            onValueChange = { settings.chooseAnimationStrength(it.roundToInt()) },
+            valueRange = 0f..MAX_ANIMATION_STRENGTH.toFloat(), steps = MAX_ANIMATION_STRENGTH - 1,
+            modifier = Modifier.semantics { contentDescription = "Animation strength" },
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Softer", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Rougher", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

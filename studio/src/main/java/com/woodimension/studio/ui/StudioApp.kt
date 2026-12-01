@@ -147,7 +147,7 @@ private fun StudioShell(viewModel: StudioViewModel, cloud: StudioCloud, settings
                 FloatingPill(
                     items = items, selectedIndex = selected, vertical = wide,
                     onSelect = { i -> settingsPage = null; if (i == tabs.size) showMore = true else { section = tabs[i]; showMore = false } },
-                    modifier = if (wide) Modifier.align(Alignment.CenterStart).padding(start = 12.dp) else Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
+                    modifier = if (wide) Modifier.align(Alignment.CenterStart).padding(start = 12.dp) else Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
                 )
             }
         }

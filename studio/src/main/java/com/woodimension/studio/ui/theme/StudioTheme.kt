@@ -80,6 +80,8 @@ fun StudioTheme(
     textSize: TextSize = TextSize.Default,
     font: StudioFont = StudioFont.Rounded,
     boldText: Boolean = false,
+    pageTransition: StudioPageTransition = StudioPageTransition.Fade,
+    animationStrength: Int = DEFAULT_ANIMATION_STRENGTH,
     content: @Composable () -> Unit,
 ) {
     val dark = when (themeChoice) {
@@ -98,7 +100,10 @@ fun StudioTheme(
     val density = LocalDensity.current
     val scaledDensity = remember(density, textSize) { Density(density.density, density.fontScale * textSize.factor) }
     val typography = studioTypography(rememberStudioFontFamily(font), boldText)
-    CompositionLocalProvider(LocalReducedMotion provides reducedMotion, LocalDensity provides scaledDensity) {
+    CompositionLocalProvider(
+        LocalReducedMotion provides reducedMotion, LocalDensity provides scaledDensity,
+        LocalPageTransition provides pageTransition, LocalAnimationStrength provides animationStrength,
+    ) {
         MaterialTheme(
             colorScheme = finalScheme,
             shapes = StudioShapes,
