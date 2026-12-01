@@ -50,6 +50,13 @@ if (!hasReleaseSigning) {
     }
 }
 
+// ---- The real Firebase project (release builds) ------------------------------------------
+val firebaseProperties = Properties().apply {
+    providers.fileContents(layout.projectDirectory.file("firebase.properties"))
+        .asText.orNull?.let { load(it.reader()) }
+}
+fun firebaseValue(key: String): String = firebaseProperties.getProperty(key)?.trim().orEmpty()
+
 android {
     namespace = "com.woodimension.app"
     compileSdk = 37
@@ -73,6 +80,12 @@ android {
         versionCode = 14
         versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Woodimension's real Firebase project, for RELEASE builds only (debug always uses the local emulators).
+        // Public identifiers, not secrets, but kept out of the public repository: app/firebase.properties is git-ignored.
+        // Blank means "no online service": release then behaves exactly as before.
+        buildConfigField("String", "FIREBASE_PROJECT_ID", "\"${firebaseValue("projectId")}\"")
+        buildConfigField("String", "FIREBASE_APP_ID", "\"${firebaseValue("appId")}\"")
+        buildConfigField("String", "FIREBASE_API_KEY", "\"${firebaseValue("apiKey")}\"")
     }
 
     buildTypes {
@@ -111,6 +124,15 @@ android {
             "debug", "demo", "nonMinifiedDemo", "benchmarkDemo" -> kotlin.srcDir("src/demoData/java")
             "nonMinifiedRelease", "benchmarkRelease" -> kotlin.srcDir("src/release/java")
         }
+        // Firebase (the online backend) is compiled into DEBUG builds (local emulators) and RELEASE builds
+        // (the real project, only if app/firebase.properties is filled in). DEMO builds get a stub with no Firebase
+        // code at all, so a demo build can never reach real customer data. See docs/BACKEND_ARCHITECTURE.md.
+        when (name) {
+            // Online code: debug (local emulators) and release (the real project, once configured).
+            "debug", "release", "nonMinifiedRelease", "benchmarkRelease" -> kotlin.srcDir("src/cloud/java")
+            // Demo builds contain no Firebase at all.
+            "demo", "nonMinifiedDemo", "benchmarkDemo" -> kotlin.srcDir("src/noCloud/java")
+        }
     }
 
     compileOptions {
@@ -120,6 +142,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -210,6 +233,11 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work.runtime.ktx)
 
+    // The online backend's shared rules and names, and (debug builds only) the Firebase SDKs.
+    implementation(project(":shared"))
+    // Firebase goes to debug and release builds only (not `implementation`): demo builds must not contain it. The
+    // baseline-profile build types add their configurations later, so these are declared as they appear.
+
     // Installs the baseline profile on phones that sideload the APK (e.g. from GitHub).
     implementation(libs.androidx.profileinstaller)
 
@@ -219,4 +247,16 @@ dependencies {
     androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
+}
+
+val cloudConfigurations = setOf("debugImplementation", "releaseImplementation", "nonMinifiedReleaseImplementation", "benchmarkReleaseImplementation")
+configurations.configureEach {
+    val configuration = name
+    if (configuration in cloudConfigurations) {
+        project.dependencies.add(configuration, project.dependencies.platform(libs.firebase.bom.get()))
+        project.dependencies.addProvider(configuration, libs.firebase.auth)
+        project.dependencies.addProvider(configuration, libs.firebase.firestore)
+        project.dependencies.addProvider(configuration, libs.firebase.functions)
+        project.dependencies.addProvider(configuration, libs.firebase.messaging)
+    }
 }

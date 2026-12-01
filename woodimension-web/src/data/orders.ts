@@ -57,6 +57,10 @@ export interface OrderView {
   sample: boolean
   /** The browser request this came from, so it can be withdrawn. */
   requestId?: string
+  /** Read from Woodimension's online service (a real request), not a sample. */
+  online?: boolean
+  /** The customer can still cancel it (until Woodimension approves it). */
+  canCancel?: boolean
 }
 
 export const categoryOf = (o: OrderView): OrderCategory =>

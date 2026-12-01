@@ -80,7 +80,7 @@ import java.time.format.FormatStyle
 /** Plain (non-observable) holder for the last product shown on screen. */
 private class LastShown { var product: RegisteredProduct? = null }
 
-private val dateFormatter: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+private val dateFormatter: DateTimeFormatter = com.woodimension.app.ui.common.IrishDates.date
 
 @Composable
 fun OwnedProductScreen(

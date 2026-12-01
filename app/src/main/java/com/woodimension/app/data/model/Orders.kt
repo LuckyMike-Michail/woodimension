@@ -126,6 +126,14 @@ data class Order(
 
     val isConfirmedOrder: Boolean get() = stage.isConfirmedOrder && issue?.ends != true
 
+    /**
+     * The customer can withdraw a request that was sent online until Woodimension approves it (the server enforces
+     * the same: submitted, under review, or waiting for the customer). Never a sample, and never one sent as a PDF.
+     */
+    val canCancel: Boolean
+        get() = sentVia == RequestChannel.Service && !isSample && issue?.ends != true &&
+            (stage == OrderStage.Submitted || stage == OrderStage.UnderReview)
+
     /** "€12.00", or null until Woodimension confirms the price. */
     val confirmedPriceLabel: String?
         get() = confirmedPriceCents?.let { cents ->

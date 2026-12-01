@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Navigate } from '../App'
 import { ProductPreview } from '../components/ProductPreview'
 import { PageHeader } from '../components/ui'
-import { categories, categoryById, isStudioCategory, priceLabel, products, type Product } from '../data/catalogue'
+import { availabilityOf, categories, categoryById, isStudioCategory, productPriceLabel, products, type Product } from '../data/catalogue'
 
 export function Catalogue({ navigate }: { navigate: Navigate }) {
   const [filter, setFilter] = useState('all')
@@ -26,7 +26,7 @@ function ProductCard({ product, navigate }: { product: Product; navigate: Naviga
     <article className="product-card">
       <ProductPreview category={product.category} caption={false} />
       <div className="product-copy">
-        <div className="card-meta"><span className="tag forest">{product.seasonal ? 'Seasonal' : 'Made to order'}</span>{category && <span className="price">{priceLabel(category)}</span>}</div>
+        <div className="card-meta"><span className="tag forest">{availabilityOf(product).label}</span>{productPriceLabel(product, category) && <span className="price">{productPriceLabel(product, category)}</span>}</div>
         <h3>{product.name}</h3>
         <p>{product.tagline}</p>
         <div className="product-links">

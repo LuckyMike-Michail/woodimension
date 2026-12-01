@@ -14,6 +14,12 @@ import { allOrders } from './Orders'
  */
 export function Order({ reference, data, navigate }: { reference?: string; data: AppData; navigate: Navigate }) {
   const order = allOrders(data).find((o) => o.reference === reference)
+  const online = data.cloud.online
+  const refresh = data.cloud.refresh
+  const [cancelling, setCancelling] = useState(false)
+  const [problem, setProblem] = useState<string>()
+  // Opened straight from a link, the orders may not be loaded yet.
+  useEffect(() => { if (online && !order) void refresh() }, [online, order, refresh])
   // Stages reached since the last visit fill in one by one (remembered per order in this browser).
   const [animateFrom] = useState(() => readPref<Record<string, number>>('seenStages', {})[reference ?? ''] ?? -1)
   useEffect(() => {
@@ -21,6 +27,9 @@ export function Order({ reference, data, navigate }: { reference?: string; data:
     const seen = readPref<Record<string, number>>('seenStages', {})
     if (seen[order.reference] !== order.stage) writePref('seenStages', { ...seen, [order.reference]: order.stage })
   }, [order])
+  if (!order && online && data.cloud.status !== 'error' && data.cloud.status !== 'ready') {
+    return <div className="page"><p className="muted-note" role="status">Loading your order…</p></div>
+  }
   if (!order) {
     return (
       <div className="page">
@@ -43,6 +52,14 @@ export function Order({ reference, data, navigate }: { reference?: string; data:
   ]
   const reached = new Set(order.events.filter((e) => e.stage !== undefined).map((e) => e.stage))
   const upcoming = closed ? [] : STAGES.map((s, i) => ({ s, i })).filter(({ i }) => i > order.stage && !reached.has(i))
+  const cancelOnline = async () => {
+    if (!confirm(`Cancel the request for ${order.productName}? Woodimension will be told you don’t want this made. You can send a new request any time.`)) return
+    setCancelling(true)
+    setProblem(undefined)
+    const result = await data.cloud.cancel(order.reference)
+    setCancelling(false)
+    if (!result.ok) setProblem(result.message)
+  }
   const withdraw = () => {
     if (order.requestId && confirm(`Withdraw the request for ${order.productName}? It’s only kept in this browser.`)) {
       data.withdrawRequest(order.requestId)
@@ -55,7 +72,7 @@ export function Order({ reference, data, navigate }: { reference?: string; data:
       <div className="product-layout">
         <div className="product-hero"><ProductPreview design={order.design} large /></div>
         <div className="product-info">
-          <p className="demo-note">{order.sample ? 'Sample order from the Android demo build. It shows how tracking looks; it isn’t a real order.' : 'Your request, kept in this browser as a sample. It isn’t sent to Woodimension, so it stays at the first stage.'}</p>
+          {!order.online && <p className="demo-note">{order.sample ? 'Sample order from the Android demo build. It shows how tracking looks; it isn’t a real order.' : 'Your request, kept in this browser as a sample. It isn’t sent to Woodimension, so it stays at the first stage.'}</p>}
           <section className="card status-card" aria-labelledby="order-status">
             <span className="eyebrow">{order.productName}</span>
             <h1 id="order-status">{statusLabel(order)}</h1>
@@ -88,6 +105,13 @@ export function Order({ reference, data, navigate }: { reference?: string; data:
             </ol>
           </section>
           {order.requestId && <button className="text-link danger" onClick={withdraw}>Withdraw request</button>}
+          {order.online && order.canCancel && (
+            <>
+              {problem && <p className="problems" role="alert">{problem}</p>}
+              <button className="button" onClick={() => void cancelOnline()} disabled={cancelling}>{cancelling ? 'Cancelling…' : 'Cancel this request'}</button>
+            </>
+          )}
+          {order.online && <p className="muted-note">Progress here only changes when Woodimension updates your order. Payment isn’t taken in the app.</p>}
         </div>
       </div>
     </div>

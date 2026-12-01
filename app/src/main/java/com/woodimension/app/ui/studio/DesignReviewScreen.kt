@@ -340,7 +340,12 @@ private fun ReviewContent(state: DesignReviewUiState, design: Design, viewModel:
             when (val availability = state.availability) {
                 is ServiceAvailability.NotConfigured -> DemoNotice(availability.reason)
                 ServiceAvailability.Sample -> DemoNotice("Demo build: the request goes to a sample service on this phone, not to Woodimension.")
-                ServiceAvailability.Available -> Unit
+                ServiceAvailability.Available -> Text(
+                    "Pressing Send sends this design and your note to Woodimension's online service, with a random guest identity (no name, email or phone number). " +
+                        "Please don't put personal details in the note. See Profile › Privacy information.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             state.problems.forEach { problem ->
                 Text("•  $problem", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)

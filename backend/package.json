@@ -1,0 +1,23 @@
+{
+  "name": "woodimension-backend",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Woodimension's Firebase backend: security rules, Cloud Functions and emulator setup. Emulator-only until the owner approves a real Firebase project and billing.",
+  "type": "module",
+  "scripts": {
+    "emulators": "firebase emulators:start --project demo-woodimension",
+    "test": "firebase emulators:exec --only auth,firestore,storage,functions --project demo-woodimension \"vitest run --dir tests --no-file-parallelism\"",
+    "test:functions": "npm --prefix functions test",
+    "test:all": "npm run test:functions && npm test",
+    "pretest": "npm --prefix functions run build",
+    "seed": "node scripts/seed-emulator.mjs"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "firebase": "13.4.0",
+    "firebase-tools": "15.37.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "firebase-admin": "14.5.1"
+  }
+}

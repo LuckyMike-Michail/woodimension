@@ -233,7 +233,7 @@ fun NavigationBarScreen(
                 }
                 Text(
                     "Side stands the bar upright at one end of your sideways phone: Top keeps it by the camera, Bottom " +
-                        "at the other end, away from it. It follows the phone as you turn it. Tablets always use the side rail.",
+                        "at the other end, away from it. It follows the phone as you turn it. On a tablet, the floating bar follows this too; the Classic style uses the side rail.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 28.dp, end = 28.dp, top = 12.dp),

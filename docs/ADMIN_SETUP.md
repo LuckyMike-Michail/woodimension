@@ -1,6 +1,11 @@
-# Administration setup (outstanding work)
+# Administration setup
 
-**Status: not built.** The Android app contains only the customer side. Everything below has to
+> **Update (30 Nov 2026):** a Firebase-based design and a Phase 1 implementation now exist, run only
+> against local emulators: see [BACKEND_ARCHITECTURE.md](BACKEND_ARCHITECTURE.md) and the `studio/`
+> and `backend/` folders. The text below is the original requirements list; where it suggests a
+> hand-built REST server, the Firebase design replaces it. Nothing is deployed.
+
+**Original status: not built.** The Android app contains only the customer side. Everything below has to
 be created on a server, and nothing was deployed, purchased or registered for this release. No
 admin screen, hidden button, admin flag, key or password exists in the app, and none should.
 

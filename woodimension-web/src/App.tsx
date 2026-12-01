@@ -7,6 +7,7 @@ import { navKind, revealOnScroll, transitionPage } from './motion'
 import { normalizeDesign, type Design } from './data/design'
 import { normalizePassport, type Passport } from './data/passport'
 import { normalizeRequest, type SampleRequest } from './data/request'
+import { useCloud, type Cloud } from './cloud/useCloud'
 import { Request } from './screens/Request'
 import { Order } from './screens/Order'
 import { Piece } from './screens/Piece'
@@ -55,6 +56,8 @@ export interface AppData {
   addRequest: (request: SampleRequest) => void
   withdrawRequest: (id: string) => void
   persist: PersistState
+  /** Woodimension's online service: real requests and orders, and the published catalogue. */
+  cloud: Cloud
 }
 
 const toRequests = (list: unknown) => (Array.isArray(list) ? list.map(normalizeRequest).filter((r): r is SampleRequest => !!r) : [])
@@ -71,6 +74,7 @@ export function App() {
   const [designs, setDesigns] = useState<Design[]>([])
   const [passports, setPassports] = useState<Passport[]>([])
   const [requests, setRequests] = useState<SampleRequest[]>([])
+  const cloud = useCloud()
   const [shelf, setShelfState] = useState<Record<string, number>>(() => readPref('shelfSlots', {}))
   const [storageReady, setStorageReady] = useState(false)
   const [persist, setPersist] = useState<PersistState>('unsupported')
@@ -205,6 +209,7 @@ export function App() {
     requests,
     addRequest: (request) => { setRequests((list) => [request, ...list]); askToKeep() },
     withdrawRequest: (id) => setRequests((list) => list.filter((r) => r.id !== id)),
+    cloud,
   }
 
   return (

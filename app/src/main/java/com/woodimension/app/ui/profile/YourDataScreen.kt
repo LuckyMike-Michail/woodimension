@@ -239,7 +239,7 @@ fun YourDataScreen(onBack: () -> Unit, viewModel: YourDataViewModel = viewModel(
                 title = { Text("Restore this file?") },
                 text = {
                     Text(
-                        "Made ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(s.exportedAt))} by Woodimension ${s.appVersion}.\n\n" +
+                        "Made ${com.woodimension.app.ui.common.IrishDates.dateTimeInstance().format(Date(s.exportedAt))} by Woodimension ${s.appVersion}.\n\n" +
                             "${s.designs} designs\n${s.pieces} pieces, ${s.shelved} on shelves\n${s.passports} passports\n${s.badges} badges unlocked\n${s.orders} orders\n${s.settings} settings\n\n" +
                             if (s.includesCodes) "Includes private registration codes." else "Registration codes aren't in this file; pieces come back without them.",
                     )

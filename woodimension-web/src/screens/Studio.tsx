@@ -183,7 +183,9 @@ export function Studio({ params, data, navigate, storageReady }: { params: strin
       </div>
       <section className="studio-note">
         <strong>Design to Reality</strong>
-        <span>Save a design, then choose Review & request to see how it would become a manufacturing request. In the web preview a request stays in this browser as a sample; “Export file” saves a design file you can share for review. Nothing is submitted or confirmed.</span>
+        <span>{data.cloud.online
+          ? 'Save a design, then choose Review & request to send it to Woodimension as a manufacturing request. It stays a request until Woodimension approves it and confirms the price; no payment is taken. “Export file” saves a design file you can share for review.'
+          : 'Save a design, then choose Review & request to see how it would become a manufacturing request. In the web preview a request stays in this browser as a sample; “Export file” saves a design file you can share for review. Nothing is submitted or confirmed.'}</span>
       </section>
     </div>
   )

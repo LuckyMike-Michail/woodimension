@@ -123,6 +123,21 @@ class OrderRepository(
         }
     }
 
+    /** Withdraws a request that hasn't been approved yet, then fetches the order again so the screen shows what the server has. */
+    suspend fun cancel(order: Order): RemoteResult<Unit> {
+        if (!order.canCancel) return RemoteResult.Rejected("This request can't be cancelled any more.")
+        val result = try {
+            service.cancel(order.reference)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppErrorLog.record("Order cancel", e)
+            RemoteResult.ServerError(e.javaClass.simpleName)
+        }
+        if (result is RemoteResult.Success) refresh()
+        return result
+    }
+
     /**
      * Keeps a request that was emailed or saved as a PDF (while the online service isn't set
      * up) in My orders, at "Design submitted". It never moves on by itself: only Woodimension's

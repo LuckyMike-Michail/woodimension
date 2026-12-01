@@ -3,19 +3,23 @@ import type { AppData, Navigate } from '../App'
 import { Icon } from '../components/Icons'
 import { ProductPreview } from '../components/ProductPreview'
 import { Empty } from '../components/ui'
-import { categoryById, DIMENSIONS_LABEL, priceLabel } from '../data/catalogue'
+import { categoryById, DIMENSIONS_LABEL, productPriceLabel } from '../data/catalogue'
 import { newId, newOrderReference } from '../data/design'
 import { customisationRows, MAX_INSTRUCTIONS, productFor, requestProblems } from '../data/request'
 
 /**
  * Review & request, like the Android app's DesignReviewScreen: check a saved design, add
- * instructions, confirm it's a request and not an order, and request manufacturing. With no
- * Woodimension service on the web, the request is kept in this browser as a sample.
+ * instructions, confirm it's a request and not an order, and request manufacturing. It is sent to Woodimension's
+ * online service, and shown as sent only once the service has confirmed it (offline, nothing is sent and the
+ * person is told). A build without the online service keeps the request in this browser as a sample.
  */
 export function Request({ designId, data, navigate }: { designId?: string; data: AppData; navigate: Navigate }) {
   const design = data.designs.find((d) => d.id === designId)
   const [instructions, setInstructions] = useState('')
   const [understood, setUnderstood] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [problem, setProblem] = useState<string>()
+  const online = data.cloud.online
   const fieldId = useId()
   if (!design) {
     return (
@@ -29,16 +33,25 @@ export function Request({ designId, data, navigate }: { designId?: string; data:
   const product = productFor(design)
   const category = categoryById(design.category)
   const problems = requestProblems(design)
-  const canSend = problems.length === 0 && understood
+  const canSend = problems.length === 0 && understood && !sending
   const facts: [string, string][] = [
     ['Design reference', design.reference],
     ['Material', 'Birch wood'],
-    ['Dimensions', DIMENSIONS_LABEL],
-    ['Estimated price', category ? `${priceLabel(category)} (catalogue range; Woodimension confirms the final price)` : 'Confirmed by Woodimension'],
+    ['Dimensions', product?.dimensions ?? DIMENSIONS_LABEL],
+    ['Estimated price', (product ? productPriceLabel(product, category) : undefined) ? `${productPriceLabel(product!, category)} (catalogue range; Woodimension confirms the final price)` : 'Confirmed by Woodimension'],
     ...customisationRows(design),
   ]
-  const send = () => {
+  const send = async () => {
     if (!canSend) return
+    if (online) {
+      setSending(true)
+      setProblem(undefined)
+      const result = await data.cloud.send(design, instructions.trim())
+      setSending(false)
+      if (result.ok) navigate(`orders/sent/${result.value}`)
+      else setProblem(result.message)
+      return
+    }
     const reference = newOrderReference()
     data.addRequest({ id: newId(), reference, design, instructions: instructions.trim(), sentAt: new Date().toISOString() })
     navigate(`orders/sent/${reference}`)
@@ -65,9 +78,12 @@ export function Request({ designId, data, navigate }: { designId?: string; data:
             <input type="checkbox" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} />
             <span>I understand this is a request, not an order. Woodimension checks the design and how it can be made, and confirms the final price before anything is made. No payment is taken.</span>
           </label>
-          <p className="demo-note">Web preview: the request is kept in this browser as a sample. It isn’t sent to Woodimension and won’t move on by itself.</p>
+          {online
+            ? <p className="muted-note">Pressing Send sends this design and your note to Woodimension’s online service, with a random guest identity (no name, email or phone number). Please don’t put personal details in the note.</p>
+            : <p className="demo-note">Web preview: the request is kept in this browser as a sample. It isn’t sent to Woodimension and won’t move on by itself.</p>}
           {problems.length > 0 && <ul className="problems" role="alert">{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
-          <button className="button primary request-send" onClick={send} disabled={!canSend}><Icon name="forward" />Request manufacturing</button>
+          {problem && <p className="problems" role="alert">{problem}</p>}
+          <button className="button primary request-send" onClick={send} disabled={!canSend}><Icon name="forward" />{sending ? 'Sending request…' : 'Request manufacturing'}</button>
         </div>
       </div>
     </div>

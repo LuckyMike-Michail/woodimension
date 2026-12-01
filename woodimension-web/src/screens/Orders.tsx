@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { AppData, Navigate } from '../App'
 import { OrderProgress } from '../components/OrderProgress'
 import { ProductPreview } from '../components/ProductPreview'
@@ -9,11 +9,15 @@ import { CATEGORIES, categoryOf, formatDate, requestAsOrder, sampleOrders, statu
 /**
  * My Orders, like the app's: requests and orders grouped by where they are (Awaiting approval,
  * Active, Ready for collection, Completed, Cancelled or declined), each opening its tracking
- * page. Your requests from this browser come first; the app's demo samples can be hidden.
+ * page. Online, these are your real requests, read from Woodimension's service; without it, requests from this
+ * browser come first and the app's demo samples can be hidden.
  */
 export function Orders({ sent, data, navigate }: { sent?: string; data: AppData; navigate: Navigate }) {
   const [showSamples, setShowSamplesState] = useState(() => readPref('showSampleOrders', true))
   const setShowSamples = (on: boolean) => { setShowSamplesState(on); writePref('showSampleOrders', on) }
+  const online = data.cloud.online
+  const refresh = data.cloud.refresh
+  useEffect(() => { if (online) void refresh() }, [online, refresh])
   const all = useMemo(() => allOrders(data, showSamples), [data, showSamples])
   const counts = useMemo(() => Object.fromEntries(CATEGORIES.map((c) => [c, all.filter((o) => categoryOf(o) === c).length])) as Record<OrderCategory, number>, [all])
   const [picked, setPicked] = useState<OrderCategory | null>(null)
@@ -22,13 +26,26 @@ export function Orders({ sent, data, navigate }: { sent?: string; data: AppData;
   return (
     <div className="page">
       <PageHeader kicker="My Orders" title="From idea to made object" copy="Requests become orders only once Woodimension approves the design, how it’s made and the final price. Only Woodimension moves an order on." />
-      {sent && data.requests.some((r) => r.reference === sent) && (
+      {online && sent && data.cloud.orders.some((o) => o.reference === sent) && (
+        <div className="toast sent-toast" role="status">✓ Request {sent} sent to Woodimension. It’s waiting for approval.</div>
+      )}
+      {!online && sent && data.requests.some((r) => r.reference === sent) && (
         <div className="toast sent-toast" role="status">✓ Request {sent} made. It’s waiting for approval (a sample in this browser).</div>
       )}
-      <div className="demo-switch">
-        <span><strong>Show sample orders</strong><small>Examples from the Android demo build, to show how tracking looks. They never move on.</small></span>
-        <Toggle checked={showSamples} onChange={setShowSamples} label="Show sample orders" />
-      </div>
+      {online ? (
+        <div className="demo-switch" role="status">
+          <span>
+            <strong>{data.cloud.status === 'loading' ? 'Checking for updates…' : data.cloud.status === 'error' ? 'Couldn’t check for updates' : 'Up to date'}</strong>
+            <small>{data.cloud.status === 'error' ? data.cloud.error : 'Your requests and orders are read from Woodimension. They only change when Woodimension updates them.'}</small>
+          </span>
+          <button className="button" onClick={() => void refresh()} disabled={data.cloud.status === 'loading'}>Check again</button>
+        </div>
+      ) : (
+        <div className="demo-switch">
+          <span><strong>Show sample orders</strong><small>Examples from the Android demo build, to show how tracking looks. They never move on.</small></span>
+          <Toggle checked={showSamples} onChange={setShowSamples} label="Show sample orders" />
+        </div>
+      )}
       <div className="chip-row order-tabs" role="tablist" aria-label="Order groups">
         {CATEGORIES.map((c) => (
           <button key={c} role="tab" aria-selected={c === category} className={c === category ? 'chip selected' : 'chip'} onClick={() => setPicked(c)}>
@@ -49,6 +66,7 @@ export function Orders({ sent, data, navigate }: { sent?: string; data: AppData;
 }
 
 export function allOrders(data: AppData, withSamples = true): OrderView[] {
+  if (data.cloud.online) return data.cloud.orders
   return [...data.requests.map(requestAsOrder), ...(withSamples ? sampleOrders() : [])]
 }
 

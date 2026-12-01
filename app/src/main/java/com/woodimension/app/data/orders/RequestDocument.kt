@@ -95,7 +95,7 @@ data class RequestDocument(
         y += 26f
         c.drawText("Manufacturing request", margin, y, TextPaint(bold).apply { textSize = 22f })
         y += 18f
-        c.drawText("$reference · ${createdAt.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT))}", margin, y, TextPaint(text).apply { color = muted })
+        c.drawText("$reference · ${createdAt.format(com.woodimension.app.ui.common.IrishDates.dateTime)}", margin, y, TextPaint(text).apply { color = muted })
         y += 20f
 
         if (preview != null) {

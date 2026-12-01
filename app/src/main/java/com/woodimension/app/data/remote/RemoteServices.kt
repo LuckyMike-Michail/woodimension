@@ -73,6 +73,9 @@ interface OrderService {
 
     /** This customer's orders, and only theirs (the server enforces that). */
     suspend fun myOrders(): RemoteResult<List<Order>>
+
+    /** Withdraws one of this customer's own requests, until Woodimension has approved it. */
+    suspend fun cancel(reference: String): RemoteResult<Unit> = RemoteResult.NotConfigured
 }
 
 /** Community polls. Votes are anonymous; one per customer, enforced by the server. */
@@ -82,6 +85,23 @@ interface PollService {
     suspend fun polls(): RemoteResult<List<Poll>>
 
     suspend fun vote(vote: Vote): RemoteResult<Poll>
+}
+
+/**
+ * Push messages from Woodimension (news, polls, order updates). The customer's notification switches decide what the
+ * phone signs up for; nothing is registered until Android's notification permission has been granted.
+ */
+interface PushRegistrar {
+    /** False when this build can't receive push messages (demo builds, debug builds, release without a project). */
+    val isAvailable: Boolean
+
+    /** Makes the phone's sign-ups match [preferences]: joins or leaves the news/polls topics, saves or deletes its order address. */
+    suspend fun sync(preferences: com.woodimension.app.data.model.NotificationPreferences, permissionGranted: Boolean)
+}
+
+object NoPushRegistrar : PushRegistrar {
+    override val isAvailable: Boolean = false
+    override suspend fun sync(preferences: com.woodimension.app.data.model.NotificationPreferences, permissionGranted: Boolean) = Unit
 }
 
 private const val NoServerReason =

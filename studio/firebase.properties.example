@@ -1,0 +1,7 @@
+# Copy to firebase.properties and fill in from the Firebase Console (Project settings > Your apps) or
+# `npx firebase apps:sdkconfig ANDROID <app id> --project <project>`. Release builds only: debug builds
+# always use the local emulators.
+projectId=
+appId=
+apiKey=
+googleWebClientId=

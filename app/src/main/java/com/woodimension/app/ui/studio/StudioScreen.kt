@@ -743,7 +743,7 @@ private fun ShapeGlyph(shape: DesignShape) {
     }
 }
 
-private val updatedFormatter: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+private val updatedFormatter: DateTimeFormatter = com.woodimension.app.ui.common.IrishDates.date
 
 @Composable
 private fun SavedDesignsSheet(

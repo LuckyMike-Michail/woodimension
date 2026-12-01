@@ -69,7 +69,7 @@ class AchievementDetailViewModel(savedStateHandle: SavedStateHandle, achievement
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AchievementDetailUiState())
 }
 
-private val unlockedFormat: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG)
+private val unlockedFormat: DateTimeFormatter = com.woodimension.app.ui.common.IrishDates.longDate
 
 /** One badge in full: what it celebrates, how to earn it, progress and when it was unlocked. */
 @Composable

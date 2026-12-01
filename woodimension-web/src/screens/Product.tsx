@@ -2,7 +2,7 @@ import type { Navigate } from '../App'
 import { Icon } from '../components/Icons'
 import { ProductPreview } from '../components/ProductPreview'
 import { Empty } from '../components/ui'
-import { availabilityOf, careFor, categoryById, DIMENSIONS_LABEL, isStudioCategory, MATERIALS_LABEL, priceLabel, productById, startingPriceLabel } from '../data/catalogue'
+import { availabilityOf, careFor, categoryById, DIMENSIONS_LABEL, isStudioCategory, MATERIALS_LABEL, productById, productPriceLabel, productStartingLabel } from '../data/catalogue'
 
 /**
  * One product's page, like the Android app's ProductDetailScreen: preview, name and tagline,
@@ -24,10 +24,10 @@ export function Product({ id, navigate }: { id?: string; navigate: Navigate }) {
   const designable = isStudioCategory(product.category)
   const availability = availabilityOf(product)
   const facts: [string, string][] = [
-    ['Starting price', category ? startingPriceLabel(category) : 'To be confirmed'],
-    ['Price range', category ? priceLabel(category) : 'To be confirmed'],
+    ['Starting price', productStartingLabel(product, category) ?? 'To be confirmed'],
+    ['Price range', productPriceLabel(product, category) ?? 'To be confirmed'],
     ['Materials', MATERIALS_LABEL],
-    ['Dimensions', DIMENSIONS_LABEL],
+    ['Dimensions', product.dimensions ?? DIMENSIONS_LABEL],
     ['Availability', `${availability.label}. ${availability.description}`],
     ['Customisation', designable ? 'Personalised to order. You can design it in Creative Studio.' : 'Personalised to order. Creative Studio support is coming later.'],
   ]

@@ -34,6 +34,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /**
@@ -50,13 +52,35 @@ class AppContainer(context: Context, foreground: ForegroundTracker) {
 
     val preferences: UserPreferencesRepository by lazy { UserPreferencesRepository(appContext) }
     val achievements: AchievementRepository by lazy { AchievementRepository(database.achievementDao()) }
-    val catalog: CatalogRepository by lazy { LocalCatalogRepository() }
+    val catalog: CatalogRepository by lazy {
+        // With an online service: the products Woodimension publishes (saved on the phone, refreshed at launch), and
+        // the built-in samples until something is published. Without one (demo): the samples, as always.
+        val source = com.woodimension.app.data.cloud.CloudBootstrap.productSource(appContext)
+        if (source == null) {
+            LocalCatalogRepository()
+        } else {
+            com.woodimension.app.data.repository.CloudCatalogRepository(
+                LocalCatalogRepository(), source, java.io.File(appContext.filesDir, "catalog-cache.json"),
+                newsSource = com.woodimension.app.data.cloud.CloudBootstrap.newsSource(appContext),
+                newsCacheFile = java.io.File(appContext.filesDir, "news-cache.json"),
+            )
+                .also { repository -> appScope.launch { repository.refresh() } }
+        }
+    }
     val collection: CollectionRepository by lazy {
         CollectionRepository(database.registeredProductDao(), achievements, onCareDone = { evaluator.refresh() })
     }
     val designs: DesignRepository by lazy { DesignRepository(database.designDao(), achievements) }
 
     val notifier: Notifier by lazy { Notifier(appContext, foreground) }
+
+    /**
+     * The phone's anonymous online identity. Only debug builds have a backend (the local
+     * emulators); release and demo builds use a stub that never contacts anything.
+     */
+    val cloudIdentity: com.woodimension.app.data.cloud.CloudIdentity by lazy {
+        com.woodimension.app.data.cloud.CloudBootstrap.identity(appContext)
+    }
 
     /** Care reminders: the daily check that sends the ones that are due. */
     val careReminders: CareReminders by lazy { CareReminders(database.registeredProductDao(), preferences, notifier) }
@@ -67,15 +91,38 @@ class AppContainer(context: Context, foreground: ForegroundTracker) {
      * verifier for production.
      */
     private val codeVerifier: ProductCodeVerifier by lazy {
-        if (DemoCodes.records.isEmpty()) UnavailableProductCodeVerifier() else DemoProductCodeVerifier()
+        // The server checks and claims codes where there is one; demo builds check the bundled demonstration codes.
+        com.woodimension.app.data.cloud.CloudBootstrap.codeVerifier(appContext)
+            ?: if (DemoCodes.records.isEmpty()) UnavailableProductCodeVerifier() else DemoProductCodeVerifier()
     }
 
     /**
      * Ordering and voting. Release builds: "not set up yet" until Woodimension's server exists
      * (RemoteConfig). Debug and demo builds: labelled sample services kept on the phone.
      */
-    private val orderService: OrderService by lazy { DemoServices.orderService(appContext) ?: UnavailableOrderService() }
-    private val pollService: PollService by lazy { DemoServices.pollService(appContext) ?: UnavailablePollService() }
+    private val orderService: OrderService by lazy {
+        // Debug builds: the local backend. Demo: sample orders on the phone. Release: "not set up yet".
+        com.woodimension.app.data.cloud.CloudBootstrap.orderService(appContext)
+            ?: DemoServices.orderService(appContext)
+            ?: UnavailableOrderService()
+    }
+    private val pollService: PollService by lazy {
+        com.woodimension.app.data.cloud.CloudBootstrap.pollService(appContext) ?: DemoServices.pollService(appContext) ?: UnavailablePollService()
+    }
+
+    /** Push messages (news, polls, order updates): only in release builds with a configured project. */
+    private val pushRegistrar: com.woodimension.app.data.remote.PushRegistrar by lazy {
+        com.woodimension.app.data.cloud.CloudBootstrap.pushRegistrar(appContext) ?: com.woodimension.app.data.remote.NoPushRegistrar
+    }
+    val pushAvailable: Boolean get() = pushRegistrar.isAvailable
+
+    /** Makes the phone's push sign-ups match the customer's notification switches. Safe to call any time. */
+    fun syncPush() {
+        if (!pushRegistrar.isAvailable) return
+        appScope.launch {
+            runCatching { pushRegistrar.sync(preferences.preferences.first().notifications, notifier.permissionGranted()) }
+        }
+    }
 
     val orders: OrderRepository by lazy {
         OrderRepository(database.orderDao(), orderService, onOrdersRefreshed = { evaluator.refreshOrders(it) })
@@ -111,6 +158,14 @@ class AppContainer(context: Context, foreground: ForegroundTracker) {
     /** Starts app-wide work: badge check at start-up and optional unlock notifications. */
     fun start() {
         CareReminderWorker.schedule(appContext)
+        if (pushRegistrar.isAvailable) {
+            // Whenever a notification switch (or the permission prompt) changes, the sign-ups follow.
+            appScope.launch {
+                preferences.preferences.map { it.notifications }.distinctUntilChanged().collect {
+                    runCatching { pushRegistrar.sync(it, notifier.permissionGranted()) }
+                }
+            }
+        }
         appScope.launch { runCatching { evaluator.refresh() } }
         appScope.launch {
             achievements.unlockEvents.collect { definition ->

@@ -6,6 +6,12 @@ export default defineConfig({
   base: './',
   plugins: [
     react(),
+    {
+      // Only when developing against the local Firebase emulators (VITE_USE_EMULATOR=1): let the page reach them.
+      // A normal build never includes these addresses.
+      name: 'emulator-csp',
+      transformIndexHtml: (html) => (process.env.VITE_USE_EMULATOR === '1' ? html.replace("connect-src 'self'", "connect-src 'self' http://127.0.0.1:8080 http://127.0.0.1:9099") : html),
+    },
     VitePWA({
       registerType: 'autoUpdate',
       // The manifest is hand-written in public/manifest.webmanifest.

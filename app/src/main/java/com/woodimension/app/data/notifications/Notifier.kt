@@ -80,8 +80,10 @@ class Notifier(private val context: Context, private val foreground: ForegroundT
         text: String,
         route: String? = null,
         notificationId: Int = category.ordinal + 1000,
+        /** True for a notification that arrived from Woodimension's service (a push message), so server categories may show. */
+        serverConfigured: Boolean = false,
     ): Boolean {
-        if (!NotificationPolicy.shouldShow(category, preferences, permissionGranted(), foreground.isInForeground)) return false
+        if (!NotificationPolicy.shouldShow(category, preferences, permissionGranted(), foreground.isInForeground, serverConfigured)) return false
         ensureChannel(category)
         val open = PendingIntent.getActivity(
             context, notificationId,

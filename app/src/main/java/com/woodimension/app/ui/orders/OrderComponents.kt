@@ -61,8 +61,8 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-internal val dateFormat: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-internal val dateTimeFormat: DateTimeFormatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+internal val dateFormat: DateTimeFormatter = com.woodimension.app.ui.common.IrishDates.date
+internal val dateTimeFormat: DateTimeFormatter = com.woodimension.app.ui.common.IrishDates.dateTime
 
 internal fun Instant.localDate(): String = atZone(ZoneId.systemDefault()).toLocalDate().format(dateFormat)
 internal fun Instant.localDateTime(): String = atZone(ZoneId.systemDefault()).format(dateTimeFormat)

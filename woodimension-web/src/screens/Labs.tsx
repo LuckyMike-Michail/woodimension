@@ -1,4 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { castVote, livePolls, ONLINE } from '../cloud/client'
+import type { PollView } from '../cloud/mapping'
+import { useNews } from '../cloud/useNews'
 import type { Navigate } from '../App'
 import { PageHeader } from '../components/ui'
 import { DEVELOPMENT_STAGES, FEATURE_PREVIEWS, LAB_GROUPS, LAB_PROJECTS, SAMPLE_POLLS, WORKSHOP_NEWS, type LabsStatus } from '../data/labs'
@@ -9,6 +12,18 @@ export function Labs({ navigate }: { navigate: Navigate }) {
   const [votes, setVotes] = useState<Record<string, string>>(() => readPref('pollVotes', {}))
   const [homeNewsDismissed, setHomeNewsDismissed] = useState(() => readPref('dismissed', false))
   const previews = readPref('featurePreviews', false)
+  const online = useNews()
+  const news = online.length ? online.map((p) => ({ id: p.id, title: p.title, tag: p.tag, summary: p.summary, body: p.body, onHome: false })) : WORKSHOP_NEWS
+  const [livePollList, setLivePolls] = useState<PollView[]>([])
+  const [pollNote, setPollNote] = useState<string>()
+  const loadPolls = () => { if (ONLINE) livePolls().then((r) => { if (r.ok) setLivePolls(r.value) }) }
+  useEffect(loadPolls, [])
+  const castOnline = async (poll: string, option: string) => {
+    setPollNote(undefined)
+    const r = await castVote(poll, option)
+    if (!r.ok) setPollNote(r.message)
+    loadPolls()
+  }
   const vote = (poll: string, option: string) => {
     const next = { ...votes, [poll]: option }
     setVotes(next)
@@ -41,7 +56,36 @@ export function Labs({ navigate }: { navigate: Navigate }) {
         ) : null
       })}
 
-      <section className="labs-section" aria-labelledby="labs-polls">
+      {livePollList.length > 0 && (
+        <section className="labs-section" aria-labelledby="labs-live-polls">
+          <h2 id="labs-live-polls">Community polls</h2>
+          <p className="muted-note">One vote each, and votes are anonymous. Results appear when Woodimension shares them.</p>
+          {pollNote && <p className="demo-note" role="alert">{pollNote}</p>}
+          <div className="poll-list">
+            {livePollList.map((poll) => {
+              const total = poll.options.reduce((n, o) => n + (o.votes ?? 0), 0)
+              return (
+                <article className="card poll-card" key={poll.id}>
+                  <span className="tag forest">{poll.open ? 'OPEN' : 'CLOSED'}</span>
+                  <h3>{poll.title}</h3>
+                  {poll.description && <p>{poll.description}</p>}
+                  <div className="poll-options" role="radiogroup" aria-label={poll.title}>
+                    {poll.options.map((o) => (
+                      <button key={o.id} role="radio" aria-checked={poll.myVote === o.id} disabled={!poll.open || !!poll.myVote}
+                        className={`poll-option${poll.myVote === o.id ? ' chosen' : ''}`} onClick={() => castOnline(poll.id, o.id)}>
+                        <strong>{o.label}</strong>{poll.resultsPublished && <small>{o.votes} vote{o.votes === 1 ? '' : 's'}{total ? ` · ${Math.round(((o.votes ?? 0) * 100) / total)}%` : ''}</small>}
+                      </button>
+                    ))}
+                  </div>
+                  <small className="muted-note" role="status">{poll.myVote ? `You voted for ${poll.options.find((o) => o.id === poll.myVote)?.label}.` : poll.open ? 'Choose an option to vote.' : 'This poll has closed.'}</small>
+                </article>
+              )
+            })}
+          </div>
+        </section>
+      )}
+
+      {livePollList.length === 0 && <section className="labs-section" aria-labelledby="labs-polls">
         <h2 id="labs-polls">Community polls</h2>
         <p className="demo-note">Web preview: these are the Android demo build’s sample polls. Your vote stays in this browser, and no results are shown because there are no real votes.</p>
         <div className="poll-list">
@@ -65,7 +109,7 @@ export function Labs({ navigate }: { navigate: Navigate }) {
             )
           })}
         </div>
-      </section>
+      </section>}
 
       {previews && (
         <section className="labs-section" aria-labelledby="labs-previews">
@@ -80,7 +124,7 @@ export function Labs({ navigate }: { navigate: Navigate }) {
       <section className="labs-section" aria-labelledby="labs-news">
         <h2 id="labs-news">Workshop news</h2>
         <div className="news-list">
-          {WORKSHOP_NEWS.map((n) => (
+          {news.map((n) => (
             <details className="card news-card" key={n.id}>
               <summary><span className="tag forest">{n.tag}</span><h3>{n.title}</h3><p>{n.summary}</p></summary>
               <p>{n.body}</p>

@@ -48,6 +48,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -270,14 +271,18 @@ fun OrderDetailScreen(
                 actionLabel = "Go back", onAction = onBack,
                 modifier = Modifier.padding(padding).padding(top = 48.dp),
             )
-            else -> OrderDetailContent(order, state, onOpenDesign, Modifier.fadingContent(fade).paddingExceptTop(padding), topInset = padding.calculateTopPadding())
+            else -> OrderDetailContent(order, state, onOpenDesign, viewModel::cancelRequest, viewModel::dismissCancelProblem, Modifier.fadingContent(fade).paddingExceptTop(padding), topInset = padding.calculateTopPadding())
         }
     }
 }
 
 @Composable
-private fun OrderDetailContent(order: Order, state: OrderDetailUiState, onOpenDesign: (Long) -> Unit, modifier: Modifier = Modifier, topInset: Dp = 0.dp) {
+private fun OrderDetailContent(
+    order: Order, state: OrderDetailUiState, onOpenDesign: (Long) -> Unit, onCancel: () -> Unit, onDismissCancelProblem: () -> Unit,
+    modifier: Modifier = Modifier, topInset: Dp = 0.dp,
+) {
     val now = Instant.now()
+    var confirmingCancel by androidx.compose.runtime.remember(order.reference) { androidx.compose.runtime.mutableStateOf(false) }
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier
@@ -389,6 +394,25 @@ private fun OrderDetailContent(order: Order, state: OrderDetailUiState, onOpenDe
                     Spacer(Modifier.width(8.dp))
                     Text(if (order.issue == com.woodimension.app.data.model.OrderIssue.ChangesRequested) "Edit the design in Creative Studio" else "Open the design in Creative Studio")
                 }
+            }
+            if (order.canCancel) {
+                if (state.cancel is CancelState.Failed) {
+                    Text(state.cancel.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                }
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { onDismissCancelProblem(); confirmingCancel = true },
+                    enabled = state.cancel != CancelState.Working,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(if (state.cancel == CancelState.Working) "Cancelling…" else "Cancel this request") }
+            }
+            if (confirmingCancel) {
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { confirmingCancel = false },
+                    title = { Text("Cancel this request?") },
+                    text = { Text("Woodimension will be told you don't want this made. You can send a new request any time.") },
+                    confirmButton = { androidx.compose.material3.TextButton(onClick = { confirmingCancel = false; onCancel() }) { Text("Cancel request") } },
+                    dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmingCancel = false }) { Text("Keep it") } },
+                )
             }
             Text(
                 "Progress here only changes when Woodimension updates your order. Payment isn't taken in the app.",

@@ -75,6 +75,8 @@ sealed interface ProductImageSource {
 /** Whether a product can be ordered. Ordering itself isn't available in the app yet. */
 enum class ProductAvailability(val label: String, val description: String) {
     MadeToOrder("Made to order", "Each piece is cut and engraved after it's ordered."),
+    LimitedEdition("Limited edition", "Only a limited number are made."),
+    SoldOut("Sold out", "All of this edition has been made and sold."),
     Seasonal("Seasonal", "Made for a particular time of year."),
     ComingSoon("Coming soon", "Not available yet."),
     Unavailable("Not available", "Not being made at the moment."),
@@ -100,9 +102,12 @@ data class CatalogProduct(
     /** Confirmed size, e.g. "60 × 38 × 3 mm". Null while not published. */
     val dimensions: String? = null,
     val availability: ProductAvailability = ProductAvailability.MadeToOrder,
+    /** Woodimension's own price for this product (from the online catalogue), instead of the category's range. */
+    val customPriceLabel: String? = null,
+    val customStartingPriceLabel: String? = null,
 ) {
-    val priceLabel: String get() = category.priceLabel
-    val startingPriceLabel: String get() = category.startingPriceLabel
+    val priceLabel: String get() = customPriceLabel ?: category.priceLabel
+    val startingPriceLabel: String get() = customStartingPriceLabel ?: category.startingPriceLabel
 
     /** Woods this product is made in now, and ones that are on the way. */
     val availableWoods: List<WoodType> get() = woods.filter { it.isAvailable }

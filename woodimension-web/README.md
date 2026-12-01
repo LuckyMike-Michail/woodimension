@@ -2,7 +2,7 @@
 
 The browser companion to the Woodimension Android app, for people who can't install it: iPhone, iPad, Huawei (HarmonyOS) and computers. The Woodimension app itself stays Android-only. On Android, the web version shows a card linking to the Android app.
 
-It is a Vite + React + TypeScript web app that can be added to the home screen and works offline. Everything is stored in the browser; there is no backend yet.
+It is a Vite + React + TypeScript web app that can be added to the home screen and works offline. Your designs and collection are stored in the browser. Manufacturing requests are sent to Woodimension's online service (Firebase, shared with the Android app and Woodimension Studio), so a request made here shows up in Studio and its tracking updates here. See "Online service" below.
 
 ## Run locally
 
@@ -52,7 +52,7 @@ It installs, runs `npm test`, builds and uploads `woodimension-web/dist`.
 
 ## Not built yet
 
-No backend, accounts, live orders, passport verification, manufacturing submission, product photos, community voting or cross-device sync. The preview is an illustration, not a manufacturing specification.
+No accounts, passport verification, product photos, community voting or cross-device sync of designs. (Requests and the catalogue are online; see below.) The preview is an illustration, not a manufacturing specification.
 
 ## Privacy and security
 
@@ -145,3 +145,12 @@ Automated checks run in Chrome. Real-device checks on iPhone/iPad Safari, Huawei
 - Screen reader fixes: switches, radio groups, tabs and the current page are announced.
 - The version number now comes from `package.json`; the code is split into one file per screen.
 - Build tools moved to `devDependencies`.
+
+## Online service (Woodimension's Firebase project)
+
+- **What it does:** Review & request sends the request to Woodimension (one write that needs a connection: offline, nothing is sent and the person is told). My Orders and the order pages read your own requests back, so approval, price, collection date and messages from Woodimension appear here. Until Woodimension approves it, a request can be cancelled from its order page. The catalogue shows the products Woodimension has published (a saved copy is kept for offline), falling back to the built-in samples.
+- **Who you are:** a random guest identity (Firebase anonymous sign-in) kept in this browser. No name, email or phone number. Clearing the browser's data loses the link to your earlier requests.
+- **Safety:** the Firestore security rules (`backend/firestore.rules`) decide what anyone can do; the values in `src/cloud/firebaseConfig.ts` identify the project and grant nothing. The page's Content-Security-Policy (`index.html`) allows connections only to `firestore.googleapis.com`, `identitytoolkit.googleapis.com` and `securetoken.googleapis.com`. No analytics or other optional Firebase services are started.
+- **Code:** `src/cloud/` (`mapping.ts` is pure and checked by `npm run check:cloud`; `client.ts` is the only file that touches Firebase and is loaded on demand).
+- **Without it:** build with `VITE_ONLINE=0` for the old sample-only behaviour.
+- **Local development:** start the backend emulators (`backend/`: `npm run emulators`, `npm run seed`), then `VITE_USE_EMULATOR=1 npm run dev`. Emulator mode never touches the real project.

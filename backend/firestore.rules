@@ -1,0 +1,360 @@
+rules_version = '2';
+
+// Woodimension security rules. DENY BY DEFAULT: anything not matched below is refused.
+//
+// Principles (see docs/BACKEND_ARCHITECTURE.md):
+// - Identity comes from request.auth. Customers are anonymous (or later phone-linked) users.
+// - Staff are users whose token carries the custom claim admin == true. The claim is set only
+//   by the server (Admin SDK); a client can never write it, and no rule below lets a client
+//   write anything that is read as a role.
+// - FREE-PLAN MODE (no Cloud Functions): the rules themselves validate writes. Customers may only *create* their own
+//   manufacturing request, in its first status, no price or schedule, at most one a minute. Staff move an order only
+//   through a valid status change with what it needs. Collections, redemption codes and poll tallies are still
+//   written only by server code (the Admin SDK ignores these rules) once Cloud Functions are available.
+// - Public catalogue data is separate from private customer data.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.token.get('admin', false) == true; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function onlyKeys(keys) { return request.resource.data.keys().hasOnly(keys); }
+    function hasKeys(keys) { return request.resource.data.keys().hasAll(keys); }
+    function str(field, maxLen) {
+      return request.resource.data[field] is string && request.resource.data[field].size() <= maxLen;
+    }
+    function nowTs(field) { return request.resource.data[field] == request.time; }
+
+    // ---------- public catalogue (read by anyone, written by staff) ----------
+    // Products: the public sees only published ones. Staff write them directly, but the shape is
+    // validated here (the same checks as ProductRules in :shared). They are archived, never deleted,
+    // so old orders can still refer to them.
+    function validProduct() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['name', 'categoryId', 'summary', 'description', 'priceFromCents', 'priceToCents', 'woods',
+                               'dimensions', 'customisations', 'manufacturingDays', 'availability', 'editionSize',
+                               'status', 'photoUrl', 'createdAt', 'updatedAt'])
+        && d.keys().hasAll(['name', 'categoryId', 'priceFromCents', 'priceToCents', 'woods', 'availability', 'status', 'createdAt', 'updatedAt'])
+        && d.name is string && d.name.size() >= 2 && d.name.size() <= 80
+        && d.categoryId in ['keychain', 'bookmark', 'gaming_decor', 'phone_stand', 'mini_sign', 'wall_art', 'name_stand', 'coaster', 'photo_frame', 'model_kit', 'desk_organiser', 'christmas_ornament']
+        && (!('summary' in d) || (d.summary is string && d.summary.size() <= 160))
+        && (!('description' in d) || (d.description is string && d.description.size() <= 1500))
+        && d.priceFromCents is int && d.priceToCents is int
+        && d.priceFromCents > 0 && d.priceToCents >= d.priceFromCents && d.priceToCents <= 100000
+        && d.woods is list && d.woods.size() >= 1 && d.woods.size() <= 8
+        && (!('dimensions' in d) || (d.dimensions is string && d.dimensions.size() <= 120))
+        && (!('customisations' in d) || (d.customisations is list && d.customisations.size() <= 12))
+        && (!('manufacturingDays' in d) || (d.manufacturingDays is int && d.manufacturingDays >= 1 && d.manufacturingDays <= 365))
+        && d.availability in ['made_to_order', 'limited_edition', 'sold_out']
+        && (d.availability == 'limited_edition' ? ('editionSize' in d && d.editionSize is int && d.editionSize >= 1) : !('editionSize' in d))
+        && d.status in ['draft', 'published', 'archived']
+        && (!('photoUrl' in d) || (d.photoUrl is string && d.photoUrl.size() <= 600));
+    }
+    match /products/{productId} {
+      // Two separate rules (Firestore ORs them): a signed-out visitor's query is then judged on the
+      // published check alone. Writing it as one `published || isAdmin()` rule is refused for
+      // signed-out requests in production, because the staff check has no login to read.
+      allow read: if resource.data.status == 'published';
+      allow read: if isAdmin();
+      allow create: if isAdmin() && validProduct() && nowTs('createdAt') && nowTs('updatedAt');
+      allow update: if isAdmin() && validProduct() && request.resource.data.createdAt == resource.data.createdAt && nowTs('updatedAt');
+      allow delete: if false;
+    }
+    match /productCategories/{categoryId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+    match /achievements/{achievementId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+    match /appReleases/{releaseId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+    match /featureFlags/{flagId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ---------- announcements: published ones are public, drafts only for staff ----------
+    match /announcements/{announcementId} {
+      // Separate rules, for the same reason as products above.
+      allow read: if resource.data.status == 'published' && resource.data.publishAt <= request.time;
+      allow read: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ---------- a customer's own profile: preferences and the send-request timer, never roles ----------
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid)
+        && onlyKeys(['createdAt', 'locale', 'notificationCategories', 'lastOrderAt'])
+        && nowTs('createdAt')
+        && (!('lastOrderAt' in request.resource.data) || nowTs('lastOrderAt'));
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['locale', 'notificationCategories', 'lastOrderAt'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastOrderAt']) || nowTs('lastOrderAt'));
+      allow delete: if isOwner(uid);
+    }
+
+    // ---------- manufacturing requests and orders ----------
+    // Free-plan mode: there are no Cloud Functions, so the rules themselves are the server. A customer
+    // may CREATE their own request, in its first status, with no price or schedule, and at most one a
+    // minute (the same batch must stamp users/{uid}.lastOrderAt, and the previous stamp must be 60 s
+    // old). Staff change an order only through a valid status move (the table below, the same as
+    // backend/spec/order-status.json), with what that move needs. Nobody deletes an order.
+    function orderMoves() {
+      return {
+        'submitted': ['under_review', 'declined', 'cancelled'],
+        'under_review': ['awaiting_customer', 'approved', 'declined', 'cancelled'],
+        'awaiting_customer': ['under_review', 'declined', 'cancelled'],
+        'approved': ['material_preparation', 'cancelled'],
+        'material_preparation': ['engraving', 'cancelled'],
+        'engraving': ['finishing', 'material_preparation', 'cancelled'],
+        'finishing': ['quality_inspection', 'engraving', 'cancelled'],
+        'quality_inspection': ['ready_for_collection', 'finishing', 'cancelled'],
+        'ready_for_collection': ['collected', 'shipped', 'quality_inspection', 'cancelled'],
+        'shipped': ['completed'],
+        'collected': [], 'completed': [], 'declined': [], 'cancelled': []
+      };
+    }
+    function validMove(from, to) { return from in orderMoves() && to in orderMoves()[from]; }
+    function validOrderUpdate() {
+      let after = request.resource.data;
+      let before = resource.data;
+      let changed = after.diff(before).affectedKeys();
+      return changed.hasOnly(['status', 'priceCents', 'currency', 'estimatedCollection', 'trackingReference', 'message', 'updatedAt', 'updatedBy'])
+        && changed.hasAll(['status', 'updatedAt']) // updatedBy may stay the same when the same person makes the next change
+        && validMove(before.status, after.status)
+        && after.updatedAt == request.time
+        && after.updatedBy == request.auth.uid
+        // approving needs a whole-cent euro price, and only approving sets one
+        && (after.status == 'approved'
+              ? (changed.hasAll(['priceCents', 'currency']) && after.priceCents is int && after.priceCents > 0
+                 && after.priceCents <= 10000000 && after.currency == 'EUR')
+              : !changed.hasAny(['priceCents', 'currency']))
+        // declining, cancelling or asking the customer needs a message for them
+        && (after.status in ['awaiting_customer', 'declined', 'cancelled']
+              ? (changed.hasAny(['message']) && after.message is string && after.message.size() >= 1 && after.message.size() <= 500)
+              : (!changed.hasAny(['message']) || (after.message is string && after.message.size() <= 500)))
+        // shipping needs a tracking reference
+        && (after.status == 'shipped'
+              ? (changed.hasAny(['trackingReference']) && after.trackingReference is string
+                 && after.trackingReference.size() >= 1 && after.trackingReference.size() <= 80)
+              : true)
+        && (!changed.hasAny(['estimatedCollection']) || (after.estimatedCollection is string && after.estimatedCollection.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')));
+    }
+    // A customer can cancel their own request until Woodimension has approved it: only the status (to "cancelled")
+    // and the update time may change, and only from a status where the work hasn't started.
+    function validCustomerCancel() {
+      let after = request.resource.data;
+      let before = resource.data;
+      return isOwner(before.ownerUid)
+        && after.diff(before).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && before.status in ['submitted', 'under_review', 'awaiting_customer']
+        && after.status == 'cancelled'
+        && after.updatedAt == request.time;
+    }
+    match /orders/{orderId} {
+      allow read: if isOwner(resource.data.ownerUid) || isAdmin();
+      allow create: if signedIn()
+        && onlyKeys(['schemaVersion', 'reference', 'ownerUid', 'clientRequestId', 'status', 'productId', 'productName',
+                     'design', 'instructions', 'createdAt', 'updatedAt'])
+        && hasKeys(['schemaVersion', 'reference', 'ownerUid', 'status', 'productId', 'design', 'createdAt', 'updatedAt'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.status == 'submitted'
+        && request.resource.data.reference == orderId
+        && orderId.matches('^WDO-[A-Z0-9]{4}-[A-Z0-9]{4}$')
+        && request.resource.data.schemaVersion == 1
+        && str('productId', 64)
+        && (!('productName' in request.resource.data) || str('productName', 120))
+        && (!('instructions' in request.resource.data) || str('instructions', 300))
+        && (!('clientRequestId' in request.resource.data) || str('clientRequestId', 64))
+        && request.resource.data.design is map
+        && request.resource.data.design.size() <= 20
+        && request.resource.data.design.name is string && request.resource.data.design.name.size() <= 60
+        && nowTs('createdAt') && nowTs('updatedAt')
+        // one request a minute per customer: the same batch stamps the profile, and the last stamp must be old
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.lastOrderAt == request.time
+        && (!exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            || !('lastOrderAt' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data)
+            || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.lastOrderAt < request.time - duration.value(60, 's'));
+      allow update: if (isAdmin() && validOrderUpdate()) || validCustomerCancel();
+      allow delete: if false;
+    }
+
+    // Timeline entries. Staff write one with each status change (it must match the order's new status in the
+    // same batch); a customer writes only the first ("submitted") with their own request. Never edited or removed.
+    match /orderEvents/{eventId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.ownerUid == request.auth.uid && resource.data.visibility == 'customer');
+      allow create: if (
+          isAdmin()
+          && onlyKeys(['orderId', 'ownerUid', 'visibility', 'status', 'from', 'message', 'at'])
+          && request.resource.data.visibility in ['customer', 'internal']
+          && request.resource.data.orderId is string
+          && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.status == request.resource.data.status
+          && request.resource.data.ownerUid == getAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.ownerUid
+          && (request.resource.data.message == null || (request.resource.data.message is string && request.resource.data.message.size() <= 500))
+          && nowTs('at')
+        ) || (
+          signedIn()
+          && onlyKeys(['orderId', 'ownerUid', 'visibility', 'status', 'from', 'message', 'at'])
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.visibility == 'customer'
+          && request.resource.data.status == 'submitted'
+          && request.resource.data.from == null
+          && request.resource.data.message == null
+          && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.ownerUid == request.auth.uid
+          && !exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId))
+          && nowTs('at')
+        ) || (
+          // The timeline entry for a customer cancelling their own request (see validCustomerCancel).
+          signedIn()
+          && onlyKeys(['orderId', 'ownerUid', 'visibility', 'status', 'from', 'message', 'at'])
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.visibility == 'customer'
+          && request.resource.data.status == 'cancelled'
+          && request.resource.data.from in ['submitted', 'under_review', 'awaiting_customer']
+          && request.resource.data.message == 'Cancelled by you.'
+          && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.status == request.resource.data.from
+          && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.status == 'cancelled'
+          && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.ownerUid == request.auth.uid
+          && nowTs('at')
+        );
+      allow update, delete: if false;
+    }
+
+    // Internal manufacturing notes: staff only.
+    match /orderNotes/{noteId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && onlyKeys(['orderId', 'text', 'by', 'at'])
+        && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 1000
+        && request.resource.data.by == request.auth.uid
+        && nowTs('at');
+      allow update, delete: if false;
+    }
+
+    // ---------- registered products (a customer's private collection) ----------
+    match /collections/{entryId} {
+      allow read: if isOwner(resource.data.ownerUid) || isAdmin();
+      allow write: if false;
+    }
+
+    // Registration codes: hashed, staff-visible, redeemed only by a Cloud Function.
+    match /redemptionCodes/{codeId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // ---------- diagnostics: write-only for customers, readable by staff ----------
+    match /diagnostics/{reportId} {
+      allow create: if signedIn()
+        && onlyKeys(['schemaVersion', 'ownerUid', 'consent', 'category', 'severity', 'appVersion', 'build',
+                     'platform', 'osVersion', 'deviceModel', 'deviceManufacturer', 'ramMb', 'screen',
+                     'startupMs', 'fps', 'performancePreset', 'message', 'stack', 'status', 'createdAt'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.consent in ['automatic', 'manual']
+        && request.resource.data.status == 'new'
+        && request.resource.data.schemaVersion == 1
+        && str('message', 2000)
+        && (!('stack' in request.resource.data) || str('stack', 8000))
+        && nowTs('createdAt');
+      allow read: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'adminNote']);
+      allow delete: if isAdmin();
+    }
+
+    // ---------- feedback and support ----------
+    match /feedback/{feedbackId} {
+      allow create: if signedIn()
+        && onlyKeys(['ownerUid', 'kind', 'message', 'createdAt'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.kind in ['bug', 'suggestion', 'product', 'manufacturing', 'order', 'general']
+        && str('message', 2000)
+        && nowTs('createdAt');
+      allow read: if isOwner(resource.data.ownerUid) || isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+    match /supportTickets/{ticketId} {
+      allow read: if isOwner(resource.data.ownerUid) || isAdmin();
+      allow create: if signedIn()
+        && onlyKeys(['ownerUid', 'kind', 'subject', 'status', 'createdAt', 'updatedAt'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.status == 'open'
+        && str('subject', 140)
+        && nowTs('createdAt') && nowTs('updatedAt');
+      allow update: if isAdmin();
+      match /messages/{messageId} {
+        allow read: if isAdmin() || isOwner(get(/databases/$(database)/documents/supportTickets/$(ticketId)).data.ownerUid);
+        allow create: if (isOwner(get(/databases/$(database)/documents/supportTickets/$(ticketId)).data.ownerUid)
+                          && request.resource.data.author == 'customer')
+                      || (isAdmin() && request.resource.data.author == 'staff');
+        allow update, delete: if false;
+      }
+    }
+
+    // ---------- polls ----------
+    match /polls/{pollId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+    // One vote per customer per poll: the document id is pollId_uid, so a second vote
+    // is a refused re-create. Votes can't be read back, changed or removed by anyone from a
+    // client; staff and customers only see the aggregate results on the poll itself.
+    match /pollVotes/{voteId} {
+      allow create: if signedIn()
+        && voteId == request.resource.data.pollId + '_' + request.auth.uid
+        && onlyKeys(['pollId', 'option', 'createdAt'])
+        && str('option', 64)
+        && nowTs('createdAt')
+        && get(/databases/$(database)/documents/polls/$(request.resource.data.pollId)).data.closesAt > request.time;
+      allow read: if signedIn() && voteId.matches('.*_' + request.auth.uid);
+      allow update, delete: if false;
+    }
+
+    // Poll tallies are counted by a Cloud Function and visible to staff only; customers see results once
+    // staff publish them onto the poll itself.
+    match /pollTallies/{pollId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // The per-customer counter that limits registration-code guesses: server only.
+    match /redeemAttempts/{uid} {
+      allow read, write: if false;
+    }
+
+    // A customer's push token, so an order update can reach their phone. Theirs alone: staff can't read it,
+    // only the server uses it. Removing it (or turning notifications off) stops all pushes to that phone.
+    match /pushTokens/{uid} {
+      allow create, update: if isOwner(uid)
+        && onlyKeys(['token', 'updatedAt'])
+        && str('token', 400)
+        && nowTs('updatedAt');
+      allow delete: if isOwner(uid);
+      allow read: if false;
+    }
+
+    // ---------- audit log: written only by the server, readable only by staff ----------
+    match /adminAuditLogs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && onlyKeys(['action', 'by', 'orderId', 'from', 'to', 'at'])
+        && request.resource.data.by == request.auth.uid
+        && nowTs('at');
+      allow update, delete: if false;
+    }
+
+    // Everything else: refused.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

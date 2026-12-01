@@ -1,0 +1,42 @@
+{
+  "_comment": "The one source of truth for order statuses and which moves are allowed. Read by the Cloud Functions (functions/src/orderStatus.ts) and checked by the Kotlin :shared module's tests, so the app, Studio and the server can't drift apart. Ids match the existing Android OrderStage ids; awaiting_customer, shipped and completed are new, and declined/cancelled are end states.",
+  "statuses": [
+    { "id": "submitted", "label": "Request submitted", "group": "request", "customerCanCancel": true },
+    { "id": "under_review", "label": "Under review", "group": "request", "customerCanCancel": true },
+    { "id": "awaiting_customer", "label": "Awaiting customer confirmation", "group": "request", "customerCanCancel": true },
+    { "id": "approved", "label": "Approved", "group": "order", "customerCanCancel": false },
+    { "id": "material_preparation", "label": "Preparing materials", "group": "manufacturing", "customerCanCancel": false },
+    { "id": "engraving", "label": "In manufacturing: laser engraving or cutting", "group": "manufacturing", "customerCanCancel": false },
+    { "id": "finishing", "label": "In manufacturing: sanding and finishing", "group": "manufacturing", "customerCanCancel": false },
+    { "id": "quality_inspection", "label": "Quality inspection", "group": "manufacturing", "customerCanCancel": false },
+    { "id": "ready_for_collection", "label": "Ready for collection or shipping", "group": "delivery", "customerCanCancel": false },
+    { "id": "shipped", "label": "Shipped", "group": "delivery", "customerCanCancel": false },
+    { "id": "collected", "label": "Collected and completed", "group": "done", "customerCanCancel": false },
+    { "id": "completed", "label": "Completed", "group": "done", "customerCanCancel": false },
+    { "id": "declined", "label": "Request declined", "group": "ended", "customerCanCancel": false },
+    { "id": "cancelled", "label": "Order cancelled", "group": "ended", "customerCanCancel": false }
+  ],
+  "transitions": {
+    "submitted": ["under_review", "declined", "cancelled"],
+    "under_review": ["awaiting_customer", "approved", "declined", "cancelled"],
+    "awaiting_customer": ["under_review", "declined", "cancelled"],
+    "approved": ["material_preparation", "cancelled"],
+    "material_preparation": ["engraving", "cancelled"],
+    "engraving": ["finishing", "material_preparation", "cancelled"],
+    "finishing": ["quality_inspection", "engraving", "cancelled"],
+    "quality_inspection": ["ready_for_collection", "finishing", "cancelled"],
+    "ready_for_collection": ["collected", "shipped", "quality_inspection", "cancelled"],
+    "shipped": ["completed"],
+    "collected": [],
+    "completed": [],
+    "declined": [],
+    "cancelled": []
+  },
+  "requirements": {
+    "approved": ["priceCents", "currency"],
+    "awaiting_customer": ["customerMessage"],
+    "declined": ["customerMessage"],
+    "cancelled": ["customerMessage"],
+    "shipped": ["trackingReference"]
+  }
+}

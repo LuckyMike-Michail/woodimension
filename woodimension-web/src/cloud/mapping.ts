@@ -1,0 +1,192 @@
+/*
+ * Turns what Woodimension's online backend stores (backend/firestore.rules, backend/spec/order-status.json)
+ * into the web app's own models, and the other way round. Pure (no Firebase imports, and only type imports from the
+ * rest of the app), so it is checked on its own by `npm run check:cloud`.
+ *
+ * It mirrors the Android app (CloudOrderMapper.kt, WireFormat.kt, CloudProductMapper.kt) so a request sent from the
+ * web looks exactly like one sent from the app, and an order reads the same on both.
+ */
+import type { Design } from '../data/design'
+import type { IssueId, OrderEvent, OrderView } from '../data/orders'
+import type { Category, Product } from '../data/catalogue'
+
+/** A backend status as the web shows it: an index into STAGES, and sometimes an issue on top of it. */
+export interface Shown { stage?: number; issue?: IssueId }
+
+/** Index into STAGES (data/orders.ts). */
+const STAGE = { submitted: 0, under_review: 1, approved: 2, material_preparation: 3, engraving: 4, finishing: 5, quality_inspection: 6, ready_for_collection: 7, collected: 8 } as const
+
+export function shown(status: unknown): Shown | null {
+  switch (status) {
+    case 'submitted': return { stage: STAGE.submitted }
+    case 'under_review': return { stage: STAGE.under_review }
+    // Woodimension asked the customer something: still under review, with a "changes requested" note.
+    case 'awaiting_customer': return { stage: STAGE.under_review, issue: 'changes_requested' }
+    case 'approved': return { stage: STAGE.approved }
+    case 'material_preparation': return { stage: STAGE.material_preparation }
+    case 'engraving': return { stage: STAGE.engraving }
+    case 'finishing': return { stage: STAGE.finishing }
+    case 'quality_inspection': return { stage: STAGE.quality_inspection }
+    case 'ready_for_collection': return { stage: STAGE.ready_for_collection }
+    // There is no "shipped" stage in the tracker yet: it's the ready stage, and the message says it's on its way.
+    case 'shipped': return { stage: STAGE.ready_for_collection }
+    case 'collected': case 'completed': return { stage: STAGE.collected }
+    // These end the order; the stage it ended at comes from its history.
+    case 'declined': return { issue: 'declined' }
+    case 'cancelled': return { issue: 'cancelled' }
+    default: return null
+  }
+}
+
+/** The statuses a customer can cancel from (the Firestore rules enforce the same). */
+export const CANCELLABLE = ['submitted', 'under_review', 'awaiting_customer'] as const
+export const canCancelStatus = (status: unknown) => (CANCELLABLE as readonly unknown[]).includes(status)
+
+/** The design the way the backend (and the Android app) stores it. */
+export function designToWire(d: Design): Record<string, unknown> {
+  return {
+    reference: d.reference,
+    name: d.name,
+    product: d.category,
+    wood: d.wood,
+    shape: d.shape,
+    pattern: d.pattern,
+    engraving: { text: d.text, font: d.font, size: d.size, depth: d.depth, offsetX: 0, offsetY: 0 },
+    complete: d.text.trim().length > 0,
+    updatedAt: d.updated,
+  }
+}
+
+type Fields = Record<string, unknown>
+const isMap = (v: unknown): v is Fields => !!v && typeof v === 'object' && !Array.isArray(v)
+
+/** A stored design as the raw object the web's `normalizeDesign` reads. Null if it isn't a design map. */
+export function designFromWireRaw(wire: unknown, id: string): Fields | null {
+  if (!isMap(wire)) return null
+  const engraving = isMap(wire.engraving) ? wire.engraving : {}
+  return {
+    id, reference: wire.reference, name: wire.name, category: wire.product, wood: wire.wood, shape: wire.shape,
+    pattern: wire.pattern, text: engraving.text, font: engraving.font, size: engraving.size, depth: engraving.depth,
+    updated: wire.updatedAt,
+  }
+}
+
+/** One customer-visible timeline entry. */
+export function eventFromWire(data: Fields, toDate: (v: unknown) => Date | undefined): OrderEvent | null {
+  const s = shown(data.status)
+  if (!s) return null
+  const message = typeof data.message === 'string' && data.message.trim() ? data.message : undefined
+  return { stage: s.stage, issue: s.issue, at: toDate(data.at) ?? new Date(0), message }
+}
+
+/**
+ * @param events this order's customer-visible events, oldest first.
+ * @param normalize the web's `normalizeDesign`, which fills in anything missing and drops what it can't read.
+ */
+export function orderFromWire(
+  id: string, data: Fields, events: OrderEvent[], toDate: (v: unknown) => Date | undefined, normalize: (raw: unknown) => Design | null,
+): OrderView | null {
+  const s = shown(data.status)
+  const submittedAt = toDate(data.createdAt)
+  const design = normalize(designFromWireRaw(data.design, `online-${id}`))
+  if (!s || !submittedAt || !design) return null
+  // Declined or cancelled: the stage it had reached when it ended.
+  const stage = s.stage ?? [...events].reverse().find((e) => e.stage !== undefined && !e.issue)?.stage ?? 0
+  const tracking = typeof data.trackingReference === 'string' && data.trackingReference.trim() ? `Tracking reference: ${data.trackingReference}.` : ''
+  const latest = [...events].reverse().find((e) => e.message)?.message ?? (typeof data.message === 'string' ? data.message : '')
+  const message = [latest, data.status === 'shipped' ? 'Your piece is on its way.' : '', tracking].filter(Boolean).join(' ')
+  const estimated = typeof data.estimatedCollection === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.estimatedCollection)
+    ? new Date(`${data.estimatedCollection}T12:00:00`) : undefined
+  return {
+    reference: typeof data.reference === 'string' ? data.reference : id,
+    design,
+    productName: typeof data.productName === 'string' && data.productName.trim() ? data.productName : design.name,
+    stage,
+    issue: s.issue,
+    submittedAt,
+    estimatedCollection: estimated && !Number.isNaN(estimated.getTime()) ? estimated : undefined,
+    priceCents: typeof data.priceCents === 'number' ? data.priceCents : undefined,
+    instructions: typeof data.instructions === 'string' ? data.instructions : '',
+    message: message || undefined,
+    events,
+    updatedAt: toDate(data.updatedAt) ?? submittedAt,
+    sample: false,
+    online: true,
+    canCancel: canCancelStatus(data.status),
+  }
+}
+
+/** "€4.50 – €6" style price from whole cents (euros without cents when whole, like the app). */
+export function euros(cents: number): string {
+  return cents % 100 === 0 ? `€${cents / 100}` : `€${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, '0')}`
+}
+
+/**
+ * A product Woodimension published (Woodimension Studio), as the web's own product. Null for anything the web
+ * can't understand (not published, unknown category, no name or sensible price): skipped, never guessed.
+ */
+export function productFromWire(id: string, data: Fields, categories: readonly Category[]): Product | null {
+  if (data.status !== 'published') return null
+  const category = categories.find((c) => c.id === data.categoryId)
+  const name = typeof data.name === 'string' ? data.name.trim() : ''
+  const from = data.priceFromCents
+  const to = data.priceToCents
+  if (!category || !name || typeof from !== 'number' || typeof to !== 'number' || from <= 0 || to < from) return null
+  const summary = typeof data.summary === 'string' ? data.summary.trim() : ''
+  const description = typeof data.description === 'string' ? data.description.trim() : ''
+  const suffix = category.priceSuffix ?? ''
+  const options = Array.isArray(data.customisations) ? data.customisations.filter((o): o is string => typeof o === 'string' && o.trim() !== '') : []
+  return {
+    id,
+    category: category.id,
+    name,
+    tagline: summary || description.split('\n')[0] || '',
+    description: description || summary,
+    options,
+    priceLabel: (from === to ? euros(from) : `${euros(from)} – ${euros(to)}`) + suffix,
+    startingPriceLabel: `From ${euros(from)}${suffix}`,
+    seasonal: false,
+    limited: data.availability === 'limited_edition',
+    soldOut: data.availability === 'sold_out',
+    dimensions: typeof data.dimensions === 'string' && data.dimensions.trim() ? data.dimensions.trim() : undefined,
+  }
+}
+
+// ───────────────────────── news and polls (Phase 3) ─────────────────────────
+
+/** A news post Woodimension published, as the web shows it (mirrors CloudCommunityMapper.kt on Android). */
+export interface NewsPost { id: string; title: string; tag: string; summary: string; body: string; featured: boolean }
+
+const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
+
+export function newsFromWire(id: string, data: Record<string, unknown>): NewsPost | null {
+  if (data.status !== 'published') return null
+  const title = text(data.title)
+  const body = text(data.body)
+  if (!title || !body) return null
+  return { id, title, tag: text(data.tag) || 'News', summary: text(data.summary) || body.split('\n')[0].slice(0, 160), body, featured: data.featured === true }
+}
+
+export interface PollView { id: string; title: string; description: string; options: { id: string; label: string; votes?: number }[]; closesAt: Date; open: boolean; resultsPublished: boolean; myVote?: string }
+
+/**
+ * A poll as customers see it. Counts appear only once staff publish results; a poll that closed without published
+ * results is left out; fewer than two options is skipped rather than guessed.
+ */
+export function pollFromWire(id: string, data: Record<string, unknown>, myVote: string | undefined, now: Date, toDate: (v: unknown) => Date | undefined): PollView | null {
+  const title = text(data.title)
+  const closesAt = toDate(data.closesAt)
+  if (!title || !closesAt) return null
+  const published = data.resultsPublished === true
+  const open = now < closesAt
+  if (!open && !published) return null
+  const options = (Array.isArray(data.options) ? data.options : []).flatMap((raw): PollView['options'] => {
+    const o = raw as Record<string, unknown> | null
+    const optionId = o && typeof o.id === 'string' ? o.id : ''
+    const label = o ? text(o.label) : ''
+    if (!optionId || !label) return []
+    return [{ id: optionId, label, ...(published ? { votes: typeof o!.votes === 'number' ? o!.votes : 0 } : {}) }]
+  })
+  if (options.length < 2) return null
+  return { id, title, description: text(data.description), options, closesAt, open, resultsPublished: published, myVote: options.some((o) => o.id === myVote) ? myVote : undefined }
+}

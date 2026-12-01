@@ -23,3 +23,8 @@
 keystore.properties
 *.jks
 *.keystore
+studio/firebase.properties
+app/firebase.properties
+
+# Build output of every module (shared, studio, ...)
+**/build/

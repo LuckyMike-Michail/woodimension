@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Navigate } from '../App'
+import { useNews } from '../cloud/useNews'
 import { ProductPreview } from '../components/ProductPreview'
 import { SectionTitle } from '../components/ui'
 import { ANDROID_RELEASES_URL, isAndroid, isStandalone } from '../platform'
@@ -10,6 +11,10 @@ export function Home({ navigate }: { navigate: Navigate }) {
   const [dismissed, setDismissed] = useState(() => readPref('dismissed', false))
   const [androidDismissed, setAndroidDismissed] = useState(() => readPref('androidCardDismissed', false))
   const dismiss = () => { setDismissed(true); writePref('dismissed', true) }
+  // A featured post Woodimension published takes the place of the built-in card; each post is dismissed on its own.
+  const featured = useNews().find((p) => p.featured)
+  const [dismissedPost, setDismissedPost] = useState(() => readPref<string>('dismissedPost', ''))
+  const dismissPost = (id: string) => { setDismissedPost(id); writePref('dismissedPost', id) }
   const dismissAndroid = () => { setAndroidDismissed(true); writePref('androidCardDismissed', true) }
 
   return (
@@ -37,7 +42,17 @@ export function Home({ navigate }: { navigate: Navigate }) {
         </article>
       )}
 
-      {!dismissed && (
+      {featured && dismissedPost !== featured.id && (
+        <article className="announcement featured-card">
+          <button className="close" onClick={() => dismissPost(featured.id)} aria-label="Dismiss announcement">×</button>
+          <span className="tag terracotta">{featured.tag}</span>
+          <h2>{featured.title}</h2>
+          <p>{featured.summary}</p>
+          <button className="text-link" onClick={() => navigate('labs')}>Read more →</button>
+        </article>
+      )}
+
+      {!featured && !dismissed && (
         <article className="announcement featured-card">
           <button className="close" onClick={dismiss} aria-label="Dismiss announcement">×</button>
           <span className="tag terracotta">Coming soon</span>

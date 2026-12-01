@@ -15,6 +15,12 @@
     -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- The online libraries ask for this, but Woodimension doesn't use Play-services config, so it is removed rather
+         than shown to people as an extra permission. (Push messages need the library's own c2dm RECEIVE permission, a
+         normal install-time permission that is no longer removed; demo builds contain no push library, so they don't
+         get it.) -->
+    <uses-permission android:name="com.google.android.providers.gsf.permission.READ_GSERVICES" tools:node="remove" />
+
     <application
         android:name=".WoodimensionApplication"
         android:allowBackup="false"

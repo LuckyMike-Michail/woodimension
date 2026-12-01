@@ -71,7 +71,7 @@ internal fun CareRemindersCard(
             }
             product.careLastDone?.let {
                 Text(
-                    "Care last done ${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(it.toEpochMilli()))}.",
+                    "Care last done ${com.woodimension.app.ui.common.IrishDates.dateInstance().format(Date(it.toEpochMilli()))}.",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }

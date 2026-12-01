@@ -7,6 +7,7 @@ import com.woodimension.app.data.model.Design
 import com.woodimension.app.data.model.Order
 import com.woodimension.app.data.model.OrderCategory
 import com.woodimension.app.data.model.OrderStage
+import com.woodimension.app.data.remote.RemoteResult
 import com.woodimension.app.data.remote.ServiceAvailability
 import com.woodimension.app.data.repository.DesignRepository
 import com.woodimension.app.data.repository.OrderRepository
@@ -87,7 +88,15 @@ data class OrderDetailUiState(
     /** Null until worked out; the progress bar waits for it so it animates only what's new. */
     val seenBefore: SeenBefore? = null,
     val sync: OrderSyncState = OrderSyncState.Idle,
+    val cancel: CancelState = CancelState.Idle,
 )
+
+/** Where cancelling a request has got to. Only the server's answer counts: nothing is shown as cancelled until it says so. */
+sealed interface CancelState {
+    data object Idle : CancelState
+    data object Working : CancelState
+    data class Failed(val message: String) : CancelState
+}
 
 class OrderDetailViewModel(
     savedStateHandle: SavedStateHandle,
@@ -96,8 +105,10 @@ class OrderDetailViewModel(
     private val orderId: Long = checkNotNull(savedStateHandle.get<Long>(Routes.ARG_ORDER_ID))
     private val seenBefore = MutableStateFlow<SeenBefore?>(null)
 
-    val uiState: StateFlow<OrderDetailUiState> = combine(orders.order(orderId), seenBefore, orders.sync) { order, seen, sync ->
-        OrderDetailUiState(loaded = true, order = order, seenBefore = seen, sync = sync)
+    private val cancelState = MutableStateFlow<CancelState>(CancelState.Idle)
+
+    val uiState: StateFlow<OrderDetailUiState> = combine(orders.order(orderId), seenBefore, orders.sync, cancelState) { order, seen, sync, cancel ->
+        OrderDetailUiState(loaded = true, order = order, seenBefore = seen, sync = sync, cancel = cancel)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OrderDetailUiState())
 
     init {
@@ -113,5 +124,24 @@ class OrderDetailViewModel(
             orders.refresh()
             orders.order(orderId).first()?.let { orders.markSeen(it) }
         }
+    }
+
+    fun cancelRequest() {
+        if (cancelState.value == CancelState.Working) return
+        viewModelScope.launch {
+            val order = orders.order(orderId).first() ?: return@launch
+            cancelState.value = CancelState.Working
+            val result = orders.cancel(order)
+            cancelState.value = when (result) {
+                is RemoteResult.Success -> CancelState.Idle
+                is RemoteResult.Rejected -> CancelState.Failed(result.message)
+                RemoteResult.Offline -> CancelState.Failed("Couldn't reach Woodimension. Check your connection and try again; nothing was cancelled.")
+                else -> CancelState.Failed("Couldn't cancel the request. Nothing was changed; please try again.")
+            }
+        }
+    }
+
+    fun dismissCancelProblem() {
+        if (cancelState.value is CancelState.Failed) cancelState.value = CancelState.Idle
     }
 }

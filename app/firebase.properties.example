@@ -1,0 +1,6 @@
+# Copy to firebase.properties (git-ignored) and fill in from the Firebase Console (Project settings > Your apps)
+# or `npx firebase apps:sdkconfig ANDROID <app id> --project <project>`. RELEASE builds only: debug builds always use
+# the local emulators. Leave blank and the release app has no online service.
+projectId=
+appId=
+apiKey=

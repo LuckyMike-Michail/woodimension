@@ -3,8 +3,8 @@ package com.woodimension.app.data.model
 /**
  * Notification categories the customer can switch on or off one by one.
  *
- * [needsServer] categories depend on Woodimension's notification service, which isn't set up
- * yet: they can be chosen in advance but nothing is sent until it is. [private] categories
+ * [needsServer] categories arrive as push messages from Woodimension's notification service (release builds with a
+ * configured project). Demo builds have no service, so these can be chosen but nothing is ever sent. [private] categories
  * carry order details, so they are hidden on the lock screen.
  */
 enum class NotificationCategory(
@@ -23,7 +23,8 @@ enum class NotificationCategory(
     Achievements("achievements", "Badges unlocked", "When you unlock an achievement.", true, needsServer = false, private = false),
     Polls("polls", "New community polls", "When a new poll opens in Woodimension Labs.", false, needsServer = true, private = false),
     Updates("updates", "App updates", "When a new version of Woodimension is out.", false, needsServer = true, private = false),
-    CareReminders("care_reminders", "Care reminders", "When a piece you switched reminders on for is due some care. Scheduled on this phone.", true, needsServer = false, private = false);
+    CareReminders("care_reminders", "Care reminders", "When a piece you switched reminders on for is due some care. Scheduled on this phone.", true, needsServer = false, private = false),
+    News("news", "News from Woodimension", "When Woodimension posts news, like a new product or a workshop.", false, needsServer = true, private = false);
 
     companion object {
         fun fromKey(key: String): NotificationCategory? = entries.firstOrNull { it.key == key }

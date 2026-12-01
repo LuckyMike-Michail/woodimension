@@ -3,11 +3,17 @@ package com.woodimension.app.data.repository
 import com.woodimension.app.data.content.CareContent
 import com.woodimension.app.data.content.SampleCatalog
 import com.woodimension.app.data.content.WoodLibrary
+import com.woodimension.app.data.cloud.CloudCommunityMapper
 import com.woodimension.app.data.model.Announcement
 import com.woodimension.app.data.model.CareGuide
 import com.woodimension.app.data.model.CatalogProduct
 import com.woodimension.app.data.model.LabsProject
 import com.woodimension.app.data.model.WoodLibraryEntry
+import com.woodimension.app.data.cloud.CloudOrderMapper
+import com.woodimension.app.data.cloud.CloudProductMapper
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
 
 /**
  * Read-only catalogue and editorial content.
@@ -45,4 +51,122 @@ class LocalCatalogRepository : CatalogRepository {
     override fun wood(id: String) = WoodLibrary.entry(id)
     override fun careGuides() = CareContent.guides
     override fun careGuide(id: String) = CareContent.guide(id)
+}
+
+/** Where the published products come from (the online backend). Throws when it can't be reached. */
+fun interface ProductSource {
+    suspend fun published(): List<Pair<String, Map<String, Any?>>>
+}
+
+/** Where the published news posts come from (the online backend). Throws when it can't be reached. */
+fun interface NewsSource {
+    suspend fun published(): List<Pair<String, Map<String, Any?>>>
+}
+
+/**
+ * The catalogue, kept up to date from the products Woodimension publishes online (Woodimension Studio), with the
+ * built-in sample catalogue as the fallback.
+ *
+ * - Once at least one product is published online, those replace the samples.
+ * - The last good copy is saved on the phone, so the catalogue is still there offline and at the next launch.
+ * - If nothing is published yet, or the phone can't reach the service and has no saved copy, the samples are shown
+ *   (as they always were). Wood guides, care guides and announcements stay built in.
+ */
+class CloudCatalogRepository(
+    private val local: LocalCatalogRepository,
+    private val source: ProductSource,
+    private val cacheFile: File,
+    private val newsSource: NewsSource? = null,
+    private val newsCacheFile: File? = null,
+) : CatalogRepository by local {
+    @Volatile private var online: List<CatalogProduct> = readCache()
+    @Volatile private var onlineNews: List<Announcement> = readNewsCache()
+
+    /** Woodimension's published news once there is any; the built-in posts until then, and when offline with nothing saved. */
+    override fun announcements(): List<Announcement> = onlineNews.ifEmpty { local.announcements() }
+
+    override fun products(): List<CatalogProduct> = online.ifEmpty { local.products() }
+    override fun product(id: String): CatalogProduct? = products().firstOrNull { it.id == id }
+    override fun featuredProducts(): List<CatalogProduct> =
+        if (online.isEmpty()) local.featuredProducts() else online.take(FeaturedCount)
+
+    override suspend fun loadProducts(): List<CatalogProduct> {
+        refresh()
+        return products()
+    }
+
+    /** Fetches the published products and news and keeps them. On any failure the last good copy stays. */
+    suspend fun refresh() {
+        refreshNews()
+        try {
+            val rows = source.published()
+            online = rows.mapNotNull { (id, data) -> CloudProductMapper.product(id, data) }.sortedBy { it.name.lowercase() }
+            writeCache(rows)
+        } catch (e: Exception) {
+            // Offline or not reachable: keep what we have.
+        }
+    }
+
+    private suspend fun refreshNews() {
+        val source = newsSource ?: return
+        try {
+            val rows = source.published()
+            onlineNews = rows.mapNotNull { (id, data) -> CloudCommunityMapper.announcement(id, data) }.sortedByDescending { it.featured }
+            writeRows(newsCacheFile, rows)
+        } catch (e: Exception) {
+            // Offline or not reachable: keep what we have.
+        }
+    }
+
+    private fun readNewsCache(): List<Announcement> = try {
+        val file = newsCacheFile
+        if (file == null || !file.exists()) emptyList() else {
+            val array = JSONArray(file.readText())
+            (0 until array.length()).mapNotNull { i ->
+                val row = array.optJSONObject(i) ?: return@mapNotNull null
+                CloudCommunityMapper.announcement(row.getString("id"), CloudOrderMapper.jsonToMap(row.getJSONObject("data")))
+            }.sortedByDescending { it.featured }
+        }
+    } catch (e: Exception) {
+        emptyList()
+    }
+
+    private fun writeRows(file: File?, rows: List<Pair<String, Map<String, Any?>>>) {
+        if (file == null) return
+        try {
+            val array = JSONArray()
+            rows.forEach { (id, data) -> array.put(JSONObject().put("id", id).put("data", JSONObject(data))) }
+            file.parentFile?.mkdirs()
+            file.writeText(array.toString())
+        } catch (e: Exception) {
+            // A cache that can't be written just means the next launch starts from the built-in posts.
+        }
+    }
+
+    private fun readCache(): List<CatalogProduct> = try {
+        if (!cacheFile.exists()) emptyList() else {
+            val array = JSONArray(cacheFile.readText())
+            (0 until array.length()).mapNotNull { i ->
+                val row = array.optJSONObject(i) ?: return@mapNotNull null
+                CloudProductMapper.product(row.getString("id"), CloudOrderMapper.jsonToMap(row.getJSONObject("data")))
+            }.sortedBy { it.name.lowercase() }
+        }
+    } catch (e: Exception) {
+        emptyList()
+    }
+
+    private fun writeCache(rows: List<Pair<String, Map<String, Any?>>>) {
+        try {
+            val array = JSONArray()
+            rows.forEach { (id, data) -> array.put(JSONObject().put("id", id).put("data", JSONObject(data))) }
+            cacheFile.parentFile?.mkdirs()
+            cacheFile.writeText(array.toString())
+        } catch (e: Exception) {
+            // A cache that can't be written just means the next launch starts from the samples.
+        }
+    }
+
+    private companion object {
+        const val FeaturedCount = 6
+    }
 }

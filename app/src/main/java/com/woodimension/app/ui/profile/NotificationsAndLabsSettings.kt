@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.HowToVote
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.LightMode
@@ -69,6 +70,7 @@ private val NotificationCategory.icon: ImageVector
         NotificationCategory.Polls -> Icons.Rounded.HowToVote
         NotificationCategory.Updates -> Icons.Rounded.SystemUpdate
         NotificationCategory.CareReminders -> Icons.Rounded.Spa
+        NotificationCategory.News -> Icons.Rounded.Campaign
     }
 
 private val NotificationCategory.tone: IconTone
@@ -81,6 +83,7 @@ private val NotificationCategory.tone: IconTone
         NotificationCategory.Polls -> IconTone.Lavender
         NotificationCategory.Updates -> IconTone.Cyan
         NotificationCategory.CareReminders -> IconTone.Green
+        NotificationCategory.News -> IconTone.Blue
     }
 
 /**
@@ -97,6 +100,7 @@ fun NotificationSettingsScreen(
     val prefs = state.preferences.notifications
     val context = LocalContext.current
     val notifier = remember(context) { (context.applicationContext as WoodimensionApplication).container.notifier }
+    val pushAvailable = remember(context) { (context.applicationContext as WoodimensionApplication).container.pushAvailable }
     var granted by remember { mutableStateOf(notifier.permissionGranted()) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> granted = ok || notifier.permissionGranted() }
 
@@ -156,9 +160,16 @@ fun NotificationSettingsScreen(
             item { SettingsSectionHeader("From Woodimension") }
             item {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                    DemoNotice(
-                        "Not active yet: these need Woodimension's notification service, which isn't set up. You can choose now; nothing is sent until it is.",
-                    )
+                    if (pushAvailable) {
+                        Text(
+                            "These come from Woodimension over the internet. Only the ones you switch on are used, and order updates never name your product or price.",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    } else {
+                        DemoNotice(
+                            "Not active in this version: these need Woodimension's notification service. You can choose now; nothing is sent until it is available.",
+                        )
+                    }
                 }
             }
             item {

@@ -160,15 +160,18 @@ fun WoodimensionApp(
             // Notes every touch anywhere in the app without taking it away from what's underneath.
             .noteTouches(idle),
     ) {
-        // Side rail only on genuinely large screens (tablets, unfolded foldables). A phone
-        // turned sideways is wide but short, so it keeps the bottom bar / floating pill
-        // instead of a rail whose logo and icons get squeezed.
-        val useRail = maxWidth >= 600.dp && maxHeight >= 480.dp
-        // A phone turned sideways, with "Side" chosen in Appearance › Navigation bar.
+        // A genuinely large screen (tablet, unfolded foldable, interactive board). A phone turned sideways is wide
+        // but short, so it isn't one: it keeps the bottom bar / floating pill instead of a rail whose logo and
+        // icons get squeezed.
+        val largeScreen = maxWidth >= 600.dp && maxHeight >= 480.dp
+        // Large screens with the Classic style use the side rail. With the floating pill chosen they follow the
+        // Appearance › Navigation bar choices like a phone does (previously the rail ignored them).
+        val useRail = largeScreen && !floatingNavBar
+        // Wider than tall, with "Side" chosen in Appearance › Navigation bar (a phone turned sideways, or a
+        // large screen in landscape with the floating pill).
         val phoneSide = !useRail && maxWidth > maxHeight && landscapeNavPosition == LandscapeNavPosition.Side
-        // On a phone, the side bar sits at the end of the phone you chose: Top follows the
-        // camera (left when turned left, right when turned right), Bottom takes the other end.
-        // Tablets keep their rail on the left.
+        // The side bar sits at the end you chose: Top follows the camera (left when turned left, right when turned
+        // right), Bottom takes the other end. The classic rail on a large screen stays on the left.
         val cameraOnRight = if (phoneSide) rememberSidePillOnRight() else false
         val sideOnRight = phoneSide && (cameraOnRight != (sidePillEnd == SidePillEnd.Bottom))
         val layout = when {
@@ -242,7 +245,7 @@ fun WoodimensionApp(
                         exit = shrinkHorizontally() + fadeOut(),
                     ) {
                         // No logo on a phone: the screen is too short for it and the icons.
-                        WoodNavigationRail(currentDestination, onNavigate, showBrand = useRail, showLabels = showLabels)
+                        WoodNavigationRail(currentDestination, onNavigate, showBrand = largeScreen, showLabels = showLabels)
                     }
                 }
                 NavLayout.SidePill -> AnimatedVisibility(

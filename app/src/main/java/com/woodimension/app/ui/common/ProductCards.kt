@@ -99,8 +99,8 @@ fun AvailabilityTag(availability: ProductAvailability, modifier: Modifier = Modi
     val colors = MaterialTheme.colorScheme
     val (container, content) = when (availability) {
         ProductAvailability.MadeToOrder -> colors.tertiaryContainer to colors.onTertiaryContainer
-        ProductAvailability.Seasonal -> colors.primaryContainer to colors.onPrimaryContainer
-        ProductAvailability.ComingSoon, ProductAvailability.Unavailable -> colors.surfaceContainerHighest to colors.onSurfaceVariant
+        ProductAvailability.Seasonal, ProductAvailability.LimitedEdition -> colors.primaryContainer to colors.onPrimaryContainer
+        ProductAvailability.ComingSoon, ProductAvailability.Unavailable, ProductAvailability.SoldOut -> colors.surfaceContainerHighest to colors.onSurfaceVariant
     }
     Tag(availability.label, modifier = modifier, containerColor = container, contentColor = content)
 }

@@ -123,10 +123,13 @@ fun AboutScreen(onBack: () -> Unit) {
 
 @Composable
 fun PrivacyScreen(onBack: () -> Unit) {
+    // True in builds that have an online ordering service (debug against the local test backend, or release with a configured project).
+    val onlineService = com.woodimension.app.data.cloud.CloudBootstrap.identity(androidx.compose.ui.platform.LocalContext.current).isAvailable
     InfoScaffold("Privacy information", onBack) {
         InfoSection(
             "No account, no tracking",
-            "You don't need an account. The app contains no advertising, analytics or tracking libraries. Today it only uses the internet to check for updates (see below); ordering and voting will use it once Woodimension's service launches.",
+            "You don't need an account. The app contains no advertising, analytics or tracking libraries. It uses the internet to check for updates and" +
+                (if (onlineService) ", to send a request to Woodimension and read your orders and the product catalogue when you use ordering (see below)." else ". Ordering and voting will use it once Woodimension's service launches (see below)."),
         )
         InfoSection(
             "What is stored, and where",
@@ -138,6 +141,17 @@ fun PrivacyScreen(onBack: () -> Unit) {
             "Nothing about you leaves your device unless you choose to export a design. Exporting opens Android's share sheet, and you decide which app receives the design picture or specification. " +
                 "Saving or exporting a design is not an order: nothing is sent to Woodimension.",
         )
+        if (onlineService) {
+            InfoSection(
+                "Sending a request to Woodimension",
+                "Only when you press Send on Review & request, the app sends that one design, your short note and a random guest identity to Woodimension's online service. " +
+                    "The guest identity has no name, email address or phone number, and nothing about your phone or location is sent with it. " +
+                    "The service runs on Google Firebase, with the database in Europe. Woodimension uses what you send to review the design, make the piece and update your order's progress, which the app then shows in My orders. " +
+                    "The app also asks the same service for the products Woodimension has published; that request carries only the guest identity. " +
+                    "Please don't put personal details (addresses, phone numbers) in your note. " +
+                    "Deleting your orders from Woodimension's service can't be done in the app yet: ask Woodimension to delete them. Orders are kept only as long as they're needed to make and hand over your piece.",
+            )
+        }
         InfoSection(
             "Your data export",
             "Profile › Your data › Export my data saves one .zip file, in a place you choose with Android's file picker, holding your designs and their pictures, collection and shelf layout, passports, badges, the saved copy of your orders and your settings. " +
