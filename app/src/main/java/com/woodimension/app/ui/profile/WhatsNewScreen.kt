@@ -47,6 +47,11 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RemoveCircle
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Animation
+import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.HowToVote
+import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.ScreenRotation
@@ -99,6 +104,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("0.3.4", Changes034),
         Release("0.3.3", Changes033),
         Release("0.3.0", Changes030),
         Release("0.2.9", Changes029),
@@ -114,6 +120,35 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes034 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.Cloud, IconTone.Blue, "Connected to Woodimension",
+                "Requests you send now reach Woodimension, and you can follow the order, see updates and cancel a request before it's approved. Nothing is shown as sent until Woodimension has it."),
+            Change(Icons.Rounded.Verified, IconTone.Green, "Verified registration",
+                "Type the code from your certificate and Woodimension checks it. Each code works once, and your private code is never shared or exported."),
+            Change(Icons.Rounded.Campaign, IconTone.Peach, "News from Woodimension",
+                "Posts from the workshop appear in Discover and on Home, and are kept for offline."),
+            Change(Icons.Rounded.HowToVote, IconTone.Lavender, "Real community polls",
+                "Vote once, anonymously, in the polls in Woodimension Labs. Results show when Woodimension shares them."),
+            Change(Icons.Rounded.Notifications, IconTone.Teal, "Optional notifications",
+                "Choose News, Polls and order updates in Profile › Notifications. Nothing is sent until you switch them on, and order updates never name your product or price."),
+            Change(Icons.Rounded.Inventory2, IconTone.Cyan, "Online catalogue",
+                "Products Woodimension publishes appear in the catalogue. The built-in samples stay until then."),
+        ),
+    ),
+    ChangeSection(
+        "Changed",
+        listOf(
+            Change(Icons.Rounded.ScreenRotation, IconTone.Green, "Floating bar on tablets",
+                "On a tablet, the floating pill now follows your Navigation bar choices (bottom or side). The Classic style still uses the side rail."),
+            Change(Icons.Rounded.SystemUpdate, IconTone.Blue, "Irish dates",
+                "Dates are shown day first, like 12-12-2026."),
+        ),
+    ),
+)
 
 private val Changes033 = listOf(
     ChangeSection(

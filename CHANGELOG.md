@@ -3,6 +3,36 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.3.4
+
+Woodimension now talks to Woodimension: send a request and follow it, register products with a verified code, read the workshop's news, vote in polls and (if you want) get notifications. Everything below is new since 0.3.3.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Connected to Woodimension: send requests, follow your order and cancel before approval
+• Verified product registration with the code from your certificate
+• News from the workshop and real, anonymous community polls
+• Optional notifications for news, polls and order updates (off until you switch them on)
+• The floating bar now follows your settings on tablets
+• Dates shown day first (12-12-2026)
+```
+
+### Added
+
+- **Online requests and orders.** A request you send reaches Woodimension. You can follow its progress, read updates and cancel it until it's approved. Nothing is shown as sent until Woodimension has received it; offline, it says so instead of queueing it.
+- **Verified registration.** Woodimension checks the code on your certificate and claims it for you, so each code works once. The code is sent over HTTPS to check it and is never part of an export, share, QR code or notification.
+- **News** from Woodimension in Discover and on Home, saved for offline. The built-in posts show until Woodimension publishes its own.
+- **Community polls** in Labs: one anonymous vote each; counts appear when Woodimension shares the results.
+- **Optional notifications** (Profile › Notifications): News from Woodimension, New community polls, and order updates (design approved, changes requested, manufacturing progress, ready for collection). Everything is off until you switch it on and allow Android's notification permission. Order updates never name your product or price and are hidden on the lock screen.
+- **Online catalogue:** products Woodimension publishes replace the built-in samples.
+
+### Changed
+
+- **Tablets:** the floating pill now follows Appearance › Navigation bar (bottom, or side in landscape). The Classic style still uses the side rail.
+- **Dates** are shown day first, like 12-12-2026.
+- The app asks Android for the normal install-time `c2dm.RECEIVE` permission, which push messages need. The demo build doesn't have it.
+
 ## 0.3.3
 
 The biggest update so far, with lots of changes and additions: how the app moves, a new look for the landscape bar, a new Update screen and an experimental theme switch. Everything below is new since 0.3.0.
