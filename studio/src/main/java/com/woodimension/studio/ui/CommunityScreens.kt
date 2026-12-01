@@ -34,6 +34,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.rounded.HowToVote
+import androidx.compose.material.icons.rounded.Campaign
+import com.woodimension.studio.ui.components.ListCard
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -152,7 +155,7 @@ private fun NewsList(vm: NewsViewModel, posts: Loadable<List<StudioNews>>) {
                 val now = System.currentTimeMillis()
                 LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(posts.value, key = { it.id }) { p ->
-                        Card(onClick = { vm.edit(p.id) }, modifier = Modifier.fillMaxWidth()) {
+                        ListCard(Icons.Rounded.Campaign, seed = p.id.hashCode(), onClick = { vm.edit(p.id) }) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Text(p.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
@@ -283,7 +286,7 @@ fun PollsScreen(cloud: StudioCloud) {
 @Composable
 private fun PollCard(vm: PollsViewModel, poll: StudioPoll, now: Long) {
     val busy by vm.busy.collectAsState()
-    Card(Modifier.fillMaxWidth()) {
+    ListCard(Icons.Rounded.HowToVote, seed = poll.id.hashCode()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(poll.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))

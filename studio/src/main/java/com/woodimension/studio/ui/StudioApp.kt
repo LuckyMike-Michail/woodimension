@@ -52,6 +52,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.woodimension.studio.auth.AuthState
 import com.woodimension.studio.cloud.StudioCloud
+import com.woodimension.studio.ui.components.FloatingPill
+import com.woodimension.studio.ui.components.PillItem
 import com.woodimension.studio.ui.theme.LocalReducedMotion
 
 /** Studio's areas. Only Overview is built so far; the rest say so and name the phase they arrive in. */
@@ -101,50 +103,18 @@ private fun StudioShell(viewModel: StudioViewModel, cloud: StudioCloud, settings
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 600.dp
-        Scaffold(
-            bottomBar = {
-                if (!wide) {
-                    NavigationBar {
-                        PrimaryBarSections.forEach { s ->
-                            NavigationBarItem(
-                                selected = section == s && !showMore,
-                                onClick = { section = s; showMore = false },
-                                icon = { Icon(s.icon, contentDescription = null) },
-                                label = { Text(s.label) },
-                            )
-                        }
-                        NavigationBarItem(
-                            selected = showMore || section !in PrimaryBarSections,
-                            onClick = { showMore = true },
-                            icon = { Icon(Icons.Rounded.MoreHoriz, contentDescription = null) },
-                            label = { Text("More") },
-                        )
-                    }
-                }
-            },
-        ) { padding ->
-            Row(Modifier.fillMaxSize().padding(padding)) {
-                if (wide) {
-                    NavigationRail {
-                        Column(Modifier.verticalScroll(rememberScrollState())) {
-                            StudioSection.entries.forEach { s ->
-                                NavigationRailItem(
-                                    selected = section == s && !showMore,
-                                    onClick = { section = s; showMore = false },
-                                    icon = { Icon(s.icon, contentDescription = null) },
-                                    label = { Text(s.label, maxLines = 1) },
-                                )
-                            }
-                            NavigationRailItem(
-                                selected = showMore,
-                                onClick = { showMore = true },
-                                icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
-                                label = { Text("Settings") },
-                            )
-                        }
-                    }
-                }
-                Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        // The floating pill: four main areas and More on a phone; every built area and Settings on a wide screen.
+        val tabs = if (wide) WideTabs else CompactTabs
+        val items = tabs.map { PillItem(if (it == StudioSection.Passport) "Codes" else it.label, it.icon) } +
+            PillItem(if (wide) "Settings" else "More", if (wide) Icons.Rounded.Settings else Icons.Rounded.MoreHoriz)
+        val selected = when {
+            showMore || section !in tabs -> tabs.size
+            else -> tabs.indexOf(section)
+        }
+        Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
+            Box(Modifier.fillMaxSize().padding(padding)) {
+                // Screens run under the pill, so they leave room for it.
+                Box(Modifier.fillMaxSize().padding(start = if (wide) 104.dp else 0.dp, bottom = if (wide) 0.dp else 92.dp), contentAlignment = Alignment.TopCenter) {
                     Box(Modifier.widthIn(max = 840.dp).fillMaxSize()) {
                         when {
                             showMore -> MoreScreen(
@@ -152,7 +122,7 @@ private fun StudioShell(viewModel: StudioViewModel, cloud: StudioCloud, settings
                                 onOpen = { section = it; showMore = false },
                                 onSignOut = viewModel.auth::signOut,
                             )
-                            section == StudioSection.Overview -> OverviewScreen(viewModel, cloud)
+                            section == StudioSection.Overview -> OverviewScreen(viewModel, cloud, onOpen = { section = it; showMore = false })
                             section == StudioSection.Orders -> OrdersScreen(cloud)
                             section == StudioSection.Products -> ProductsScreen(cloud)
                             section == StudioSection.News -> NewsScreen(cloud)
@@ -162,7 +132,15 @@ private fun StudioShell(viewModel: StudioViewModel, cloud: StudioCloud, settings
                         }
                     }
                 }
+                FloatingPill(
+                    items = items, selectedIndex = selected, vertical = wide,
+                    onSelect = { i -> if (i == tabs.size) showMore = true else { section = tabs[i]; showMore = false } },
+                    modifier = if (wide) Modifier.align(Alignment.CenterStart).padding(start = 12.dp) else Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
+                )
             }
         }
     }
 }
+
+private val CompactTabs = listOf(StudioSection.Overview, StudioSection.Orders, StudioSection.Products, StudioSection.News)
+private val WideTabs = listOf(StudioSection.Overview, StudioSection.Orders, StudioSection.Products, StudioSection.News, StudioSection.Polls, StudioSection.Passport)

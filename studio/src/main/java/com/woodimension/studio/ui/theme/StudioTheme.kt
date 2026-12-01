@@ -78,6 +78,8 @@ fun StudioTheme(
     CompositionLocalProvider(LocalReducedMotion provides reducedMotion) {
         MaterialTheme(
             colorScheme = scheme,
+            shapes = StudioShapes,
+            typography = StudioTypography,
             motionScheme = if (reducedMotion) MotionScheme.standard() else MotionScheme.expressive(),
             content = content,
         )

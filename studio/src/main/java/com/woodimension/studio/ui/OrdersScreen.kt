@@ -34,6 +34,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.rounded.ShoppingBag
+import com.woodimension.studio.ui.components.ListCard
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -112,11 +114,11 @@ private fun OrderList(vm: OrdersViewModel, orders: Loadable<List<StudioOrder>>) 
 
 @Composable
 private fun OrderRow(order: StudioOrder, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    ListCard(Icons.Rounded.ShoppingBag, seed = order.reference.hashCode(), onClick = onClick) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(order.reference, style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f, fill = false))
-                StatusChip(order, Modifier.padding(start = 8.dp).widthIn(max = 150.dp))
+                StatusChip(order, Modifier.padding(start = 8.dp).widthIn(max = 132.dp))
             }
             Text(order.displayTitle, style = MaterialTheme.typography.bodyLarge)
             Text(

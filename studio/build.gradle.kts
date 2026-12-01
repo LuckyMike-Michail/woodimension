@@ -120,6 +120,8 @@ dependencies {
     implementation(libs.androidx.compose.animation)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
+    // Organic Material 3 Expressive shapes (the customer app uses the same library).
+    implementation(libs.androidx.graphics.shapes)
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)

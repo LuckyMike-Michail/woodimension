@@ -36,6 +36,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.rounded.Inventory2
+import com.woodimension.studio.ui.components.ListCard
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -171,7 +173,7 @@ private fun ProductList(vm: ProductsViewModel, products: Loadable<List<StudioPro
                 } else {
                     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(shown, key = { it.id }) { p ->
-                            Card(onClick = { vm.edit(p.id) }, modifier = Modifier.fillMaxWidth()) {
+                            ListCard(Icons.Rounded.Inventory2, seed = p.id.hashCode(), onClick = { vm.edit(p.id) }) {
                                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                         Text(p.draft.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))

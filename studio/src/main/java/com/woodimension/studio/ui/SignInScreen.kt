@@ -24,6 +24,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.woodimension.studio.ui.components.OrganicBadge
+import com.woodimension.studio.ui.components.OrganicShapes
+import com.woodimension.studio.ui.components.WoodBanner
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,8 +61,11 @@ fun SignInScreen(auth: AdminAuthRepository, cloud: StudioCloud) {
         verticalArrangement = Arrangement.Center,
     ) {
         Column(Modifier.widthIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Icon(Icons.Rounded.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(40.dp))
-            Text("Woodimension Studio", style = MaterialTheme.typography.headlineMedium)
+            WoodBanner("Woodimension Studio", "Private administration")
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OrganicBadge(Icons.Rounded.Lock, size = 44.dp, polygon = OrganicShapes.Clover8Leaf)
+                Text("Staff sign-in", style = MaterialTheme.typography.headlineSmall)
+            }
             Text(
                 "Private administration for Woodimension. Only the owner's staff account can sign in.",
                 style = MaterialTheme.typography.bodyLarge,
