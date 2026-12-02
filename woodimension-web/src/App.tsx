@@ -270,7 +270,7 @@ export function App() {
 }
 
 function Brand({ onClick }: { onClick: () => void }) {
-  return <button className="brand" onClick={onClick} aria-label="Woodimension home"><span className="brand-mark" aria-hidden="true">W</span><span><strong>woodimension</strong><small>made to feel like yours</small></span></button>
+  return <button className="brand" onClick={onClick} aria-label="Woodimension home"><img className="brand-mark" src="./icon-192.png" alt="" aria-hidden="true" width="42" height="42" /><span><strong>Woodimension</strong><small>Craft with imagination</small></span></button>
 }
 
 const NAV: [Route, IconName, string, string][] = [

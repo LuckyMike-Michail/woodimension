@@ -150,6 +150,8 @@ private val Changes040 = listOf(
     ChangeSection(
         "Changed",
         listOf(
+            Change(Icons.Rounded.Palette, IconTone.Peach, "A new app icon",
+                "Woodimension has a new icon: a wooden W in three woods on dark green. The demo build uses it too, and Android's themed icons get a matching silhouette."),
             Change(Icons.Rounded.Cloud, IconTone.Blue, "A clearer Privacy page",
                 "It now says exactly what is and isn't collected, including a new section \"What Woodimension does not collect\"."),
             Change(Icons.Rounded.BugReport, IconTone.Peach, "Problem reports stay on your phone",

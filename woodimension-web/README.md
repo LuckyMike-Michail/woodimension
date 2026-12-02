@@ -68,6 +68,7 @@ Automated checks run in Chrome. Real-device checks on iPhone/iPad Safari, Huawei
 - Help & support (Settings): optional messages to Woodimension, with replies, deleting a conversation, and 90-day clean-up of closed ones. Opening the page sends nothing and creates no guest identity.
 - Notices on Home (maintenance, a message) and Labs projects, both published from Woodimension Studio.
 - The Content Security Policy now also allows Woodimension's functions address, for sending support messages.
+- New icon and logo: the wooden W on charcoal for the favicon, home-screen and installed-app icons (with a full-bleed maskable version), the header brand now reads "Woodimension, Craft with imagination", and link previews use the wide logo (og-image.png).
 
 ## Changes in 0.2.17
 

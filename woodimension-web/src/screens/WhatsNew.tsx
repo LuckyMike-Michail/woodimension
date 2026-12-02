@@ -29,6 +29,7 @@ const RELEASES: Release[] = [
       {
         title: 'Changed',
         changes: [
+          { icon: 'sparkle', tone: 'forest', title: 'A new icon and logo', detail: 'Woodimension’s new wooden W is the site’s icon (in the browser tab, on your home screen and when installed), and the header says “Craft with imagination”. Links to the site now show the new logo.' },
           { icon: 'shop', tone: 'terra', title: 'Everything since 0.2.17 in one step', detail: 'This version also carries all the online work since 0.2.17: requests and orders, the online catalogue, news and community polls, as described in 0.2.17.' },
         ],
       },

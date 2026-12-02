@@ -11,6 +11,7 @@
 
 ## Changed
 
+- **A new app icon:** a wooden W in three woods on dark green, on both the release and the demo build.
 - **Privacy information** now says exactly what is and isn't collected, with a new "What Woodimension does not collect" section.
 - **Send diagnostics:** the report stays on your phone and the app never uploads it.
 - The support form scrolls and lifts above the keyboard.

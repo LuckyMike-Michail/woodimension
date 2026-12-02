@@ -18,6 +18,7 @@ Help & support, notices from Woodimension, live Labs and a clearer privacy page.
 • Notices and "new version" cards from Woodimension on Home
 • Labs projects can now come from Woodimension
 • A clearer Privacy page
+• A new app icon
 ```
 
 ### Added
@@ -29,6 +30,7 @@ Help & support, notices from Woodimension, live Labs and a clearer privacy page.
 
 ### Changed
 
+- **A new app icon:** a wooden W in three woods on dark green, for the release and the demo build, with a matching silhouette for Android's themed icons.
 - **Privacy information** rewritten to match what the app really does, with a new "What Woodimension does not collect" section.
 - **Send diagnostics** wording: the report stays on your phone and the app never uploads it.
 - **Support form** scrolls and lifts above the keyboard, so Send is always reachable.

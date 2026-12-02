@@ -16,7 +16,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       // The manifest is hand-written in public/manifest.webmanifest.
       manifest: false,
-      includeAssets: ['favicon.svg', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'manifest.webmanifest'],
+      includeAssets: ['favicon-32.png', 'favicon-48.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'manifest.webmanifest'],
       workbox: {
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
