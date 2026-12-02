@@ -9,7 +9,7 @@ import { categoryById } from '../data/catalogue'
 import { newOrderReference, normalizeDesign, type Design } from '../data/design'
 import type { OrderEvent, OrderView } from '../data/orders'
 import { FIREBASE_WEB_CONFIG } from './firebaseConfig'
-import { CANCELLABLE, designToWire, eventFromWire, orderFromWire, pollFromWire, type PollView } from './mapping'
+import { CANCELLABLE, designToWire, eventFromWire, labsFromWire, noticesFromFlags, orderFromWire, pollFromWire, type OnlineLabsProject, type PollView, type SupportMessageView, type SupportTicketView, type WebNotice } from './mapping'
 
 /** On unless the site was built with VITE_ONLINE=0 (then it behaves as the offline sample-only web did). */
 export const ONLINE = import.meta.env.VITE_ONLINE !== '0'
@@ -24,7 +24,7 @@ const TOO_SOON_MS = 60_000
 const OFFLINE = 'Couldn’t reach Woodimension. Check your connection and try again; nothing was sent.'
 
 type Fs = typeof import('firebase/firestore/lite')
-interface Context { fs: Fs; db: import('firebase/firestore/lite').Firestore; uid: string | null }
+interface Context { fs: Fs; db: import('firebase/firestore/lite').Firestore; uid: string | null; auth: import('firebase/auth').Auth }
 
 let signedOut: Promise<Context> | null = null
 let signedIn: Promise<Context> | null = null
@@ -40,11 +40,11 @@ async function boot(withGuest: boolean): Promise<Context> {
     authLib.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
     fs.connectFirestoreEmulator(db, '127.0.0.1', 8080)
   }
-  if (!withGuest) return { fs, db, uid: null }
+  if (!withGuest) return { fs, db, uid: null, auth }
   // A random guest identity (no name, email or phone), kept in this browser: it's what makes the orders yours.
   await auth.authStateReady()
   if (!auth.currentUser) await authLib.signInAnonymously(auth)
-  return { fs, db, uid: auth.currentUser!.uid }
+  return { fs, db, uid: auth.currentUser!.uid, auth }
 }
 
 /** Reading the catalogue needs no identity, so it doesn't create a guest. */
@@ -199,4 +199,92 @@ export async function castVote(pollId: string, option: string): Promise<Result<t
     if ((e as { code?: string })?.code === 'permission-denied') return fail('You’ve already voted in this poll, or it has just closed.')
     return fail(describe(e))
   }
+}
+
+
+// ───────────────────── notices, Labs and support (Phase 4) ─────────────────────
+
+/** The cards staff switched on in Studio (maintenance, a notice). A plain download; sends nothing about the person. */
+export async function liveNotices(): Promise<Result<WebNotice[]>> {
+  try {
+    const { fs, db } = await withTimeout(publicContext())
+    const snap = await withTimeout(fs.getDocs(fs.collection(db, 'featureFlags')))
+    return { ok: true, value: noticesFromFlags(Object.fromEntries(snap.docs.map((d) => [d.id, d.data()]))) }
+  } catch (e) {
+    return fail(describe(e))
+  }
+}
+
+/** The Labs projects staff published. */
+export async function labsProjects(): Promise<Result<OnlineLabsProject[]>> {
+  try {
+    const { fs, db } = await withTimeout(publicContext())
+    const snap = await withTimeout(fs.getDocs(fs.query(fs.collection(db, 'labsProjects'), fs.where('published', '==', true))))
+    const rows = snap.docs.map((d) => ({ order: typeof d.get('sortOrder') === 'number' ? (d.get('sortOrder') as number) : 0, p: labsFromWire(d.id, d.data()) }))
+    return { ok: true, value: rows.filter((r) => r.p).sort((a, b) => a.order - b.order).map((r) => r.p as OnlineLabsProject) }
+  } catch (e) {
+    return fail(describe(e))
+  }
+}
+
+/** Looks for an existing guest identity WITHOUT creating one: opening Help & support must not make an account. */
+async function peekUid(): Promise<string | null> {
+  const [{ initializeApp, getApps }, authLib] = await Promise.all([import('firebase/app'), import('firebase/auth')])
+  const config = EMULATOR ? { ...FIREBASE_WEB_CONFIG, projectId: 'demo-woodimension' } : FIREBASE_WEB_CONFIG
+  const auth = authLib.getAuth(getApps()[0] ?? initializeApp(config))
+  await auth.authStateReady()
+  return auth.currentUser?.uid ?? null
+}
+
+/** This browser's conversations with Woodimension. With no guest identity yet there are none, and nothing is created. */
+export async function supportTickets(): Promise<Result<SupportTicketView[]>> {
+  try {
+    const uid = await withTimeout(peekUid())
+    if (!uid) return { ok: true, value: [] }
+    const { fs, db } = await withTimeout(guestContext())
+    const snap = await withTimeout(fs.getDocs(fs.query(fs.collection(db, 'supportTickets'), fs.where('ownerUid', '==', uid), fs.orderBy('updatedAt', 'desc'))))
+    return { ok: true, value: snap.docs.map((d) => ({ id: d.id, kind: String(d.get('kind') ?? 'other'), subject: String(d.get('subject') ?? ''), open: d.get('status') !== 'closed', updated: toDate(d.get('updatedAt')) })) }
+  } catch (e) {
+    return fail((e as { code?: string })?.code === 'failed-precondition' ? 'Woodimension is still getting ready. Your earlier conversations will show in a few minutes; you can already write a new message.' : describe(e))
+  }
+}
+
+export async function supportMessages(ticketId: string): Promise<Result<SupportMessageView[]>> {
+  try {
+    const { fs, db } = await withTimeout(guestContext())
+    const snap = await withTimeout(fs.getDocs(fs.query(fs.collection(db, 'supportTickets', ticketId, 'messages'), fs.orderBy('at'))))
+    return { ok: true, value: snap.docs.map((d) => ({ id: d.id, fromStaff: d.get('author') === 'staff', text: String(d.get('text') ?? ''), at: toDate(d.get('at')) })) }
+  } catch (e) {
+    return fail(describe(e))
+  }
+}
+
+const FUNCTIONS_URL = EMULATOR ? 'http://127.0.0.1:5001/demo-woodimension/europe-west1' : 'https://europe-west1-woodimension.cloudfunctions.net'
+
+/** Calls one of Woodimension's callable functions with plain HTTPS (the callable protocol), signed in as this browser's guest. */
+async function callFunction<T>(name: string, data: Record<string, unknown>): Promise<Result<T>> {
+  try {
+    const { auth } = await withTimeout(guestContext())
+    const token = await auth.currentUser?.getIdToken()
+    if (!token) return fail(OFFLINE)
+    const res = await withTimeout(fetch(`${FUNCTIONS_URL}/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ data }) }))
+    const body = (await res.json().catch(() => ({}))) as { result?: T; error?: { status?: string; message?: string } }
+    if (res.ok && body.result !== undefined) return { ok: true, value: body.result }
+    const status = body.error?.status
+    if (status === 'RESOURCE_EXHAUSTED' || status === 'INVALID_ARGUMENT') return fail(body.error?.message ?? 'Woodimension couldn’t take that.')
+    if (status === 'NOT_FOUND') return fail('That conversation isn’t there any more.')
+    return fail(OFFLINE)
+  } catch {
+    return fail(OFFLINE)
+  }
+}
+
+/** Starts a conversation (no [ticketId], with a subject) or adds to one. Only the typed text is sent. */
+export function sendSupport(ticketId: string | null, kind: string, subject: string, text: string): Promise<Result<{ ticketId: string }>> {
+  return callFunction('sendSupportMessage', ticketId ? { ticketId, text: text.trim() } : { kind, subject: subject.trim(), text: text.trim() })
+}
+
+/** Deletes a conversation and every message in it. */
+export function deleteSupport(ticketId: string): Promise<Result<{ ok: boolean }>> {
+  return callFunction('deleteSupportTicket', { ticketId })
 }

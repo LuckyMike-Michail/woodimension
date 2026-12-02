@@ -190,3 +190,46 @@ export function pollFromWire(id: string, data: Record<string, unknown>, myVote: 
   if (options.length < 2) return null
   return { id, title, description: text(data.description), options, closesAt, open, resultsPublished: published, myVote: options.some((o) => o.id === myVote) ? myVote : undefined }
 }
+
+// ───────────────────── notices, Labs and support (Phase 4) ─────────────────────
+// Everything here is only read, or written by the person pressing Send. Nothing about them is collected.
+
+/** A card on Home because staff switched something on in Studio. Mirrors RemoteSettings.kt on Android (the web has no app-version card). */
+export interface WebNotice { key: 'maintenance' | 'notice'; title: string; text: string }
+
+export function noticesFromFlags(flags: Record<string, Record<string, unknown>>): WebNotice[] {
+  const on = (id: string) => flags[id]?.enabled === true
+  const text = (id: string) => (typeof flags[id]?.text === 'string' ? (flags[id].text as string).trim().slice(0, 300) : '')
+  const cards: WebNotice[] = []
+  if (on('maintenanceMode')) cards.push({ key: 'maintenance', title: 'Paused for a short while', text: text('maintenanceMode') || 'Woodimension’s online features are paused for a short while. Everything on this device still works.' })
+  if (on('notice') && text('notice')) cards.push({ key: 'notice', title: 'From Woodimension', text: text('notice') })
+  return cards
+}
+
+export interface OnlineLabsProject { id: string; title: string; status: 'Planned' | 'Exploring' | 'Prototype' | 'Testing'; summary: string; details: string }
+const LAB_STATUSES = ['Planned', 'Exploring', 'Prototype', 'Testing'] as const
+
+/** A Labs project staff published. Unknown stage, no title or not published: skipped, never guessed. */
+export function labsFromWire(id: string, data: Record<string, unknown>): OnlineLabsProject | null {
+  if (data.published !== true) return null
+  const title = text(data.title)
+  const status = LAB_STATUSES.find((s) => s === data.status)
+  if (!title || !status) return null
+  return { id: `cloud-${id}`, title, status, summary: text(data.summary), details: text(data.details) }
+}
+
+export const SUPPORT_KINDS = [['question', 'Question'], ['bug', 'Something’s wrong'], ['suggestion', 'Suggestion'], ['order', 'My order'], ['other', 'Something else']] as const
+export const SUPPORT_SUBJECT_MAX = 140
+export const SUPPORT_TEXT_MAX = 2000
+
+/** The same checks the server makes, so the page can say what's wrong before anything is sent. [subject] is null when replying. */
+export function checkSupport(subject: string | null, body: string): string | null {
+  if (!body.trim()) return 'Write your message first.'
+  if (body.trim().length > SUPPORT_TEXT_MAX) return `Messages can be at most ${SUPPORT_TEXT_MAX} characters.`
+  if (subject !== null && subject.trim().length < 2) return 'Give it a short subject, like “Question about my order”.'
+  if (subject !== null && subject.trim().length > SUPPORT_SUBJECT_MAX) return `The subject can be at most ${SUPPORT_SUBJECT_MAX} characters.`
+  return null
+}
+
+export interface SupportTicketView { id: string; kind: string; subject: string; open: boolean; updated?: Date }
+export interface SupportMessageView { id: string; fromStaff: boolean; text: string; at?: Date }

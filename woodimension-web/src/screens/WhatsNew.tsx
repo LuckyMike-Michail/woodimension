@@ -14,6 +14,27 @@ interface Release { version: string; summary: string; sections: { title: 'Added'
 
 const RELEASES: Release[] = [
   {
+    version: '0.2.21',
+    summary: 'News, polls, Help & support and staff notices, with nothing collected about you.',
+    sections: [
+      {
+        title: 'Added',
+        changes: [
+          { icon: 'check', tone: 'forest', title: 'Woodimension collects no data from you', detail: 'No analytics, no tracking, no automatic reports and no usage statistics. Only what you start yourself ever reaches Woodimension: a request you send, a vote you cast, a message you write. Nothing else is attached.' },
+          { icon: 'orders', tone: 'terra', title: 'Help & support', detail: 'In Settings. Write to Woodimension if you want to; only the words you type are sent. Read the replies on the page and delete a conversation whenever you like. Closed ones are deleted after 90 days, and just opening the page sends nothing.' },
+          { icon: 'sparkle', tone: 'beige', title: 'Notices from Woodimension', detail: 'A card on Home when Woodimension has something to say, like a short pause to online features. It only reads; nothing about you is sent.' },
+          { icon: 'labs', tone: 'forest', title: 'Labs from Woodimension', detail: 'Woodimension Labs shows the projects Woodimension publishes, and keeps the built-in ones until then.' },
+        ],
+      },
+      {
+        title: 'Changed',
+        changes: [
+          { icon: 'shop', tone: 'terra', title: 'Everything since 0.2.17 in one step', detail: 'This version also carries all the online work since 0.2.17: requests and orders, the online catalogue, news and community polls, as described in 0.2.17.' },
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.17',
     summary: 'Connected to Woodimension: send requests, follow orders, news and polls.',
     sections: [

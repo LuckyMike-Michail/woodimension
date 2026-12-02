@@ -22,11 +22,12 @@ import { Studio } from './screens/Studio'
 import { Collection } from './screens/Collection'
 import { Orders } from './screens/Orders'
 import { Labs } from './screens/Labs'
+import { Support } from './screens/Support'
 import { WhatsNew } from './screens/WhatsNew'
 import { Settings, type Performance, type Theme } from './screens/Settings'
 
-export type Route = 'home' | 'catalogue' | 'product' | 'studio' | 'collection' | 'piece' | 'badge' | 'request' | 'orders' | 'order' | 'labs' | 'settings' | 'whats-new'
-const ROUTES: Route[] = ['home', 'catalogue', 'product', 'studio', 'collection', 'piece', 'badge', 'request', 'orders', 'order', 'labs', 'settings', 'whats-new']
+export type Route = 'home' | 'catalogue' | 'product' | 'studio' | 'collection' | 'piece' | 'badge' | 'request' | 'orders' | 'order' | 'labs' | 'settings' | 'whats-new' | 'support'
+const ROUTES: Route[] = ['home', 'catalogue', 'product', 'studio', 'collection', 'piece', 'badge', 'request', 'orders', 'order', 'labs', 'settings', 'whats-new', 'support']
 
 /** Hash routes: #/studio/new/bookmark, #/studio/edit/<id>, #/collection/passports … */
 function parseHash(): { route: Route; params: string[]; visit: number } {
@@ -169,12 +170,12 @@ export function App() {
 
   // Settings and What's new are deeper screens: their round back button returns to the last tab.
   const lastTab = useRef<Route>('home')
-  const DEEP: Route[] = ['settings', 'whats-new', 'product', 'request', 'order', 'piece', 'badge']
+  const DEEP: Route[] = ['settings', 'whats-new', 'support', 'product', 'request', 'order', 'piece', 'badge']
   if (!DEEP.includes(route)) lastTab.current = route
   // Deeper screens get the round back button and their title in the phone header.
   const deep = DEEP.includes(route)
-  const deepTitle = route === 'whats-new' ? 'What’s new' : route === 'product' ? (productById(params[0] ?? '')?.name ?? 'Product') : route === 'request' ? 'Review & request' : route === 'order' ? 'Order tracking' : route === 'piece' ? 'Passport' : route === 'badge' ? 'Badge' : 'Settings'
-  const deepBack = route === 'whats-new' ? 'settings' : route === 'product' ? 'catalogue' : route === 'order' ? 'orders' : route === 'piece' ? 'collection/passports' : route === 'badge' ? 'collection/badges' : lastTab.current
+  const deepTitle = route === 'whats-new' ? 'What’s new' : route === 'support' ? 'Help & support' : route === 'product' ? (productById(params[0] ?? '')?.name ?? 'Product') : route === 'request' ? 'Review & request' : route === 'order' ? 'Order tracking' : route === 'piece' ? 'Passport' : route === 'badge' ? 'Badge' : 'Settings'
+  const deepBack = route === 'whats-new' || route === 'support' ? 'settings' : route === 'product' ? 'catalogue' : route === 'order' ? 'orders' : route === 'piece' ? 'collection/passports' : route === 'badge' ? 'collection/badges' : lastTab.current
   // A product page belongs to the catalogue tab; Review & request to the tab it was opened from.
   const navRoute: Route = route === 'product' ? 'catalogue' : route === 'order' ? 'orders' : route === 'piece' || route === 'badge' ? 'collection' : route === 'request' ? lastTab.current : route
 
@@ -221,7 +222,7 @@ export function App() {
         <Nav route={navRoute} navigate={navigate} />
         <div className="sidebar-foot">
           <span className="beta-pill">WEB BETA · {APP_VERSION}</span>
-          <button className={route === 'settings' || route === 'whats-new' ? 'quiet active' : 'quiet'} onClick={() => navigate('settings')}>Settings</button>
+          <button className={route === 'settings' || route === 'whats-new' || route === 'support' ? 'quiet active' : 'quiet'} onClick={() => navigate('settings')}>Settings</button>
         </div>
       </aside>
       <div className="main">
@@ -252,6 +253,7 @@ export function App() {
           {route === 'labs' && <Labs navigate={navigate} />}
           {route === 'settings' && <Settings key={visit} installOpen={params[0] === 'install'} {...{ theme, setTheme, reducedMotion, setReducedMotion, performance, setPerformance, fadingBars, setFadingBars, persist }} onReplayTour={() => setTour('replay')} navigate={navigate} />}
           {route === 'whats-new' && <WhatsNew navigate={navigate} />}
+          {route === 'support' && <Support navigate={navigate} />}
         </main>
       </div>
       <nav className="mobile-nav" aria-label="Main"><NavItems route={navRoute} navigate={navigate} short /></nav>

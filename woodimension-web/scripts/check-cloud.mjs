@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { CANCELLABLE, canCancelStatus, designToWire, euros, eventFromWire, newsFromWire, orderFromWire, pollFromWire, productFromWire, shown } from '../src/cloud/mapping.ts'
+import { CANCELLABLE, canCancelStatus, checkSupport, designToWire, euros, eventFromWire, labsFromWire, newsFromWire, noticesFromFlags, orderFromWire, pollFromWire, productFromWire, shown } from '../src/cloud/mapping.ts'
 
 const spec = JSON.parse(readFileSync(fileURLToPath(new URL('../../backend/spec/order-status.json', import.meta.url)), 'utf8'))
 const statuses = Object.keys(spec.transitions)
@@ -136,4 +136,31 @@ test('a closed poll without results, a broken poll and an unknown vote are handl
   assert.equal(pollFromWire('p', poll({ options: [{ id: 'a', label: 'A' }] }), undefined, now, toDate), null)
   assert.equal(pollFromWire('p', poll({ title: '' }), undefined, now, toDate), null)
   assert.equal(pollFromWire('p', poll(), 'ghost', now, toDate).myVote, undefined)
+})
+
+test('notices appear only when staff switch them on, and stay bounded', () => {
+  assert.deepEqual(noticesFromFlags({}), [])
+  assert.deepEqual(noticesFromFlags({ notice: { enabled: false, text: 'Hi' }, maintenanceMode: { enabled: false } }), [])
+  const cards = noticesFromFlags({ maintenanceMode: { enabled: true }, notice: { enabled: true, text: 'x'.repeat(500) } })
+  assert.deepEqual(cards.map((c) => c.key), ['maintenance', 'notice'])
+  assert.equal(cards[1].text.length, 300)
+  assert.ok(cards[0].text.length > 10, 'maintenance has a default sentence')
+  assert.deepEqual(noticesFromFlags({ notice: { enabled: true, text: '   ' } }), [], 'a notice with no words is not shown')
+})
+
+test('a published Labs project is read and bad ones are skipped', () => {
+  const ok = { published: true, title: 'Walnut', status: 'Testing', summary: 'S', details: 'D' }
+  assert.deepEqual(labsFromWire('p1', ok), { id: 'cloud-p1', title: 'Walnut', status: 'Testing', summary: 'S', details: 'D' })
+  assert.equal(labsFromWire('p', { ...ok, published: false }), null)
+  assert.equal(labsFromWire('p', { ...ok, status: 'Done' }), null)
+  assert.equal(labsFromWire('p', { ...ok, title: ' ' }), null)
+})
+
+test('support messages are checked the way the server checks them', () => {
+  assert.equal(checkSupport('About my order', 'Hello'), null)
+  assert.equal(checkSupport(null, 'Thanks!'), null, 'a reply needs no subject')
+  assert.ok(checkSupport('Hi there', '   '))
+  assert.ok(checkSupport('Hi there', 'x'.repeat(2001)))
+  assert.ok(checkSupport('x', 'Hello'))
+  assert.ok(checkSupport('s'.repeat(141), 'Hello'))
 })

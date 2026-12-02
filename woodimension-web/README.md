@@ -62,6 +62,13 @@ No advertising, analytics, tracking scripts or automatic diagnostics. "Prepare d
 
 Automated checks run in Chrome. Real-device checks on iPhone/iPad Safari, Huawei Browser, Samsung Internet and Android Chrome still need to be done and recorded before claiming compatibility.
 
+## Changes in 0.2.21
+
+- Collects no data from visitors: no analytics, tracking or automatic reports. Only what you start yourself (a request, a vote, a message) reaches Woodimension, and nothing else is attached.
+- Help & support (Settings): optional messages to Woodimension, with replies, deleting a conversation, and 90-day clean-up of closed ones. Opening the page sends nothing and creates no guest identity.
+- Notices on Home (maintenance, a message) and Labs projects, both published from Woodimension Studio.
+- The Content Security Policy now also allows Woodimension's functions address, for sending support messages.
+
 ## Changes in 0.2.17
 
 - Connected to Woodimension's online service: manufacturing requests reach Woodimension and can be followed and cancelled until approved; published products replace the samples; news and real, anonymous polls. A random guest identity (no personal details) is kept in the browser to make orders yours. Set `VITE_ONLINE=0` at build time to get the old sample-only site.

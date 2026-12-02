@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { castVote, livePolls, ONLINE } from '../cloud/client'
 import type { PollView } from '../cloud/mapping'
 import { useNews } from '../cloud/useNews'
+import { useOnlineLabs } from '../cloud/useRemote'
 import type { Navigate } from '../App'
 import { PageHeader } from '../components/ui'
 import { DEVELOPMENT_STAGES, FEATURE_PREVIEWS, LAB_GROUPS, LAB_PROJECTS, SAMPLE_POLLS, WORKSHOP_NEWS, type LabsStatus } from '../data/labs'
@@ -13,6 +14,8 @@ export function Labs({ navigate }: { navigate: Navigate }) {
   const [homeNewsDismissed, setHomeNewsDismissed] = useState(() => readPref('dismissed', false))
   const previews = readPref('featurePreviews', false)
   const online = useNews()
+  const onlineLabs = useOnlineLabs()
+  const labProjects = onlineLabs.length ? onlineLabs : LAB_PROJECTS
   const news = online.length ? online.map((p) => ({ id: p.id, title: p.title, tag: p.tag, summary: p.summary, body: p.body, onHome: false })) : WORKSHOP_NEWS
   const [livePollList, setLivePolls] = useState<PollView[]>([])
   const [pollNote, setPollNote] = useState<string>()
@@ -35,7 +38,7 @@ export function Labs({ navigate }: { navigate: Navigate }) {
       <PageHeader kicker="Woodimension Labs" title="Where the next piece begins" copy="Woodimension’s research corner: material experiments, prototypes, ideas and community polls. None of these can be ordered yet." />
 
       {LAB_GROUPS.map(([heading, status]) => {
-        const projects = LAB_PROJECTS.filter((p) => p.status === status)
+        const projects = labProjects.filter((p) => p.status === status)
         return projects.length ? (
           <section className="labs-section" key={status} aria-labelledby={`labs-${status}`}>
             <h2 id={`labs-${status}`}>{heading}</h2>

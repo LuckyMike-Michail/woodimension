@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Navigate } from '../App'
 import { useNews } from '../cloud/useNews'
+import { useNotices } from '../cloud/useRemote'
 import { ProductPreview } from '../components/ProductPreview'
 import { SectionTitle } from '../components/ui'
 import { ANDROID_RELEASES_URL, isAndroid, isStandalone } from '../platform'
@@ -13,6 +14,7 @@ export function Home({ navigate }: { navigate: Navigate }) {
   const dismiss = () => { setDismissed(true); writePref('dismissed', true) }
   // A featured post Woodimension published takes the place of the built-in card; each post is dismissed on its own.
   const featured = useNews().find((p) => p.featured)
+  const notices = useNotices()
   const [dismissedPost, setDismissedPost] = useState(() => readPref<string>('dismissedPost', ''))
   const dismissPost = (id: string) => { setDismissedPost(id); writePref('dismissedPost', id) }
   const dismissAndroid = () => { setAndroidDismissed(true); writePref('androidCardDismissed', true) }
@@ -31,6 +33,13 @@ export function Home({ navigate }: { navigate: Navigate }) {
         </div>
         <div className="hero-art"><ProductPreview design={{ category: 'keychain', shape: 'tag', text: 'woodimension', font: 'classic', pattern: 'leaves' }} large /></div>
       </div>
+
+      {notices.map((n) => (
+        <article key={n.key} className={n.key === 'maintenance' ? 'android-card' : 'announcement featured-card'} role="status">
+          <span className="tag terracotta">{n.title}</span>
+          <p>{n.text}</p>
+        </article>
+      ))}
 
       {isAndroid && !androidDismissed && (
         <article className="android-card">
