@@ -47,6 +47,7 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RemoveCircle
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Animation
+import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material.icons.rounded.FormatBold
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Cloud
@@ -106,6 +107,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("0.4.0", Changes040),
         Release("0.3.5", Changes035),
         Release("0.3.4", Changes034),
         Release("0.3.3", Changes033),
@@ -123,6 +125,38 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes040 = listOf(
+    ChangeSection(
+        "Our promise",
+        listOf(
+            Change(Icons.Rounded.Verified, IconTone.Green, "Woodimension collects no data from you",
+                "No analytics, no tracking, no automatic crash or diagnostics reports and no usage statistics. Only what you start yourself ever reaches Woodimension, and nothing else is attached to it. Read the full details in Profile › About › Privacy information."),
+        ),
+    ),
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.SupportAgent, IconTone.Teal, "Help & support",
+                "Profile › Help & support lets you write to Woodimension. It's optional, and Woodimension receives only what you type and press Send on. You can read replies in the app, delete a conversation whenever you like, and closed ones are deleted after 90 days."),
+            Change(Icons.Rounded.Notifications, IconTone.Cyan, "Replies to your messages",
+                "A new notification kind, Replies to your messages, in Profile › Notifications. It never shows what the reply says."),
+            Change(Icons.Rounded.Campaign, IconTone.Peach, "Notices from Woodimension",
+                "If Woodimension needs to tell everyone something, or a newer version is out, a card appears on Home. It only reads; it sends nothing about you."),
+            Change(Icons.Rounded.Science, IconTone.Lavender, "Labs, live",
+                "Woodimension Labs now shows projects Woodimension publishes, and keeps the built-in ones until then."),
+        ),
+    ),
+    ChangeSection(
+        "Changed",
+        listOf(
+            Change(Icons.Rounded.Cloud, IconTone.Blue, "A clearer Privacy page",
+                "It now says exactly what is and isn't collected, including a new section \"What Woodimension does not collect\"."),
+            Change(Icons.Rounded.BugReport, IconTone.Peach, "Problem reports stay on your phone",
+                "Send diagnostics copies a report for you to send yourself. The app never uploads it, and Woodimension's service refuses reports."),
+        ),
+    ),
+)
 
 private val Changes035 = listOf(
     ChangeSection(

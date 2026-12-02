@@ -120,6 +120,17 @@ data class StudioReleaseNotes(val version: String, val date: String, val summary
 
 val StudioReleaseHistory = listOf(
     StudioReleaseNotes(
+        "0.2.0", "2026-12-02", "Support, Remote config, Labs, Releases and a Cloud monitor, all without collecting customer data.",
+        listOf(
+            StudioChange("No customer data", "Woodimension collects nothing from customers, and Studio is built to match: diagnostics and feedback are not collected, support shows only what a customer chose to write, and the Cloud monitor shows business totals, never what customers do."),
+            StudioChange("Support", "An inbox of conversations with a reply box and close or reopen. A reply sends the customer a short notification that never contains your words."),
+            StudioChange("Remote config", "Switches for maintenance mode, a notice and a minimum version, shown as cards on Home in the customer app."),
+            StudioChange("Labs", "Write and publish the Labs projects the customer app shows."),
+            StudioChange("Releases", "See what's published on GitHub for both apps, and publish a \"new version is out\" notice."),
+            StudioChange("Cloud monitor", "Daily totals for orders, open conversations, products and codes, with links to Firebase usage and billing."),
+        ),
+    ),
+    StudioReleaseNotes(
         "0.1.6", "2026-12-01", "The jelly pill no longer freezes halfway.",
         listOf(
             StudioChange("Pill fix", "Found by recording the screen on a real phone: the capsule shot across, froze for about a third of a second while the tab's name opened, then carried on. It now chases its tab smoothly, crossing in about a tenth of a second, overshooting and wobbling into place within about 0.3 seconds."),

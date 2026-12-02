@@ -3,6 +3,36 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.4.0
+
+> **Woodimension collects no data from you.** There is no analytics, no tracking, no automatic crash or diagnostics reports and no usage statistics. The only things that ever reach Woodimension are the ones you start yourself: a request you send, a vote you cast, a code you register, a message you choose to write, and (only if you switch on notifications about orders or replies) a push address. Nothing else is attached, ever.
+
+Help & support, notices from Woodimension, live Labs and a clearer privacy page. Everything below is new since 0.3.5.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Woodimension collects no data from you: no analytics, tracking or automatic reports
+• Help & support: optionally write to Woodimension; only what you type is sent
+• Replies to your messages as an optional notification
+• Notices and "new version" cards from Woodimension on Home
+• Labs projects can now come from Woodimension
+• A clearer Privacy page
+```
+
+### Added
+
+- **Help & support** (Profile): write to Woodimension, optionally. It receives only what you type and press Send on, plus the time and your random guest identity: no device details, logs, location, contacts or settings. Read replies in the app, delete a conversation (and every message in it) whenever you like; closed conversations are deleted after 90 days. Opening the screen sends nothing and creates no account.
+- **Replies to your messages:** a notification kind in Profile › Notifications. It hides its details on the lock screen and never contains the reply.
+- **Notices on Home:** a maintenance note, a short message, or a "version X is out" card, when Woodimension switches one on. The app only downloads these; nothing about you is sent.
+- **Labs from Woodimension:** projects Woodimension publishes appear in Woodimension Labs, and the built-in ones stay until then.
+
+### Changed
+
+- **Privacy information** rewritten to match what the app really does, with a new "What Woodimension does not collect" section.
+- **Send diagnostics** wording: the report stays on your phone and the app never uploads it.
+- **Support form** scrolls and lifts above the keyboard, so Send is always reachable.
+
 ## 0.3.5
 
 A font choice, a bold switch and a fresh shape on Home and Profile each visit, plus news and polls that show up while you use the app. Everything below is new since 0.3.4.
