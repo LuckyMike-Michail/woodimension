@@ -122,6 +122,7 @@ val StudioReleaseHistory = listOf(
     StudioReleaseNotes(
         "0.2.0", "2026-12-02", "Support, Remote config, Labs, Releases and a Cloud monitor, all without collecting customer data.",
         listOf(
+            StudioChange("A new icon", "Studio has a new icon: the wooden W with a pencil and copper guide lines on charcoal, with a matching silhouette for Android's themed icons."),
             StudioChange("No customer data", "Woodimension collects nothing from customers, and Studio is built to match: diagnostics and feedback are not collected, support shows only what a customer chose to write, and the Cloud monitor shows business totals, never what customers do."),
             StudioChange("Support", "An inbox of conversations with a reply box and close or reopen. A reply sends the customer a short notification that never contains your words."),
             StudioChange("Remote config", "Switches for maintenance mode, a notice and a minimum version, shown as cards on Home in the customer app."),

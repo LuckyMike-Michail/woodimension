@@ -4,6 +4,7 @@
 
 ## What's new
 
+- **A new icon:** the wooden W with a pencil and copper guide lines on charcoal.
 - **Support:** an inbox of conversations with a reply box and close or reopen. A reply sends the customer a short notification that never contains your words.
 - **Remote config:** switches for maintenance mode, a notice and a minimum version, shown as cards on Home in the customer app.
 - **Labs:** write and publish the Labs projects the customer app shows.
