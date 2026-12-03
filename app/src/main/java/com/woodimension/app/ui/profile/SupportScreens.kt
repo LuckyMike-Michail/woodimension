@@ -1,5 +1,6 @@
 package com.woodimension.app.ui.profile
 
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -170,13 +171,22 @@ private val DateText = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM,
     .withLocale(Locale.Builder().setLanguage("en").setRegion("IE").build()).withZone(ZoneId.systemDefault())
 
 @Composable
-fun SupportScreen(onBack: () -> Unit, viewModel: SupportViewModel = viewModel(factory = AppViewModelProvider.Factory)) {
+fun SupportScreen(
+    onBack: () -> Unit,
+    /** Opens straight on the "Request a feature" form (from Profile's Request a feature row). */
+    startWithFeatureRequest: Boolean = false,
+    viewModel: SupportViewModel = viewModel(factory = AppViewModelProvider.Factory),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var composing by rememberSaveable { mutableStateOf(false) }
+    // The kind of message being written (by id, so it survives rotation), or null when not writing.
+    var composingKind by rememberSaveable { mutableStateOf(if (startWithFeatureRequest) SupportKind.Suggestion.id else null) }
+    val composing = composingKind != null
     val inConversation = state.openTicket != null
     val goBack = {
         when {
-            composing -> composing = false
+            // Opened from Profile straight on the form: Back returns to Profile.
+            composing && startWithFeatureRequest -> onBack()
+            composing -> composingKind = null
             inConversation -> viewModel.open(null)
             else -> onBack()
         }
@@ -188,7 +198,7 @@ fun SupportScreen(onBack: () -> Unit, viewModel: SupportViewModel = viewModel(fa
             Box(Modifier.fadingTopBar(fade)) {
                 TopAppBar(
                     colors = fade.barColors(),
-                    title = { Text(if (inConversation) state.openTicket!!.subject else "Help & support", maxLines = 1, modifier = Modifier.padding(start = 8.dp)) },
+                    title = { Text(if (inConversation) state.openTicket!!.subject else if (composingKind == SupportKind.Suggestion.id) "Request a feature" else "Help & support", maxLines = 1, modifier = Modifier.padding(start = 8.dp)) },
                     navigationIcon = { CircleBackButton(goBack) },
                 )
             }
@@ -197,9 +207,9 @@ fun SupportScreen(onBack: () -> Unit, viewModel: SupportViewModel = viewModel(fa
         Box(Modifier.fillMaxSize().fadingContent(fade).paddingExceptTop(padding)) {
             when {
                 !viewModel.available -> UnavailableNote(viewModel.unavailableReason, padding)
-                composing -> Compose(state, padding, onSend = { kind, subject, text -> viewModel.startConversation(kind, subject, text) { composing = false } })
+                composing -> Compose(state, padding, SupportKind.fromId(composingKind), onSend = { kind, subject, text -> viewModel.startConversation(kind, subject, text) { composingKind = null } })
                 inConversation -> Conversation(state, padding, onReply = { viewModel.reply(it) {} }, onDelete = { viewModel.delete(state.openTicket!!) })
-                else -> Inbox(state, padding, onNew = { viewModel.clearProblem(); composing = true }, onOpen = viewModel::open, onReload = viewModel::reload)
+                else -> Inbox(state, padding, onNew = { viewModel.clearProblem(); composingKind = SupportKind.Question.id }, onFeature = { viewModel.clearProblem(); composingKind = SupportKind.Suggestion.id }, onOpen = viewModel::open, onReload = viewModel::reload)
             }
         }
     }
@@ -229,10 +239,16 @@ private fun UnavailableNote(reason: String, padding: PaddingValues) {
 }
 
 @Composable
-private fun Inbox(state: SupportUiState, padding: PaddingValues, onNew: () -> Unit, onOpen: (SupportTicket) -> Unit, onReload: () -> Unit) {
+private fun Inbox(state: SupportUiState, padding: PaddingValues, onNew: () -> Unit, onFeature: () -> Unit, onOpen: (SupportTicket) -> Unit, onReload: () -> Unit) {
     LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { PolicyCard() }
         item { Button(onClick = onNew, modifier = Modifier.fillMaxWidth()) { Text("Write a message") } }
+        item {
+            FilledTonalButton(onClick = onFeature, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Rounded.Lightbulb, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                Text("Request a feature")
+            }
+        }
         state.sentNote?.let { item { Text(it, color = MaterialTheme.colorScheme.primary) } }
         state.problem?.let { item { Text(it, color = MaterialTheme.colorScheme.error); TextButton(onClick = onReload) { Text("Try again") } } }
         if (state.loading) item { Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
@@ -252,8 +268,8 @@ private fun Inbox(state: SupportUiState, padding: PaddingValues, onNew: () -> Un
 }
 
 @Composable
-private fun Compose(state: SupportUiState, padding: PaddingValues, onSend: (SupportKind, String, String) -> Unit) {
-    var kind by rememberSaveable { mutableStateOf(SupportKind.Question) }
+private fun Compose(state: SupportUiState, padding: PaddingValues, startKind: SupportKind, onSend: (SupportKind, String, String) -> Unit) {
+    var kind by rememberSaveable { mutableStateOf(startKind) }
     var subject by rememberSaveable { mutableStateOf("") }
     var text by rememberSaveable { mutableStateOf("") }
     // Scrolls, so the Send button is always reachable (large text, small screens, or the keyboard open).
@@ -263,13 +279,19 @@ private fun Compose(state: SupportUiState, padding: PaddingValues, onSend: (Supp
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         PolicyCard()
+        if (kind == SupportKind.Suggestion) {
+            Text(
+                "Have an idea for Woodimension? Describe the feature you'd like and why it would help. Woodimension reads every request.",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
         Text("What's it about?", style = MaterialTheme.typography.labelLarge)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(SupportKind.entries.toList()) { k -> FilterChip(selected = kind == k, onClick = { kind = k }, label = { Text(k.label) }, enabled = !state.busy) }
         }
         OutlinedTextField(subject, { subject = it.take(SupportRules.SUBJECT_MAX) }, label = { Text("Subject") }, singleLine = true, modifier = Modifier.fillMaxWidth(), enabled = !state.busy)
         OutlinedTextField(
-            text, { text = it.take(SupportRules.TEXT_MAX) }, label = { Text("Your message") }, minLines = 5, modifier = Modifier.fillMaxWidth(), enabled = !state.busy,
+            text, { text = it.take(SupportRules.TEXT_MAX) }, label = { Text(if (kind == SupportKind.Suggestion) "Your idea" else "Your message") }, minLines = 5, modifier = Modifier.fillMaxWidth(), enabled = !state.busy,
             supportingText = { Text("${text.length}/${SupportRules.TEXT_MAX}") },
         )
         state.problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }

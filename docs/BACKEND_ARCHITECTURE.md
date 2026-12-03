@@ -349,3 +349,58 @@ A customer can cancel their own request until Woodimension approves it. Rules (`
 ## 17. Woodimension Web is online (30 Nov 2026)
 
 The web companion now uses the same backend as the Android app: it sends a request (one transaction, anonymous guest identity, same fields and rules), reads the guest's own orders and timeline, cancels a not-yet-approved request, and reads the published catalogue (with a saved copy). Registered as a web app in the `woodimension` project; the Firebase JS SDK is used in its lightweight form (Firestore Lite: no offline write queue, so nothing is ever queued and then shown as sent) and loaded on demand. The site's Content-Security-Policy allows exactly the three Google endpoints Firebase needs. Verified in a real browser against the emulators: send, staff approval shown with price/date/message, the one-request-a-minute message, cancel, and a published product replacing the samples. Not started: web push, product photos (Storage needs Blaze).
+
+## 18. Phase 5: analytics, security, performance, accessibility (3 Dec 2026)
+
+**Analytics without tracking.** `collectStats` (daily) and `adminRefreshStats` now also write `adminStats/trends`,
+worked out by `functions/src/trends.ts` from the orders' own `createdAt`, `updatedAt`, `status` and `productId` only:
+requests and finished orders per week (12) and month (12), average and median days to finish, outcomes, and the five
+most-requested products. Nothing comes from the apps, nothing is per customer, nobody is named. Studio shows it under
+More > Analytics (chart + table; chart colours checked for colour blindness). Crashlytics and Google Analytics stay off
+for good under the no-customer-data rule.
+
+**App Check.**
+- Customer calls (`submitOrder`, `customerCancelOrder`, `redeemCode`, `sendSupportMessage`, `deleteSupportTicket`):
+  never enforced. The customer app is sideloaded (no Play Integrity), and web App Check needs reCAPTCHA, which sends
+  details about the visitor's browser to Google, so it would break the no-customer-data promise. These calls rely on
+  sign-in, server-side validation and per-customer limits.
+- Staff calls (`adminSetOrderStatus`, `adminCreateCodes`, `adminPublishPollResults`, `adminRefreshStats`,
+  `adminListStaff`) use `staffCallable` (functions/src/security.ts): enforced when `ENFORCE_STAFF_APP_CHECK=true` is set
+  in `backend/functions/.env.woodimension`. Off until the owner's phone is registered.
+- Studio uses the App Check **debug provider** with the live project (it's sideloaded too). To register a phone: open
+  Studio > More > Security, copy this phone's secret (or read `adb logcat | grep "App Check debug token"`), then Firebase
+  console > App Check > Studio app > ⋮ > Manage debug tokens (or `npx firebase appcheck:debugtokens:create <secret>
+  --project woodimension --app <studio app id>`). Then set the env flag and redeploy functions. To revoke a lost phone,
+  delete its token in the console.
+
+**Rules hardening.** A customer's request design must have exactly the fields the app and web send, each short
+(`validDesign`); profile preferences are typed and small. New adversarial tests in `tests/rules.test.ts`.
+
+**Staff list.** `adminListStaff` returns the accounts with the admin claim (never customers); Studio > Security shows
+it with the latest audit-log entries.
+
+**Performance.** Studio's Orders and Support lists load 50 at a time with "Show older", plus every waiting request /
+open conversation in full, so paging never hides something that needs an answer. The web keeps Firebase lazy-loaded
+(main bundle 375 KB, 116 KB compressed; React itself is most of it).
+
+**Accessibility.** Studio: screen titles are headings, pill tabs are read once, the sign-in heading is readable in the
+dark theme, the banner title never breaks inside a word with large text. Web: arrow keys / Home / End move between
+radio options (polls, support topic, settings) without choosing. The customer app already honoured "Remove animations"
+and had labelled buttons.
+
+**Feature requests (3 Dec 2026).** The customer app (Profile > Request a feature, and in Help & support) and the web
+(Settings > Request a feature, and in Help & support) open the support form on the "Feature request" kind
+(`suggestion`). It's the same explicit-send path as support (only what the customer typed; deletable; 90-day cleanup),
+so no new rules or functions. Studio lists them on their own **Feature requests** screen; the Support inbox shows
+everything else.
+
+**Studio fingerprint lock (3 Dec 2026).** Optional, Settings > App lock. Android's own BiometricPrompt (no library;
+`USE_BIOMETRIC` permission), strong biometrics only, no PIN fallback. Locks on every start and whenever Studio leaves
+the screen (not on rotation, and not while the prompt itself is showing). Turning it on or off needs a fingerprint.
+Recovery: Sign out on the lock screen turns the lock off and requires the Google staff sign-in again. With the lock on,
+the recent-apps preview is hidden.
+
+**App Check status (3 Dec 2026).** The owner's phone token is registered for the Studio app, but the project's
+*Firebase App Check API* (`firebaseappcheck.googleapis.com`) was still disabled, so token exchange fails with 403.
+Enable it in Google Cloud console, confirm Studio > Security says "passes App Check", then set
+`ENFORCE_STAFF_APP_CHECK=true` and redeploy functions.

@@ -353,6 +353,7 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
                 onOpenOrders = { navController.navigate(Routes.ORDERS) },
                 onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
                 onOpenSupport = { navController.navigate(Routes.SUPPORT) },
+                onRequestFeature = { navController.navigate(Routes.SUPPORT_FEATURE) },
                 onOpenYourData = { navController.navigate(Routes.YOUR_DATA) },
                 onOpenExperimental = { navController.navigate(Routes.EXPERIMENTAL) },
                 onOpenAchievement = { navController.navigate(Routes.achievement(it)) },
@@ -447,6 +448,7 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
         composable(Routes.DIAGNOSTICS) { DiagnosticsScreen(onBack = back) }
         composable(Routes.NOTIFICATIONS) { NotificationSettingsScreen(onBack = back) }
         composable(Routes.SUPPORT) { com.woodimension.app.ui.profile.SupportScreen(onBack = back) }
+        composable(Routes.SUPPORT_FEATURE) { com.woodimension.app.ui.profile.SupportScreen(onBack = back, startWithFeatureRequest = true) }
         composable(Routes.EXPERIMENTAL) { ExperimentalFeaturesScreen(onBack = back) }
         composable(Routes.YOUR_DATA) { YourDataScreen(onBack = back) }
         composable(

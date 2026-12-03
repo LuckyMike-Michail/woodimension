@@ -4,6 +4,8 @@
     <!-- Studio talks to Woodimension's backend. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- The optional fingerprint lock (Settings > App lock). Granted automatically; Studio only learns "it matched". -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
     <application
         android:name=".StudioApplication"

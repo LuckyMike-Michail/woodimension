@@ -3,19 +3,11 @@ import { initializeApp } from "firebase-admin/app";
 import { FieldValue, getFirestore, Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { customerCanCancel, isStatus, validateTransition, type OrderStatus } from "./orderStatus.js";
+import { customerCallable, requireAdmin, staffCallable } from "./security.js";
 
 initializeApp();
 const db = getFirestore();
 
-// App Check is monitored, not yet enforced: a sideloaded APK can't pass Play Integrity.
-// See docs/BACKEND_ARCHITECTURE.md before turning enforcement on.
-const callableOptions = { region: "europe-west1", enforceAppCheck: false } as const;
-
-function requireAdmin(auth: { uid: string; token: Record<string, unknown> } | undefined): string {
-  if (!auth) throw new HttpsError("unauthenticated", "Sign in first.");
-  if (auth.token["admin"] !== true) throw new HttpsError("permission-denied", "Staff only.");
-  return auth.uid;
-}
 
 const asString = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
 
@@ -26,8 +18,8 @@ const asString = (v: unknown): string | undefined => (typeof v === "string" ? v 
  * status. Writes the order, a customer-visible timeline entry, an optional private internal
  * note and an audit log entry in one transaction.
  */
-export const adminSetOrderStatus = onCall(callableOptions, async (request) => {
-  const staffUid = requireAdmin(request.auth ? { uid: request.auth.uid, token: request.auth.token as unknown as Record<string, unknown> } : undefined);
+export const adminSetOrderStatus = onCall(staffCallable, async (request) => {
+  const staffUid = requireAdmin(request.auth);
   const data = (request.data ?? {}) as Record<string, unknown>;
   const orderId = asString(data.orderId);
   const to = data.to;
@@ -68,7 +60,7 @@ export const adminSetOrderStatus = onCall(callableOptions, async (request) => {
 });
 
 /** A customer withdraws their own request, only while it hasn't been approved yet. */
-export const customerCancelOrder = onCall(callableOptions, async (request) => {
+export const customerCancelOrder = onCall(customerCallable, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
   const orderId = asString((request.data ?? {}).orderId);
   if (!orderId || !/^WDO-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(orderId)) throw new HttpsError("invalid-argument", "An order reference is required.");
@@ -102,7 +94,7 @@ const MAX_REQUESTS_PER_HOUR = 5;
  *  - makes a retried send harmless: the same `clientRequestId` returns the order already made
  *    instead of a duplicate.
  */
-export const submitOrder = onCall(callableOptions, async (request) => {
+export const submitOrder = onCall(customerCallable, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
   const uid = request.auth.uid;
   const data = (request.data ?? {}) as Record<string, unknown>;
@@ -167,4 +159,4 @@ export {
   adminCreateCodes, redeemCode, onPollVote, adminPublishPollResults, onAnnouncementWritten, pushScheduledNews, onPollCreated, onOrderEvent,
 } from "./community.js";
 export { sendSupportMessage, deleteSupportTicket, onSupportMessage, cleanupSupport } from "./support.js";
-export { collectStats, adminRefreshStats } from "./ops.js";
+export { collectStats, adminRefreshStats, adminListStaff } from "./ops.js";

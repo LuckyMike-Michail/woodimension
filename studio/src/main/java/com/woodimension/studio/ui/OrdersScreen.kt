@@ -1,5 +1,6 @@
 package com.woodimension.studio.ui
 
+import androidx.compose.ui.semantics.heading
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -89,7 +90,7 @@ fun OrdersScreen(cloud: StudioCloud) {
 private fun OrderList(vm: OrdersViewModel, orders: Loadable<List<StudioOrder>>) {
     val filter by vm.filter.collectAsState()
     Column(Modifier.fillMaxSize()) {
-        Text("Orders", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp))
+        Text("Orders", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp).semantics { heading() })
         LazyRow(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(OrderFilter.entries) { f ->
                 val count = (orders as? Loadable.Loaded)?.value?.count(f.matches)
@@ -108,9 +109,13 @@ private fun OrderList(vm: OrdersViewModel, orders: Loadable<List<StudioOrder>>) 
                         if (orders.value.isEmpty()) "No orders yet" else "Nothing here",
                         if (orders.value.isEmpty()) "New manufacturing requests from customers will appear here as they arrive." else "No orders match \"${filter.label}\".",
                     )
+                    if (vm.mayHaveMore(orders.value.size)) androidx.compose.material3.OutlinedButton(onClick = vm::showOlder, modifier = Modifier.padding(horizontal = 16.dp)) { Text("Look in older orders") }
                 } else {
                     LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(shown, key = { it.reference }) { o -> OrderRow(o) { vm.open(o.reference) } }
+                        if (vm.mayHaveMore(orders.value.size)) item(key = "older") {
+                            androidx.compose.material3.OutlinedButton(onClick = vm::showOlder, modifier = Modifier.fillMaxWidth()) { Text("Show older orders") }
+                        }
                     }
                 }
             }

@@ -1,5 +1,6 @@
 package com.woodimension.studio.ui
 
+import androidx.compose.ui.semantics.heading
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -150,7 +151,7 @@ private fun ProductList(vm: ProductsViewModel, products: Loadable<List<StudioPro
     val filter by vm.filter.collectAsState()
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 16.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Products", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+            Text("Products", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f).semantics { heading() })
             FilledTonalButton(onClick = { vm.edit("") }) { Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp)); Text("  New") }
         }
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

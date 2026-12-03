@@ -1,5 +1,7 @@
 package com.woodimension.studio.ui
 
+import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.ui.semantics.heading
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -89,6 +91,7 @@ import kotlinx.coroutines.launch
 enum class SettingsPage(val label: String, val subtitle: String, val icon: ImageVector) {
     Appearance("Appearance", "Theme, colours, text size, font and motion", Icons.Rounded.Palette),
     Performance("Performance", "Frame rate and how much motion", Icons.Rounded.Speed),
+    Lock("App lock", "Fingerprint to open Studio (optional)", Icons.Rounded.Fingerprint),
     Updates("Check for updates", "Find a newer version of Studio", Icons.Rounded.SystemUpdate),
     WhatsNew("What's new", "What changed in each version", Icons.Rounded.NewReleases),
 }
@@ -101,16 +104,17 @@ fun rememberStudioVersion(): String {
 }
 
 @Composable
-fun SettingsPageScreen(page: SettingsPage, settings: StudioSettings, onBack: () -> Unit) {
+fun SettingsPageScreen(page: SettingsPage, settings: StudioSettings, lock: com.woodimension.studio.lock.AppLock, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back to settings") }
-            Text(page.label, style = MaterialTheme.typography.headlineMedium)
+            Text(page.label, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
         }
         when (page) {
             SettingsPage.Appearance -> AppearanceSettings(settings)
             SettingsPage.Performance -> PerformanceSettings(settings)
+            SettingsPage.Lock -> AppLockSettings(lock)
             SettingsPage.Updates -> UpdateSettings()
             SettingsPage.WhatsNew -> WhatsNewSettings()
         }

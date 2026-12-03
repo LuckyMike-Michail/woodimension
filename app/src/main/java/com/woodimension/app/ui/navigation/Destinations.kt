@@ -64,6 +64,8 @@ object Routes {
     const val ONBOARDING = "onboarding"
     const val NOTIFICATIONS = "notifications"
     const val SUPPORT = "support"
+    /** Help & support, opened straight on the Request a feature form. */
+    const val SUPPORT_FEATURE = "support/feature"
     const val EXPERIMENTAL = "experimental"
     const val YOUR_DATA = "your_data"
 

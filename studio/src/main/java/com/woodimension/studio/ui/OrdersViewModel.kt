@@ -39,8 +39,14 @@ sealed interface ActionState {
 class OrdersViewModel(cloud: StudioCloud) : ViewModel() {
     private val repository = OrdersRepository(cloud)
 
+    /** How many recent orders to load; waiting requests always load in full. "Show older" raises it a page at a time. */
+    private val limit = MutableStateFlow(OrdersRepository.PAGE_SIZE)
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val orders: StateFlow<Loadable<List<StudioOrder>>> =
-        repository.orders().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Loadable.Loading)
+        limit.flatMapLatest { repository.orders(it) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Loadable.Loading)
+    /** True when the last page came back full, so there may be older orders. */
+    fun mayHaveMore(loaded: Int): Boolean = loaded >= limit.value
+    fun showOlder() { limit.value += OrdersRepository.PAGE_SIZE }
 
     private val _filter = MutableStateFlow(OrderFilter.NeedsAttention)
     val filter: StateFlow<OrderFilter> = _filter.asStateFlow()

@@ -341,6 +341,22 @@ describe("cloud monitor stats", () => {
     expect(Object.keys(counts).sort()).toEqual(["codesMade", "codesRegistered", "newsPublished", "ordersDone", "ordersInProduction", "ordersPending", "ordersTotal", "polls", "productsPublished", "supportOpen"]);
     const stored = (await db.collection("adminStats").doc("latest").get()).data()!;
     expect(stored.counts.ordersTotal).toBe(1);
+    // ...and the trends, made from the orders' own dates and product ids: counts only, nobody named
+    const trends = (await db.collection("adminStats").doc("trends").get()).data()!;
+    expect(Object.keys(trends).sort()).toEqual(["at", "daysToFinish", "months", "outcomes", "topProducts", "weeks"]);
+    expect(trends.outcomes.open).toBe(1);
+    expect(trends.topProducts).toEqual([{ productId: "keychain", name: "Keychain", count: 1 }]);
+    expect(JSON.stringify(trends)).not.toContain("alice");
+    await alice.close(); await owner.close();
+  });
+  it("lists only staff accounts, and only for staff", async () => {
+    const alice = await clientFor("alice");
+    await failsWith(alice.call("adminListStaff", {}), "permission-denied");
+    const owner = await clientFor("owner", { admin: true });
+    await adminAuth().setCustomUserClaims("owner", { admin: true });
+    const { staff, appCheckEnforced } = (await owner.call("adminListStaff", {})).data as { staff: { uid: string }[]; appCheckEnforced: boolean };
+    expect(staff.map((s) => s.uid)).toEqual(["owner"]);
+    expect(appCheckEnforced).toBe(false);
     await alice.close(); await owner.close();
   });
 });

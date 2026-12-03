@@ -10,17 +10,11 @@ import {
   normaliseCode, CODE_PREFIXES,
 } from "./codes.js";
 
-const REGION = "europe-west1";
-const callableOptions = { region: REGION, enforceAppCheck: false } as const; // see index.ts: monitored, not enforced
+import { customerCallable, REGION, requireAdmin, staffCallable } from "./security.js";
+
 const db = () => getFirestore(getApps()[0]);
 
 const asString = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
-
-function requireAdmin(auth: { uid: string; token: unknown } | undefined): string {
-  if (!auth) throw new HttpsError("unauthenticated", "Sign in first.");
-  if ((auth.token as Record<string, unknown>)["admin"] !== true) throw new HttpsError("permission-denied", "Staff only.");
-  return auth.uid;
-}
 
 // ───────────────────────────── registration codes ─────────────────────────────
 
@@ -28,7 +22,7 @@ function requireAdmin(auth: { uid: string; token: unknown } | undefined): string
  * Staff make a batch of certificate codes. The plain codes are returned ONCE (to print on certificates);
  * only their hashes are stored, so they can't be read back later.
  */
-export const adminCreateCodes = onCall(callableOptions, async (request) => {
+export const adminCreateCodes = onCall(staffCallable, async (request) => {
   const staffUid = requireAdmin(request.auth);
   const data = (request.data ?? {}) as Record<string, unknown>;
   const categoryId = asString(data.categoryId);
@@ -84,7 +78,7 @@ async function countRedeemAttempt(uid: string): Promise<void> {
  * transaction, so it can only ever belong to one customer. Asking again with the same code from the
  * same customer just returns the same answer.
  */
-export const redeemCode = onCall(callableOptions, async (request) => {
+export const redeemCode = onCall(customerCallable, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
   const uid = request.auth.uid;
   const raw = asString((request.data ?? {}).code);
@@ -136,7 +130,7 @@ export const onPollVote = onDocumentCreated({ document: "pollVotes/{voteId}", re
 });
 
 /** Staff publish the final counts onto the poll itself, which is the only way customers see results. */
-export const adminPublishPollResults = onCall(callableOptions, async (request) => {
+export const adminPublishPollResults = onCall(staffCallable, async (request) => {
   const staffUid = requireAdmin(request.auth);
   const pollId = asString((request.data ?? {}).pollId);
   if (!pollId) throw new HttpsError("invalid-argument", "Choose a poll.");

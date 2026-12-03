@@ -218,7 +218,7 @@ export function labsFromWire(id: string, data: Record<string, unknown>): OnlineL
   return { id: `cloud-${id}`, title, status, summary: text(data.summary), details: text(data.details) }
 }
 
-export const SUPPORT_KINDS = [['question', 'Question'], ['bug', 'Something’s wrong'], ['suggestion', 'Suggestion'], ['order', 'My order'], ['other', 'Something else']] as const
+export const SUPPORT_KINDS = [['question', 'Question'], ['bug', 'Something’s wrong'], ['suggestion', 'Feature request'], ['order', 'My order'], ['other', 'Something else']] as const
 export const SUPPORT_SUBJECT_MAX = 140
 export const SUPPORT_TEXT_MAX = 2000
 

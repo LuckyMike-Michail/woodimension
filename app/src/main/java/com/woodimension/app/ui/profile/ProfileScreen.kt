@@ -1,5 +1,6 @@
 package com.woodimension.app.ui.profile
 
+import androidx.compose.material.icons.rounded.Lightbulb
 import com.woodimension.app.ui.sideBarContentPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -104,6 +105,7 @@ fun ProfileScreen(
     onOpenOrders: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
     onOpenSupport: () -> Unit = {},
+    onRequestFeature: () -> Unit = {},
     onOpenYourData: () -> Unit = {},
     onOpenExperimental: () -> Unit = {},
     onOpenAchievement: (String) -> Unit = {},
@@ -263,6 +265,17 @@ fun ProfileScreen(
                                 onOpenSupport()
                             },
                             leading = { SettingIcon(Icons.Rounded.SupportAgent, IconTone.Teal) },
+                        )
+                    }
+                    tile {
+                        NavigationRow(
+                            title = "Request a feature",
+                            subtitle = "Tell Woodimension your idea (optional)",
+                            onClick = {
+                                haptics.click()
+                                onRequestFeature()
+                            },
+                            leading = { SettingIcon(Icons.Rounded.Lightbulb, IconTone.Peach) },
                         )
                     }
                     tile {

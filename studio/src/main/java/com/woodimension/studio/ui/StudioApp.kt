@@ -22,10 +22,12 @@ import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.HowToVote
 import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material.icons.rounded.SupportAgent
@@ -57,7 +59,7 @@ import com.woodimension.studio.ui.components.FloatingPill
 import com.woodimension.studio.ui.components.PillItem
 import com.woodimension.studio.ui.theme.LocalReducedMotion
 
-/** Studio's areas. Only Overview is built so far; the rest say so and name the phase they arrive in. */
+/** Studio's areas. [phase] names the phase an unbuilt area arrives in (null: built). */
 enum class StudioSection(val label: String, val icon: ImageVector, val phase: Int?) {
     Overview("Overview", Icons.Rounded.Dashboard, null),
     Orders("Orders", Icons.Rounded.ShoppingBag, null),
@@ -66,29 +68,36 @@ enum class StudioSection(val label: String, val icon: ImageVector, val phase: In
     News("News", Icons.Rounded.Campaign, null),
     Polls("Polls", Icons.Rounded.HowToVote, null),
     Support("Support", Icons.Rounded.SupportAgent, null),
+    Features("Feature requests", Icons.Rounded.Lightbulb, null),
     Diagnostics("Diagnostics", Icons.Rounded.BugReport, null),
     Labs("Labs", Icons.Rounded.Science, null),
     Config("Remote config", Icons.Rounded.Tune, null),
     Releases("Releases", Icons.Rounded.NewReleases, null),
     Monitor("Cloud monitor", Icons.Rounded.Cloud, null),
-    Analytics("Analytics", Icons.Rounded.Analytics, 5),
+    Analytics("Analytics", Icons.Rounded.Analytics, null),
+    Security("Security", Icons.Rounded.Security, null),
 }
 
 private val PrimaryBarSections = listOf(StudioSection.Overview, StudioSection.Orders, StudioSection.Products)
 
 /** Root of Studio: sign-in until the account is confirmed staff, then the adaptive shell. */
 @Composable
-fun StudioApp(viewModel: StudioViewModel, cloud: StudioCloud, settings: StudioSettings) {
+fun StudioApp(viewModel: StudioViewModel, cloud: StudioCloud, settings: StudioSettings, lock: com.woodimension.studio.lock.AppLock) {
     val auth by viewModel.auth.state.collectAsState()
     val reduced = LocalReducedMotion.current
-    Box(Modifier.fillMaxSize()) {
+    // A surface at the root, so text that doesn't set a colour (the sign-in screen has no Scaffold) uses the theme's
+    // readable "on background" colour instead of black on the dark theme.
+    androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         AnimatedContent(
             targetState = auth is AuthState.Staff,
             transitionSpec = { if (reduced) fadeIn() togetherWith fadeOut() else fadeIn() togetherWith fadeOut() },
             label = "studioRoot",
         ) { signedIn ->
-            if (signedIn) {
-                StudioShell(viewModel = viewModel, cloud = cloud, settings = settings, email = (auth as? AuthState.Staff)?.email)
+            if (signedIn && lock.locked) {
+                // The fingerprint lock: nothing of Studio is drawn until it's unlocked.
+                LockScreen(lock, onSignOut = { lock.turn(false); viewModel.auth.signOut() })
+            } else if (signedIn) {
+                StudioShell(viewModel = viewModel, cloud = cloud, settings = settings, lock = lock, email = (auth as? AuthState.Staff)?.email)
             } else {
                 SignInScreen(viewModel.auth, cloud)
             }
@@ -97,7 +106,7 @@ fun StudioApp(viewModel: StudioViewModel, cloud: StudioCloud, settings: StudioSe
 }
 
 @Composable
-private fun StudioShell(viewModel: StudioViewModel, cloud: StudioCloud, settings: StudioSettings, email: String?) {
+private fun StudioShell(viewModel: StudioViewModel, cloud: StudioCloud, settings: StudioSettings, lock: com.woodimension.studio.lock.AppLock, email: String?) {
     var section by rememberSaveable { mutableStateOf(StudioSection.Overview) }
     var showMore by rememberSaveable { mutableStateOf(false) }
     var settingsPage by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
@@ -127,7 +136,7 @@ private fun StudioShell(viewModel: StudioViewModel, cloud: StudioCloud, settings
                         label = "studioScreen",
                     ) { k ->
                         when {
-                            k.more && k.page != null -> SettingsPageScreen(k.page, settings, onBack = { settingsPage = null })
+                            k.more && k.page != null -> SettingsPageScreen(k.page, settings, lock, onBack = { settingsPage = null })
                             k.more -> MoreScreen(
                                 email = email, settings = settings, wide = wide,
                                 onOpen = { section = it; showMore = false },
@@ -141,11 +150,14 @@ private fun StudioShell(viewModel: StudioViewModel, cloud: StudioCloud, settings
                             k.section == StudioSection.Polls -> PollsScreen(cloud)
                             k.section == StudioSection.Passport -> CodesScreen(cloud)
                             k.section == StudioSection.Support -> SupportScreen(cloud)
+                            k.section == StudioSection.Features -> SupportScreen(cloud, features = true)
                             k.section == StudioSection.Diagnostics -> DiagnosticsScreen()
                             k.section == StudioSection.Labs -> LabsScreen(cloud)
                             k.section == StudioSection.Config -> ConfigScreen(cloud)
                             k.section == StudioSection.Releases -> ReleasesScreen(cloud)
                             k.section == StudioSection.Monitor -> MonitorScreen(cloud)
+                            k.section == StudioSection.Analytics -> AnalyticsScreen(cloud)
+                            k.section == StudioSection.Security -> SecurityScreen(cloud)
                             else -> SectionComingScreen(k.section)
                         }
                     }

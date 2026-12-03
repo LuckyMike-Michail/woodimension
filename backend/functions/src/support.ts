@@ -5,8 +5,7 @@ import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 
-const REGION = "europe-west1";
-const callableOptions = { region: REGION, enforceAppCheck: false } as const;
+import { customerCallable, REGION } from "./security.js";
 const db = () => getFirestore(getApps()[0]);
 
 export const SUPPORT_KINDS = ["question", "bug", "suggestion", "order", "other"] as const;
@@ -21,7 +20,7 @@ const asString = (v: unknown): string | undefined => (typeof v === "string" ? v 
  * the text), the anonymous account it belongs to, and the time. Nothing about the phone, no logs, no location. It limits how
  * many messages a customer can send in an hour and how many conversations they can have open.
  */
-export const sendSupportMessage = onCall(callableOptions, async (request) => {
+export const sendSupportMessage = onCall(customerCallable, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
   const uid = request.auth.uid;
   const data = (request.data ?? {}) as Record<string, unknown>;
@@ -69,7 +68,7 @@ export const sendSupportMessage = onCall(callableOptions, async (request) => {
 });
 
 /** A customer deletes their own conversation, and every message in it, whenever they like. */
-export const deleteSupportTicket = onCall(callableOptions, async (request) => {
+export const deleteSupportTicket = onCall(customerCallable, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
   const ticketId = asString((request.data ?? {}).ticketId);
   if (!ticketId) throw new HttpsError("invalid-argument", "Choose a conversation.");

@@ -1,5 +1,6 @@
 package com.woodimension.studio.ui
 
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -197,7 +198,7 @@ private fun ErrorBox(title: String, body: String, onRetry: () -> Unit) {
 @Composable
 fun SectionComingScreen(section: StudioSection) {
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(section.label, style = MaterialTheme.typography.headlineMedium)
+        Text(section.label, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
         EmptyBox(
             "Not built yet",
             "This area is planned for phase ${section.phase}. Nothing is stored or shown for it yet.",
@@ -217,7 +218,7 @@ fun MoreScreen(
 ) {
     val version = rememberStudioVersion()
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(if (wide) "Settings" else "More", style = MaterialTheme.typography.headlineMedium)
+        Text(if (wide) "Settings" else "More", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
         SettingsList(onOpenPage)
         if (!wide) {
             SectionTitle("More areas")

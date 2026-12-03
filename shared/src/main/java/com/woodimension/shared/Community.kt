@@ -86,7 +86,8 @@ object PollRules {
 enum class SupportKind(val id: String, val label: String) {
     Question("question", "Question"),
     Bug("bug", "Something's wrong"),
-    Suggestion("suggestion", "Suggestion"),
+    /** "Request a feature" in the apps; Studio lists these on their own Feature requests screen. */
+    Suggestion("suggestion", "Feature request"),
     Order("order", "My order"),
     Other("other", "Something else"),
     ;

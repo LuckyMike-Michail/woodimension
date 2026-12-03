@@ -71,9 +71,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -101,6 +104,27 @@ fun OrganicBadge(
 /** The badge shapes cycled through so neighbouring items don't all look the same. */
 val BadgeShapes by lazy { listOf(OrganicShapes.Cookie, OrganicShapes.Flower, OrganicShapes.Clover8Leaf, OrganicShapes.Sunny, OrganicShapes.Hexagon, OrganicShapes.Burst) }
 
+/**
+ * A title that never breaks inside a word: with large system text a long word ("Woodimension") can be wider than the
+ * space, and Android would split it. Here the size steps down only as far as needed for the longest word to fit.
+ */
+@Composable
+fun WholeWordsTitle(text: String, style: androidx.compose.ui.text.TextStyle, color: Color) {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val available = constraints.maxWidth
+        val longest = text.split(' ').maxByOrNull { it.length } ?: text
+        val fitted = remember(text, style, available) {
+            var s = style
+            while (s.fontSize.value > 14f && measurer.measure(longest, s, softWrap = false).size.width > available) {
+                s = s.copy(fontSize = s.fontSize * 0.92f, lineHeight = if (s.lineHeight.isSpecified) s.lineHeight * 0.92f else s.lineHeight)
+            }
+            s
+        }
+        Text(text, style = fitted, color = color, modifier = Modifier.semantics { heading() })
+    }
+}
+
 /** Banner with wood grain and a brand badge, for the top of a screen. */
 @Composable
 fun WoodBanner(title: String, subtitle: String, modifier: Modifier = Modifier, seed: Int = 7) {
@@ -115,7 +139,7 @@ fun WoodBanner(title: String, subtitle: String, modifier: Modifier = Modifier, s
         // The same spinning W mark as the Woodimension app's Home, in a different shape each time the screen opens.
         BrandMark(size = 64.dp, polygon = rememberFreshShape("banner-$seed", OrganicShapes.Spinnable))
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.headlineMedium, color = colors.onPrimaryContainer)
+            WholeWordsTitle(title, MaterialTheme.typography.headlineMedium, colors.onPrimaryContainer)
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.onPrimaryContainer.copy(alpha = 0.85f))
         }
     }
@@ -314,7 +338,7 @@ private fun PillTab(
             .graphicsLayer { this.scaleX = scaleX; this.scaleY = scaleY }
             .clip(RoundedCornerShape(28.dp))
             .clickable(interactionSource = interaction, indication = null, role = Role.Tab, onClick = onClick)
-            .semantics { this.selected = selected; contentDescription = item.label },
+            .clearAndSetSemantics { this.selected = selected; contentDescription = item.label; role = Role.Tab },
         contentAlignment = Alignment.Center,
     ) {
         val tint = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant

@@ -28,18 +28,30 @@ sealed interface ActionResult {
 /** Reads orders live from the backend and changes their status through checked transactions (the security rules re-check every move). */
 class OrdersRepository(private val cloud: StudioCloud) {
 
-    fun orders(): Flow<Loadable<List<StudioOrder>>> = callbackFlow {
-        val registration = cloud.firestore.collection(Collections.ORDERS)
-            .orderBy("updatedAt", Query.Direction.DESCENDING)
-            .limit(200)
+    /**
+     * The most recently changed [limit] orders, plus EVERY order still waiting for a decision however old it is, so
+     * paging can never hide a request that needs attention. Newest change first.
+     */
+    fun orders(limit: Long = PAGE_SIZE): Flow<Loadable<List<StudioOrder>>> = callbackFlow {
+        var recent: List<StudioOrder>? = null
+        var waiting: List<StudioOrder>? = null
+        fun emit() {
+            val r = recent ?: return
+            val w = waiting ?: return
+            trySend(Loadable.Loaded(mergeNewestFirst(r, w)))
+        }
+        val col = cloud.firestore.collection(Collections.ORDERS)
+        val recentReg = col.orderBy("updatedAt", Query.Direction.DESCENDING).limit(limit)
             .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    trySend(Loadable.Failed(describe(error)))
-                } else if (snapshot != null) {
-                    trySend(Loadable.Loaded(snapshot.documents.mapNotNull { it.toOrder() }))
-                }
+                if (error != null) trySend(Loadable.Failed(describe(error)))
+                else if (snapshot != null) { recent = snapshot.documents.mapNotNull { it.toOrder() }; emit() }
             }
-        awaitClose { registration.remove() }
+        val waitingReg = col.whereIn("status", WAITING_STATUSES)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) trySend(Loadable.Failed(describe(error)))
+                else if (snapshot != null) { waiting = snapshot.documents.mapNotNull { it.toOrder() }; emit() }
+            }
+        awaitClose { recentReg.remove(); waitingReg.remove() }
     }
 
     /** The customer-visible events and the private notes for one order, newest last. */
@@ -161,6 +173,14 @@ class OrdersRepository(private val cloud: StudioCloud) {
     }
 
     companion object {
+        const val PAGE_SIZE = 50L
+        /** The request statuses that wait on Woodimension (the same as the Needs attention filter). */
+        val WAITING_STATUSES: List<String> = com.woodimension.shared.OrderStatus.entries.filter { it.group == com.woodimension.shared.StatusGroup.Request }.map { it.id }
+
+        /** Both lists together, each order once, newest change first (orders without a time last). */
+        fun mergeNewestFirst(a: List<StudioOrder>, b: List<StudioOrder>): List<StudioOrder> =
+            (a + b).distinctBy { it.reference }.sortedByDescending { it.updatedAt?.toEpochMilli() ?: Long.MIN_VALUE }
+
         /**
          * A collection date the way people write it in Ireland, day first: "12-12-2026" (also "12/12/2026" or
          * "12.12.2026", and "5-3-2026"). Returns the stored form "2026-12-12", or null if it isn't a real date.

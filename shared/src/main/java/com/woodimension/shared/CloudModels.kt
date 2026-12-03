@@ -38,6 +38,7 @@ object CloudFunctions {
     const val SEND_SUPPORT_MESSAGE = "sendSupportMessage"
     const val DELETE_SUPPORT_TICKET = "deleteSupportTicket"
     const val ADMIN_REFRESH_STATS = "adminRefreshStats"
+    const val ADMIN_LIST_STAFF = "adminListStaff"
 }
 
 /** Feature flags (`featureFlags/<id>`). Every flag has a safe default for when the backend can't be reached. */

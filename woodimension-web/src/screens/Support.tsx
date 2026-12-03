@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Navigate } from '../App'
-import { PageHeader } from '../components/ui'
+import { PageHeader, radioGroupKeys } from '../components/ui'
 import { deleteSupport, ONLINE, sendSupport, supportMessages, supportTickets } from '../cloud/client'
 import { checkSupport, SUPPORT_KINDS, SUPPORT_SUBJECT_MAX, SUPPORT_TEXT_MAX, type SupportMessageView, type SupportTicketView } from '../cloud/mapping'
 
@@ -11,13 +11,13 @@ const when = (d?: Date) => (d ? d.toLocaleString('en-IE', { dateStyle: 'medium',
  * the button, plus the time and a random guest identity. Nothing else is attached. Opening the page sends nothing and
  * creates no identity.
  */
-export function Support({ navigate }: { navigate: Navigate }) {
+export function Support({ navigate, startFeature = false }: { navigate: Navigate; startFeature?: boolean }) {
   const [tickets, setTickets] = useState<SupportTicketView[] | null>(null)
   const [listNote, setListNote] = useState<string>()
-  const [mode, setMode] = useState<'list' | 'compose' | 'thread'>('list')
+  const [mode, setMode] = useState<'list' | 'compose' | 'thread'>(startFeature ? 'compose' : 'list')
   const [open, setOpen] = useState<SupportTicketView>()
   const [messages, setMessages] = useState<SupportMessageView[]>([])
-  const [kind, setKind] = useState<string>('question')
+  const [kind, setKind] = useState<string>(startFeature ? 'suggestion' : 'question')
   const [subject, setSubject] = useState('')
   const [body, setBody] = useState('')
   const [busy, setBusy] = useState(false)
@@ -73,7 +73,10 @@ export function Support({ navigate }: { navigate: Navigate }) {
 
           {mode === 'list' && (
             <section className="labs-section">
-              <button className="button primary" onClick={() => { setMode('compose'); setProblem(undefined); setNote(undefined) }}>Write a message</button>
+              <div className="hero-actions">
+                <button className="button primary" onClick={() => { setKind('question'); setMode('compose'); setProblem(undefined); setNote(undefined) }}>Write a message</button>
+                <button className="button tonal" onClick={() => { setKind('suggestion'); setMode('compose'); setProblem(undefined); setNote(undefined) }}>Request a feature</button>
+              </div>
               {tickets === null ? <p className="muted-note">Loading…</p> : tickets.length === 0 ? <p className="muted-note">{listNote ?? 'No conversations yet.'}</p> : (
                 <div className="news-list">
                   {listNote && <p className="demo-note">{listNote}</p>}
@@ -92,11 +95,12 @@ export function Support({ navigate }: { navigate: Navigate }) {
           {mode === 'compose' && (
             <section className="labs-section">
               <button className="text-link" onClick={() => setMode('list')}>← Back</button>
-              <div className="choice-group" role="radiogroup" aria-label="What is it about?">
+              {kind === 'suggestion' && <p>Have an idea for Woodimension? Describe the feature you’d like and why it would help. Woodimension reads every request.</p>}
+              <div className="choice-group" role="radiogroup" aria-label="What is it about?" onKeyDown={radioGroupKeys}>
                 {SUPPORT_KINDS.map(([id, label]) => <button key={id} role="radio" aria-checked={kind === id} className={kind === id ? 'chosen' : ''} onClick={() => setKind(id)} disabled={busy}>{label}</button>)}
               </div>
               <label>Subject<input value={subject} maxLength={SUPPORT_SUBJECT_MAX} onChange={(e) => setSubject(e.target.value)} disabled={busy} /></label>
-              <label>Your message<textarea rows={6} value={body} maxLength={SUPPORT_TEXT_MAX} onChange={(e) => setBody(e.target.value)} disabled={busy} /></label>
+              <label>{kind === 'suggestion' ? 'Your idea' : 'Your message'}<textarea rows={6} value={body} maxLength={SUPPORT_TEXT_MAX} onChange={(e) => setBody(e.target.value)} disabled={busy} /></label>
               <small className="muted-note">{body.length}/{SUPPORT_TEXT_MAX}</small>
               <button className="button primary" disabled={busy} onClick={() => void send()}>{busy ? 'Sending…' : 'Send to Woodimension'}</button>
             </section>

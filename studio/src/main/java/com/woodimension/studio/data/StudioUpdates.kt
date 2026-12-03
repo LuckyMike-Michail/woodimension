@@ -120,6 +120,17 @@ data class StudioReleaseNotes(val version: String, val date: String, val summary
 
 val StudioReleaseHistory = listOf(
     StudioReleaseNotes(
+        "0.3.0", "2026-12-03", "Analytics, Security, feature requests and an optional fingerprint lock.",
+        listOf(
+            StudioChange("Fingerprint lock", "Optional: Settings > App lock. After you've signed in, Studio asks for your fingerprint every time you open it or come back to it. Your fingerprint never leaves the phone."),
+            StudioChange("Feature requests", "Ideas customers send with the new Request a feature button now have their own screen, with reply and close, separate from Support."),
+            StudioChange("Analytics", "Trends from Woodimension's own orders: requests and finished orders per week and month, how long orders take, and the most-requested products. Nothing tracks customers."),
+            StudioChange("Security", "Who has staff access, whether this phone passes App Check, and the latest staff actions. Staff-only actions can now require App Check."),
+            StudioChange("Faster lists", "Orders and Support load 50 at a time with Show older, and anything waiting for you always shows."),
+            StudioChange("Easier to read", "Screen titles work as headings for TalkBack, the menu reads each tab once, the sign-in heading is readable in the dark theme, and long words in the banner no longer break with large text."),
+        ),
+    ),
+    StudioReleaseNotes(
         "0.2.0", "2026-12-02", "Support, Remote config, Labs, Releases and a Cloud monitor, all without collecting customer data.",
         listOf(
             StudioChange("A new icon", "Studio has a new icon: the wooden W with a pencil and copper guide lines on charcoal, with a matching silhouette for Android's themed icons."),

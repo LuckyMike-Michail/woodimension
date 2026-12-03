@@ -4,7 +4,7 @@ import type { PollView } from '../cloud/mapping'
 import { useNews } from '../cloud/useNews'
 import { useOnlineLabs } from '../cloud/useRemote'
 import type { Navigate } from '../App'
-import { PageHeader } from '../components/ui'
+import { PageHeader, radioGroupKeys } from '../components/ui'
 import { DEVELOPMENT_STAGES, FEATURE_PREVIEWS, LAB_GROUPS, LAB_PROJECTS, SAMPLE_POLLS, WORKSHOP_NEWS, type LabsStatus } from '../data/labs'
 import { readPref, writePref } from '../storage'
 
@@ -72,7 +72,7 @@ export function Labs({ navigate }: { navigate: Navigate }) {
                   <span className="tag forest">{poll.open ? 'OPEN' : 'CLOSED'}</span>
                   <h3>{poll.title}</h3>
                   {poll.description && <p>{poll.description}</p>}
-                  <div className="poll-options" role="radiogroup" aria-label={poll.title}>
+                  <div className="poll-options" role="radiogroup" aria-label={poll.title} onKeyDown={radioGroupKeys}>
                     {poll.options.map((o) => (
                       <button key={o.id} role="radio" aria-checked={poll.myVote === o.id} disabled={!poll.open || !!poll.myVote}
                         className={`poll-option${poll.myVote === o.id ? ' chosen' : ''}`} onClick={() => castOnline(poll.id, o.id)}>
@@ -99,7 +99,7 @@ export function Labs({ navigate }: { navigate: Navigate }) {
                 <span className="tag beige">SAMPLE POLL</span>
                 <h3>{poll.title}</h3>
                 <p>{poll.description}</p>
-                <div className="poll-options" role="radiogroup" aria-label={poll.title}>
+                <div className="poll-options" role="radiogroup" aria-label={poll.title} onKeyDown={radioGroupKeys}>
                   {poll.options.map((o) => (
                     <button key={o.id} role="radio" aria-checked={mine === o.id} disabled={!!mine && mine !== o.id}
                       className={`poll-option${mine === o.id ? ' chosen' : ''}`} onClick={() => !mine && vote(poll.id, o.id)}>

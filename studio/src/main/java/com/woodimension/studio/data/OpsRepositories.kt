@@ -26,15 +26,29 @@ data class StudioMessage(val id: String, val fromStaff: Boolean, val text: Strin
 class SupportInbox(private val cloud: StudioCloud) {
     private val tickets get() = cloud.firestore.collection(Collections.SUPPORT_TICKETS)
 
-    fun tickets(): Flow<Loadable<List<StudioTicket>>> = callbackFlow {
-        val reg = tickets.orderBy("updatedAt", Query.Direction.DESCENDING).addSnapshotListener { snap, error ->
-            if (error != null) trySend(Loadable.Failed(describeCloudError(error)))
-            else if (snap != null) trySend(Loadable.Loaded(snap.documents.map { d ->
-                StudioTicket(d.id, SupportKind.fromId(d.getString("kind")), d.getString("subject").orEmpty(), d.getString("status") != "closed", d.get("updatedAt").millis())
-            }))
+    /** The [limit] most recently active conversations plus EVERY open one, so paging never hides a customer waiting for a reply. */
+    fun tickets(limit: Long = PAGE_SIZE): Flow<Loadable<List<StudioTicket>>> = callbackFlow {
+        var recent: List<StudioTicket>? = null
+        var open: List<StudioTicket>? = null
+        fun toTicket(d: com.google.firebase.firestore.DocumentSnapshot) =
+            StudioTicket(d.id, SupportKind.fromId(d.getString("kind")), d.getString("subject").orEmpty(), d.getString("status") != "closed", d.get("updatedAt").millis())
+        fun emit() {
+            val r = recent ?: return
+            val o = open ?: return
+            trySend(Loadable.Loaded((r + o).distinctBy { it.id }.sortedByDescending { it.updatedAtMillis ?: Long.MIN_VALUE }))
         }
-        awaitClose { reg.remove() }
+        val recentReg = tickets.orderBy("updatedAt", Query.Direction.DESCENDING).limit(limit).addSnapshotListener { snap, error ->
+            if (error != null) trySend(Loadable.Failed(describeCloudError(error)))
+            else if (snap != null) { recent = snap.documents.map(::toTicket); emit() }
+        }
+        val openReg = tickets.whereEqualTo("status", "open").addSnapshotListener { snap, error ->
+            if (error != null) trySend(Loadable.Failed(describeCloudError(error)))
+            else if (snap != null) { open = snap.documents.map(::toTicket); emit() }
+        }
+        awaitClose { recentReg.remove(); openReg.remove() }
     }
+
+    companion object { const val PAGE_SIZE = 50L }
 
     fun messages(ticketId: String): Flow<Loadable<List<StudioMessage>>> = callbackFlow {
         val reg = tickets.document(ticketId).collection("messages").orderBy("at").addSnapshotListener { snap, error ->

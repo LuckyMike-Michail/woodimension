@@ -1,5 +1,8 @@
 package com.woodimension.studio.ui
 
+import com.woodimension.shared.SupportKind
+import kotlinx.coroutines.flow.map
+import androidx.compose.ui.semantics.heading
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -121,9 +124,18 @@ private class Saver(private val scope: CoroutineScope) {
 // ─────────────────────────────── Support ───────────────────────────────
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class SupportViewModel(cloud: StudioCloud) : ViewModel() {
+/**
+ * The support inbox. [features] true: only feature requests (their own screen); false: everything else. Both share the
+ * same backend (customers send them the same way, with only what they typed).
+ */
+class SupportViewModel(cloud: StudioCloud, val features: Boolean = false) : ViewModel() {
     private val inbox = SupportInbox(cloud)
-    val tickets: StateFlow<Loadable<List<StudioTicket>>> = inbox.tickets().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Loadable.Loading)
+    private val limit = MutableStateFlow(SupportInbox.PAGE_SIZE)
+    val tickets: StateFlow<Loadable<List<StudioTicket>>> = limit.flatMapLatest { inbox.tickets(it) }
+        .map { l -> if (l is Loadable.Loaded) Loadable.Loaded(l.value.filter { (it.kind == SupportKind.Suggestion) == features }) else l }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Loadable.Loading)
+    fun mayHaveMore(loaded: Int) = loaded >= limit.value
+    fun showOlder() { limit.value += SupportInbox.PAGE_SIZE }
     private val _selected = MutableStateFlow<String?>(null)
     val selected: StateFlow<String?> = _selected.asStateFlow()
     val messages: StateFlow<Loadable<List<StudioMessage>>> = _selected.flatMapLatest { id -> if (id == null) flowOf(Loadable.Loading) else inbox.messages(id) }
@@ -139,8 +151,8 @@ class SupportViewModel(cloud: StudioCloud) : ViewModel() {
 }
 
 @Composable
-fun SupportScreen(cloud: StudioCloud) {
-    val vm: SupportViewModel = viewModel(factory = viewModelFactory { initializer { SupportViewModel(cloud) } })
+fun SupportScreen(cloud: StudioCloud, features: Boolean = false) {
+    val vm: SupportViewModel = viewModel(key = if (features) "features" else "support", factory = viewModelFactory { initializer { SupportViewModel(cloud, features) } })
     val selected by vm.selected.collectAsState()
     val tickets by vm.tickets.collectAsState()
     BackHandler(enabled = selected != null) { vm.open(null) }
@@ -155,8 +167,8 @@ fun SupportScreen(cloud: StudioCloud) {
 private fun TicketList(vm: SupportViewModel, tickets: Loadable<List<StudioTicket>>) {
     val filter by vm.filter.collectAsState()
     Column(Modifier.fillMaxSize()) {
-        Header("Support", onNew = null)
-        Text("Messages customers chose to send. Nothing is attached to them except what they typed.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
+        Header(if (vm.features) "Feature requests" else "Support", onNew = null)
+        Text(if (vm.features) "Ideas customers chose to send with Request a feature. Reply to thank them or ask a question; close a request when it's handled. Nothing is attached except what they typed." else "Messages customers chose to send. Nothing is attached to them except what they typed. Feature requests have their own screen.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(listOf<Boolean?>(true, false, null)) { f ->
                 val count = (tickets as? Loadable.Loaded)?.value?.count { f == null || it.open == f }
@@ -169,8 +181,10 @@ private fun TicketList(vm: SupportViewModel, tickets: Loadable<List<StudioTicket
             is Loadable.Failed -> Note("Couldn't load messages", tickets.message, error = true)
             is Loadable.Loaded -> {
                 val shown = tickets.value.filter { filter == null || it.open == filter }
-                if (shown.isEmpty()) Note("Nothing here", "No conversations in this list.")
-                else LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (shown.isEmpty()) {
+                    Note("Nothing here", if (vm.features) "No feature requests in this list." else "No conversations in this list.")
+                    if (vm.mayHaveMore(tickets.value.size)) OutlinedButton(onClick = vm::showOlder, modifier = Modifier.padding(horizontal = 16.dp)) { Text("Look in older conversations") }
+                } else LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(shown, key = { it.id }) { t ->
                         ListCard(Icons.Rounded.Forum, seed = t.id.hashCode(), onClick = { vm.open(t.id) }) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -181,6 +195,9 @@ private fun TicketList(vm: SupportViewModel, tickets: Loadable<List<StudioTicket
                                 Text(listOf(t.kind.label, at(t.updatedAtMillis)).filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
                             }
                         }
+                    }
+                    if (vm.mayHaveMore(tickets.value.size)) item(key = "older") {
+                        OutlinedButton(onClick = vm::showOlder, modifier = Modifier.fillMaxWidth()) { Text("Show older conversations") }
                     }
                 }
             }
@@ -196,7 +213,7 @@ private fun ThreadView(vm: SupportViewModel, ticket: StudioTicket?) {
     var reply by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { vm.open(null) }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back to support") }
+            IconButton(onClick = { vm.open(null) }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = if (vm.features) "Back to feature requests" else "Back to support") }
             Column(Modifier.weight(1f)) {
                 Text(ticket?.subject ?: "Conversation", style = MaterialTheme.typography.titleLarge)
                 if (ticket != null) Text(ticket.kind.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -232,7 +249,7 @@ private fun ThreadView(vm: SupportViewModel, ticket: StudioTicket?) {
 @Composable
 fun DiagnosticsScreen() {
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Diagnostics", style = MaterialTheme.typography.headlineMedium)
+        Text("Diagnostics", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
         Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Not collected, by design", style = MaterialTheme.typography.titleMedium)
@@ -268,7 +285,7 @@ fun ConfigScreen(cloud: StudioCloud) {
     val problem by vm.problem.collectAsState()
     val note by vm.note.collectAsState()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Remote config", style = MaterialTheme.typography.headlineMedium)
+        Text("Remote config", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
         Text("Switches the customer app reads. They only download; nothing is sent about the person. Everything is off until you turn it on.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         when (val f = flags) {
             Loadable.Loading -> Loading("switches")
@@ -426,7 +443,7 @@ fun ReleasesScreen(cloud: StudioCloud) {
     var min by remember { mutableStateOf("0") }
     var notes by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Releases", style = MaterialTheme.typography.headlineMedium)
+        Text("Releases", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
         Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Tell customers about a new version", style = MaterialTheme.typography.titleMedium)
@@ -485,7 +502,7 @@ fun MonitorScreen(cloud: StudioCloud) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Cloud monitor", style = MaterialTheme.typography.headlineMedium)
+        Text("Cloud monitor", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
         Text("Totals about Woodimension's own records, worked out once a day. Nothing here measures what a customer does.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         when (val s = stats) {
             Loadable.Loading -> Loading("stats")

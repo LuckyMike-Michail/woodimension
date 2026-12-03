@@ -1,5 +1,6 @@
 package com.woodimension.studio.ui
 
+import androidx.compose.ui.semantics.heading
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -90,7 +91,7 @@ private fun parseDate(text: String): LocalDate? = OrdersRepository.parseIrishDat
 @Composable
 internal fun Header(title: String, onNew: (() -> Unit)?) {
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+        Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f).semantics { heading() })
         if (onNew != null) FilledTonalButton(onClick = onNew) { Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp)); Text("  New") }
     }
 }
@@ -408,7 +409,7 @@ fun CodesScreen(cloud: StudioCloud) {
     var batch by remember { mutableStateOf("") }
     var local by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Passport & codes", style = MaterialTheme.typography.headlineMedium)
+        Text("Passport & codes", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
         Text("Make certificate codes to print and put with your products. Customers type a code in the app to register that product, and each code works once.", style = MaterialTheme.typography.bodyMedium)
         stats?.let { (total, claimed) -> Text("$total code${if (total == 1) "" else "s"} made · $claimed registered", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Text("Product type", style = MaterialTheme.typography.labelLarge)

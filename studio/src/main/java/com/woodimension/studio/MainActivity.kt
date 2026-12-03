@@ -38,9 +38,23 @@ class MainActivity : ComponentActivity() {
             ) {
                 // Quality: the screen's full rate; Balanced: 60 fps; Performance: 30 fps.
                 FrameRateLimit(app.settings.performance) {
-                    StudioApp(viewModel = viewModel, cloud = app.cloud, settings = app.settings)
+                    StudioApp(viewModel = viewModel, cloud = app.cloud, settings = app.settings, lock = app.lock)
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // With the fingerprint lock on, the recent-apps preview doesn't show what was on screen.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            setRecentsScreenshotEnabled(!(application as StudioApplication).lock.enabled)
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Leaving Studio (home, another app, screen off) locks it; turning the phone sideways doesn't.
+        if (!isChangingConfigurations) (application as StudioApplication).lock.onLeftApp()
     }
 }

@@ -68,6 +68,11 @@ export function Settings({ theme, setTheme, reducedMotion, setReducedMotion, per
           <span><strong>Help & support</strong><small>Write to Woodimension (optional). Only what you type is sent.</small></span>
           <span aria-hidden="true">→</span>
         </button>
+        <button className="install-guide" onClick={() => navigate('support/feature')}>
+          <span className="install-icon tour-replay-icon" aria-hidden="true"><Icon name="sparkle" /></span>
+          <span><strong>Request a feature</strong><small>Tell Woodimension your idea (optional). Only what you type is sent.</small></span>
+          <span aria-hidden="true">→</span>
+        </button>
         <button className="install-guide" onClick={() => navigate('whats-new')}>
           <span className="install-icon tour-replay-icon" aria-hidden="true"><Icon name="check" /></span>
           <span><strong>What’s new</strong><small>Everything added, changed and fixed in Woodimension Web {APP_VERSION}</small></span>

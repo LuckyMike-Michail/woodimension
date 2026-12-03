@@ -63,8 +63,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // Studio has its own version line, separate from the customer app's. Not for release yet.
-        versionCode = 8
-        versionName = "0.2.0"
+        versionCode = 9
+        versionName = "0.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "EMULATOR_HOST", "\"$emulatorHost\"")
         // The owner's Google sign-in client id (public, not a secret). Blank until a Firebase
@@ -128,6 +128,9 @@ dependencies {
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.functions)
     implementation(libs.firebase.storage)
+    // App Check for staff calls (Phase 5). The debug provider: Studio is sideloaded, so Play Integrity can't vouch for it;
+    // the owner registers this phone's secret once in the Firebase console instead (Settings > Security shows it).
+    implementation(libs.firebase.appcheck.debug)
 
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play)

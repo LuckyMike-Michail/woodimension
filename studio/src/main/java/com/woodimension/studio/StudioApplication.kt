@@ -31,11 +31,14 @@ class StudioApplication : Application() {
         private set
     lateinit var settings: StudioSettings
         private set
+    lateinit var lock: com.woodimension.studio.lock.AppLock
+        private set
 
     override fun onCreate() {
         super.onCreate()
         cloud = StudioCloud(this, StudioConfig.cloud)
         auth = AdminAuthRepository(cloud, StudioConfig.googleWebClientId)
         settings = StudioSettings(this)
+        lock = com.woodimension.studio.lock.AppLock(this)
     }
 }

@@ -1,5 +1,22 @@
-import { useId, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useId, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react'
 import { Icon } from './Icons'
+
+/**
+ * Arrow keys (and Home/End) move between the options of a role="radiogroup", as screen-reader and keyboard users
+ * expect. They only move focus: Enter or Space chooses, so a poll is never voted on by accident.
+ */
+export function radioGroupKeys(e: KeyboardEvent<HTMLElement>) {
+  const keys = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End']
+  if (!keys.includes(e.key)) return
+  const radios = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]:not(:disabled)'))
+  if (radios.length === 0) return
+  const at = radios.indexOf(document.activeElement as HTMLButtonElement)
+  const rtl = getComputedStyle(e.currentTarget).direction === 'rtl'
+  const step = e.key === 'ArrowDown' || e.key === (rtl ? 'ArrowLeft' : 'ArrowRight') ? 1 : e.key === 'ArrowUp' || e.key === (rtl ? 'ArrowRight' : 'ArrowLeft') ? -1 : 0
+  const next = e.key === 'Home' ? 0 : e.key === 'End' ? radios.length - 1 : ((at < 0 ? 0 : at + step) + radios.length) % radios.length
+  e.preventDefault()
+  radios[next].focus()
+}
 
 export function PageHeader({ kicker, title, copy }: { kicker: string; title: string; copy: string }) {
   return <div className="page-header"><span className="eyebrow">{kicker}</span><h1>{title}</h1><p>{copy}</p></div>
@@ -35,7 +52,7 @@ export function ChoiceGroup<T extends string>({ label, options, value, onChange,
 }) {
   const id = useId()
   return (
-    <div className="control" role="radiogroup" aria-labelledby={id}>
+    <div className="control" role="radiogroup" aria-labelledby={id} onKeyDown={radioGroupKeys}>
       <span id={id} className="control-label">{label}</span>
       <div className={variant === 'chips' ? 'chip-row compact' : 'segmented'}>
         {options.map((o) => (

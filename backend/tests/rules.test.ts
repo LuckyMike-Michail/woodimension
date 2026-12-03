@@ -29,11 +29,17 @@ async function seed(fn: (db: any) => Promise<void>) {
 }
 
 const REF = "WDO-AB12-CD34";
+/** The design exactly as the app (WireFormat.designToJson) and the web (designToWire) send it. */
+const DESIGN = {
+  reference: "WD-AB12-CD34", name: "My tag", product: "keychain", wood: "birch", shape: "rounded", pattern: "none",
+  engraving: { text: "MIKE", font: "rounded", size: "m", depth: "medium", offsetX: 0, offsetY: 0.25 },
+  complete: true, updatedAt: "2026-12-03T10:15:30.123Z",
+};
 function newOrder(uid: string, over: Record<string, unknown> = {}) {
   return {
     schemaVersion: 1, reference: REF, ownerUid: uid, status: "submitted",
     productId: "keychain", productName: "Personalised Keychain",
-    design: { name: "My tag", text: "MIKE" }, instructions: "Centre the text.",
+    design: DESIGN, instructions: "Centre the text.",
     createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...over,
   };
 }
@@ -55,6 +61,15 @@ describe("roles can't be self-granted", () => {
     await assertFails(updateDoc(doc(db, "users", "alice"), { admin: true }));
     await assertFails(updateDoc(doc(db, "users", "alice"), { role: "admin" }));
     await assertSucceeds(updateDoc(doc(db, "users", "alice"), { locale: "ga" }));
+  });
+  it("profile preferences are typed and small", async () => {
+    const db = anon("alice");
+    await assertFails(setDoc(doc(db, "users", "alice"), { createdAt: serverTimestamp(), locale: "x".repeat(21) }));
+    await assertFails(setDoc(doc(db, "users", "alice"), { createdAt: serverTimestamp(), locale: 5 }));
+    await assertFails(setDoc(doc(db, "users", "alice"), { createdAt: serverTimestamp(), notificationCategories: "all" }));
+    await assertFails(setDoc(doc(db, "users", "alice"), { createdAt: serverTimestamp(), notificationCategories: Array(11).fill("news") }));
+    await assertSucceeds(setDoc(doc(db, "users", "alice"), { createdAt: serverTimestamp(), notificationCategories: ["news", "orders"] }));
+    await assertFails(updateDoc(doc(db, "users", "alice"), { locale: { big: "x" } }));
   });
   it("a customer can't write to someone else's profile", async () => {
     await assertFails(setDoc(doc(anon("mallory"), "users", "alice"), { createdAt: serverTimestamp() }));
@@ -119,6 +134,18 @@ describe("orders: a customer sends a request", () => {
     await assertFails(sendRequest(db, "alice", { instructions: "x".repeat(301) }));
     await assertFails(sendRequest(db, "alice", { design: "not a map" }));
     await assertFails(sendRequest(db, "alice", { design: { text: "no name" } }));
+  });
+  it("accepts only the known design fields, each short (no blobs parked in an order)", async () => {
+    const db = anon("alice");
+    await assertFails(sendRequest(db, "alice", { design: { ...DESIGN, extra: "x" } }));
+    await assertFails(sendRequest(db, "alice", { design: { ...DESIGN, wood: "w".repeat(41) } }));
+    await assertFails(sendRequest(db, "alice", { design: { ...DESIGN, name: "n".repeat(61) } }));
+    await assertFails(sendRequest(db, "alice", { design: { ...DESIGN, engraving: { ...DESIGN.engraving, text: "t".repeat(61) } } }));
+    await assertFails(sendRequest(db, "alice", { design: { ...DESIGN, engraving: { ...DESIGN.engraving, blob: "x" } } }));
+    await assertFails(sendRequest(db, "alice", { design: { ...DESIGN, engraving: "MIKE" } }));
+    await assertFails(sendRequest(db, "alice", { design: { ...DESIGN, complete: "yes" } }));
+    await assertFails(sendRequest(db, "alice", { design: { ...DESIGN, engraving: { ...DESIGN.engraving, offsetX: "0" } } }));
+    await assertSucceeds(sendRequest(db, "alice", { design: { name: "Minimal" } }));
   });
   it("makes a repeated send a failure, not a duplicate or an overwrite", async () => {
     await assertSucceeds(sendRequest(anon("alice"), "alice"));

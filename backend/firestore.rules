@@ -126,13 +126,21 @@ service cloud.firestore {
     }
 
     // ---------- a customer's own profile: preferences and the send-request timer, never roles ----------
+    // The two optional preferences are typed and small, so a profile can't be used to store anything else.
+    function validProfilePrefs() {
+      let d = request.resource.data;
+      return (!('locale' in d) || (d.locale is string && d.locale.size() <= 20))
+        && (!('notificationCategories' in d) || (d.notificationCategories is list && d.notificationCategories.size() <= 10));
+    }
     match /users/{uid} {
       allow read: if isOwner(uid) || isAdmin();
       allow create: if isOwner(uid)
         && onlyKeys(['createdAt', 'locale', 'notificationCategories', 'lastOrderAt'])
+        && validProfilePrefs()
         && nowTs('createdAt')
         && (!('lastOrderAt' in request.resource.data) || nowTs('lastOrderAt'));
       allow update: if isOwner(uid)
+        && validProfilePrefs()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['locale', 'notificationCategories', 'lastOrderAt'])
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastOrderAt']) || nowTs('lastOrderAt'));
       allow delete: if isOwner(uid);
@@ -196,6 +204,26 @@ service cloud.firestore {
         && after.status == 'cancelled'
         && after.updatedAt == request.time;
     }
+    // The design inside a request: exactly the fields the app and the web send (WireFormat.designToJson and
+    // designToWire), each short. Anything else (extra fields, long strings, nested blobs) is refused, so a modified
+    // client can't park large or unexpected data in an order.
+    function optStr(m, k, n) { return !(k in m) || (m[k] is string && m[k].size() <= n); }
+    function optNum(m, k) { return !(k in m) || m[k] is number; }
+    function validEngraving(e) {
+      return e is map
+        && e.keys().hasOnly(['text', 'font', 'size', 'depth', 'offsetX', 'offsetY'])
+        && optStr(e, 'text', 60) && optStr(e, 'font', 40) && optStr(e, 'size', 40) && optStr(e, 'depth', 40)
+        && optNum(e, 'offsetX') && optNum(e, 'offsetY');
+    }
+    function validDesign(d) {
+      return d is map
+        && d.keys().hasOnly(['reference', 'name', 'product', 'wood', 'shape', 'pattern', 'engraving', 'complete', 'updatedAt'])
+        && d.name is string && d.name.size() <= 60
+        && optStr(d, 'reference', 40) && optStr(d, 'product', 40) && optStr(d, 'wood', 40)
+        && optStr(d, 'shape', 40) && optStr(d, 'pattern', 40) && optStr(d, 'updatedAt', 40)
+        && (!('complete' in d) || d.complete is bool)
+        && (!('engraving' in d) || validEngraving(d.engraving));
+    }
     match /orders/{orderId} {
       allow read: if isOwner(resource.data.ownerUid) || isAdmin();
       allow create: if signedIn()
@@ -211,9 +239,7 @@ service cloud.firestore {
         && (!('productName' in request.resource.data) || str('productName', 120))
         && (!('instructions' in request.resource.data) || str('instructions', 300))
         && (!('clientRequestId' in request.resource.data) || str('clientRequestId', 64))
-        && request.resource.data.design is map
-        && request.resource.data.design.size() <= 20
-        && request.resource.data.design.name is string && request.resource.data.design.name.size() <= 60
+        && validDesign(request.resource.data.design)
         && nowTs('createdAt') && nowTs('updatedAt')
         // one request a minute per customer: the same batch stamps the profile, and the last stamp must be old
         && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.lastOrderAt == request.time
