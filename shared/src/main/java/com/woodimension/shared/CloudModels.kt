@@ -34,6 +34,11 @@ object CloudFunctions {
     const val SUBMIT_ORDER = "submitOrder"
     const val ADMIN_CREATE_CODES = "adminCreateCodes"
     const val REDEEM_CODE = "redeemCode"
+    /** Giving a registered piece to someone (backend/functions/src/gifts.ts). */
+    const val OFFER_GIFT = "offerGift"
+    const val GIFT_STATUS = "giftStatus"
+    const val CANCEL_GIFT = "cancelGift"
+    const val RECEIVE_GIFT = "receiveGift"
     const val ADMIN_PUBLISH_POLL_RESULTS = "adminPublishPollResults"
     const val SEND_SUPPORT_MESSAGE = "sendSupportMessage"
     const val DELETE_SUPPORT_TICKET = "deleteSupportTicket"

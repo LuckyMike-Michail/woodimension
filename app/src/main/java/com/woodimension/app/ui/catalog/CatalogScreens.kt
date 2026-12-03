@@ -1,5 +1,11 @@
 package com.woodimension.app.ui.catalog
 
+import androidx.compose.foundation.layout.width
+
+import androidx.compose.ui.layout.positionInWindow
+
+import androidx.compose.ui.layout.onGloballyPositioned
+
 import androidx.compose.runtime.setValue
 
 import androidx.compose.ui.semantics.stateDescription
@@ -192,10 +198,17 @@ fun CatalogueScreen(
                 is CatalogueState.Loaded -> androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
                     val products = if (studioOnly) current.products.filter { it.isStudioReady } else current.products
                     // Tablets and unfolded foldables: the list on the left, the chosen product beside it.
-                    val twoPane = maxWidth >= 840.dp
+                    val fold = com.woodimension.app.designsystem.rememberFoldPosture() as? com.woodimension.app.designsystem.FoldPosture.Book
+                    var paneOrigin by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0f) }
+                    val density = androidx.compose.ui.platform.LocalDensity.current
+                    // A foldable held like a book: the list on one page, the product on the other.
+                    val foldAt = fold?.let { with(density) { (it.foldLeft - paneOrigin).toDp() } }?.takeIf { it > 280.dp && it < maxWidth - 280.dp }
+                    val twoPane = maxWidth >= 840.dp || foldAt != null
                     var selectedId by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
                     val selected = products.firstOrNull { it.id == selectedId } ?: products.firstOrNull()
-                    androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
+                    androidx.compose.foundation.layout.Row(
+                        Modifier.fillMaxSize().onGloballyPositioned { paneOrigin = it.positionInWindow().x },
+                    ) {
                     LazyVerticalGrid(
                         columns = GridCells.Adaptive(minSize = 168.dp),
                         contentPadding = PaddingValues(
@@ -205,7 +218,11 @@ fun CatalogueScreen(
                         ),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = if (twoPane) Modifier.weight(0.45f).fillMaxHeight() else Modifier.fillMaxSize(),
+                        modifier = when {
+                            foldAt != null -> Modifier.width(foldAt).fillMaxHeight()
+                            twoPane -> Modifier.weight(0.45f).fillMaxHeight()
+                            else -> Modifier.fillMaxSize()
+                        },
                     ) {
                         item(key = "intro", span = { GridItemSpan(maxLineSpan) }) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -252,7 +269,7 @@ fun CatalogueScreen(
                         // The product page beside the list; it scrolls on its own.
                         ProductDetailContent(
                             selected, onDesign, onRegister,
-                            Modifier.weight(0.55f).fillMaxHeight().padding(bottom = padding.calculateBottomPadding()),
+                            Modifier.weight(if (foldAt != null) 1f else 0.55f).fillMaxHeight().padding(bottom = padding.calculateBottomPadding()),
                             topInset = padding.calculateTopPadding(),
                         )
                     }

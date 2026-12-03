@@ -5,8 +5,9 @@ import java.time.Instant
 /**
  * Giving a registered piece to someone else.
  *
- * The giver asks Woodimension's service for a one-time gift code, sending only the piece's
- * PUBLIC serial number (never the private registration code). The person receiving it enters
+ * The giver asks Woodimension's service for a one-time gift code. The service checks the piece is
+ * theirs with its private registration code, sent once over HTTPS as at registration and never
+ * stored or shared anywhere else (sample services use the public serial number). The person receiving it enters
  * the code in their own app; the service then gives them a NEW private registration code and
  * the giver's old one stops working. Only the service can do this safely, so the app never
  * decides on its own who owns what.

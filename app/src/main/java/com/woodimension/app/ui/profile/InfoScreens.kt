@@ -186,10 +186,11 @@ fun PrivacyScreen(onBack: () -> Unit) {
         )
         InfoSection(
             "Giving a piece as a gift",
-            "Giving a registered piece to someone sends only its public serial number to Woodimension's service, which replies with a one-time gift code for you to pass on. " +
-                "When they enter it, the service gives them their own new registration code and yours stops working. Your private registration code, name and contact details are never sent. " +
-                "The gift codes you're waiting on are kept on this phone until they're received, cancelled or expire. " +
-                (if (isDemoBuild) "In the demo build, gifting uses a sample service on this phone only." else "Gifting needs Woodimension's online service, which isn't set up yet, so nothing is sent in this version.") +
+            "Only when you tap Make a gift code, the app sends that piece's private registration code once to Woodimension's service, with your random guest identity, " +
+                "so the service can check the piece is yours (the same as when you registered it). It uses the code only to find the piece and stores nothing new about you, " +
+                "and replies with a one-time gift code for you to pass on. When they enter it, the service gives them their own new registration code and yours stops working. " +
+                "No name or contact details are sent. The gift codes you're waiting on are kept on this phone until they're received, cancelled or expire. " +
+                (if (isDemoBuild) "In the demo build, gifting uses a sample service on this phone only and nothing is sent." else if (onlineService) "" else "This build has no online service, so gifting isn't available and nothing is sent.") +
                 " The \"gift version\" of a shared design or passport image just leaves details out; it sends nothing itself.",
         )
         InfoSection(
@@ -215,7 +216,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
         InfoSection(
             "What Woodimension does not collect",
             "No analytics, no advertising identifiers, no crash reports sent automatically, no usage statistics, no device identifiers (like IMEI or serial number) and no location. " +
-                "The app doesn't report what you open or how long you use it. The only things that reach Woodimension are the ones described on this page, each started by you: a request you send, a vote you cast, a code you register, a piece you give as a gift, a message you write, and a push address if you switch on notifications about orders or replies. " +
+                "The app doesn't report what you open or how long you use it. The only things that reach Woodimension are the ones described on this page, each started by you: a request you send, a vote you cast, a code you register, a piece you give or receive as a gift, a message you write, and a push address if you switch on notifications about orders or replies. " +
                 "Reading news, polls, Labs, notices and the product catalogue sends nothing about you; like any website visit, the service can see your internet address.",
         )
         InfoSection(

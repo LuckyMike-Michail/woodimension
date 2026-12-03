@@ -99,7 +99,8 @@ internal fun DesignCheckCard(design: Design, onCloseUp: () -> Unit, onRealSize: 
                     )
                 }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                    Text("About ${Measurements.size(design.pieceSize(), unit)}", style = MaterialTheme.typography.titleSmall)
+                    // The unit stays on the same line as its number.
+                    Text("About ${Measurements.size(design.pieceSize(), unit).replace(" cm", " cm").replace(" in", " in")}", style = MaterialTheme.typography.titleSmall, textAlign = androidx.compose.ui.text.style.TextAlign.End)
                     Text("Approximate size", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

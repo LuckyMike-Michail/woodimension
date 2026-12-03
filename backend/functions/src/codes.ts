@@ -3,8 +3,8 @@ import { createHash, randomInt } from "node:crypto";
 /**
  * Registration codes: WD-XX-XXXX, where XX is the product type and XXXX is random.
  * The product-type letters are the same ones the customer app knows (ProductCategory.fromCodePrefix).
- * Only the SHA-256 of a code is stored, so a leaked database does not reveal usable codes, and the
- * private code itself never leaves the owner's phone after it has been typed in.
+ * Only the SHA-256 of a code is stored, so a leaked database does not reveal usable codes. The private
+ * code reaches the server only when the owner registers it or gives the piece away (gifts.ts), and is never stored.
  */
 export const CODE_PREFIXES: Record<string, string> = {
   keychain: "KC", bookmark: "BK", gaming_decor: "GD", phone_stand: "PS", mini_sign: "MS", wall_art: "WA",

@@ -1,5 +1,9 @@
 package com.woodimension.app.ui.studio
 
+import androidx.compose.ui.layout.positionInWindow
+
+import androidx.compose.ui.layout.onGloballyPositioned
+
 import com.woodimension.app.ui.sideBarPadding
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -236,6 +240,10 @@ fun StudioScreen(
         // Only the top padding is applied here; the bottom padding goes inside the scrolling
         // controls so they can scroll behind the floating navigation pill.
         val bottomPadding = padding.calculateBottomPadding()
+        // Foldables: where this area sits on the screen, to line the layout up with the fold.
+        var origin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+        val fold = com.woodimension.app.designsystem.rememberFoldPosture()
+        val density = androidx.compose.ui.platform.LocalDensity.current
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
@@ -243,7 +251,9 @@ fun StudioScreen(
                 // Keeps clear of the side pill (no content here scrolls sideways).
                 .sideBarPadding()
                 // Shrink above the keyboard so the text fields can scroll into view while typing.
-                .imePadding(),
+                .imePadding()
+                // Where the content starts on screen (after the padding), to line it up with a fold.
+                .onGloballyPositioned { origin = it.positionInWindow() },
         ) {
             // Side by side on wide screens, and on short ones (a phone turned sideways), where a
             // preview on top would leave the controls little or no room.
@@ -259,10 +269,22 @@ fun StudioScreen(
             // Read here: inside Column, the BoxWithConstraintsScope receiver is hidden
             // by Compose's @LayoutScopeMarker DSL marker.
             // Never more than half the height, so the controls below always keep room.
-            val previewHeight = (maxHeight * 0.42f).coerceIn(220.dp, 380.dp).coerceAtMost(maxHeight * 0.5f)
-            if (wide) {
-                Row(Modifier.fillMaxSize().padding(bottom = bottomPadding).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    PreviewCard(state.design, viewModel::moveText, previewLayer, Modifier.weight(1f).fillMaxHeight())
+            // Half-open foldable: like a laptop, the preview stands on the top half and the controls lie on the
+            // bottom half; like a book, the preview is on one side of the fold and the controls on the other.
+            val tabletop = (fold as? com.woodimension.app.designsystem.FoldPosture.Tabletop)?.let {
+                with(density) { (it.foldTop - origin.y).toDp() to (it.foldBottom - it.foldTop).toDp() }
+            }?.takeIf { it.first > 180.dp && it.first < maxHeight - 160.dp }
+            val book = (fold as? com.woodimension.app.designsystem.FoldPosture.Book)?.let {
+                with(density) { (it.foldLeft - origin.x).toDp() to (it.foldRight - it.foldLeft).toDp() }
+            }?.takeIf { it.first > 240.dp && it.first < maxWidth - 240.dp }
+            val previewHeight = tabletop?.first
+                ?: (maxHeight * 0.42f).coerceIn(220.dp, 380.dp).coerceAtMost(maxHeight * 0.5f)
+            if (book != null || (wide && tabletop == null)) {
+                Row(Modifier.fillMaxSize().padding(bottom = bottomPadding).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp + (book?.second ?: 0.dp))) {
+                    PreviewCard(
+                        state.design, viewModel::moveText, previewLayer,
+                        if (book != null) Modifier.width(book.first - 16.dp).fillMaxHeight() else Modifier.weight(1f).fillMaxHeight(),
+                    )
                     if (controlsReady) {
                         StudioControls(
                             state = state,
@@ -294,6 +316,8 @@ fun StudioScreen(
                             .height(previewHeight)
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                     )
+                    // Keeps the controls off the fold itself.
+                    tabletop?.let { Spacer(Modifier.height(it.second)) }
                     if (controlsReady) {
                         StudioControls(
                             state = state,

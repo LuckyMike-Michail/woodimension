@@ -94,7 +94,7 @@ class PassportsAndGiftingTest {
     fun demoTransfer_offerAcceptCancel(): Unit = runBlocking {
         val dir = Files.createTempDirectory("gifts").toFile()
         val service = DemoTransferService(dir)
-        val offer = (service.offer("WDS-2026-BK-00142") as RemoteResult.Success).value
+        val offer = (service.offer("WDS-2026-BK-00142", "WD-BK-7X92") as RemoteResult.Success).value
         assertTrue(GiftCodes.isValid(offer.code))
         assertEquals(GiftOfferStatus.Waiting, (service.status(offer.code) as RemoteResult.Success).value)
         // Your own code can't be received on your own phone.
@@ -104,7 +104,7 @@ class PassportsAndGiftingTest {
         // An accepted code can't be accepted again.
         assertTrue(service.simulateAccept(offer.code) is RemoteResult.Rejected)
 
-        val second = (service.offer("WDS-2026-KC-00388") as RemoteResult.Success).value
+        val second = (service.offer("WDS-2026-KC-00388", "WD-KC-4M21") as RemoteResult.Success).value
         service.cancel(second.code)
         assertEquals(GiftOfferStatus.Cancelled, (service.status(second.code) as RemoteResult.Success).value)
         dir.deleteRecursively()

@@ -72,6 +72,10 @@ object CloudBootstrap {
     fun codeVerifier(context: Context): com.woodimension.app.data.repository.ProductCodeVerifier? =
         (identity(context) as? FirebaseGuestIdentity)?.let { FirebaseProductCodeVerifier(it) }
 
+    /** Giving pieces to someone else; null when this build has no server. */
+    fun transferService(context: Context): com.woodimension.app.data.remote.TransferService? =
+        (identity(context) as? FirebaseGuestIdentity)?.let { FirebaseTransferService(it) }
+
     /** Messages to Woodimension (optional, only what the customer types); null when this build has none. */
     fun supportService(context: Context): com.woodimension.app.data.remote.SupportService? =
         (identity(context) as? FirebaseGuestIdentity)?.let { FirebaseSupportService(it) }

@@ -176,7 +176,12 @@ fun GiveGiftScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             Text(
-                "Only the piece's public serial number (${product.serialLabel}) is sent to make the code. Your private registration code never leaves this phone.",
+                if (availability == ServiceAvailability.Available) {
+                    "To check the piece is yours, its private code is sent once to Woodimension's service, as when you registered it. " +
+                        "It isn't stored or shown to anyone, and the person you give it to gets their own new code."
+                } else {
+                    "Only the piece's public serial number (${product.serialLabel}) is used to make the code."
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

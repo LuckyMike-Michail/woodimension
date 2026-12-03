@@ -31,6 +31,8 @@ object CloudBootstrap {
     /** Demo builds can't message Woodimension. */
     fun supportService(context: Context): com.woodimension.app.data.remote.SupportService? = null
 
+    fun transferService(context: Context): com.woodimension.app.data.remote.TransferService? = null
+
     /** Demo builds receive no push messages. */
     fun pushRegistrar(context: Context): com.woodimension.app.data.remote.PushRegistrar? = null
 }

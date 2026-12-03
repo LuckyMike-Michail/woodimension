@@ -60,7 +60,7 @@ export const adminCreateCodes = onCall(staffCallable, async (request) => {
 });
 
 /** Counts an attempt and refuses once a customer has tried too many codes in an hour (stops guessing). */
-async function countRedeemAttempt(uid: string): Promise<void> {
+export async function countRedeemAttempt(uid: string): Promise<void> {
   const ref = db().collection("redeemAttempts").doc(uid);
   await db().runTransaction(async (tx) => {
     const snap = await tx.get(ref);

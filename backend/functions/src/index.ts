@@ -160,3 +160,4 @@ export {
 } from "./community.js";
 export { sendSupportMessage, deleteSupportTicket, onSupportMessage, cleanupSupport } from "./support.js";
 export { collectStats, adminRefreshStats, adminListStaff } from "./ops.js";
+export { offerGift, giftStatus, cancelGift, receiveGift } from "./gifts.js";

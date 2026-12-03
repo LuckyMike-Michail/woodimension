@@ -1,6 +1,7 @@
 [versions]
 zxing = "3.5.3"
 glance = "1.2.0"
+window = "1.5.1"
 # Build tooling. AGP 9.x compiles Kotlin itself ("built-in Kotlin"), so there is no
 # org.jetbrains.kotlin.android plugin. The Compose compiler plugin version must match
 # the Kotlin version that ends up on the build classpath.
@@ -51,6 +52,8 @@ androidxTestRunner = "1.7.0"
 # Home-screen widget (Phase 4).
 androidx-glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref = "glance" }
 androidx-glance-material3 = { group = "androidx.glance", name = "glance-material3", version.ref = "glance" }
+# Foldables: where the fold is and how the phone is held (Phase 4 follow-up).
+androidx-window = { group = "androidx.window", name = "window", version.ref = "window" }
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }

@@ -337,6 +337,12 @@ describe("registration codes and collections", () => {
     await assertFails(updateDoc(doc(anon("alice"), "redemptionCodes", "h1"), { redeemedBy: "alice" }));
     await assertSucceeds(getDoc(doc(admin(), "redemptionCodes", "h1")));
     await assertFails(updateDoc(doc(admin(), "redemptionCodes", "h1"), { redeemedBy: "x" }));
+    // Gift codes: no app can read or write them, not even staff writes.
+    await seed((db) => setDoc(doc(db, "gifts", "WDG-AAAA-BBBB"), { fromUid: "alice", codeHash: "h1", status: "waiting" }));
+    await assertFails(getDoc(doc(anon("alice"), "gifts", "WDG-AAAA-BBBB")));
+    await assertFails(setDoc(doc(anon("bob"), "gifts", "WDG-CCCC-DDDD"), { fromUid: "bob", status: "waiting" }));
+    await assertSucceeds(getDoc(doc(admin(), "gifts", "WDG-AAAA-BBBB")));
+    await assertFails(updateDoc(doc(admin(), "gifts", "WDG-AAAA-BBBB"), { status: "accepted" }));
   });
   it("keeps a customer's collection private and server-written", async () => {
     await seed((db) => setDoc(doc(db, "collections", "c1"), { ownerUid: "alice", serial: "WDS-1" }));

@@ -40,9 +40,10 @@ class DemoTransferService(private val directory: File) : TransferService {
         }
     }
 
-    override suspend fun offer(serialNumber: String): RemoteResult<GiftOffer> {
+    override suspend fun offer(serialNumber: String, registrationCode: String): RemoteResult<GiftOffer> {
         delay(600)
-        if (serialNumber.isBlank()) return RemoteResult.Rejected("This piece has no serial number on record, so it can't be given yet.")
+        // The sample never looks at the private code.
+        if (serialNumber.isBlank()) return RemoteResult.Rejected("This piece has no serial number on record, so it can't be given in the demo.")
         val offer = GiftOffer(GiftCodes.generate(), serialNumber, Instant.now().plus(Duration.ofDays(OFFER_DAYS)))
         edit { json ->
             json.put(offer.code, JSONObject().put("serial", serialNumber).put("expires", offer.expiresAt.toEpochMilli()).put("status", GiftOfferStatus.Waiting.name))

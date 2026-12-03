@@ -36,7 +36,7 @@ async function seedOrder(status: string, owner = "alice") {
   });
 }
 async function clearAll() {
-  for (const c of ["orders", "orderEvents", "orderNotes", "adminAuditLogs", "redemptionCodes", "collections", "redeemAttempts", "polls", "pollVotes", "pollTallies", "supportTickets", "supportLimits", "adminStats"]) {
+  for (const c of ["orders", "orderEvents", "orderNotes", "adminAuditLogs", "redemptionCodes", "collections", "redeemAttempts", "polls", "pollVotes", "pollTallies", "supportTickets", "supportLimits", "adminStats", "gifts"]) {
     const snap = await db.collection(c).get();
     await Promise.all(snap.docs.map((d) => d.ref.delete()));
   }
@@ -234,6 +234,71 @@ describe("registration codes", () => {
     connectFunctionsEmulator(fns, "127.0.0.1", 5001);
     await failsWith(httpsCallable(fns, "redeemCode")({ code: "WD-BK-AAAA" }), "unauthenticated");
     await deleteApp(app);
+  });
+});
+
+describe("gifts", () => {
+  async function ownedCode(uid: string) {
+    const owner = await clientFor("owner-1", { admin: true });
+    const { codes } = (await owner.call("adminCreateCodes", { categoryId: "coaster", count: 1, productName: "Oak coaster" })).data as { codes: string[] };
+    await owner.close();
+    const c = await clientFor(uid);
+    await c.call("redeemCode", { code: codes[0] });
+    return { code: codes[0], client: c };
+  }
+
+  it("moves a piece to the person who enters the gift code, with a new code, and retires the giver's code", async () => {
+    const { code, client: alice } = await ownedCode("alice");
+    const offer = (await alice.call("offerGift", { code })).data as { giftCode: string; expiresAt: string };
+    expect(offer.giftCode).toMatch(/^WDG-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+    // Asking again gives the same open code.
+    expect(((await alice.call("offerGift", { code })).data as { giftCode: string }).giftCode).toBe(offer.giftCode);
+    expect((await alice.call("giftStatus", { giftCode: offer.giftCode })).data).toEqual({ status: "waiting" });
+
+    const bob = await clientFor("bob");
+    const got = (await bob.call("receiveGift", { giftCode: offer.giftCode.toLowerCase() })).data as Record<string, unknown>;
+    expect(got).toMatchObject({ status: "valid", categoryId: "coaster", productName: "Oak coaster" });
+    expect(got.code).toMatch(/^WD-CO-[A-Z0-9]{4}$/);
+    expect(got.code).not.toBe(code);
+    expect((await alice.call("giftStatus", { giftCode: offer.giftCode })).data).toEqual({ status: "accepted" });
+
+    // Collections moved; the old code is dead for everyone, the new one is Bob's.
+    const owners = (await db.collection("collections").get()).docs.map((d) => d.get("ownerUid"));
+    expect(owners).toEqual(["bob"]);
+    expect((await alice.call("redeemCode", { code })).data).toEqual({ status: "claimed_elsewhere" });
+    expect((await bob.call("redeemCode", { code: got.code })).data).toMatchObject({ status: "valid", alreadyYours: true });
+    // The gift can't be used twice.
+    const carol = await clientFor("carol");
+    expect((await carol.call("receiveGift", { giftCode: offer.giftCode })).data).toEqual({ status: "accepted" });
+    await alice.close(); await bob.close(); await carol.close();
+  }, 30_000);
+
+  it("only the owner can give a piece, and nobody can receive their own gift", async () => {
+    const { code, client: alice } = await ownedCode("alice");
+    const mallory = await clientFor("mallory");
+    await failsWith(mallory.call("offerGift", { code }), "permission-denied");
+    await failsWith(mallory.call("offerGift", { code: "WD-CO-AAAA" }), "permission-denied");
+    const { giftCode } = (await alice.call("offerGift", { code })).data as { giftCode: string };
+    expect((await alice.call("receiveGift", { giftCode })).data).toEqual({ status: "own_gift" });
+    await failsWith(mallory.call("giftStatus", { giftCode }), "not-found");
+    await failsWith(mallory.call("cancelGift", { giftCode }), "not-found");
+    expect((await mallory.call("receiveGift", { giftCode: "WDG-AAAA-BBBB" })).data).toEqual({ status: "unknown" });
+    await alice.close(); await mallory.close();
+  });
+
+  it("a cancelled or expired gift can't be received, and the piece stays put", async () => {
+    const { code, client: alice } = await ownedCode("alice");
+    const { giftCode } = (await alice.call("offerGift", { code })).data as { giftCode: string };
+    expect((await alice.call("cancelGift", { giftCode })).data).toEqual({ status: "cancelled" });
+    const bob = await clientFor("bob");
+    expect((await bob.call("receiveGift", { giftCode })).data).toEqual({ status: "cancelled" });
+
+    const second = ((await alice.call("offerGift", { code })).data as { giftCode: string }).giftCode;
+    expect(second).not.toBe(giftCode);
+    await db.collection("gifts").doc(second).update({ expiresAt: Timestamp.fromMillis(Date.now() - 1000) });
+    expect((await bob.call("receiveGift", { giftCode: second })).data).toEqual({ status: "expired" });
+    expect((await db.collection("collections").get()).docs.map((d) => d.get("ownerUid"))).toEqual(["alice"]);
+    await alice.close(); await bob.close();
   });
 });
 

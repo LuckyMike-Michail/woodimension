@@ -309,6 +309,12 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Gift codes (giving a piece to someone): handled only by Cloud Functions (gifts.ts). No app reads them.
+    match /gifts/{giftCode} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     // Registration codes: hashed, staff-visible, redeemed only by a Cloud Function.
     match /redemptionCodes/{codeId} {
       allow read: if isAdmin();

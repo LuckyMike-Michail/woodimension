@@ -60,8 +60,7 @@ class GiftRepository(
     }
 
     suspend fun offer(product: RegisteredProduct): GiftResult<GiftOffer> {
-        if (product.serialNumber.isBlank()) return GiftResult.Problem("This piece has no serial number on record, so it can't be given in the app.")
-        return when (val result = service.offer(product.serialNumber)) {
+        return when (val result = service.offer(product.serialNumber, product.registrationCode)) {
             is RemoteResult.Success -> GiftResult.Done(result.value.also { save(product.id, it) })
             else -> GiftResult.Problem(message(result))
         }
