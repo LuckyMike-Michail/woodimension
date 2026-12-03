@@ -3,6 +3,25 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.4.1
+
+A way to suggest ideas. Woodimension still collects no data from you: a feature request carries only what you type.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Request a feature: tell Woodimension your idea from Profile or Help & support
+• Only what you type is sent; nothing else is attached
+```
+
+### Added
+
+- **Request a feature** in Profile and in Help & support. It opens a short form; Woodimension receives only what you type and press Send on, you can read replies, and you can delete the request whenever you like.
+
+### Changed
+
+- The "Suggestion" topic in Help & support is now called **Feature request**.
+
 ## 0.4.0
 
 > **Woodimension collects no data from you.** There is no analytics, no tracking, no automatic crash or diagnostics reports and no usage statistics. The only things that ever reach Woodimension are the ones you start yourself: a request you send, a vote you cast, a code you register, a message you choose to write, and (only if you switch on notifications about orders or replies) a push address. Nothing else is attached, ever.

@@ -1,5 +1,6 @@
 package com.woodimension.app.ui.profile
 
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -107,6 +108,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("0.4.1", Changes041),
         Release("0.4.0", Changes040),
         Release("0.3.5", Changes035),
         Release("0.3.4", Changes034),
@@ -125,6 +127,23 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes041 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.Lightbulb, IconTone.Peach, "Request a feature",
+                "Have an idea for Woodimension? Profile › Request a feature (or the button in Help & support) opens a short form. Woodimension receives only what you type and press Send on, and you can delete it whenever you like."),
+        ),
+    ),
+    ChangeSection(
+        "Changed",
+        listOf(
+            Change(Icons.Rounded.SupportAgent, IconTone.Teal, "Feature request topic",
+                "The Suggestion topic in Help & support is now called Feature request."),
+        ),
+    ),
+)
 
 private val Changes040 = listOf(
     ChangeSection(

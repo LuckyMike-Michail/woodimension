@@ -286,7 +286,9 @@ private fun Compose(state: SupportUiState, padding: PaddingValues, startKind: Su
             )
         }
         Text("What's it about?", style = MaterialTheme.typography.labelLarge)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Starts scrolled to the chosen topic, so "Feature request" is visible when the form opens on it.
+        val topics = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = SupportKind.entries.indexOf(startKind).coerceAtLeast(0))
+        LazyRow(state = topics, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(SupportKind.entries.toList()) { k -> FilterChip(selected = kind == k, onClick = { kind = k }, label = { Text(k.label) }, enabled = !state.busy) }
         }
         OutlinedTextField(subject, { subject = it.take(SupportRules.SUBJECT_MAX) }, label = { Text("Subject") }, singleLine = true, modifier = Modifier.fillMaxWidth(), enabled = !state.busy)
