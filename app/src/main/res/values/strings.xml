@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">Woodimension</string>
     <string name="slogan">Your Ideas. Our Wood. Endless Possibilities.</string>
+    <string name="widget_description">Your latest order in progress, or your next care reminder</string>
 </resources>

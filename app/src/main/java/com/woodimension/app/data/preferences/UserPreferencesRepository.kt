@@ -89,6 +89,8 @@ class UserPreferencesRepository(context: Context) {
         val ShelfAppearance = stringPreferencesKey("shelf_appearance")
         val ShelfSlots = stringSetPreferencesKey("shelf_slots")
         val MeasurementUnit = stringPreferencesKey("measurement_unit")
+        val UpdateReminder = stringPreferencesKey("update_reminder")
+        val UpdateRemindedVersion = stringPreferencesKey("update_reminded_version")
     }
 
     val preferences: Flow<UserPreferences> = store.data
@@ -153,6 +155,10 @@ class UserPreferencesRepository(context: Context) {
                 measurementUnit = p[Keys.MeasurementUnit]
                     ?.let { name -> com.woodimension.app.data.model.MeasurementUnit.entries.firstOrNull { it.name == name } }
                     ?: com.woodimension.app.data.model.MeasurementUnit.Centimetres,
+                updateReminder = p[Keys.UpdateReminder]
+                    ?.let { name -> com.woodimension.app.data.update.UpdateReminder.entries.firstOrNull { it.name == name } }
+                    ?: com.woodimension.app.data.update.UpdateReminder.Off,
+                updateRemindedVersion = p[Keys.UpdateRemindedVersion].orEmpty(),
             )
         }
 
@@ -192,6 +198,8 @@ class UserPreferencesRepository(context: Context) {
             }
         }
     }
+    suspend fun setUpdateReminder(choice: com.woodimension.app.data.update.UpdateReminder) { store.edit { it[Keys.UpdateReminder] = choice.name } }
+    suspend fun setUpdateRemindedVersion(version: String) { store.edit { it[Keys.UpdateRemindedVersion] = version } }
     suspend fun setMeasurementUnit(unit: com.woodimension.app.data.model.MeasurementUnit) { store.edit { it[Keys.MeasurementUnit] = unit.name } }
     suspend fun setOledBlack(enabled: Boolean) { store.edit { it[Keys.OledBlack] = enabled } }
     suspend fun setNavLabels(enabled: Boolean) { store.edit { it[Keys.NavLabels] = enabled } }
@@ -328,6 +336,6 @@ class UserPreferencesRepository(context: Context) {
         const val MAX_NAME_LENGTH = 30
 
         /** Belong to this phone, not to the person's data: never exported or overwritten. */
-        private val DEVICE_ONLY_KEYS = setOf("notification_permission_asked", "onboarding_completed")
+        private val DEVICE_ONLY_KEYS = setOf("notification_permission_asked", "onboarding_completed", "update_reminded_version")
     }
 }

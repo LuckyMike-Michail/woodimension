@@ -3,6 +3,30 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.7.0
+
+Android polish and the update finder. Woodimension still collects no data from you.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Home-screen widget: your latest order or next care reminder
+• Optional update reminders, 1 day or 1 week after a new version
+• Product beside the list and a wider shelf on tablets and foldables
+• Still loading shape with Reduce motion
+```
+
+### Added
+
+- **Home-screen widget** (Jetpack Glance): the latest order still in progress, otherwise the next care reminder, otherwise "Nothing to show right now". Tapping it opens the order or piece. Light and dark, wallpaper colours on Android 12+. Reads only what's saved on the phone.
+- **Update reminders** (Check for updates): Off (default), 1 day or 1 week after a version is published on GitHub. Checked at most once a day on a network connection; one notification per version; tapping it shows what's new since your version. "App updates" in Settings › Notifications now works on the phone. The demo has *Send a sample reminder now*.
+- **Two-pane catalogue** on tablets and unfolded foldables, and **two shelves side by side** on wide screens (pieces keep their places).
+
+### Changed
+
+- The loading shape stays still with Reduce motion or Remove animations.
+- Privacy page: update reminders and the widget.
+
 ## 0.6.0
 
 Passports and collection: QR codes for pickup, gifting and NFC tags. Woodimension still collects no data from you.

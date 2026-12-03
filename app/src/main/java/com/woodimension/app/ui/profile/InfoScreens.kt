@@ -173,6 +173,12 @@ fun PrivacyScreen(onBack: () -> Unit) {
                 "On the product page the registration code stays hidden until you choose to show it.",
         )
         InfoSection(
+            "Update reminders and the home-screen widget",
+            "Update reminders are off unless you choose them in Check for updates. When on, the app asks GitHub for the latest Woodimension release at most once a day, " +
+                "the same request Check for updates makes; nothing about you is sent. The home-screen widget shows your latest order or next care reminder from what's already " +
+                "saved on this phone and never goes online itself.",
+        )
+        InfoSection(
             "NFC tags",
             "A Woodimension piece can carry an NFC tag holding only its public serial number, as a link. Tapping it opens that piece's passport if it's in your collection; " +
                 "nothing is sent anywhere when you tap a tag. Writing a tag from a passport puts only the public serial number on it, never your private registration code. " +

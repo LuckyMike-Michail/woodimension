@@ -27,6 +27,8 @@ data class ReleaseInfo(
     val pageUrl: String,
     /** Direct download of the APK matching this build (release or demo), if attached. */
     val apkUrl: String?,
+    /** When it was published on GitHub, for update reminders. */
+    val publishedAt: java.time.Instant? = null,
 )
 
 /** One published release with its notes, for the in-app "What's new in this update" screen. */
@@ -173,6 +175,7 @@ class UpdateChecker(
                 version = AppVersion.clean(tag),
                 pageUrl = o.optString("html_url").takeIf(::isTrustedGitHubUrl) ?: UpdateConfig.RELEASES_PAGE,
                 apkUrl = apk,
+                publishedAt = runCatching { java.time.Instant.parse(o.optString("published_at")) }.getOrNull(),
             )
         }
     }

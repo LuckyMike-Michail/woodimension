@@ -1,5 +1,7 @@
 package com.woodimension.app.designsystem.component
 
+import androidx.compose.ui.semantics.stateDescription
+
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -363,8 +365,17 @@ fun CloverIcon(
     }
 }
 
-/** Material 3 Expressive loading indicator (morphing shapes). */
+/**
+ * Material 3 Expressive loading indicator (morphing shapes). With Reduce motion (or Android's
+ * Remove animations) it holds one still shape instead of morphing.
+ */
 @Composable
 fun WoodLoadingIndicator(modifier: Modifier = Modifier, contained: Boolean = true) {
-    if (contained) ContainedLoadingIndicator(modifier = modifier) else LoadingIndicator(modifier = modifier)
+    val still = com.woodimension.app.designsystem.theme.LocalReducedMotion.current
+    when {
+        still && contained -> ContainedLoadingIndicator(progress = { 0.5f }, modifier = modifier.semantics { stateDescription = "Loading" })
+        still -> LoadingIndicator(progress = { 0.5f }, modifier = modifier.semantics { stateDescription = "Loading" })
+        contained -> ContainedLoadingIndicator(modifier = modifier)
+        else -> LoadingIndicator(modifier = modifier)
+    }
 }

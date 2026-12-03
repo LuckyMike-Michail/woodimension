@@ -22,7 +22,7 @@ enum class NotificationCategory(
     Registration("registration", "Product registered", "When a product joins your collection.", true, needsServer = false, private = false),
     Achievements("achievements", "Badges unlocked", "When you unlock an achievement.", true, needsServer = false, private = false),
     Polls("polls", "New community polls", "When a new poll opens in Woodimension Labs.", false, needsServer = true, private = false),
-    Updates("updates", "App updates", "When a new version of Woodimension is out.", false, needsServer = true, private = false),
+    Updates("updates", "App updates", "A reminder when a new version has been out for a while. Choose when in Check for updates › Update reminders.", false, needsServer = false, private = false),
     CareReminders("care_reminders", "Care reminders", "When a piece you switched reminders on for is due some care. Scheduled on this phone.", true, needsServer = false, private = false),
     News("news", "News from Woodimension", "When Woodimension posts news, like a new product or a workshop.", false, needsServer = true, private = false),
     Support("support", "Replies to your messages", "When Woodimension replies to a message you sent from Help & support.", true, needsServer = true, private = true);

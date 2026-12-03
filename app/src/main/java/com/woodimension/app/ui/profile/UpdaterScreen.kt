@@ -1,5 +1,23 @@
 package com.woodimension.app.ui.profile
 
+import androidx.compose.foundation.layout.width
+
+import androidx.compose.foundation.layout.heightIn
+
+import androidx.compose.foundation.layout.Row
+
+import androidx.compose.ui.semantics.heading
+
+import androidx.compose.ui.semantics.Role
+
+import androidx.compose.material3.OutlinedButton
+
+import androidx.compose.material3.RadioButton
+
+import androidx.compose.foundation.selection.selectableGroup
+
+import androidx.compose.foundation.selection.selectable
+
 import com.woodimension.app.ui.rememberScreenFade
 import com.woodimension.app.ui.fadingContent
 import com.woodimension.app.ui.fadingTopBar
@@ -227,10 +245,12 @@ fun UpdaterScreen(
                     }
                 }
 
+                UpdateRemindersCard(viewModel, Modifier.fillMaxWidth().padding(top = 16.dp))
+
                 Text(
                     buildString {
                         append("Updates come from Woodimension's page on GitHub. The app only connects when you open ")
-                        append("this screen or tap Check for updates, and sends nothing about you. Downloading opens ")
+                        append("this screen or tap Check for updates (or once a day if you turn on update reminders), and sends nothing about you. Downloading opens ")
                         append("your browser, and Android asks before installing.")
                         if (isDemoBuild) append(" As this is the demo build, updates download the demo version.")
                     },
@@ -336,5 +356,58 @@ internal fun Context.openLink(url: String) {
         startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (e: ActivityNotFoundException) {
         // No browser installed: nothing sensible to open it with.
+    }
+}
+
+/** Update reminders: Off (default), 1 day or 1 week after a new version is published on GitHub. */
+@Composable
+private fun UpdateRemindersCard(viewModel: UpdaterViewModel, modifier: Modifier = Modifier) {
+    val choice by viewModel.reminder.collectAsStateWithLifecycle()
+    val sample by viewModel.sampleShown.collectAsStateWithLifecycle()
+    val haptics = rememberWoodHaptics()
+    Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = modifier) {
+        Column(Modifier.padding(20.dp).selectableGroup()) {
+            Text("Update reminders", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            Text(
+                "A notification when a new version has been out for a while. Checked at most once a day, only on a network connection.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(8.dp))
+            com.woodimension.app.data.update.UpdateReminder.entries.forEach { option ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .selectable(selected = choice == option, role = Role.RadioButton, onClick = {
+                            haptics.tick()
+                            viewModel.chooseReminder(option)
+                        }),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = choice == option, onClick = null)
+                    Spacer(Modifier.width(12.dp))
+                    Text(option.label, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+            if (choice != com.woodimension.app.data.update.UpdateReminder.Off) {
+                Text(
+                    "Uses the App updates kind in Settings › Notifications (switched on with this). You get one reminder per version.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (isDemoBuild) {
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(onClick = { haptics.click(); viewModel.sendSampleReminder() }) { Text("Send a sample reminder now") }
+                sample?.let {
+                    Text(
+                        if (it) "Sample sent: look in your notifications." else "Couldn't show it: allow notifications for Woodimension in Settings › Notifications.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
     }
 }

@@ -453,6 +453,14 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
             CatalogueScreen(
                 onBack = back,
                 onOpenProduct = { navController.navigate(Routes.product(it)) },
+                onDesign = { category ->
+                    navController.popToCurrentTab()
+                    navController.navigate(Routes.studio(category = category)) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                    }
+                },
+                onRegister = { navController.navigate(Routes.REGISTER) },
             )
         }
         composable(

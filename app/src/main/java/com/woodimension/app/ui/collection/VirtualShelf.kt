@@ -128,9 +128,15 @@ internal fun VirtualShelf(
                 }
                 .padding(horizontal = 12.dp, vertical = 16.dp),
         ) {
+            // Wide screens (tablets, unfolded foldables, landscape): two shelves side by side, each
+            // still four places long, so pieces keep the same places as on a phone.
+            androidx.compose.foundation.layout.BoxWithConstraints {
+            val shelvesAcross = if (maxWidth >= 640.dp) 2 else 1
             Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                (0 until slotCount / ShelfArrangement.SlotsPerRow).forEach { row ->
-                    Column {
+                (0 until slotCount / ShelfArrangement.SlotsPerRow).chunked(shelvesAcross).forEach { pair ->
+                  Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                  pair.forEach { row ->
+                    Column(Modifier.weight(1f)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             (0 until ShelfArrangement.SlotsPerRow).forEach { col ->
                                 val slot = row * ShelfArrangement.SlotsPerRow + col
@@ -162,7 +168,12 @@ internal fun VirtualShelf(
                         )
                         Box(Modifier.fillMaxWidth().height(6.dp).padding(horizontal = 6.dp).background(Color.Black.copy(alpha = 0.12f), RoundedCornerShape(bottomStart = 6.dp, bottomEnd = 6.dp)))
                     }
+                  }
+                  // An odd last shelf keeps its half width instead of stretching.
+                  if (pair.size < shelvesAcross) Spacer(Modifier.weight(1f))
+                  }
                 }
+            }
             }
         }
     }

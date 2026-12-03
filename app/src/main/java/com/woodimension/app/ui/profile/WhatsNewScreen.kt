@@ -114,6 +114,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("0.7.0", Changes070),
         Release("0.6.0", Changes060),
         Release("0.5.0", Changes050),
         Release("0.4.1", Changes041),
@@ -135,6 +136,27 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes070 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.Dashboard, IconTone.Peach, "Home-screen widget",
+                "Your latest order in progress, or your next care reminder, right on your home screen. Tap it to open the order or piece. It follows dark mode and your wallpaper colours."),
+            Change(Icons.Rounded.Notifications, IconTone.Teal, "Update reminders",
+                "Check for updates › Update reminders: get one notification 1 day or 1 week after a new version is out. Off unless you choose it; checked at most once a day."),
+            Change(Icons.Rounded.Tablet, IconTone.Blue, "Bigger screens",
+                "On tablets and unfolded phones the catalogue shows the product beside the list, and the shelf shows two shelves side by side."),
+        ),
+    ),
+    ChangeSection(
+        "Changed",
+        listOf(
+            Change(Icons.Rounded.SwipeLeft, IconTone.Lavender, "Calmer loading",
+                "With Reduce motion or Android's Remove animations on, the loading shape stays still."),
+        ),
+    ),
+)
 
 private val Changes060 = listOf(
     ChangeSection(

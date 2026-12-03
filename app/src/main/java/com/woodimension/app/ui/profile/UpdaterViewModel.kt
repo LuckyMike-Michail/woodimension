@@ -12,6 +12,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -32,7 +34,25 @@ data class UpdaterUiState(
 class UpdaterViewModel(
     application: Application,
     private val updates: UpdateChecker,
+    private val reminders: com.woodimension.app.data.update.UpdateReminders? = null,
+    preferences: com.woodimension.app.data.preferences.UserPreferencesRepository? = null,
 ) : AndroidViewModel(application) {
+
+    /** Update reminders choice (Off, 1 day, 1 week). */
+    val reminder: StateFlow<com.woodimension.app.data.update.UpdateReminder> =
+        (preferences?.preferences?.map { it.updateReminder } ?: kotlinx.coroutines.flow.flowOf(com.woodimension.app.data.update.UpdateReminder.Off))
+            .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), com.woodimension.app.data.update.UpdateReminder.Off)
+
+    fun chooseReminder(choice: com.woodimension.app.data.update.UpdateReminder) {
+        viewModelScope.launch { reminders?.choose(choice) }
+    }
+
+    /** Demo builds: a sample reminder straight away. Returns through [sampleShown]. */
+    private val _sampleShown = MutableStateFlow<Boolean?>(null)
+    val sampleShown: StateFlow<Boolean?> = _sampleShown.asStateFlow()
+    fun sendSampleReminder() {
+        viewModelScope.launch { _sampleShown.value = reminders?.sampleNow() ?: false }
+    }
 
     private val installedVersion: String = runCatching {
         application.packageManager.getPackageInfo(application.packageName, 0).versionName

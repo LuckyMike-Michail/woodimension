@@ -67,6 +67,8 @@ object AppViewModelProvider {
             UpdaterViewModel(
                 this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as Application,
                 container().updates,
+                container().updateReminders,
+                container().preferences,
             )
         }
         initializer {

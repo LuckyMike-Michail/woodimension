@@ -196,4 +196,8 @@ data class UserPreferences(
     val shelfSlots: Map<Long, Int> = emptyMap(),
     /** Centimetres or inches, for sizes in Creative Studio and on product pages (Appearance › Measurements). */
     val measurementUnit: MeasurementUnit = MeasurementUnit.Centimetres,
+    /** Update reminders (Check for updates). Off by default. */
+    val updateReminder: com.woodimension.app.data.update.UpdateReminder = com.woodimension.app.data.update.UpdateReminder.Off,
+    /** The last version a reminder was shown for (never repeated). Kept on this phone only. */
+    val updateRemindedVersion: String = "",
 )

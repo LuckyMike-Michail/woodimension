@@ -184,9 +184,24 @@ class AppContainer(context: Context, foreground: ForegroundTracker) {
         }
     }
 
+    /** Optional update reminders (Check for updates › Update reminders). */
+    val updateReminders: com.woodimension.app.data.update.UpdateReminders by lazy {
+        com.woodimension.app.data.update.UpdateReminders(
+            appContext, updates, preferences, notifier, appVersion, com.woodimension.app.data.content.isDemoBuild,
+        )
+    }
+
     /** Starts app-wide work: badge check at start-up and optional unlock notifications. */
     fun start() {
         CareReminderWorker.schedule(appContext)
+        // Keeps the daily update check in step with the setting (stopped when it's Off).
+        appScope.launch { runCatching { updateReminders.schedule(preferences.preferences.first().updateReminder) } }
+        // The home-screen widget follows orders and care reminders as they change (only if one is placed).
+        appScope.launch {
+            kotlinx.coroutines.flow.combine(orders.orders, collection.products) { o, p -> o to p }
+                .distinctUntilChanged()
+                .collect { runCatching { com.woodimension.app.widget.WoodimensionWidget.refresh(appContext) } }
+        }
         appScope.launch { remoteSettings.refresh() }
         if (pushRegistrar.isAvailable) {
             // Whenever a notification switch (or the permission prompt) changes, the sign-ups follow.

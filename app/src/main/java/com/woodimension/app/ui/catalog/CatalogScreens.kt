@@ -1,5 +1,13 @@
 package com.woodimension.app.ui.catalog
 
+import androidx.compose.runtime.setValue
+
+import androidx.compose.ui.semantics.stateDescription
+
+import androidx.compose.foundation.layout.fillMaxHeight
+
+import androidx.compose.foundation.border
+
 import com.woodimension.app.ui.rememberScreenFade
 import com.woodimension.app.ui.fadingContent
 import com.woodimension.app.ui.fadingTopBar
@@ -132,6 +140,9 @@ class CatalogueViewModel(private val catalog: CatalogRepository) : ViewModel() {
 fun CatalogueScreen(
     onBack: () -> Unit,
     onOpenProduct: (String) -> Unit,
+    /** Used by the product pane beside the list on wide screens. */
+    onDesign: (categoryId: String) -> Unit = {},
+    onRegister: () -> Unit = {},
     viewModel: CatalogueViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -178,8 +189,13 @@ fun CatalogueScreen(
                     onAction = viewModel::load,
                     modifier = Modifier.padding(top = padding.calculateTopPadding() + 48.dp),
                 )
-                is CatalogueState.Loaded -> {
+                is CatalogueState.Loaded -> androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
                     val products = if (studioOnly) current.products.filter { it.isStudioReady } else current.products
+                    // Tablets and unfolded foldables: the list on the left, the chosen product beside it.
+                    val twoPane = maxWidth >= 840.dp
+                    var selectedId by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
+                    val selected = products.firstOrNull { it.id == selectedId } ?: products.firstOrNull()
+                    androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
                     LazyVerticalGrid(
                         columns = GridCells.Adaptive(minSize = 168.dp),
                         contentPadding = PaddingValues(
@@ -189,7 +205,7 @@ fun CatalogueScreen(
                         ),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = if (twoPane) Modifier.weight(0.45f).fillMaxHeight() else Modifier.fillMaxSize(),
                     ) {
                         item(key = "intro", span = { GridItemSpan(maxLineSpan) }) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -221,8 +237,25 @@ fun CatalogueScreen(
                             }
                         }
                         items(products, key = { it.id }) { product ->
-                            CatalogProductCard(product, onClick = { onOpenProduct(product.id) }, modifier = Modifier.animateItem())
+                            val chosen = twoPane && product.id == selected?.id
+                            CatalogProductCard(
+                                product,
+                                onClick = { if (twoPane) selectedId = product.id else onOpenProduct(product.id) },
+                                modifier = Modifier
+                                    .animateItem()
+                                    .then(if (chosen) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large) else Modifier)
+                                    .semantics { if (chosen) stateDescription = "Shown beside the list" },
+                            )
                         }
+                    }
+                    if (twoPane && selected != null) {
+                        // The product page beside the list; it scrolls on its own.
+                        ProductDetailContent(
+                            selected, onDesign, onRegister,
+                            Modifier.weight(0.55f).fillMaxHeight().padding(bottom = padding.calculateBottomPadding()),
+                            topInset = padding.calculateTopPadding(),
+                        )
+                    }
                     }
                 }
             }
