@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget picker preview, light: Woodimension's wood colours. -->
+    <color name="widget_preview_background">#FFF8F1EA</color>
+    <color name="widget_preview_accent">#FF8B4A2B</color>
+    <color name="widget_preview_text">#FF241A14</color>
+    <color name="widget_preview_detail">#FF5A4A40</color>
+    <string name="widget_preview_label">Your order</string>
+    <string name="widget_preview_title">Keychain: Name tag</string>
+    <string name="widget_preview_detail">Ready for collection</string>
+</resources>
