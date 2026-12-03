@@ -88,6 +88,7 @@ fun CollectionScreen(
     onOpenProduct: (Long) -> Unit,
     onOpenAchievement: (String) -> Unit = {},
     onOpenWoodCare: (woodId: String) -> Unit = {},
+    onReceiveGift: () -> Unit = {},
     viewModel: CollectionViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -151,7 +152,7 @@ fun CollectionScreen(
                     }
                 }
                 item(span = { GridItemSpan(maxLineSpan) }, key = "collections") {
-                    CollectionsRow(state.collections, Modifier.bleed())
+                    CollectionsRow(state.collections, onReceiveGift, Modifier.bleed())
                 }
                 item(span = { GridItemSpan(maxLineSpan) }, key = "badges") {
                     BadgesRow(state.achievements, onOpenAchievement, Modifier.bleed())
@@ -278,7 +279,7 @@ private fun ShelfWoodPicker(selected: ShelfAppearance, onSelect: (ShelfAppearanc
 }
 
 @Composable
-private fun CollectionsRow(collections: List<CollectionProgress>, modifier: Modifier = Modifier) {
+private fun CollectionsRow(collections: List<CollectionProgress>, onReceiveGift: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier) {
         Text(
             "Collections",
@@ -307,6 +308,12 @@ private fun CollectionsRow(collections: List<CollectionProgress>, modifier: Modi
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        // Home & Gifts pieces are often presents: a way in for the person receiving one.
+                        if (progress.collection.id == "home") {
+                            androidx.compose.material3.TextButton(onClick = onReceiveGift, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+                                Text("Received one as a gift?", style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
                     }
                 }
             }

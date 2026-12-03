@@ -43,6 +43,9 @@ import kotlin.random.Random
 object DemoServices {
     fun orderService(context: Context): OrderService = DemoOrderService(File(context.filesDir, "demo_backend"))
     fun pollService(context: Context): PollService = DemoPollService(File(context.filesDir, "demo_backend"))
+    fun transferService(context: Context): TransferService = DemoTransferService(File(context.filesDir, "demo_backend"))
+    /** Shown on the Receive a gift screen so the demo can be tried. */
+    val sampleGiftCode: String? = DemoTransferService.SAMPLE_GIFT_CODE
 }
 
 private const val DemoCustomer = "demo-customer"

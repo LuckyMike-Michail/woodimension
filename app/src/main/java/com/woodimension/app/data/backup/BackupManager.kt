@@ -98,6 +98,8 @@ class BackupManager(
     suspend fun deleteAll() = withContext(Dispatchers.IO) {
         dao.deleteEverything()
         drafts.clear()
+        // Gift codes this phone was waiting on (Phase 3).
+        context.getSharedPreferences("gift_offers", android.content.Context.MODE_PRIVATE).edit().clear().commit()
         context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
         preferences.clearAll()
     }

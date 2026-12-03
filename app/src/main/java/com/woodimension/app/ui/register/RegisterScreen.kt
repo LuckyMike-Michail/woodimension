@@ -74,6 +74,7 @@ import com.woodimension.app.ui.AppViewModelProvider
 fun RegisterScreen(
     onBack: () -> Unit,
     onViewProduct: (Long) -> Unit,
+    onReceiveGift: () -> Unit = {},
     viewModel: RegisterViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -125,6 +126,7 @@ fun RegisterScreen(
                         viewModel.submit()
                     },
                     topInset = padding.calculateTopPadding(),
+                    onReceiveGift = onReceiveGift,
                 )
             }
         }
@@ -132,7 +134,7 @@ fun RegisterScreen(
 }
 
 @Composable
-private fun RegisterForm(viewModel: RegisterViewModel, state: RegisterUiState, onSubmit: () -> Unit, topInset: Dp = 0.dp) {
+private fun RegisterForm(viewModel: RegisterViewModel, state: RegisterUiState, onSubmit: () -> Unit, topInset: Dp = 0.dp, onReceiveGift: () -> Unit = {}) {
     val verifying = state is RegisterUiState.Verifying
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
@@ -203,6 +205,10 @@ private fun RegisterForm(viewModel: RegisterViewModel, state: RegisterUiState, o
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
+            }
+            // A piece given by someone else has a gift code instead of a certificate code.
+            androidx.compose.material3.TextButton(onClick = onReceiveGift, modifier = Modifier.fillMaxWidth()) {
+                Text("Received a piece as a gift? Enter a gift code")
             }
             if (viewModel.waitSeconds > 0) {
                 Text(

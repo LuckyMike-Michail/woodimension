@@ -14,6 +14,10 @@
         turns a notification on, and only once. Nothing promotional is sent.
     -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Reading and writing passport tags (Phase 3). A normal permission: no prompt. NFC is
+         optional, so phones without it still install the app and simply don't show tag features. -->
+    <uses-permission android:name="android.permission.NFC" />
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
 
     <!-- The online libraries ask for this, but Woodimension doesn't use Play-services config, so it is removed rather
          than shown to people as an extra permission. (Push messages need the library's own c2dm RECEIVE permission, a
@@ -37,10 +41,19 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- A piece's NFC tag (or its link): woodimension://passport/<public serial>. -->
+            <intent-filter>
+                <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="woodimension" android:host="passport" />
             </intent-filter>
         </activity>
 

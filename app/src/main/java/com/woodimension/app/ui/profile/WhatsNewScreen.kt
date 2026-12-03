@@ -2,6 +2,8 @@ package com.woodimension.app.ui.profile
 
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Euro
+import androidx.compose.material.icons.rounded.Redeem
+import androidx.compose.material.icons.rounded.Nfc
 import androidx.compose.material.icons.rounded.Straighten
 import androidx.compose.material.icons.rounded.ZoomIn
 import androidx.compose.material.icons.rounded.Compare
@@ -112,6 +114,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("0.6.0", Changes060),
         Release("0.5.0", Changes050),
         Release("0.4.1", Changes041),
         Release("0.4.0", Changes040),
@@ -132,6 +135,29 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes060 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.Inventory2, IconTone.Peach, "Collection QR code",
+                "An order that's ready to collect shows a QR code to present at pickup. It holds only the order reference, works offline, and goes full screen and bright."),
+            Change(Icons.Rounded.Redeem, IconTone.Purple, "Give a piece as a gift",
+                "Give a registered piece to someone with a one-time gift code; they enter it and it joins their collection, passport and all. Only the public serial number is sent."),
+            Change(Icons.Rounded.Favorite, IconTone.Lavender, "Gift versions",
+                "Share a design or a passport as a gift: it says \"Made for you\", without the reference, badge or price."),
+            Change(Icons.Rounded.Nfc, IconTone.Teal, "NFC passport tags",
+                "Tap a piece's NFC tag to open its passport, or write a tag from a passport. Tags hold only the public serial number. Hidden on phones without NFC."),
+        ),
+    ),
+    ChangeSection(
+        "Fixed",
+        listOf(
+            Change(Icons.Rounded.TouchApp, IconTone.Blue, "Opening the right screen",
+                "A link or notification that opens the app from closed now goes to the right screen instead of Home."),
+        ),
+    ),
+)
 
 private val Changes050 = listOf(
     ChangeSection(

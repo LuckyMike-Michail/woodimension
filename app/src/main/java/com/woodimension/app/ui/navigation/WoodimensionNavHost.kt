@@ -304,6 +304,7 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
                 onOpenProduct = { navController.navigate(Routes.owned(it)) },
                 onOpenAchievement = { navController.navigate(Routes.achievement(it)) },
                 onOpenWoodCare = { navController.navigate(Routes.woodCare(it)) },
+                onReceiveGift = { navController.navigate(Routes.RECEIVE_GIFT) },
             )
         }
         composable(
@@ -372,6 +373,7 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
                         popUpTo(Routes.REGISTER) { inclusive = true }
                     }
                 },
+                onReceiveGift = { navController.navigate(Routes.RECEIVE_GIFT) },
             )
         }
         composable(
@@ -387,6 +389,39 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
                     if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack()
                 },
                 onOpenWoodCare = { navController.navigate(Routes.woodCare(it)) },
+                onGive = {
+                    val id = entry.arguments?.getLong(Routes.ARG_PRODUCT_ID) ?: return@OwnedProductScreen
+                    navController.navigate(Routes.give(id))
+                },
+            )
+        }
+        composable(
+            Routes.GIVE_PATTERN,
+            arguments = listOf(navArgument(Routes.ARG_PRODUCT_ID) { type = NavType.LongType }),
+        ) {
+            com.woodimension.app.ui.collection.GiveGiftScreen(
+                onBack = back,
+                // Given away: the piece has left the collection, so go back past its passport.
+                onGiven = { navController.popBackStack(Routes.OWNED_PATTERN, inclusive = true) },
+            )
+        }
+        composable(
+            Routes.TAG_PATTERN,
+            arguments = listOf(navArgument(Routes.ARG_SERIAL) { type = NavType.StringType }),
+        ) {
+            com.woodimension.app.ui.collection.TagPassportScreen(
+                onBack = back,
+                // The piece is in the collection: its passport replaces this page.
+                onOpenProduct = { id -> navController.navigate(Routes.owned(id)) { popUpTo(Routes.TAG_PATTERN) { inclusive = true } } },
+                onRegister = { navController.navigate(Routes.REGISTER) { popUpTo(Routes.TAG_PATTERN) { inclusive = true } } },
+            )
+        }
+        composable(Routes.RECEIVE_GIFT) {
+            com.woodimension.app.ui.collection.ReceiveGiftScreen(
+                onBack = back,
+                onReceived = { id ->
+                    navController.navigate(Routes.owned(id)) { popUpTo(Routes.REGISTER) { inclusive = true } }
+                },
             )
         }
         composable(

@@ -173,6 +173,20 @@ fun PrivacyScreen(onBack: () -> Unit) {
                 "On the product page the registration code stays hidden until you choose to show it.",
         )
         InfoSection(
+            "NFC tags",
+            "A Woodimension piece can carry an NFC tag holding only its public serial number, as a link. Tapping it opens that piece's passport if it's in your collection; " +
+                "nothing is sent anywhere when you tap a tag. Writing a tag from a passport puts only the public serial number on it, never your private registration code. " +
+                "On phones without NFC these features are hidden.",
+        )
+        InfoSection(
+            "Giving a piece as a gift",
+            "Giving a registered piece to someone sends only its public serial number to Woodimension's service, which replies with a one-time gift code for you to pass on. " +
+                "When they enter it, the service gives them their own new registration code and yours stops working. Your private registration code, name and contact details are never sent. " +
+                "The gift codes you're waiting on are kept on this phone until they're received, cancelled or expire. " +
+                (if (isDemoBuild) "In the demo build, gifting uses a sample service on this phone only." else "Gifting needs Woodimension's online service, which isn't set up yet, so nothing is sent in this version.") +
+                " The \"gift version\" of a shared design or passport image just leaves details out; it sends nothing itself.",
+        )
+        InfoSection(
             "Community voting",
             "Polls in Woodimension Labs are anonymous: no profiles, comments or messages. When you vote, only your choice is sent (with the random guest identity), and Woodimension's server checks one vote per person. " +
                 "Voting is " + (if (onlineService) "live in this build." else "not available in this build") + (if (isDemoBuild) "; the demo build's sample polls keep your vote on this phone." else "."),
@@ -195,7 +209,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
         InfoSection(
             "What Woodimension does not collect",
             "No analytics, no advertising identifiers, no crash reports sent automatically, no usage statistics, no device identifiers (like IMEI or serial number) and no location. " +
-                "The app doesn't report what you open or how long you use it. The only things that reach Woodimension are the ones described on this page, each started by you: a request you send, a vote you cast, a code you register, a message you write, and a push address if you switch on notifications about orders or replies. " +
+                "The app doesn't report what you open or how long you use it. The only things that reach Woodimension are the ones described on this page, each started by you: a request you send, a vote you cast, a code you register, a piece you give as a gift, a message you write, and a push address if you switch on notifications about orders or replies. " +
                 "Reading news, polls, Labs, notices and the product catalogue sends nothing about you; like any website visit, the service can see your internet address.",
         )
         InfoSection(

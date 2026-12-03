@@ -86,6 +86,7 @@ import com.woodimension.app.designsystem.component.noteTouches
 import com.woodimension.app.designsystem.component.rememberIdleTracker
 import com.woodimension.app.designsystem.theme.isPerformanceMode
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 /** Where the navigation sits around the screens. */
 private enum class NavLayout {
@@ -119,6 +120,9 @@ fun WoodimensionApp(
     val currentDestination = backStackEntry?.destination
     LaunchedEffect(openRoute) {
         val route = openRoute ?: return@LaunchedEffect
+        // On a cold start (a tapped tag or notification opening the app) the screens aren't set up yet:
+        // wait for the first one, or the request would be dropped.
+        navController.currentBackStackEntryFlow.first()
         runCatching { navController.navigate(route) }
         onRouteOpened()
     }

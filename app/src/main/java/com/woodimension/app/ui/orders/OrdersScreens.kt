@@ -294,6 +294,7 @@ private fun OrderDetailContent(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            if (com.woodimension.app.data.orders.CollectionCode.isShown(order)) CollectionCodeCard(order)
             if (order.isSample) DemoNotice("Sample order from the demo build. It shows how tracking looks; it isn't a real order.")
             if (order.sentVia.isOffline) {
                 DemoNotice("${order.sentVia.label}. Tracking won't update by itself: only Woodimension's online service could move it on, and that isn't set up yet.")

@@ -35,6 +35,7 @@ object DesignImageExporter {
         preview: ImageBitmap,
         backgroundArgb: Int,
         textArgb: Int,
+        gift: Boolean = false,
     ): Uri = withContext(Dispatchers.IO) {
         val source = preview.asAndroidBitmap().let { if (it.config == Bitmap.Config.HARDWARE) it.copy(Bitmap.Config.ARGB_8888, false) else it }
         require(source.width > 0 && source.height > 0) { "Preview has no size" }
@@ -43,7 +44,7 @@ object DesignImageExporter {
         val pad = (48 * scale).coerceAtLeast(24f)
         val titleSize = (40 * scale).coerceAtLeast(22f)
         val lineSize = (28 * scale).coerceAtLeast(16f)
-        val captionLines = caption(design)
+        val captionLines = caption(design, gift)
         val captionHeight = pad + titleSize + captionLines.size * lineSize * 1.45f
 
         val width = source.width + (pad * 2).toInt()
@@ -63,7 +64,7 @@ object DesignImageExporter {
                 textSize = lineSize
             }
             var y = source.height + pad * 2 + titleSize
-            drawText(design.name.ifBlank { "Woodimension design" }, pad, y, title)
+            drawText(if (gift) "Made for you" else design.name.ifBlank { "Woodimension design" }, pad, y, title)
             captionLines.forEach { line ->
                 y += lineSize * 1.45f
                 drawText(line, pad, y, body)
@@ -79,18 +80,25 @@ object DesignImageExporter {
     }
 
     /** Opens the share sheet for an exported image. */
-    fun share(context: Context, uri: Uri, design: Design) {
+    fun share(context: Context, uri: Uri, design: Design, gift: Boolean = false) {
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "image/png"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "Woodimension design: ${design.name}")
+            putExtra(Intent.EXTRA_SUBJECT, if (gift) "Made for you" else "Woodimension design: ${design.name}")
             clipData = ClipData.newRawUri(design.name, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(Intent.createChooser(send, "Share design image"))
     }
 
-    internal fun caption(design: Design): List<String> = listOf(
+    /** The gift version leaves out the reference and the order notes (and there's never a price). */
+    internal fun caption(design: Design, gift: Boolean = false): List<String> = if (gift) {
+        listOfNotNull(
+            "${design.shape.displayName} ${design.category.shortName.lowercase()} in ${design.wood.displayName.lowercase()} wood",
+            design.text.takeIf { it.isNotBlank() }?.let { "Engraved with \"$it\"" },
+            "Cut and engraved by Woodimension.",
+        )
+    } else listOf(
         "${design.category.shortName} · ${design.wood.displayName} · ${design.shape.displayName}",
         "Text: ${design.text.ifBlank { "none" }} · ${design.font.displayName}, ${design.textSize.label}",
         if (design.reference.isNotBlank()) "Reference ${design.reference}" else "Not saved yet",

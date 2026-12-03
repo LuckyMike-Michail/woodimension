@@ -1,6 +1,7 @@
 // Plain Kotlin shared by Woodimension, Woodimension Studio and (as a contract) Woodimension Web:
-// the order status rules, staff access check, backend collection names and cloud configuration.
-// No Android or Firebase types in here, so everything is unit tested on the JVM.
+// the order status rules, staff access check, backend collection names, cloud configuration and
+// the NFC passport tag format. The tag writer (nfc/) is the one piece of Android code here.
+// Apart from that, no Android or Firebase types in here, so the rest is unit tested on the JVM.
 plugins {
     alias(libs.plugins.android.library)
 }

@@ -199,6 +199,8 @@ private fun OrderDetail(vm: OrdersViewModel, order: StudioOrder) {
             }
         }
 
+        Section("Passport tag") { PassportTagSection() }
+
         Section("History") {
             when (val t = timeline) {
                 Loadable.Loading -> CircularProgressIndicator(Modifier.size(24.dp).semantics { contentDescription = "Loading history" })

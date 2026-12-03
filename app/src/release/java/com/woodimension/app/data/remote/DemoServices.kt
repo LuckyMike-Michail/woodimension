@@ -9,4 +9,6 @@ import android.content.Context
 object DemoServices {
     fun orderService(context: Context): OrderService? = null
     fun pollService(context: Context): PollService? = null
+    fun transferService(context: Context): TransferService? = null
+    val sampleGiftCode: String? = null
 }

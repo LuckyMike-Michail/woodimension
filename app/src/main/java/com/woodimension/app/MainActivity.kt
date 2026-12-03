@@ -43,8 +43,23 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
-        pendingRoute.value = intent.getStringExtra(EXTRA_ROUTE)
+        pendingRoute.value = routeFor(intent)
     }
+
+    /** A notification names its screen; a passport tag (or its link) opens that piece's passport. */
+    private fun routeFor(intent: android.content.Intent?): String? {
+        intent ?: return null
+        intent.getStringExtra(EXTRA_ROUTE)?.let { return it }
+        val serial = com.woodimension.shared.PassportTag.serialFrom(intent.dataString) ?: tagUri(intent)?.let(com.woodimension.shared.PassportTag::serialFrom)
+        return serial?.let { com.woodimension.app.ui.navigation.Routes.tag(it) }
+    }
+
+    /** The link inside a tag's message, when Android hands over the message rather than the link. */
+    private fun tagUri(intent: android.content.Intent): String? = runCatching {
+        @Suppress("DEPRECATION")
+        val messages = intent.getParcelableArrayExtra(android.nfc.NfcAdapter.EXTRA_NDEF_MESSAGES)
+        messages?.filterIsInstance<android.nfc.NdefMessage>()?.flatMap { it.records.toList() }?.firstNotNullOfOrNull { it.toUri()?.toString() }
+    }.getOrNull()
 
     private val appViewModel: AppViewModel by viewModels { AppViewModelProvider.Factory }
 
@@ -59,7 +74,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) pendingRoute.value = intent.getStringExtra(EXTRA_ROUTE)
+        if (savedInstanceState == null) pendingRoute.value = routeFor(intent)
         appViewModel.settlePerformanceMode(isFreshInstall)
 
         // Hold the first frame until saved settings have loaded (a few milliseconds), so the

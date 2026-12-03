@@ -171,6 +171,19 @@ class AppContainer(context: Context, foreground: ForegroundTracker) {
         }
     }
 
+    /** Giving pieces to someone else, and receiving them. Demo builds: a sample service; release: "not set up yet". */
+    val gifts: com.woodimension.app.data.repository.GiftRepository by lazy {
+        com.woodimension.app.data.repository.GiftRepository(
+            DemoServices.transferService(appContext) ?: com.woodimension.app.data.remote.UnavailableTransferService(),
+            database.registeredProductDao(),
+            collection,
+            appContext.getSharedPreferences("gift_offers", android.content.Context.MODE_PRIVATE),
+        ) {
+            achievements.unlock(com.woodimension.app.data.model.AchievementId.FirstCreation)
+            evaluator.refresh()
+        }
+    }
+
     /** Starts app-wide work: badge check at start-up and optional unlock notifications. */
     fun start() {
         CareReminderWorker.schedule(appContext)

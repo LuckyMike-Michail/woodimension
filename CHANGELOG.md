@@ -3,6 +3,30 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.6.0
+
+Passports and collection: QR codes for pickup, gifting and NFC tags. Woodimension still collects no data from you.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• QR code to show when you collect an order (works offline)
+• Give a registered piece as a gift with a one-time code
+• Gift versions of shared designs and passports
+• Tap a piece's NFC tag to open its passport, or write a tag
+```
+
+### Added
+
+- **Collection QR code** on orders that are ready to collect: only the order reference, offline, full screen and bright.
+- **Give a piece as a gift** (passport › Give this piece to someone) and **Received a gift?** (Register, Home & Gifts). Only the public serial number is sent; the new owner gets their own registration code. Needs Woodimension's online service (a sample in the demo).
+- **Gift versions** of the shared design spec, design picture and passport image: "Made for you", without the reference, badge or price.
+- **NFC passport tags**: tapping a tag opens the piece's passport; passports can write a tag. Tags hold only the public serial number. Hidden on phones without NFC. Adds the NFC permission (no prompt).
+
+### Fixed
+
+- A link or notification that opened the app from closed went to Home instead of its screen.
+
 ## 0.5.0
 
 Creative Studio, part two: prices, sizes and new ways to look at your design. Everything is worked out on your phone; nothing new is sent anywhere.

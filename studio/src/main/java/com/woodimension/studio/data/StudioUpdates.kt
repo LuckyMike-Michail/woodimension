@@ -120,6 +120,12 @@ data class StudioReleaseNotes(val version: String, val date: String, val summary
 
 val StudioReleaseHistory = listOf(
     StudioReleaseNotes(
+        "0.4.0", "2026-12-03", "Write NFC passport tags for finished pieces.",
+        listOf(
+            StudioChange("Passport tags", "Each order has a Passport tag section: type the serial number from the piece's certificate and hold a blank NFC tag to the phone. The tag gets only the public serial, as a link that opens the piece's passport in the Woodimension app. You can lock the tag so it can't be changed."),
+        ),
+    ),
+    StudioReleaseNotes(
         "0.3.0", "2026-12-03", "Analytics, Security, feature requests and an optional fingerprint lock.",
         listOf(
             StudioChange("Fingerprint lock", "Optional: Settings > App lock. After you've signed in, Studio asks for your fingerprint every time you open it or come back to it. Your fingerprint never leaves the phone."),

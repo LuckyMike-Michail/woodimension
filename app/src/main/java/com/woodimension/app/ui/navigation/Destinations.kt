@@ -42,6 +42,12 @@ object Routes {
 
     const val ARG_PRODUCT_ID = "productId"
     const val OWNED_PATTERN = "owned/{$ARG_PRODUCT_ID}"
+    /** Give a registered piece to someone (uses [ARG_PRODUCT_ID]). */
+    const val GIVE_PATTERN = "give/{$ARG_PRODUCT_ID}"
+    const val RECEIVE_GIFT = "receive_gift"
+    /** A passport tag was tapped: open the piece with this public serial, if it's in the collection. */
+    const val ARG_SERIAL = "serial"
+    const val TAG_PATTERN = "tag/{$ARG_SERIAL}"
     const val PRODUCT_PATTERN = "product/{$ARG_PRODUCT_ID}"
     const val CATALOGUE = "catalogue"
 
@@ -93,6 +99,8 @@ object Routes {
     }
 
     fun owned(id: Long) = "owned/$id"
+    fun give(id: Long) = "give/$id"
+    fun tag(serial: String) = "tag/$serial"
     fun product(id: String) = "product/$id"
     fun wood(id: String) = "wood/$id"
     fun care(id: String) = "care/$id"

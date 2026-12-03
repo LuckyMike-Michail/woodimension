@@ -49,12 +49,26 @@ object DesignSpecExporter {
         append("Specification only. Not an order: nothing has been sent to Woodimension.")
     }
 
-    fun share(context: Context, design: Design) {
+    /**
+     * The gift version: a friendly description for the person receiving the piece. No price,
+     * no design reference and no technical file, so it can be shared without spoiling anything.
+     */
+    fun toGiftSummary(design: Design): String = buildString {
+        appendLine("Made for you by Woodimension")
+        appendLine()
+        appendLine("A ${design.shape.displayName.lowercase()} ${design.category.shortName.lowercase()} in ${design.wood.displayName.lowercase()} wood")
+        if (design.text.isNotBlank()) appendLine("Engraved with \"${design.text}\" in ${design.font.displayName.lowercase()} lettering")
+        if (design.pattern != com.woodimension.app.data.model.DecorativePattern.None) appendLine("Decorated with ${design.pattern.displayName.lowercase()}")
+        appendLine()
+        append("Cut and engraved in the Woodimension workshop.")
+    }
+
+    fun share(context: Context, design: Design, gift: Boolean = false) {
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Woodimension design: ${design.name}")
-            putExtra(Intent.EXTRA_TEXT, toSummary(design) + "\n\n" + toJson(design))
+            putExtra(Intent.EXTRA_SUBJECT, if (gift) "Made for you" else "Woodimension design: ${design.name}")
+            putExtra(Intent.EXTRA_TEXT, if (gift) toGiftSummary(design) else toSummary(design) + "\n\n" + toJson(design))
         }
-        context.startActivity(Intent.createChooser(send, "Export design specification"))
+        context.startActivity(Intent.createChooser(send, if (gift) "Share gift description" else "Export design specification"))
     }
 }

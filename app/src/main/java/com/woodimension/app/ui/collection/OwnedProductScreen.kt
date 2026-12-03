@@ -63,6 +63,9 @@ import com.woodimension.app.designsystem.component.WoodLoadingIndicator
 import com.woodimension.app.designsystem.rememberWoodHaptics
 import com.woodimension.app.ui.AppViewModelProvider
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Redeem
+import androidx.compose.material.icons.rounded.Nfc
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -88,6 +91,7 @@ fun OwnedProductScreen(
     /** Called once the product has been removed; closes the screen if it's still showing. */
     onRemoved: () -> Unit = onBack,
     onOpenWoodCare: (woodId: String) -> Unit = {},
+    onGive: () -> Unit = {},
     viewModel: OwnedProductViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -146,6 +150,7 @@ fun OwnedProductScreen(
                     viewModel.markCareDone()
                 },
                 onOpenWoodCare = onOpenWoodCare,
+                onGive = onGive,
                 onShelfSelected = {
                     haptics.tick()
                     viewModel.setShelf(it)
@@ -180,6 +185,7 @@ private fun ProductDetailsContent(
     onToggleCare: (Boolean) -> Unit,
     onCareDone: () -> Unit,
     onOpenWoodCare: (woodId: String) -> Unit,
+    onGive: () -> Unit = {},
     modifier: Modifier = Modifier,
     /** Space for the top bar, inside the scroll so content can pass under the bar. */
     topInset: Dp = 0.dp,
@@ -191,6 +197,9 @@ private fun ProductDetailsContent(
     val passportLayer = rememberGraphicsLayer()
     var exporting by remember { mutableStateOf(false) }
     var showCode by rememberSaveable { mutableStateOf(false) }
+    var giftVersion by rememberSaveable { mutableStateOf(false) }
+    var writingTag by rememberSaveable { mutableStateOf(false) }
+    val hasNfc = rememberHasNfc()
     Column(
         modifier
             .fillMaxSize()
@@ -205,13 +214,29 @@ private fun ProductDetailsContent(
             WoodimensionPassportCard(
                 product = product,
                 dimensions = dimensions,
+                gift = giftVersion,
                 modifier = Modifier.drawWithContent {
                     passportLayer.record { this@drawWithContent.drawContent() }
                     drawLayer(passportLayer)
                 },
             )
+            androidx.compose.foundation.layout.Row(
+                Modifier
+                    .fillMaxWidth()
+                    .toggleable(value = giftVersion, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = { giftVersion = it })
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.Redeem, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.padding(start = 12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Gift version", style = MaterialTheme.typography.titleSmall)
+                    Text("The passport says \"A gift for you\" instead of showing your badge.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                androidx.compose.material3.Switch(checked = giftVersion, onCheckedChange = null)
+            }
             ExpressiveButton(
-                text = if (exporting) "Creating image…" else "Share passport image",
+                text = if (exporting) "Creating image…" else if (giftVersion) "Share gift passport" else "Share passport image",
                 icon = Icons.Rounded.Share,
                 style = ExpressiveButtonStyle.Tonal,
                 enabled = !exporting,
@@ -220,7 +245,7 @@ private fun ProductDetailsContent(
                     scope.launch {
                         try {
                             val uri = PassportImageExporter.export(context, product, passportLayer.toImageBitmap())
-                            PassportImageExporter.share(context, uri, product)
+                            PassportImageExporter.share(context, uri, product, giftVersion)
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
@@ -232,6 +257,32 @@ private fun ProductDetailsContent(
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
+            // Writing the passport link to the piece's NFC tag (hidden on phones without NFC).
+            if (hasNfc && product.serialNumber.isNotBlank()) {
+                ExpressiveButton(
+                    text = "Write to NFC tag",
+                    icon = Icons.Rounded.Nfc,
+                    style = ExpressiveButtonStyle.Outlined,
+                    onClick = { haptics.click(); writingTag = true },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (writingTag) WriteTagDialog(product.serialNumber, onDismiss = { writingTag = false })
+            // Giving the piece away (Phase 3). Home & Gifts pieces say so, as they're often bought as presents.
+            ExpressiveButton(
+                text = "Give this piece to someone",
+                icon = Icons.Rounded.Redeem,
+                style = ExpressiveButtonStyle.Outlined,
+                onClick = { haptics.click(); onGive() },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (com.woodimension.app.data.model.ProductCollections.forCategory(product.category)?.id == "home") {
+                Text(
+                    "Part of the Home & Gifts collection: made to be given.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             Text(
                 "The image shows the public serial number only. Your private registration code is never included.",
                 style = MaterialTheme.typography.bodySmall,

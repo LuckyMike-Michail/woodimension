@@ -72,7 +72,7 @@ internal fun RegisteredProduct.associatedAchievement() =
  * Reduce motion, in Performance mode, or when idle).
  */
 @Composable
-internal fun WoodimensionPassportCard(product: RegisteredProduct, dimensions: String, modifier: Modifier = Modifier) {
+internal fun WoodimensionPassportCard(product: RegisteredProduct, dimensions: String, modifier: Modifier = Modifier, gift: Boolean = false) {
     val passport = product.passport
     val (base, grain) = when (product.woodType) {
         WoodType.Birch -> WoodBrand.BirchWood to WoodBrand.BirchGrain
@@ -115,7 +115,7 @@ internal fun WoodimensionPassportCard(product: RegisteredProduct, dimensions: St
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "WOODIMENSION PASSPORT",
+                        if (gift) "A GIFT FOR YOU" else "WOODIMENSION PASSPORT",
                         style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold),
                         color = WoodBrand.Terracotta,
                     )
@@ -141,7 +141,7 @@ internal fun WoodimensionPassportCard(product: RegisteredProduct, dimensions: St
                 PassportRow("Made by", passport.maker, ink)
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                PassportChip("Badge: ${product.associatedAchievement().title}", ink)
+                if (gift) PassportChip("Made for you by Woodimension", ink) else PassportChip("Badge: ${product.associatedAchievement().title}", ink)
                 PassportChip(product.category.shortName, ink)
             }
         }
@@ -211,11 +211,11 @@ object PassportImageExporter {
         FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
     }
 
-    fun share(context: Context, uri: Uri, product: RegisteredProduct) {
+    fun share(context: Context, uri: Uri, product: RegisteredProduct, gift: Boolean = false) {
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "image/png"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "Woodimension Passport: ${product.productName}")
+            putExtra(Intent.EXTRA_SUBJECT, if (gift) "A gift for you: ${product.productName}" else "Woodimension Passport: ${product.productName}")
             clipData = ClipData.newRawUri(product.productName, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }

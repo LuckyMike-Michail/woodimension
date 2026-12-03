@@ -100,6 +100,9 @@ import com.woodimension.app.ui.common.RenameDesignDialog
 import com.woodimension.app.data.diagnostics.AppErrorLog
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Compare
+import androidx.compose.material.icons.rounded.Redeem
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
 import androidx.compose.material.icons.rounded.Handyman
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.runtime.rememberCoroutineScope
@@ -153,6 +156,9 @@ fun StudioScreen(
     val surfaceColor = MaterialTheme.colorScheme.surfaceContainer
     val onSurfaceColor = MaterialTheme.colorScheme.onSurface
     var exporting by remember { mutableStateOf(false) }
+    // Gift version: exports leave out the reference and technical details (Phase 3).
+    var giftVersion by rememberSaveable { mutableStateOf(false) }
+    val currentGiftVersion by rememberUpdatedState(giftVersion)
     val exportImage: () -> Unit = {
         if (!exporting) {
             exporting = true
@@ -160,8 +166,8 @@ fun StudioScreen(
             scope.launch {
                 try {
                     val bitmap = previewLayer.toImageBitmap()
-                    val uri = DesignImageExporter.export(context, design, bitmap, surfaceColor.toArgb(), onSurfaceColor.toArgb())
-                    DesignImageExporter.share(context, uri, design)
+                    val uri = DesignImageExporter.export(context, design, bitmap, surfaceColor.toArgb(), onSurfaceColor.toArgb(), giftVersion)
+                    DesignImageExporter.share(context, uri, design, giftVersion)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -186,7 +192,7 @@ fun StudioScreen(
                     currentHaptics.confirm()
                     launch { snackbar.showSnackbar(event.message) }
                 }
-                is StudioEvent.Export -> DesignSpecExporter.share(context, event.design)
+                is StudioEvent.Export -> DesignSpecExporter.share(context, event.design, currentGiftVersion)
                 StudioEvent.DraftRestored -> launch { snackbar.showSnackbar("Picked up your unsaved design where you left off") }
                 is StudioEvent.OpenReview -> currentOnOpenReview(event.designId)
             }
@@ -267,6 +273,8 @@ fun StudioScreen(
 
                             onReset = { runOrConfirm(viewModel::resetDesign) },
                             onCloseUp = { showCloseUp = true },
+                            giftVersion = giftVersion,
+                            onGiftVersion = { giftVersion = it },
                             onRealSize = { showRealSize = true },
                             exporting = exporting,
                             modifier = Modifier.weight(1f),
@@ -296,6 +304,8 @@ fun StudioScreen(
 
                             onReset = { runOrConfirm(viewModel::resetDesign) },
                             onCloseUp = { showCloseUp = true },
+                            giftVersion = giftVersion,
+                            onGiftVersion = { giftVersion = it },
                             onRealSize = { showRealSize = true },
                             exporting = exporting,
                             modifier = Modifier.weight(1f),
@@ -456,6 +466,8 @@ private fun StudioControls(
     onExportImage: () -> Unit,
     onCloseUp: () -> Unit,
     onRealSize: () -> Unit,
+    giftVersion: Boolean,
+    onGiftVersion: (Boolean) -> Unit,
     exporting: Boolean,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
@@ -694,8 +706,29 @@ private fun StudioControls(
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(12.dp))
+        // Gift version of what's shared below and by "Finish & share spec".
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .toggleable(value = giftVersion, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onGiftVersion)
+                .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Rounded.Redeem, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Gift version", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "Shares say \"Made for you\", without the reference or technical details.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(checked = giftVersion, onCheckedChange = null)
+        }
+        Spacer(Modifier.height(8.dp))
         ExpressiveButton(
-            text = if (exporting) "Creating image…" else "Export preview image",
+            text = if (exporting) "Creating image…" else if (giftVersion) "Share gift picture" else "Export preview image",
             onClick = {
                 haptics.click()
                 onExportImage()
