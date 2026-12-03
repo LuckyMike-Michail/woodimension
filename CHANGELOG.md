@@ -3,6 +3,29 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.8.0
+
+Real gifting and foldables. Woodimension still collects no data from you.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Give a registered piece to someone with a one-time gift code
+• Foldables: Creative Studio and the catalogue line up with the fold
+• The widget picker shows a preview of the widget
+```
+
+### Added
+
+- **Gifting now works with Woodimension's service.** Make a gift code on a passport; when the new owner enters it they get the piece and their own new certificate code, and yours stops working. To check the piece is yours, its private code is sent once over HTTPS, as at registration; it isn't stored, and no name or contact details are sent. Gift codes last 14 days and work once.
+- **Foldables:** half open, Creative Studio puts the preview and the controls on either side of the fold, and the catalogue splits at the fold like a book (androidx.window).
+- **Widget preview** in the launcher's widget picker.
+
+### Changed
+
+- Privacy page: what giving and receiving a piece sends.
+- A piece's size keeps its unit on the same line.
+
 ## 0.7.0
 
 Android polish and the update finder. Woodimension still collects no data from you.
