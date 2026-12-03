@@ -404,3 +404,8 @@ the recent-apps preview is hidden.
 *Firebase App Check API* (`firebaseappcheck.googleapis.com`) was still disabled, so token exchange fails with 403.
 Enable it in Google Cloud console, confirm Studio > Security says "passes App Check", then set
 `ENFORCE_STAFF_APP_CHECK=true` and redeploy functions.
+
+**App Check enforced for staff (3 Dec 2026).** The owner enabled the App Check API; the phone's token now exchanges.
+`functions/.env.woodimension` sets `ENFORCE_STAFF_APP_CHECK=true` and the five staff functions were redeployed. Probe:
+a staff call without App Check gets `UNAUTHENTICATED` before any code runs; customer calls are unchanged. To undo:
+set it to `false` and redeploy those functions. A new or reset Studio phone must have its token registered first.
