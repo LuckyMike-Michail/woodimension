@@ -30,6 +30,7 @@
   "overrides": {
     "workbox-build": {
       "glob": "^14.0.2"
-    }
+    },
+    "@grpc/grpc-js": "^1.14.7"
   }
 }
