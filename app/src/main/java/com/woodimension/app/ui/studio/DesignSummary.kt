@@ -24,7 +24,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.woodimension.app.data.model.CatalogProduct
 import com.woodimension.app.data.model.Design
+import com.woodimension.app.data.model.MeasurementUnit
+import com.woodimension.app.data.model.Measurements
+import com.woodimension.app.data.model.PriceEstimator
+import com.woodimension.app.data.model.pieceSize
+import com.woodimension.app.designsystem.LocalMeasurementUnit
 import com.woodimension.app.designsystem.component.InfoRow
 import com.woodimension.app.designsystem.component.Tag
 import kotlin.math.abs
@@ -41,12 +47,13 @@ internal fun Design.textPositionLabel(): String {
 }
 
 /** The rows of the summary, shared by the card and the exported image's caption. */
-internal fun Design.summaryRows(): List<Pair<String, String>> = listOf(
+internal fun Design.summaryRows(unit: MeasurementUnit = MeasurementUnit.Centimetres): List<Pair<String, String>> = listOf(
     "Product" to category.shortName,
     "Material" to "${wood.displayName} wood",
     "Shape" to shape.displayName,
-    // Real sizes are confirmed by Woodimension when a piece is ordered; the app doesn't guess.
-    "Dimensions" to "Confirmed by Woodimension when ordering",
+    // Approximate (ProductSizeGuesses): Woodimension confirms the real size.
+    "Dimensions" to "About ${Measurements.size(pieceSize(), unit)} (Woodimension confirms)",
+    "Estimated price" to "${PriceEstimator.estimate(this).label} (Woodimension confirms)",
     "Text" to text.ifBlank { "None yet" },
     "Font" to font.displayName,
     "Text size" to textSize.label,
@@ -54,6 +61,19 @@ internal fun Design.summaryRows(): List<Pair<String, String>> = listOf(
     "Pattern" to pattern.displayName,
     "Text position" to textPositionLabel(),
 )
+
+/** The published size if Woodimension has one, otherwise the approximate size of this shape. */
+internal fun Design.dimensionsFor(product: CatalogProduct?, unit: MeasurementUnit): String =
+    product?.dimensions?.let { Measurements.published(it, unit) }
+        ?: "About ${Measurements.size(pieceSize(), unit)} (Woodimension confirms the real size)"
+
+/**
+ * Woodimension's own price for the product if it published one; otherwise the app's estimate
+ * for this design, inside the catalogue range.
+ */
+internal fun Design.priceFor(product: CatalogProduct?): String =
+    product?.customPriceLabel?.let { "$it (Woodimension confirms the final price)" }
+        ?: PriceEstimator.estimate(this).let { "${it.label} (estimate in the ${it.rangeLabel} range; Woodimension confirms the final price)" }
 
 /**
  * Everything chosen for the design, in one card, with its save state and local reference.
@@ -91,7 +111,7 @@ internal fun DesignSummaryCard(design: Design, hasUnsavedChanges: Boolean, modif
             }
             Spacer(Modifier.height(8.dp))
             InfoRow("Reference", design.reference.ifBlank { "Given when you save" })
-            design.summaryRows().forEach { (label, value) -> InfoRow(label, value) }
+            design.summaryRows(LocalMeasurementUnit.current).forEach { (label, value) -> InfoRow(label, value) }
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.Top) {
                 Icon(

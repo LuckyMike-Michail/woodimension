@@ -74,6 +74,8 @@ object Routes {
     const val ORDER_PATTERN = "order/{$ARG_ORDER_ID}"
     /** Design review before requesting manufacturing (uses [ARG_DESIGN_ID]). */
     const val REVIEW_PATTERN = "review/{$ARG_DESIGN_ID}"
+    /** Saved designs side by side (Studio › My designs › Compare). */
+    const val COMPARE_DESIGNS = "compare_designs"
     const val ARG_ACHIEVEMENT = "achievement"
     const val ACHIEVEMENT_PATTERN = "achievement/{$ARG_ACHIEVEMENT}"
 

@@ -131,7 +131,10 @@ class MainActivity : ComponentActivity() {
             ThemeShockwaveHost(shockwave) {
                 // Quality: the screen's full rate; Default: 60 fps; Performance: 30 fps.
                 FrameRateLimit(prefs.performanceMode) {
-                CompositionLocalProvider(LocalHapticsEnabled provides prefs.hapticsEnabled) {
+                CompositionLocalProvider(
+                    LocalHapticsEnabled provides prefs.hapticsEnabled,
+                    com.woodimension.app.designsystem.LocalMeasurementUnit provides prefs.measurementUnit,
+                ) {
                     // Updating from an earlier version: no introduction, and remember that.
                     LaunchedEffect(prefs.onboardingCompleted) {
                         if (prefs.onboardingCompleted == null && !isFreshInstall) appViewModel.completeOnboarding()

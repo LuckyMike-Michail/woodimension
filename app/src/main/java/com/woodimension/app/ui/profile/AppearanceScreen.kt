@@ -53,6 +53,8 @@ import com.woodimension.app.data.model.SidePillEnd
 import com.woodimension.app.data.model.DEFAULT_ANIMATION_STRENGTH
 import com.woodimension.app.data.model.MAX_ANIMATION_STRENGTH
 import com.woodimension.app.data.model.PageTransition
+import com.woodimension.app.data.model.MeasurementUnit
+import androidx.compose.material.icons.rounded.Straighten
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -192,6 +194,30 @@ fun AppearanceScreen(
                             },
                             leading = { SettingIcon(Icons.Rounded.CallToAction, IconTone.Blue) },
                         )
+                    }
+                }
+
+                SettingsSectionHeader("Measurements")
+                SettingsGroup {
+                    tile {
+                        SettingControl(
+                            Icons.Rounded.Straighten, IconTone.Teal, "Sizes",
+                            "${prefs.measurementUnit.description}, in Creative Studio and on product pages",
+                        ) {
+                            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                                MeasurementUnit.entries.forEachIndexed { index, option ->
+                                    SegmentedButton(
+                                        selected = prefs.measurementUnit == option,
+                                        onClick = {
+                                            haptics.tick()
+                                            viewModel.setMeasurementUnit(option)
+                                        },
+                                        shape = SegmentedButtonDefaults.itemShape(index, MeasurementUnit.entries.size),
+                                        icon = {},
+                                    ) { Text(if (option == MeasurementUnit.Centimetres) "Centimetres" else "Inches", maxLines = 1, softWrap = false) }
+                                }
+                            }
+                        }
                     }
                 }
 

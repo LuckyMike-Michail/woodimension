@@ -194,4 +194,6 @@ data class UserPreferences(
     val shelfAppearance: ShelfAppearance = ShelfAppearance.Birch,
     /** Virtual shelf arrangement: registered product id to slot number. */
     val shelfSlots: Map<Long, Int> = emptyMap(),
+    /** Centimetres or inches, for sizes in Creative Studio and on product pages (Appearance › Measurements). */
+    val measurementUnit: MeasurementUnit = MeasurementUnit.Centimetres,
 )

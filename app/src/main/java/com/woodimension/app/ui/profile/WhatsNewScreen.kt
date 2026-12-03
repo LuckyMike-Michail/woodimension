@@ -1,6 +1,10 @@
 package com.woodimension.app.ui.profile
 
 import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.Euro
+import androidx.compose.material.icons.rounded.Straighten
+import androidx.compose.material.icons.rounded.ZoomIn
+import androidx.compose.material.icons.rounded.Compare
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -108,6 +112,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("0.5.0", Changes050),
         Release("0.4.1", Changes041),
         Release("0.4.0", Changes040),
         Release("0.3.5", Changes035),
@@ -127,6 +132,26 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes050 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.Euro, IconTone.Peach, "Live price estimate",
+                "Creative Studio shows an estimated price as you design, inside the product's price range. Woodimension still confirms the final price."),
+            Change(Icons.Rounded.Straighten, IconTone.Teal, "Sizes and friendly warnings",
+                "See the approximate size of your piece, and get a heads-up when text is cut off, split over two lines, too small, or too close to the edge or hole."),
+            Change(Icons.Rounded.ZoomIn, IconTone.Purple, "Engraving close-up",
+                "Pinch to zoom into the engraving, and compare Light, Medium and Deep side by side."),
+            Change(Icons.Rounded.Visibility, IconTone.Blue, "Show at real size",
+                "See your design on screen at its approximate real size, with a ruler to check it. No camera needed."),
+            Change(Icons.Rounded.Compare, IconTone.Lavender, "Compare designs",
+                "My designs › Compare puts up to three saved designs side by side. Pick one to see it in each wood."),
+            Change(Icons.Rounded.Tune, IconTone.Periwinkle, "Centimetres or inches",
+                "Appearance › Measurements chooses how sizes are shown, in Creative Studio and on product pages."),
+        ),
+    ),
+)
 
 private val Changes041 = listOf(
     ChangeSection(

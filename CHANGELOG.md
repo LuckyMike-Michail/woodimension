@@ -3,6 +3,33 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.5.0
+
+Creative Studio, part two: prices, sizes and new ways to look at your design. Everything is worked out on your phone; nothing new is sent anywhere.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Live price estimate while you design
+• Approximate sizes, plus warnings for text that won't engrave well
+• Engraving close-up and a real-size view with a ruler
+• Compare saved designs side by side, or one design in each wood
+• Choose centimetres or inches
+```
+
+### Added
+
+- **Live price estimate** in Creative Studio, inside the product's price range. Woodimension confirms the final price.
+- **Approximate sizes** in Studio, on the review screen and in requests, with **warnings** when text is cut off, split over two lines, too small, script too thin, or too close to the edge or hole. Warnings are advice only.
+- **Engraving close-up**: pinch to zoom, and see Light, Medium and Deep side by side.
+- **Show at real size**: the design at its approximate real size on screen, with a ruler to check it.
+- **Compare designs** (My designs › Compare): up to three saved designs side by side, or one design in each wood.
+- **Measurements** setting (Appearance): centimetres or inches, also used for sizes on product pages.
+
+### Note
+
+Sizes and price rules are estimates until Woodimension publishes its own; the app always says Woodimension confirms them.
+
 ## 0.4.1
 
 A way to suggest ideas. Woodimension still collects no data from you: a feature request carries only what you type.

@@ -299,9 +299,10 @@ private fun ReviewContent(state: DesignReviewUiState, design: Design, viewModel:
                 Column(Modifier.fillMaxWidth().padding(20.dp)) {
                     InfoRow("Design reference", design.reference.ifBlank { "Given when saved" })
                     InfoRow("Material", "${design.wood.displayName} wood")
-                    InfoRow("Dimensions", product?.dimensionsLabel ?: "Not published yet")
-                    InfoRow("Estimated price", product?.let { "${it.priceLabel} (catalogue range; Woodimension confirms the final price)" } ?: "Confirmed by Woodimension")
-                    design.summaryRows().filterNot { it.first in setOf("Material", "Dimensions", "Product") }.forEach { (label, value) -> InfoRow(label, value) }
+                    val unit = com.woodimension.app.designsystem.LocalMeasurementUnit.current
+                    InfoRow("Dimensions", design.dimensionsFor(product, unit))
+                    InfoRow("Estimated price", design.priceFor(product))
+                    design.summaryRows(unit).filterNot { it.first in setOf("Material", "Dimensions", "Estimated price", "Product") }.forEach { (label, value) -> InfoRow(label, value) }
                 }
             }
             TextButton(onClick = onEdit) {

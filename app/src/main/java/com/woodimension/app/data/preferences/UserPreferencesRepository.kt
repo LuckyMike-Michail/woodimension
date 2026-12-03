@@ -88,6 +88,7 @@ class UserPreferencesRepository(context: Context) {
         val CollectionViewMode = stringPreferencesKey("collection_view_mode")
         val ShelfAppearance = stringPreferencesKey("shelf_appearance")
         val ShelfSlots = stringSetPreferencesKey("shelf_slots")
+        val MeasurementUnit = stringPreferencesKey("measurement_unit")
     }
 
     val preferences: Flow<UserPreferences> = store.data
@@ -149,6 +150,9 @@ class UserPreferencesRepository(context: Context) {
                 shelfAppearance = p[Keys.ShelfAppearance]
                     ?.let { name -> ShelfAppearance.entries.firstOrNull { it.name == name } } ?: ShelfAppearance.Birch,
                 shelfSlots = ShelfArrangement.decode(p[Keys.ShelfSlots] ?: emptySet()),
+                measurementUnit = p[Keys.MeasurementUnit]
+                    ?.let { name -> com.woodimension.app.data.model.MeasurementUnit.entries.firstOrNull { it.name == name } }
+                    ?: com.woodimension.app.data.model.MeasurementUnit.Centimetres,
             )
         }
 
@@ -188,6 +192,7 @@ class UserPreferencesRepository(context: Context) {
             }
         }
     }
+    suspend fun setMeasurementUnit(unit: com.woodimension.app.data.model.MeasurementUnit) { store.edit { it[Keys.MeasurementUnit] = unit.name } }
     suspend fun setOledBlack(enabled: Boolean) { store.edit { it[Keys.OledBlack] = enabled } }
     suspend fun setNavLabels(enabled: Boolean) { store.edit { it[Keys.NavLabels] = enabled } }
     suspend fun setButtonBorders(enabled: Boolean) { store.edit { it[Keys.ButtonBorders] = enabled } }

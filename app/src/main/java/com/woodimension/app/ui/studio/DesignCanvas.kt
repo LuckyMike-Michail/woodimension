@@ -32,7 +32,13 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.unit.Density
+import com.woodimension.app.data.model.ProductSizeGuesses
+import com.woodimension.app.data.model.TextFit
+import com.woodimension.app.data.model.pieceSize
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
@@ -172,16 +178,22 @@ private class DesignLayout(
     val rotateText: Boolean,
 )
 
+/** Where the text sits, as fractions of a square preview's width and height (for zooming in on it). */
+internal fun textCentreFraction(design: Design): Offset = layoutFor(design, Size(1000f, 1000f)).textCenter / 1000f
+
+/** How much of the preview's shorter side the piece's longest side takes up. */
+internal fun pieceFraction(category: ProductCategory): Float = when (category) {
+    ProductCategory.Keychain -> 0.7f
+    ProductCategory.Bookmark -> 0.84f
+    else -> 0.8f
+}
+
 private fun layoutFor(design: Design, size: Size): DesignLayout {
     val s = min(size.width, size.height)
     val keychain = design.category == ProductCategory.Keychain
     val bookmark = design.category == ProductCategory.Bookmark
     val tag = design.shape == DesignShape.Tag
-    val box = when {
-        keychain -> 0.7f * s
-        bookmark -> 0.84f * s
-        else -> 0.8f * s
-    }
+    val box = pieceFraction(design.category) * s
     val aspect = design.shape.aspect
     val w = if (aspect >= 1f) box else box * aspect
     val h = if (aspect >= 1f) box / aspect else box
@@ -390,6 +402,10 @@ private fun DrawScope.drawEngravedText(
             }
             // Light catching the lower lip of the engraving.
             drawText(textLayout, color = Color.White.copy(alpha = 0.35f), topLeft = topLeft + Offset(0f, 1.2.dp.toPx()))
+            // Deeper cuts throw a little shadow from their upper wall.
+            if (design.depth.glow > 0f) {
+                drawText(textLayout, color = Color.Black.copy(alpha = 0.06f * design.depth.glow), topLeft = topLeft - Offset(0f, 0.8.dp.toPx()))
+            }
             drawText(textLayout, color = burn.copy(alpha = design.depth.alpha), topLeft = topLeft)
         }
     }
@@ -488,4 +504,69 @@ private fun starPath(center: Offset, radius: Float): Path {
     }
     path.close()
     return path
+}
+
+/**
+ * Measures where the engraved text sits on the real piece (approximate sizes from
+ * [ProductSizeGuesses]), for Studio's size advice. Lays the text out exactly as [DesignPreview]
+ * does, on a reference canvas; everything scales with the canvas, so the size doesn't matter.
+ */
+fun measureTextFit(design: Design, measurer: TextMeasurer, fontFamily: FontFamily, density: Density): TextFit {
+    val canvas = 1000f
+    val layout = layoutFor(design, Size(canvas, canvas))
+    val piece = design.pieceSize()
+    val mmPerPx = max(piece.widthMm, piece.heightMm) / max(layout.bounds.width, layout.bounds.height)
+    val fontPx = layout.fontPx * design.textSize.scale
+    val result = measurer.measure(
+        text = design.text.ifBlank { "Your text" },
+        style = TextStyle(
+            fontFamily = fontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = with(density) { fontPx.toSp() },
+            textAlign = TextAlign.Center,
+        ),
+        overflow = TextOverflow.Ellipsis,
+        maxLines = 2,
+        constraints = Constraints(maxWidth = max(1, layout.maxTextWidth.toInt())),
+        density = density,
+    )
+    val lines = result.lineCount
+    val cutOff = result.hasVisualOverflow || (lines > 0 && result.isLineEllipsized(lines - 1))
+    val shown = design.text.ifBlank { "Your text" }
+    // A line that ends between two letters has broken a word in two.
+    val wordSplit = (0 until lines - 1).any { line ->
+        val end = result.getLineEnd(line)
+        end in 1 until shown.length && shown[end - 1].isLetterOrDigit() && shown[end].isLetterOrDigit()
+    }
+    // The inked area: the widest line, and the lines' height without the space above and below letters.
+    val inkWidth = (0 until lines).maxOfOrNull { result.getLineRight(it) - result.getLineLeft(it) } ?: 0f
+    val inkHeight = if (lines > 0) (result.getLineBottom(lines - 1) - result.getLineTop(0)) * 0.8f else 0f
+    val halfW = (if (layout.rotateText) inkHeight else inkWidth) / 2f
+    val halfH = (if (layout.rotateText) inkWidth else inkHeight) / 2f
+    val c = layout.textCenter
+    val points = listOf(
+        Offset(c.x - halfW, c.y - halfH), Offset(c.x, c.y - halfH), Offset(c.x + halfW, c.y - halfH),
+        Offset(c.x - halfW, c.y), Offset(c.x + halfW, c.y),
+        Offset(c.x - halfW, c.y + halfH), Offset(c.x, c.y + halfH), Offset(c.x + halfW, c.y + halfH),
+    )
+    val margin = ProductSizeGuesses.EDGE_MARGIN_MM / mmPerPx
+    val b = layout.bounds
+    val inner = Rect(b.left + margin, b.top + margin, b.right - margin, b.bottom - margin)
+    val region = android.graphics.Region().apply {
+        setPath(design.shape.outline(inner).asAndroidPath(), android.graphics.Region(0, 0, canvas.toInt(), canvas.toInt()))
+    }
+    val nearEdge = points.any { !region.contains(it.x.toInt(), it.y.toInt()) }
+    val hole = layout.hole
+    val nearHole = hole != null && run {
+        val dx = max(0f, max(c.x - halfW - hole.x, hole.x - (c.x + halfW)))
+        val dy = max(0f, max(c.y - halfH - hole.y, hole.y - (c.y + halfH)))
+        kotlin.math.sqrt(dx * dx + dy * dy) < layout.holeRadius + margin
+    }
+    return TextFit(
+        letterHeightMm = fontPx * 0.7f * mmPerPx,
+        cutOff = cutOff,
+        nearEdge = nearEdge,
+        nearHole = nearHole,
+        wordSplit = wordSplit,
+    )
 }

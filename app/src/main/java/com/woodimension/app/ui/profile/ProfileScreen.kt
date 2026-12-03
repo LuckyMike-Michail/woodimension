@@ -220,7 +220,7 @@ fun ProfileScreen(
                     tile {
                         NavigationRow(
                             title = "Appearance",
-                            subtitle = "Theme, colours, buttons, motion and text size",
+                            subtitle = "Theme, colours, buttons, motion, text size and cm or inches",
                             onClick = {
                                 haptics.click()
                                 onOpenAppearance()

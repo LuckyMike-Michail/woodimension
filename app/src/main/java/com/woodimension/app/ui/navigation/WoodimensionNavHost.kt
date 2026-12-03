@@ -323,7 +323,11 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
             StudioScreen(
                 onOpenReview = { navController.navigate(Routes.review(it)) },
                 onOpenOrders = { navController.navigate(Routes.ORDERS) },
+                onCompare = { navController.navigate(Routes.COMPARE_DESIGNS) },
             )
+        }
+        composable(Routes.COMPARE_DESIGNS) {
+            com.woodimension.app.ui.studio.CompareDesignsScreen(onBack = back)
         }
         composable(Routes.DISCOVER) {
             DiscoverScreen(

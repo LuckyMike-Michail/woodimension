@@ -99,6 +99,7 @@ import com.woodimension.app.ui.common.DesignMenu
 import com.woodimension.app.ui.common.RenameDesignDialog
 import com.woodimension.app.data.diagnostics.AppErrorLog
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Compare
 import androidx.compose.material.icons.rounded.Handyman
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.runtime.rememberCoroutineScope
@@ -125,6 +126,7 @@ private const val NUDGE = 0.04f
 fun StudioScreen(
     onOpenReview: (designId: Long) -> Unit = {},
     onOpenOrders: () -> Unit = {},
+    onCompare: () -> Unit = {},
     viewModel: StudioViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val currentOnOpenReview by rememberUpdatedState(onOpenReview)
@@ -142,6 +144,8 @@ fun StudioScreen(
     var pendingDiscard by remember { mutableStateOf<(() -> Unit)?>(null) }
     var designToDelete by remember { mutableStateOf<Design?>(null) }
     var designToRename by remember { mutableStateOf<Design?>(null) }
+    var showCloseUp by rememberSaveable { mutableStateOf(false) }
+    var showRealSize by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     // The live preview is recorded into this layer as it's drawn, so "Export image" can turn
     // exactly what's on screen into a PNG.
@@ -262,6 +266,8 @@ fun StudioScreen(
                             // Reset throws the design away, so it asks first if there are unsaved changes.
 
                             onReset = { runOrConfirm(viewModel::resetDesign) },
+                            onCloseUp = { showCloseUp = true },
+                            onRealSize = { showRealSize = true },
                             exporting = exporting,
                             modifier = Modifier.weight(1f),
                         )
@@ -289,6 +295,8 @@ fun StudioScreen(
                             // Reset throws the design away, so it asks first if there are unsaved changes.
 
                             onReset = { runOrConfirm(viewModel::resetDesign) },
+                            onCloseUp = { showCloseUp = true },
+                            onRealSize = { showRealSize = true },
                             exporting = exporting,
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomPadding),
@@ -316,8 +324,19 @@ fun StudioScreen(
                 onDelete = { designToDelete = it },
                 onRename = { designToRename = it },
                 onDuplicate = { viewModel.duplicate(it.id) },
+                onCompare = {
+                    showDesigns = false
+                    onCompare()
+                },
             )
         }
+    }
+
+    if (showCloseUp) {
+        EngravingCloseUpDialog(state.design, onPickDepth = viewModel::selectDepth, onDismiss = { showCloseUp = false })
+    }
+    if (showRealSize) {
+        RealSizeDialog(state.design, onDismiss = { showRealSize = false })
     }
 
     designToRename?.let { design ->
@@ -435,6 +454,8 @@ private fun StudioControls(
     viewModel: StudioViewModel,
     onReset: () -> Unit,
     onExportImage: () -> Unit,
+    onCloseUp: () -> Unit,
+    onRealSize: () -> Unit,
     exporting: Boolean,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
@@ -448,6 +469,10 @@ private fun StudioControls(
     // Lazy: only the sections on screen are built when Studio opens; the rest are built as
     // you scroll. Building every chip, swatch and button up front caused a pause on entry.
     LazyColumn(modifier, contentPadding = contentPadding) {
+      // Price estimate, approximate size and size advice, right under the preview.
+      revealItem(reveal, "check") {
+        DesignCheckCard(design, onCloseUp = onCloseUp, onRealSize = onRealSize, modifier = Modifier.padding(top = 8.dp))
+      }
       revealItem(reveal, "name") {
         OutlinedTextField(
             value = design.name,
@@ -753,13 +778,23 @@ private fun SavedDesignsSheet(
     onDelete: (Design) -> Unit,
     onRename: (Design) -> Unit,
     onDuplicate: (Design) -> Unit,
+    onCompare: () -> Unit,
 ) {
     Column(Modifier.navigationBarsPadding()) {
-        Text(
-            "My designs",
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-        )
+        Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "My designs",
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+            )
+            if (designs.isNotEmpty()) {
+                TextButton(onClick = onCompare) {
+                    Icon(Icons.Rounded.Compare, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Compare")
+                }
+            }
+        }
         if (designs.isEmpty()) {
             EmptyState(
                 icon = Icons.Rounded.FolderOpen,

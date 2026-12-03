@@ -12,6 +12,8 @@ import android.text.TextPaint
 import com.woodimension.app.data.model.CatalogProduct
 import com.woodimension.app.data.model.Design
 import com.woodimension.app.ui.studio.summaryRows
+import com.woodimension.app.ui.studio.dimensionsFor
+import com.woodimension.app.ui.studio.priceFor
 import java.io.OutputStream
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -57,9 +59,9 @@ data class RequestDocument(
                     add("Design name" to design.name)
                     add("Product" to (product?.name ?: design.category.displayName))
                     add("Wood" to "${design.wood.displayName} wood")
-                    add("Dimensions" to (product?.dimensionsLabel ?: "Not published yet"))
-                    add("Estimated price" to (product?.let { "${it.priceLabel} (catalogue range; Woodimension confirms the final price)" } ?: "Confirmed by Woodimension"))
-                    design.summaryRows().filterNot { it.first in setOf("Material", "Dimensions", "Product", "Reference", "Saved") }.forEach { add(it) }
+                    add("Dimensions" to design.dimensionsFor(product, com.woodimension.app.data.model.MeasurementUnit.Centimetres))
+                    add("Estimated price" to design.priceFor(product))
+                    design.summaryRows().filterNot { it.first in setOf("Material", "Dimensions", "Estimated price", "Product", "Reference", "Saved") }.forEach { add(it) }
                 },
                 instructions = instructions.trim(),
                 appVersion = appVersion,

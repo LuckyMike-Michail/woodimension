@@ -49,6 +49,7 @@ object AppViewModelProvider {
         initializer { com.woodimension.app.ui.profile.SupportViewModel(container().support) }
         initializer { LabsViewModel(container().catalog, container().preferences, container().polls) }
         initializer { StudioViewModel(createSavedStateHandle(), container().designs, container().studioDrafts) }
+        initializer { com.woodimension.app.ui.studio.CompareDesignsViewModel(container().designs) }
         initializer {
             val c = container()
             DiscoverViewModel(c.catalog, c.preferences, c.achievements) { c.evaluator.refresh() }

@@ -139,7 +139,7 @@ fun OwnedProductScreen(
             }
             else -> ProductDetailsContent(
                 product = product,
-                dimensions = state.dimensions,
+                dimensions = com.woodimension.app.data.model.Measurements.published(state.dimensions, com.woodimension.app.designsystem.LocalMeasurementUnit.current),
                 onToggleCare = viewModel::setCareReminder,
                 onCareDone = {
                     haptics.confirm()

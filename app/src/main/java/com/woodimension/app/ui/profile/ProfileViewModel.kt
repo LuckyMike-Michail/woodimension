@@ -83,6 +83,7 @@ class ProfileViewModel(
     fun setAppFont(font: com.woodimension.app.data.model.AppFont) = runAsync { preferences.setAppFont(font) }
     fun setPageTransition(transition: com.woodimension.app.data.model.PageTransition) = runAsync { preferences.setPageTransition(transition) }
     fun setOledBlack(enabled: Boolean) = runAsync { preferences.setOledBlack(enabled) }
+    fun setMeasurementUnit(unit: com.woodimension.app.data.model.MeasurementUnit) = runAsync { preferences.setMeasurementUnit(unit) }
     fun setNavLabels(enabled: Boolean) = runAsync { preferences.setNavLabels(enabled) }
     fun setButtonBorders(enabled: Boolean) = runAsync { preferences.setButtonBorders(enabled) }
     fun setHighlightLevel(level: Int) = runAsync { preferences.setHighlightLevel(level) }

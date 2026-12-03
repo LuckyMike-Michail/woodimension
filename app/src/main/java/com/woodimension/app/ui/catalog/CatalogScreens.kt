@@ -320,7 +320,7 @@ private fun ProductDetailContent(
                     InfoRow("Starting price", product.startingPriceLabel)
                     InfoRow("Price range", product.priceLabel)
                     InfoRow("Materials", product.materialsLabel)
-                    InfoRow("Dimensions", product.dimensionsLabel)
+                    InfoRow("Dimensions", com.woodimension.app.data.model.Measurements.published(product.dimensionsLabel, com.woodimension.app.designsystem.LocalMeasurementUnit.current))
                     InfoRow("Availability", "${product.availability.label}. ${product.availability.description}")
                     InfoRow(
                         "Customisation",
