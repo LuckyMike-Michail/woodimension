@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The test build's own name, so it can't be mistaken for the real app. -->
+<resources>
+    <string name="app_name">Woodimension Debug</string>
+    <string name="tile_label">Woodimension Debug order</string>
+    <string name="complication_label">Woodimension Debug order</string>
+</resources>
