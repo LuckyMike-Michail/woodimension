@@ -7,7 +7,9 @@ import { BADGES, badgeStatus, STATE_LABEL } from '../data/badges'
 import { categoryById } from '../data/catalogue'
 import { collectionProgress, SHELF_SPOTS, SHELF_WOODS, type ShelfWood } from '../data/collection'
 import { formatUpdated, normalizeDesign, type Design } from '../data/design'
-import { newPassportId, normalizePassport, parsePassportCode, type Passport } from '../data/passport'
+import { newPassportId, normalizePassport, parsePassportCode, VERIFIED, type Passport } from '../data/passport'
+import { receiveGift, redeemCode } from '../cloud/client'
+import { giftProblem, normaliseGiftCode, registrationProblem, type CertificateAnswer } from '../cloud/mapping'
 import { readPref, writePref } from '../storage'
 import { downloadText } from '../storage'
 import { APP_VERSION } from '../version'
@@ -19,7 +21,7 @@ export function Collection({ tab: initialTab, data, navigate }: { tab?: string; 
   const [tab, setTab] = useState<Tab>(TABS.some(([id]) => id === initialTab) ? (initialTab as Tab) : 'designs')
   return (
     <div className="page">
-      <PageHeader kicker="Your collection" title="Keep the things you make" copy="Your designs and records stay in this browser. They aren’t synced across devices or verified by Woodimension, so back them up now and then." />
+      <PageHeader kicker="Your collection" title="Keep the things you make" copy="Your designs and pieces are kept in this browser, and aren’t synced across devices, so back them up now and then. Pieces you register are checked by Woodimension." />
       <div className="tabs" role="tablist">
         {TABS.map(([id, label]) => <button role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} key={id} onClick={() => setTab(id)}>{label}</button>)}
       </div>
@@ -111,31 +113,102 @@ const VIEWS: { id: View; label: string }[] = [{ id: 'grid', label: 'Grid' }, { i
 function Pieces({ data, navigate }: { data: AppData; navigate: Navigate }) {
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
+  const [checking, setChecking] = useState(false)
+  // Saving unverified is only offered when Woodimension couldn't be reached, never after it said no.
+  const [unreachable, setUnreachable] = useState(false)
+  const [note, setNote] = useState('')
+  const [gift, setGift] = useState('')
+  const [giftError, setGiftError] = useState('')
+  const online = data.cloud.online
   const [view, setViewState] = useState<View>(() => readPref<View>('collectionView', 'grid'))
   const setView = (v: View) => { setViewState(v); writePref('collectionView', v) }
-  const register = (e: FormEvent) => {
-    e.preventDefault()
-    const parsed = parsePassportCode(code)
-    if ('error' in parsed) { setError(parsed.error); return }
-    if (data.passports.some((p) => p.code === parsed.code)) { setError('That code is already in your collection.'); return }
+  /** A piece Woodimension confirmed, from a registered code or a received gift. */
+  const verified = (privateCode: string, a: CertificateAnswer): Passport | null => {
+    const parsed = parsePassportCode(privateCode)
+    if ('error' in parsed) return null
+    const category = a.categoryId ? categoryById(a.categoryId) : undefined
+    return {
+      ...parsed, categoryId: category?.id ?? parsed.categoryId, product: a.productName || category?.shortName || parsed.product,
+      addedAt: new Date().toISOString(), status: VERIFIED, localId: newPassportId(), favourite: false,
+      ...(a.serial ? { serial: a.serial } : {}), ...(a.woodId ? { wood: a.woodId } : {}), ...(a.madeOn ? { madeOn: a.madeOn } : {}),
+    }
+  }
+  const saveLocally = (parsed: { code: string; categoryId: string; product: string }) => {
     data.addPassport({ ...parsed, addedAt: new Date().toISOString(), status: 'Unverified local record', localId: newPassportId(), favourite: false })
     setCode('')
     setError('')
+    setNote('Saved in this browser only, unverified.')
+  }
+  const register = async (e: FormEvent) => {
+    e.preventDefault()
+    setNote('')
+    const parsed = parsePassportCode(code)
+    if ('error' in parsed) { setError(parsed.error); return }
+    if (data.passports.some((p) => p.code === parsed.code)) { setError('That code is already in your collection.'); return }
+    if (!online) { saveLocally(parsed); return }
+    // Checked with Woodimension, as in the app: only the code is sent, with this browser's random guest identity.
+    setChecking(true)
+    setUnreachable(false)
+    const result = await redeemCode(parsed.code)
+    setChecking(false)
+    if (!result.ok) { setError(result.message); setUnreachable(true); return }
+    if (result.value.status !== 'valid') { setError(registrationProblem(result.value.status)); return }
+    const piece = verified(parsed.code, result.value)
+    if (!piece) { setError(registrationProblem('unknown')); return }
+    data.addPassport(piece)
+    setCode('')
+    setError('')
+    setNote(`Verified by Woodimension${piece.serial ? ` · serial ${piece.serial}` : ''}. It’s in your collection.`)
+  }
+  const receive = async (e: FormEvent) => {
+    e.preventDefault()
+    setNote('')
+    const giftCode = normaliseGiftCode(gift)
+    if (!giftCode) { setGiftError('Gift codes look like WDG-AB12-CD34.'); return }
+    setChecking(true)
+    const result = await receiveGift(giftCode)
+    setChecking(false)
+    if (!result.ok) { setGiftError(result.message); return }
+    if (result.value.status !== 'valid' || !result.value.code) { setGiftError(giftProblem(result.value.status)); return }
+    const piece = verified(result.value.code, result.value)
+    if (!piece) { setGiftError(giftProblem('unknown')); return }
+    data.addPassport(piece)
+    setGift('')
+    setGiftError('')
+    setNote(`Gift received: ${piece.product} is yours now${piece.serial ? ` (serial ${piece.serial})` : ''}. Its new private code is on its passport.`)
   }
   const open = (p: Passport) => navigate(`piece/${p.localId}`)
   return (
     <div className="pieces">
       <div className="passport-layout">
-        <form className="card form-card" onSubmit={register} noValidate>
-          <span className="tag forest">Manual entry</span>
-          <h2>Register a printed code</h2>
-          <p>Only a secure Woodimension service can verify authenticity. This beta stores your entry in this browser as unverified.</p>
-          <label className="sr-only" htmlFor="passport-code">Printed code</label>
-          <input id="passport-code" value={code} placeholder="Example: WD-BK-7X92" autoCapitalize="characters" autoComplete="off" spellCheck={false}
-            aria-invalid={!!error} aria-describedby={error ? 'passport-error' : undefined} onChange={(e) => { setCode(e.target.value); setError('') }} />
-          {error && <small id="passport-error" className="field-error" role="alert">{error}</small>}
-          <button className="button primary" type="submit">Save local record</button>
-        </form>
+        <div className="register-stack">
+          <form className="card form-card" onSubmit={(e) => void register(e)} noValidate>
+            <span className="tag forest">{online ? 'Checked by Woodimension' : 'Manual entry'}</span>
+            <h2>Register a printed code</h2>
+            <p>{online
+              ? 'Type the private code from your piece’s certificate. Woodimension checks it and adds the piece, with its serial number. Only the code is sent, with this browser’s random guest identity.'
+              : 'Woodimension’s online service isn’t available here, so your entry is kept in this browser as unverified.'}</p>
+            <label className="sr-only" htmlFor="passport-code">Printed code</label>
+            <input id="passport-code" value={code} placeholder="Example: WD-BK-7X92" autoCapitalize="characters" autoComplete="off" spellCheck={false}
+              aria-invalid={!!error} aria-describedby={error ? 'passport-error' : undefined} onChange={(e) => { setCode(e.target.value); setError(''); setUnreachable(false) }} disabled={checking} />
+            {error && <small id="passport-error" className="field-error" role="alert">{error}</small>}
+            <button className="button primary" type="submit" disabled={checking}>{checking ? 'Checking…' : online ? 'Register' : 'Save local record'}</button>
+            {online && error && unreachable && (() => { const p = parsePassportCode(code); return 'error' in p ? null : <button type="button" className="text-link" onClick={() => saveLocally(p)}>Save it in this browser only (unverified)</button> })()}
+          </form>
+          {online && (
+            <form className="card form-card" onSubmit={(e) => void receive(e)} noValidate>
+              <span className="tag terracotta">Gift</span>
+              <h2>Received a gift?</h2>
+              <p>Type the gift code someone gave you. The piece becomes yours, with a new private code; the giver’s old code stops working.</p>
+              <label className="sr-only" htmlFor="gift-code">Gift code</label>
+              <input id="gift-code" value={gift} placeholder="Example: WDG-AB12-CD34" autoCapitalize="characters" autoComplete="off" spellCheck={false}
+                aria-invalid={!!giftError} aria-describedby={giftError ? 'gift-error' : undefined} onChange={(e) => { setGift(e.target.value); setGiftError('') }} disabled={checking} />
+              {giftError && <small id="gift-error" className="field-error" role="alert">{giftError}</small>}
+              <button className="button tonal" type="submit" disabled={checking}>{checking ? 'Checking…' : 'Receive the piece'}</button>
+            </form>
+          )}
+          {note && <p className="toast" role="status">✓ {note}</p>}
+        </div>
         <OfficialCollections passports={data.passports} />
       </div>
       <div className="pieces-head">

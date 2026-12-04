@@ -6,22 +6,22 @@ import { Empty } from '../components/ui'
 import { careFor, DIMENSIONS_LABEL } from '../data/catalogue'
 import { editionFor } from '../data/collection'
 import { formatUpdated } from '../data/design'
-import type { Passport } from '../data/passport'
+import { VERIFIED, type Passport } from '../data/passport'
 
 /** A piece's Woodimension Passport (ProductPassport in the app). Everything shown can be shared except the registration code. */
 function passportRows(p: Passport): [string, string][] {
   return [
     ['Passport ID', p.localId],
-    ['Serial number', 'Not on record (unverified local entry)'],
+    ['Serial number', p.serial ?? (p.status === VERIFIED ? 'Not on record' : 'Not on record (unverified local entry)')],
     ['Product', p.product],
-    ['Material', 'Birch wood, laser cut and engraved'],
+    ['Material', `${p.wood ? p.wood[0].toUpperCase() + p.wood.slice(1) : 'Birch'} wood, laser cut and engraved`],
     ['Finish', 'Natural, unvarnished surface'],
     ['Dimensions', DIMENSIONS_LABEL],
     ['Maker', 'Woodimension workshop'],
-    ['Manufactured', 'Not recorded on certificate'],
+    ['Manufactured', p.madeOn ? new Date(`${p.madeOn}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : 'Not recorded on certificate'],
     ['Edition', editionFor(p.categoryId)],
     ['Personalisation', 'Not recorded'],
-    ['Verification', 'Unverified local record (entered in this browser)'],
+    ['Verification', p.status === VERIFIED ? 'Verified by Woodimension' : 'Unverified local record (entered in this browser)'],
   ]
 }
 

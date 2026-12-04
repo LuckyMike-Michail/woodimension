@@ -6,11 +6,17 @@ export interface Passport {
   categoryId: string
   product: string
   addedAt: string
-  status: 'Unverified local record'
+  status: 'Unverified local record' | 'Verified by Woodimension'
   /** Public ID for the passport, e.g. WDP-LOCAL-7KQ2, safe to show and share. */
   localId: string
   favourite: boolean
+  /** From Woodimension when the code was checked: the public serial, the wood and the day it was made. */
+  serial?: string
+  wood?: string
+  madeOn?: string
 }
+
+export const VERIFIED = 'Verified by Woodimension' as const
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export const newPassportId = () => `WDP-LOCAL-${Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => ALPHABET[b % ALPHABET.length]).join('')}`
@@ -34,6 +40,12 @@ export function normalizePassport(raw: unknown): Passport | null {
   const addedAt = typeof r.addedAt === 'string' ? r.addedAt : new Date().toISOString()
   const localId = typeof r.localId === 'string' && /^WDP-LOCAL-[A-Z0-9]{4}$/.test(r.localId) ? r.localId : newPassportId()
   const favourite = r.favourite === true
-  if ('error' in parsed) return { code: r.code.toUpperCase(), categoryId: '', product: 'Unrecognised code', addedAt, status: 'Unverified local record', localId, favourite }
-  return { ...parsed, addedAt, status: 'Unverified local record', localId, favourite }
+  const extra = {
+    ...(typeof r.serial === 'string' && r.serial ? { serial: r.serial } : {}),
+    ...(typeof r.wood === 'string' && r.wood ? { wood: r.wood } : {}),
+    ...(typeof r.madeOn === 'string' && r.madeOn ? { madeOn: r.madeOn } : {}),
+  }
+  const status = r.status === VERIFIED ? VERIFIED : 'Unverified local record'
+  if ('error' in parsed) return { code: r.code.toUpperCase(), categoryId: '', product: 'Unrecognised code', addedAt, status, localId, favourite, ...extra }
+  return { ...parsed, addedAt, status, localId, favourite, ...extra }
 }

@@ -279,6 +279,16 @@ async function callFunction<T>(name: string, data: Record<string, unknown>): Pro
   }
 }
 
+/** Checks a certificate code with Woodimension and registers it to this browser's guest (like the app). */
+export function redeemCode(code: string): Promise<Result<import('./mapping').CertificateAnswer>> {
+  return callFunction('redeemCode', { code })
+}
+
+/** Receives a gift: the giver's piece becomes this browser's, with a new private code. */
+export function receiveGift(giftCode: string): Promise<Result<import('./mapping').CertificateAnswer>> {
+  return callFunction('receiveGift', { giftCode })
+}
+
 /** Starts a conversation (no [ticketId], with a subject) or adds to one. Only the typed text is sent. */
 export function sendSupport(ticketId: string | null, kind: string, subject: string, text: string): Promise<Result<{ ticketId: string }>> {
   return callFunction('sendSupportMessage', ticketId ? { ticketId, text: text.trim() } : { kind, subject: subject.trim(), text: text.trim() })

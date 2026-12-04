@@ -13,6 +13,14 @@ import type { Category, Product } from '../data/catalogue'
 /** What a customer's own cancel writes on the timeline (app, website and server all use these words). */
 export const CUSTOMER_CANCEL_NOTE = 'Cancelled by you.'
 
+/** Letters and digits that can't be mistaken for each other (shared/.../PickupCode.kt). */
+const PICKUP_SECRET = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/
+
+/** The pickup QR code's text: `WDO-AB12-CD34/K7P2M9QX` (or just the reference if there's no valid secret yet). */
+export function pickupCodeText(reference: string, secret: unknown): string {
+  return reference.trim() + (typeof secret === 'string' && PICKUP_SECRET.test(secret) ? `/${secret}` : '')
+}
+
 /** A backend status as the web shows it: an index into STAGES, and sometimes an issue on top of it. */
 export interface Shown { stage?: number; issue?: IssueId }
 
@@ -117,7 +125,47 @@ export function orderFromWire(
     sample: false,
     online: true,
     canCancel: canCancelStatus(data.status),
+    pickupCode: data.status === 'ready_for_collection' ? pickupCodeText(typeof data.reference === 'string' ? data.reference : id, data.pickupSecret) : undefined,
   }
+}
+
+/** What Woodimension says about a certificate code (redeemCode) or a gift code (receiveGift). */
+export interface CertificateAnswer {
+  status: string
+  categoryId?: string
+  productName?: string | null
+  woodId?: string | null
+  madeOn?: string | null
+  serial?: string | null
+  alreadyYours?: boolean
+  /** Only from a gift: the new private code that's now yours. */
+  code?: string
+}
+
+/** The words for a registration answer other than "valid". */
+export function registrationProblem(status: string): string {
+  switch (status) {
+    case 'claimed_elsewhere': return 'This code is already registered to someone else. If it’s yours, ask Woodimension in Help & support.'
+    case 'unknown': return 'Woodimension doesn’t recognise this code. Check it against the certificate.'
+    default: return 'Woodimension couldn’t check this code just now. Try again in a moment.'
+  }
+}
+
+/** The words for a gift answer other than "valid". */
+export function giftProblem(status: string): string {
+  switch (status) {
+    case 'own_gift': return 'That’s your own gift code. Give it to the person receiving the piece.'
+    case 'accepted': return 'This gift has already been received.'
+    case 'cancelled': return 'The giver cancelled this gift.'
+    case 'expired': return 'This gift code has expired. Ask the giver for a new one.'
+    default: return 'Woodimension doesn’t recognise this gift code. Check it and try again.'
+  }
+}
+
+/** Gift codes look like WDG-AB12-CD34 (typing is forgiving). */
+export function normaliseGiftCode(input: string): string | null {
+  const compact = input.toUpperCase().replace(/[^A-Z0-9]/g, '')
+  return /^WDG[A-Z0-9]{8}$/.test(compact) ? `WDG-${compact.slice(3, 7)}-${compact.slice(7)}` : null
 }
 
 /** "€4.50 – €6" style price from whole cents (euros without cents when whole, like the app). */

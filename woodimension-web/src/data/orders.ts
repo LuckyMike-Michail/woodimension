@@ -61,6 +61,8 @@ export interface OrderView {
   online?: boolean
   /** The customer can still cancel it (until Woodimension approves it). */
   canCancel?: boolean
+  /** What the pickup QR code holds, once it's ready to collect: the reference and its one-time pickup secret. */
+  pickupCode?: string
 }
 
 export const categoryOf = (o: OrderView): OrderCategory =>

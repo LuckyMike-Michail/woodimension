@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The demo watch app's icon background (orange, under the DEMO icon). -->
+<resources>
+    <color name="ic_launcher_background">#EE8F08</color>
+</resources>

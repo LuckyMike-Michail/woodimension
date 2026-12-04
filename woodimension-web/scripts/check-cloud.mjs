@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { CANCELLABLE, canCancelStatus, checkSupport, designToWire, euros, eventFromWire, labsFromWire, newsFromWire, noticesFromFlags, orderFromWire, pollFromWire, productFromWire, shown } from '../src/cloud/mapping.ts'
+import { CANCELLABLE, canCancelStatus, checkSupport, designToWire, euros, eventFromWire, giftProblem, labsFromWire, newsFromWire, normaliseGiftCode, noticesFromFlags, orderFromWire, pickupCodeText, pollFromWire, productFromWire, registrationProblem, shown } from '../src/cloud/mapping.ts'
 
 const spec = JSON.parse(readFileSync(fileURLToPath(new URL('../../backend/spec/order-status.json', import.meta.url)), 'utf8'))
 const statuses = Object.keys(spec.transitions)
@@ -168,3 +168,20 @@ test('support messages are checked the way the server checks them', () => {
   assert.ok(checkSupport('x', 'Hello'))
   assert.ok(checkSupport('s'.repeat(141), 'Hello'))
 })
+
+test('an order ready to collect carries its pickup code (reference and secret), others none', () => {
+  assert.equal(orderFromWire('x', data('ready_for_collection', { pickupSecret: 'K7P2M9QX' }), [], toDate, normalize).pickupCode, 'WDO-AB12-CD34/K7P2M9QX')
+  assert.equal(orderFromWire('x', data('ready_for_collection'), [], toDate, normalize).pickupCode, 'WDO-AB12-CD34')
+  assert.equal(orderFromWire('x', data('engraving', { pickupSecret: 'K7P2M9QX' }), [], toDate, normalize).pickupCode, undefined)
+  assert.equal(pickupCodeText('WDO-AB12-CD34', 'K7P2M9Q0'), 'WDO-AB12-CD34') // 0 is never used in a secret
+})
+
+test('registration and gift answers are explained, and gift codes are read forgivingly', () => {
+  assert.match(registrationProblem('claimed_elsewhere'), /someone else/)
+  assert.match(registrationProblem('unknown'), /doesn’t recognise/)
+  assert.match(giftProblem('expired'), /expired/)
+  assert.match(giftProblem('own_gift'), /your own/)
+  assert.equal(normaliseGiftCode(' wdg ab12 cd34 '), 'WDG-AB12-CD34')
+  assert.equal(normaliseGiftCode('WD-BK-RBAF'), null)
+})
+

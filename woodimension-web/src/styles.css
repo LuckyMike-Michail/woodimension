@@ -687,3 +687,16 @@ main { view-transition-name: page; }
 @media (max-width: 370px) {
   .mobile-nav .nav-item { font-size: .64rem; }
 }
+
+/* Registering a code and receiving a gift (My pieces). */
+.register-stack { display: grid; gap: 16px; align-content: start; }
+
+/* The pickup QR code on an order that's ready to collect. */
+.pickup-card { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.pickup-qr { background: #fff; border: 0; border-radius: 20px; padding: 10px; width: min(240px, 100%); cursor: zoom-in; }
+.pickup-qr svg { display: block; width: 100%; height: auto; }
+.pickup-ref { font-family: ui-monospace, monospace; letter-spacing: .08em; }
+.pickup-full { position: fixed; inset: 0; z-index: 100; background: #fff; color: #111; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; }
+.pickup-full-qr { width: min(80vw, 70vh, 480px); height: auto; }
+.pickup-full strong { font-family: ui-monospace, monospace; letter-spacing: .12em; font-size: 1.3rem; }
+

@@ -3,6 +3,7 @@ import type { AppData, Navigate } from '../App'
 import { Icon } from '../components/Icons'
 import { OrderProgress } from '../components/OrderProgress'
 import { ProductPreview } from '../components/ProductPreview'
+import { QrCode } from '../components/QrCode'
 import { Empty } from '../components/ui'
 import { formatDate, formatDateTime, isConfirmedOrder, ISSUES, priceLabel, STAGES, statusLabel } from '../data/orders'
 import { readPref, writePref } from '../storage'
@@ -80,6 +81,7 @@ export function Order({ reference, data, navigate }: { reference?: string; data:
             <OrderProgress order={order} animateFrom={animateFrom} />
             <small className="muted-note">Stage {order.stage + 1} of {STAGES.length} · Last updated {formatDateTime(order.updatedAt)}</small>
           </section>
+          {order.pickupCode && <PickupCard code={order.pickupCode} reference={order.reference} />}
           {order.message && (
             <section className="card message-card" aria-label="Message from Woodimension">
               <strong>Message from Woodimension</strong>
@@ -115,5 +117,42 @@ export function Order({ reference, data, navigate }: { reference?: string; data:
         </div>
       </div>
     </div>
+  )
+}
+
+/**
+ * The pickup QR code, as in the app and on the watch: the order reference and its one-time pickup secret. Woodimension
+ * scans it and checks the piece with you before handing it over. Drawn in the browser; nothing is sent.
+ */
+function PickupCard({ code, reference }: { code: string; reference: string }) {
+  const [full, setFull] = useState(false)
+  // While it's full screen, ask the browser to keep the screen awake (where it can).
+  useEffect(() => {
+    if (!full) return
+    let lock: { release: () => Promise<void> } | undefined
+    const nav = navigator as Navigator & { wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> } }
+    nav.wakeLock?.request('screen').then((l) => { lock = l }).catch(() => undefined)
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setFull(false) }
+    window.addEventListener('keydown', onKey)
+    return () => { window.removeEventListener('keydown', onKey); void lock?.release().catch(() => undefined) }
+  }, [full])
+  return (
+    <section className="card pickup-card" aria-labelledby="pickup-title">
+      <h2 id="pickup-title">Show this when you collect</h2>
+      <button className="pickup-qr" onClick={() => setFull(true)} aria-label="Show the pickup code full screen">
+        <QrCode text={code} label={`Pickup QR code for order ${reference}`} />
+      </button>
+      <strong className="pickup-ref">{reference}</strong>
+      <p className="muted-note">Woodimension scans it and checks your piece with you before handing it over. It holds your order reference and a one-time pickup code.</p>
+      <button className="button tonal" onClick={() => setFull(true)}>Show full screen</button>
+      {full && (
+        <div className="pickup-full" role="dialog" aria-modal="true" aria-label="Pickup code" onClick={() => setFull(false)}>
+          <h2>Order ready to collect</h2>
+          <QrCode text={code} label={`Pickup QR code for order ${reference}`} className="pickup-full-qr" />
+          <strong>{reference}</strong>
+          <button className="button" onClick={() => setFull(false)}>Done</button>
+        </div>
+      )}
+    </section>
   )
 }
