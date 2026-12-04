@@ -134,6 +134,7 @@ fun StudioScreen(
     onOpenReview: (designId: Long) -> Unit = {},
     onOpenOrders: () -> Unit = {},
     onCompare: () -> Unit = {},
+    onSeeInRoom: () -> Unit = {},
     viewModel: StudioViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val currentOnOpenReview by rememberUpdatedState(onOpenReview)
@@ -163,6 +164,24 @@ fun StudioScreen(
     // Gift version: exports leave out the reference and technical details (Phase 3).
     var giftVersion by rememberSaveable { mutableStateOf(false) }
     val currentGiftVersion by rememberUpdatedState(giftVersion)
+    // AR 1: flat pieces, on phones with Google Play Services for AR (or that can get it).
+    val arReady = remember(context) { com.woodimension.app.ui.ar.arSupport(context) != com.woodimension.app.ui.ar.ArSupport.Unsupported }
+    val seeInRoom: (() -> Unit)? = if (arReady && state.design.category in com.woodimension.app.ui.ar.ArPieces.flatCategories) {
+        {
+            val design = state.design
+            scope.launch {
+                try {
+                    com.woodimension.app.ui.ar.ArPieces.pending = com.woodimension.app.ui.ar.ArPieces.make(design, previewLayer.toImageBitmap())
+                    onSeeInRoom()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    AppErrorLog.record("See it in your room", e)
+                    snackbar.showSnackbar("Couldn't prepare the design. Please try again.")
+                }
+            }
+        }
+    } else null
     val exportImage: () -> Unit = {
         if (!exporting) {
             exporting = true
@@ -298,6 +317,7 @@ fun StudioScreen(
                             giftVersion = giftVersion,
                             onGiftVersion = { giftVersion = it },
                             onRealSize = { showRealSize = true },
+                            onSeeInRoom = seeInRoom,
                             exporting = exporting,
                             modifier = Modifier.weight(1f),
                         )
@@ -331,6 +351,7 @@ fun StudioScreen(
                             giftVersion = giftVersion,
                             onGiftVersion = { giftVersion = it },
                             onRealSize = { showRealSize = true },
+                            onSeeInRoom = seeInRoom,
                             exporting = exporting,
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomPadding),
@@ -490,6 +511,7 @@ private fun StudioControls(
     onExportImage: () -> Unit,
     onCloseUp: () -> Unit,
     onRealSize: () -> Unit,
+    onSeeInRoom: (() -> Unit)?,
     giftVersion: Boolean,
     onGiftVersion: (Boolean) -> Unit,
     exporting: Boolean,
@@ -507,7 +529,7 @@ private fun StudioControls(
     LazyColumn(modifier, contentPadding = contentPadding) {
       // Price estimate, approximate size and size advice, right under the preview.
       revealItem(reveal, "check") {
-        DesignCheckCard(design, onCloseUp = onCloseUp, onRealSize = onRealSize, modifier = Modifier.padding(top = 8.dp))
+        DesignCheckCard(design, onCloseUp = onCloseUp, onRealSize = onRealSize, onSeeInRoom = onSeeInRoom, modifier = Modifier.padding(top = 8.dp))
       }
       revealItem(reveal, "name") {
         OutlinedTextField(

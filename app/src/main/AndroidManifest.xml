@@ -18,6 +18,12 @@
          optional, so phones without it still install the app and simply don't show tag features. -->
     <uses-permission android:name="android.permission.NFC" />
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
+    <!-- See it in your room (AR): the camera, asked for only when that screen opens. Not required to install. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.ar" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- The AR library's haptics are not used. -->
+    <uses-permission android:name="android.permission.VIBRATE" tools:node="remove" />
 
     <!-- The online libraries ask for this, but Woodimension doesn't use Play-services config, so it is removed rather
          than shown to people as an extra permission. (Push messages need the library's own c2dm RECEIVE permission, a

@@ -252,6 +252,18 @@ private fun layoutFor(design: Design, size: Size): DesignLayout {
     return DesignLayout(bounds, hole, holeRadius, ringCenter, ringRadius, textCenter, fontPx, maxTextWidth, rotateText = bookmark)
 }
 
+/**
+ * Where the piece sits in a preview of [size], and its outline with any hole cut out (for AR: the design is cut to
+ * exactly this shape, so the ring, shadow and background around it are left behind).
+ */
+internal fun pieceCutout(design: Design, size: Size): Pair<Rect, Path> {
+    val layout = layoutFor(design, size)
+    val outline = design.shape.outline(layout.bounds)
+    val hole = layout.hole ?: return layout.bounds to outline
+    val holePath = Path().apply { addOval(Rect(hole, layout.holeRadius)) }
+    return layout.bounds to Path.combine(androidx.compose.ui.graphics.PathOperation.Difference, outline, holePath)
+}
+
 /** Product outline for a Creative Studio shape inside [bounds]. */
 fun DesignShape.outline(bounds: Rect): Path {
     val l = bounds.left

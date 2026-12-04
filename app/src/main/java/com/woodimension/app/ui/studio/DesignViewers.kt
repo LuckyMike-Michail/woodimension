@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Straighten
+import androidx.compose.material.icons.rounded.ViewInAr
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.ZoomIn
 import androidx.compose.material3.AssistChip
@@ -77,7 +78,7 @@ import kotlin.math.roundToInt
  * advice, and the close-up and real-size viewers. All worked out on the phone.
  */
 @Composable
-internal fun DesignCheckCard(design: Design, onCloseUp: () -> Unit, onRealSize: () -> Unit, modifier: Modifier = Modifier) {
+internal fun DesignCheckCard(design: Design, onCloseUp: () -> Unit, onRealSize: () -> Unit, onSeeInRoom: (() -> Unit)? = null, modifier: Modifier = Modifier) {
     val unit = LocalMeasurementUnit.current
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -128,6 +129,13 @@ internal fun DesignCheckCard(design: Design, onCloseUp: () -> Unit, onRealSize: 
                     label = { Text("Show at real size") },
                     leadingIcon = { Icon(Icons.Rounded.Straighten, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
                 )
+                if (onSeeInRoom != null) {
+                    AssistChip(
+                        onClick = { haptics.click(); onSeeInRoom() },
+                        label = { Text("See it in your room") },
+                        leadingIcon = { Icon(Icons.Rounded.ViewInAr, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
+                    )
+                }
             }
             Text(
                 "Sizes and prices are estimates. Woodimension confirms the real size and price before anything is made.",

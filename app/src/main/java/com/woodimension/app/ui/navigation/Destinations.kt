@@ -84,6 +84,7 @@ object Routes {
     const val REVIEW_PATTERN = "review/{$ARG_DESIGN_ID}"
     /** Saved designs side by side (Studio › My designs › Compare). */
     const val COMPARE_DESIGNS = "compare_designs"
+    const val SEE_IN_ROOM = "see_in_room"
     const val ARG_ACHIEVEMENT = "achievement"
     const val ACHIEVEMENT_PATTERN = "achievement/{$ARG_ACHIEVEMENT}"
 

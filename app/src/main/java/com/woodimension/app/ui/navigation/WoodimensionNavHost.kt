@@ -325,7 +325,11 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
                 onOpenReview = { navController.navigate(Routes.review(it)) },
                 onOpenOrders = { navController.navigate(Routes.ORDERS) },
                 onCompare = { navController.navigate(Routes.COMPARE_DESIGNS) },
+                onSeeInRoom = { navController.navigate(Routes.SEE_IN_ROOM) },
             )
+        }
+        composable(Routes.SEE_IN_ROOM) {
+            com.woodimension.app.ui.ar.SeeInRoomScreen(onBack = back)
         }
         composable(Routes.COMPARE_DESIGNS) {
             com.woodimension.app.ui.studio.CompareDesignsScreen(onBack = back)

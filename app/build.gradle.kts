@@ -9,7 +9,7 @@ plugins {
 }
 
 /** App version shown to users; also used in the APK file names (Woodimension-<version>.apk). */
-val appVersionName = "0.11.0"
+val appVersionName = "0.12.0"
 
 // ---- Release signing ----------------------------------------------------------------------
 // Read from keystore.properties in the project root (git-ignored). Any value that's missing
@@ -77,7 +77,7 @@ android {
         minSdk = 26
         targetSdk = 36
         // Raise versionCode by 1 for every APK you publish, or phones won't install it as an update.
-        versionCode = 28
+        versionCode = 29
         versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Woodimension's real Firebase project, for RELEASE builds only (debug always uses the local emulators).
@@ -143,6 +143,15 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    // The AR renderer's native code: compressed inside the APK (Android unpacks it once, at install), and only for
+    // phones (64- and 32-bit ARM) and today's 64-bit emulators. The old 32-bit x86 emulator type is left out.
+    defaultConfig {
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+    }
+    packaging {
+        jniLibs { useLegacyPackaging = true }
     }
 }
 
@@ -213,6 +222,8 @@ dependencies {
     implementation(libs.zxing.core)
     // Woodimension for Wear OS: pairing and sending the watch its copy over Wear OS's own phone–watch link.
     implementation(libs.play.services.wearable)
+    // AR 1: see your design in your room, at real size (camera only while that screen is open; nothing leaves the phone).
+    implementation(libs.sceneview.ar)
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
     implementation(libs.androidx.window)
