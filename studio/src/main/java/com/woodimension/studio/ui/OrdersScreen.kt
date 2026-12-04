@@ -1,5 +1,7 @@
 package com.woodimension.studio.ui
 
+import com.woodimension.studio.ui.components.RoundBackButton
+import com.woodimension.studio.ui.components.SectionBack
 import androidx.compose.ui.semantics.heading
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -90,7 +92,10 @@ fun OrdersScreen(cloud: StudioCloud) {
 private fun OrderList(vm: OrdersViewModel, orders: Loadable<List<StudioOrder>>) {
     val filter by vm.filter.collectAsState()
     Column(Modifier.fillMaxSize()) {
-        Text("Orders", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp).semantics { heading() })
+        Row(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            SectionBack()
+            Text("Orders", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        }
         LazyRow(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(OrderFilter.entries) { f ->
                 val count = (orders as? Loadable.Loaded)?.value?.count(f.matches)
@@ -155,7 +160,7 @@ private fun OrderDetail(vm: OrdersViewModel, order: StudioOrder) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { vm.open(null) }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back to orders") }
+            RoundBackButton(onClick = { vm.open(null) }, label = "Back to orders")
             Column(Modifier.weight(1f)) {
                 Text(order.reference, style = MaterialTheme.typography.headlineSmall)
                 Text(order.displayTitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

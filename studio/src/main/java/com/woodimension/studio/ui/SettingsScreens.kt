@@ -1,5 +1,27 @@
 package com.woodimension.studio.ui
 
+import com.woodimension.studio.ui.theme.StudioDarkScheme
+import com.woodimension.studio.ui.theme.StudioLightScheme
+import com.woodimension.studio.ui.theme.studioSchemeFor
+import com.woodimension.studio.ui.theme.StudioColorTheme
+import com.woodimension.studio.ui.theme.PillLabels
+import com.woodimension.studio.ui.theme.MAX_HIGHLIGHT_LEVEL
+import com.woodimension.studio.ui.theme.ButtonBorderWidths
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import com.woodimension.studio.ui.components.RoundBackButton
+import com.woodimension.studio.ui.components.SectionBack
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.ui.semantics.heading
 import android.content.Intent
@@ -72,6 +94,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.woodimension.studio.data.StudioReleaseHistory
 import com.woodimension.studio.data.StudioUpdateChecker
 import com.woodimension.studio.data.StudioUpdateResult
@@ -108,7 +131,8 @@ fun SettingsPageScreen(page: SettingsPage, settings: StudioSettings, lock: com.w
     BackHandler(onBack = onBack)
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back to settings") }
+            RoundBackButton(onClick = onBack, label = "Back to settings")
+            Spacer(Modifier.width(10.dp))
             Text(page.label, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
         }
         when (page) {
@@ -155,27 +179,63 @@ private fun <T> RadioRow(selected: Boolean, label: String, description: String, 
     }
 }
 
+/** Options as a grid of chips, [columns] to a row, so longer names like "Larger" never get squeezed letter by letter. */
+@Composable
+private fun <T> ChoiceGrid(options: List<T>, selected: T, label: (T) -> String, columns: Int = 2, onSelect: (T) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                row.forEach { option ->
+                    FilterChip(
+                        selected = option == selected, onClick = { onSelect(option) },
+                        label = { Text(label(option), maxLines = 1, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
 @Composable
 private fun AppearanceSettings(settings: StudioSettings) {
+    val accented = settings.colorTheme != StudioColorTheme.Woodimension || settings.pureBlack
     SectionTitle("Theme and colours")
     Panel {
         Text("App theme", style = MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ThemeChoice.entries.forEach { choice ->
-                if (settings.theme == choice) FilledTonalButton(onClick = { settings.chooseTheme(choice) }) { Text(choice.label) }
-                else OutlinedButton(onClick = { settings.chooseTheme(choice) }) { Text(choice.label) }
+        ChoiceGrid(ThemeChoice.entries, settings.theme, { it.label }, columns = 3, onSelect = settings::chooseTheme)
+        Text("Colour theme", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+        Text(settings.colorTheme.description(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ColorThemePicker(settings)
+        SwitchRow("Pure black", "True black backgrounds in dark theme, easier on OLED screens", settings.pureBlack, settings::choosePureBlack)
+        if (accented) {
+            Text("Highlight strength", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+            Text("How strongly cards and the pill are tinted with the theme's colour.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Slider(
+                value = settings.highlightLevel.toFloat(), onValueChange = { settings.chooseHighlightLevel(it.roundToInt()) },
+                valueRange = 0f..MAX_HIGHLIGHT_LEVEL.toFloat(), steps = MAX_HIGHLIGHT_LEVEL - 1,
+                modifier = Modifier.semantics { contentDescription = "Highlight strength" },
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Subtle", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Strong", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        SwitchRow("Dynamic colours", "Use your wallpaper's colours (Android 12 and newer)", settings.dynamicColour, settings::chooseDynamicColour)
-        SwitchRow("Pure black", "True black backgrounds in dark theme, easier on OLED screens", settings.pureBlack, settings::choosePureBlack)
+    }
+    SectionTitle("Layout")
+    Panel {
+        Text("Navigation bar", style = MaterialTheme.typography.titleMedium)
+        Text("When the floating pill shows the chosen tab's name.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        PillLabels.entries.forEach { option ->
+            RadioRow<PillLabels>(settings.pillLabels == option, option.label, option.description) { settings.choosePillLabels(option) }
+        }
     }
     SectionTitle("Text")
     Panel {
         Text("Text size", style = MaterialTheme.typography.titleMedium)
         Text("On top of your phone's own size.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextSize.entries.forEach { size -> FilterChip(selected = settings.textSize == size, onClick = { settings.chooseTextSize(size) }, label = { Text(size.label) }) }
-        }
+        ChoiceGrid(TextSize.entries, settings.textSize, { it.label }, onSelect = settings::chooseTextSize)
         Text("Font", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
         StudioFont.entries.forEach { option ->
             RadioRow<StudioFont>(settings.font == option, option.label, option.description, rememberStudioFontFamily(option)) { settings.chooseFont(option) }
@@ -183,16 +243,29 @@ private fun AppearanceSettings(settings: StudioSettings) {
         SwitchRow("Bold text", "Step every text weight up for a heavier, punchier look", settings.boldText, settings::chooseBoldText)
         Text("The quick brown fox jumps over the lazy dog 0123456789", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 4.dp))
     }
-    SectionTitle("Motion")
+    SectionTitle("Buttons")
     Panel {
-        SwitchRow("Reduce motion", "Instant changes instead of springy animations", settings.reduceMotion, settings::chooseReduceMotion)
-        Text("Page transitions", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
-        Text(settings.pageTransition.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StudioPageTransition.entries.forEach { option ->
-                FilterChip(selected = settings.pageTransition == option, onClick = { settings.choosePageTransition(option) }, label = { Text(option.label) })
+        SwitchRow("Button borders", "Outline cards, tiles and the navigation pill", settings.buttonBorder >= 0) { on -> settings.chooseButtonBorder(if (on) 1 else -1) }
+        if (settings.buttonBorder >= 0) {
+            Text("Border thickness", style = MaterialTheme.typography.titleMedium)
+            Slider(
+                value = settings.buttonBorder.toFloat(), onValueChange = { settings.chooseButtonBorder(it.roundToInt()) },
+                valueRange = 0f..ButtonBorderWidths.lastIndex.toFloat(), steps = ButtonBorderWidths.size - 2,
+                modifier = Modifier.semantics { contentDescription = "Border thickness" },
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Thin", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Thick", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+    }
+    SectionTitle("Motion and feedback")
+    Panel {
+        SwitchRow("Reduce motion", "Instant changes instead of springy animations", settings.reduceMotion, settings::chooseReduceMotion)
+        SwitchRow("Haptic feedback", "Subtle vibrations for taps and toggles", settings.haptics, settings::chooseHaptics)
+        Text("Page transitions", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+        Text(settings.pageTransition.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ChoiceGrid(StudioPageTransition.entries, settings.pageTransition, { it.label }, onSelect = settings::choosePageTransition)
         Text("Animation strength", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
         Text(
             "How springy Studio's animations are, from Softer (no overshoot) to Rougher (more wobble). The middle keeps them as designed.",
@@ -207,6 +280,79 @@ private fun AppearanceSettings(settings: StudioSettings) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Softer", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("Rougher", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    SectionTitle("Accessibility")
+    Panel {
+        SwitchRow("High contrast", "Stronger text and outlines", settings.highContrast, settings::chooseHighContrast)
+    }
+}
+
+/** Quick picks for Custom colours (the customer app's). */
+private val QuickColors = listOf(
+    0xFFB5651D, 0xFFC0392B, 0xFFC2185B, 0xFF7B1FA2, 0xFF3949AB, 0xFF1E88E5, 0xFF00897B,
+    0xFF43A047, 0xFF827717, 0xFFFFA000, 0xFFF4511E, 0xFF6D4C41, 0xFF546E7A,
+).map { it.toInt() }
+
+/** The colour themes as round swatches (main, accent and secondary colours), and for Custom, your own two colours. */
+@Composable
+private fun ColorThemePicker(settings: StudioSettings) {
+    val context = LocalContext.current
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        StudioColorTheme.entries.forEach { theme ->
+            val scheme = remember(theme, dark, settings.customMain, settings.customAccent) {
+                studioSchemeFor(theme, dark, Color(settings.customMain), Color(settings.customAccent), context, StudioLightScheme, StudioDarkScheme)
+            }
+            val selected = settings.colorTheme == theme
+            Column(
+                Modifier.width(80.dp).alpha(if (theme.available) 1f else 0.38f)
+                    .selectable(selected = selected, enabled = theme.available, role = Role.RadioButton) { settings.chooseColorTheme(theme) }
+                    .padding(vertical = 4.dp)
+                    .semantics { contentDescription = "${theme.label} colour theme" },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    Modifier.size(56.dp).then(if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier).padding(5.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    androidx.compose.foundation.Canvas(Modifier.fillMaxSize().clip(CircleShape)) {
+                        drawArc(scheme.primary, 90f, 180f, useCenter = true)
+                        drawArc(scheme.tertiary, 270f, 90f, useCenter = true)
+                        drawArc(scheme.secondaryContainer, 0f, 90f, useCenter = true)
+                    }
+                    if (selected) Box(Modifier.size(22.dp).clip(CircleShape).background(scheme.primaryContainer), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Check, contentDescription = null, tint = scheme.onPrimaryContainer, modifier = Modifier.size(14.dp))
+                    }
+                }
+                // Long names like "Woodimension" shrink slightly to fit instead of being cut off.
+                val labelStyle = MaterialTheme.typography.labelMedium
+                androidx.compose.foundation.text.BasicText(
+                    theme.label,
+                    style = labelStyle.copy(color = MaterialTheme.colorScheme.onSurface, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                    maxLines = 1,
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = labelStyle.fontSize),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                )
+            }
+        }
+    }
+    if (settings.colorTheme == StudioColorTheme.Custom) {
+        CustomColorRow("Main colour", settings.customMain) { settings.chooseCustomColors(it, settings.customAccent) }
+        CustomColorRow("Accent colour", settings.customAccent) { settings.chooseCustomColors(settings.customMain, it) }
+    }
+}
+
+@Composable
+private fun CustomColorRow(title: String, current: Int, onPick: (Int) -> Unit) {
+    Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        QuickColors.forEach { c ->
+            Box(
+                Modifier.size(34.dp).clip(CircleShape).background(Color(c))
+                    .then(if (c == current) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
+                    .clickable(role = Role.Button, onClickLabel = "Use this colour") { onPick(c) },
+            )
         }
     }
 }

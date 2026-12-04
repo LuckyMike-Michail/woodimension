@@ -42,6 +42,8 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateListOf
+import androidx.activity.compose.BackHandler
 import com.woodimension.studio.ui.components.rememberStudioTransition
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -113,6 +115,30 @@ private fun StudioShell(viewModel: StudioViewModel, cloud: StudioCloud, settings
     var showMore by rememberSaveable { mutableStateOf(false) }
     var settingsPage by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     LaunchedEffect(Unit) { viewModel.refresh() }
+    // Where Back goes: the screens opened before this one (the Overview is always the last stop).
+    val history = remember { mutableStateListOf<StudioSection>() }
+    fun open(s: StudioSection) {
+        if (s != section || showMore) { if (s != section) history.add(section); section = s }
+        showMore = false
+        settingsPage = null
+    }
+    fun goBack() {
+        when {
+            showMore -> showMore = false
+            section != StudioSection.Overview -> section = history.removeLastOrNull()?.takeIf { it != section } ?: StudioSection.Overview
+        }
+    }
+    val canGoBack = settingsPage == null && (showMore || section != StudioSection.Overview)
+    // Back moves back through Studio instead of closing it (which would also ask for the fingerprint again).
+    BackHandler(enabled = canGoBack) { goBack() }
+    // On the Overview, the first Back only warns; a second one within two seconds closes Studio.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var exitArmed by remember { mutableStateOf(false) }
+    LaunchedEffect(exitArmed) { if (exitArmed) { kotlinx.coroutines.delay(2000); exitArmed = false } }
+    BackHandler(enabled = !canGoBack && settingsPage == null && !exitArmed) {
+        exitArmed = true
+        android.widget.Toast.makeText(context, "Press back again to close Studio", android.widget.Toast.LENGTH_SHORT).show()
+    }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 600.dp
@@ -137,15 +163,18 @@ private fun StudioShell(viewModel: StudioViewModel, cloud: StudioCloud, settings
                         modifier = Modifier.widthIn(max = 840.dp).fillMaxSize(),
                         label = "studioScreen",
                     ) { k ->
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            com.woodimension.studio.ui.components.LocalSectionBack provides (if (k.page == null && (k.more || k.section != StudioSection.Overview)) ({ goBack() }) else null),
+                        ) {
                         when {
                             k.more && k.page != null -> SettingsPageScreen(k.page, settings, lock, onBack = { settingsPage = null })
                             k.more -> MoreScreen(
                                 email = email, settings = settings, wide = wide,
-                                onOpen = { section = it; showMore = false },
+                                onOpen = ::open,
                                 onOpenPage = { settingsPage = it },
                                 onSignOut = viewModel.auth::signOut,
                             )
-                            k.section == StudioSection.Overview -> OverviewScreen(viewModel, cloud, onOpen = { section = it; showMore = false })
+                            k.section == StudioSection.Overview -> OverviewScreen(viewModel, cloud, settings, onOpen = ::open)
                             k.section == StudioSection.Orders -> OrdersScreen(cloud)
                             k.section == StudioSection.Handovers -> HandoversScreen(cloud)
                             k.section == StudioSection.Products -> ProductsScreen(cloud)
@@ -163,11 +192,22 @@ private fun StudioShell(viewModel: StudioViewModel, cloud: StudioCloud, settings
                             k.section == StudioSection.Security -> SecurityScreen(cloud)
                             else -> SectionComingScreen(k.section)
                         }
+                        }
                     }
                 }
                 FloatingPill(
                     items = items, selectedIndex = selected, vertical = wide,
-                    onSelect = { i -> settingsPage = null; if (i == tabs.size) showMore = true else { section = tabs[i]; showMore = false } },
+                    onSelect = { i ->
+                        settingsPage = null
+                        if (i == tabs.size) showMore = true
+                        else {
+                            // A tab is a fresh start: Back from it goes to the Overview.
+                            history.clear()
+                            if (tabs[i] != StudioSection.Overview) history.add(StudioSection.Overview)
+                            section = tabs[i]
+                            showMore = false
+                        }
+                    },
                     modifier = if (wide) Modifier.align(Alignment.CenterStart).padding(start = 12.dp) else Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
                 )
             }

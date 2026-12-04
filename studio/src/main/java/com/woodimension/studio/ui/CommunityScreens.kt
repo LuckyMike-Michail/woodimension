@@ -1,5 +1,7 @@
 package com.woodimension.studio.ui
 
+import com.woodimension.studio.ui.components.RoundBackButton
+import com.woodimension.studio.ui.components.SectionBack
 import androidx.compose.ui.semantics.heading
 import android.content.Intent
 import androidx.activity.compose.BackHandler
@@ -91,6 +93,7 @@ private fun parseDate(text: String): LocalDate? = OrdersRepository.parseIrishDat
 @Composable
 internal fun Header(title: String, onNew: (() -> Unit)?) {
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        SectionBack()
         Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f).semantics { heading() })
         if (onNew != null) FilledTonalButton(onClick = onNew) { Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp)); Text("  New") }
     }
@@ -203,7 +206,7 @@ private fun NewsEditor(vm: NewsViewModel, existing: StudioNews?) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { vm.edit(null) }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back to news") }
+            RoundBackButton(onClick = { vm.edit(null) }, label = "Back to news")
             Text(if (existing == null) "New post" else "Edit post", style = MaterialTheme.typography.headlineSmall)
         }
         OutlinedTextField(title, { title = it }, label = { Text("Title") }, singleLine = true, modifier = Modifier.fillMaxWidth(), enabled = !busy)
@@ -332,7 +335,7 @@ private fun PollEditor(vm: PollsViewModel) {
     var local by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { vm.setCreating(false) }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back to polls") }
+            RoundBackButton(onClick = { vm.setCreating(false) }, label = "Back to polls")
             Text("New poll", style = MaterialTheme.typography.headlineSmall)
         }
         Text("A poll can't be edited once customers can vote, so check it before you create it.", style = MaterialTheme.typography.bodySmall)
@@ -409,7 +412,10 @@ fun CodesScreen(cloud: StudioCloud) {
     var batch by remember { mutableStateOf("") }
     var local by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Passport & codes", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SectionBack()
+            Text("Passport & codes", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        }
         Text("Make certificate codes to print and put with your products. Customers type a code in the app to register that product, and each code works once.", style = MaterialTheme.typography.bodyMedium)
         stats?.let { (total, claimed) -> Text("$total code${if (total == 1) "" else "s"} made · $claimed registered", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Text("Product type", style = MaterialTheme.typography.labelLarge)

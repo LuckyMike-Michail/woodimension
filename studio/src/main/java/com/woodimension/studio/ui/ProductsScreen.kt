@@ -1,5 +1,7 @@
 package com.woodimension.studio.ui
 
+import com.woodimension.studio.ui.components.RoundBackButton
+import com.woodimension.studio.ui.components.SectionBack
 import androidx.compose.ui.semantics.heading
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -151,6 +153,7 @@ private fun ProductList(vm: ProductsViewModel, products: Loadable<List<StudioPro
     val filter by vm.filter.collectAsState()
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 16.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            SectionBack()
             Text("Products", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f).semantics { heading() })
             FilledTonalButton(onClick = { vm.edit("") }) { Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp)); Text("  New") }
         }
@@ -230,7 +233,7 @@ private fun ProductEditor(vm: ProductsViewModel, existing: StudioProduct?) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { vm.edit(null) }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back to products") }
+            RoundBackButton(onClick = { vm.edit(null) }, label = "Back to products")
             Text(if (existing == null) "New product" else "Edit product", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
             existing?.let { AssistChip(onClick = {}, label = { Text(it.status.label) }) }
         }

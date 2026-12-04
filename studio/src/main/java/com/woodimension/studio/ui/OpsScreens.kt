@@ -1,5 +1,7 @@
 package com.woodimension.studio.ui
 
+import com.woodimension.studio.ui.components.RoundBackButton
+import com.woodimension.studio.ui.components.SectionBack
 import com.woodimension.shared.SupportKind
 import kotlinx.coroutines.flow.map
 import androidx.compose.ui.semantics.heading
@@ -47,6 +49,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -213,7 +216,7 @@ private fun ThreadView(vm: SupportViewModel, ticket: StudioTicket?) {
     var reply by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { vm.open(null) }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = if (vm.features) "Back to feature requests" else "Back to support") }
+            RoundBackButton(onClick = { vm.open(null) }, label = if (vm.features) "Back to feature requests" else "Back to support")
             Column(Modifier.weight(1f)) {
                 Text(ticket?.subject ?: "Conversation", style = MaterialTheme.typography.titleLarge)
                 if (ticket != null) Text(ticket.kind.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -249,7 +252,10 @@ private fun ThreadView(vm: SupportViewModel, ticket: StudioTicket?) {
 @Composable
 fun DiagnosticsScreen() {
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Diagnostics", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SectionBack()
+            Text("Diagnostics", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        }
         Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Not collected, by design", style = MaterialTheme.typography.titleMedium)
@@ -285,7 +291,10 @@ fun ConfigScreen(cloud: StudioCloud) {
     val problem by vm.problem.collectAsState()
     val note by vm.note.collectAsState()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Remote config", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SectionBack()
+            Text("Remote config", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        }
         Text("Switches the customer app reads. They only download; nothing is sent about the person. Everything is off until you turn it on.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         when (val f = flags) {
             Loadable.Loading -> Loading("switches")
@@ -393,7 +402,7 @@ private fun LabsEditor(vm: LabsViewModel, existing: StudioLabsProject?) {
     var published by remember(key) { mutableStateOf(existing?.published ?: false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { vm.edit(null) }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back to Labs") }
+            RoundBackButton(onClick = { vm.edit(null) }, label = "Back to Labs")
             Text(if (existing == null) "New project" else "Edit project", style = MaterialTheme.typography.headlineSmall)
         }
         OutlinedTextField(title, { title = it.take(80) }, label = { Text("Title") }, singleLine = true, modifier = Modifier.fillMaxWidth(), enabled = !busy)
@@ -443,7 +452,10 @@ fun ReleasesScreen(cloud: StudioCloud) {
     var min by remember { mutableStateOf("0") }
     var notes by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Releases", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SectionBack()
+            Text("Releases", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        }
         Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Tell customers about a new version", style = MaterialTheme.typography.titleMedium)
@@ -502,7 +514,10 @@ fun MonitorScreen(cloud: StudioCloud) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Cloud monitor", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SectionBack()
+            Text("Cloud monitor", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        }
         Text("Totals about Woodimension's own records, worked out once a day. Nothing here measures what a customer does.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         when (val s = stats) {
             Loadable.Loading -> Loading("stats")
@@ -541,6 +556,33 @@ fun MonitorScreen(cloud: StudioCloud) {
             OutlinedButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://console.firebase.google.com/project/woodimension/usage"))) }) { Text("Firebase usage") }
             OutlinedButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://console.cloud.google.com/billing"))) }) { Text("Billing") }
         }
+    }
+}
+
+/** The Cloud monitor's totals on the Overview (Customise overview). */
+@Composable
+fun MonitorSummary(cloud: StudioCloud, onOpen: () -> Unit) {
+    val vm: MonitorViewModel = viewModel(factory = viewModelFactory { initializer { MonitorViewModel(cloud) } })
+    val stats by vm.stats.collectAsState()
+    val colors = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        when (val s = stats) {
+            Loadable.Loading -> Loading("stats")
+            is Loadable.Failed -> Note("Couldn't load the totals", s.message, error = true)
+            is Loadable.Loaded -> {
+                val st = s.value
+                if (st == null) Note("No totals yet", "They're worked out once a day. Open the Cloud monitor and tap Update now.")
+                else {
+                    fun n(key: String) = (st.counts[key] ?: 0).toString()
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ColorTile(n("supportOpen"), "Open conversations", Icons.Rounded.Forum, Modifier.weight(1f).fillMaxHeight(), colors.secondaryContainer, colors.onSecondaryContainer, OrganicShapes.Flower)
+                        ColorTile(n("productsPublished"), "Products live", Icons.Rounded.Inventory2, Modifier.weight(1f).fillMaxHeight(), colors.primaryContainer, colors.onPrimaryContainer, OrganicShapes.Cookie)
+                    }
+                    Text("Codes registered: ${n("codesRegistered")} of ${n("codesMade")} · News live: ${n("newsPublished")}", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+        TextButton(onClick = onOpen) { Text("Open the Cloud monitor") }
     }
 }
 

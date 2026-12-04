@@ -1,5 +1,7 @@
 package com.woodimension.studio.ui
 
+import com.woodimension.studio.ui.components.RoundBackButton
+import com.woodimension.studio.ui.components.SectionBack
 import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,6 +13,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Construction
@@ -58,7 +71,7 @@ import com.woodimension.studio.ui.theme.ThemeChoice
 
 /** The dashboard. Everything on it is read from the backend; nothing is invented. */
 @Composable
-fun OverviewScreen(viewModel: StudioViewModel, cloud: StudioCloud, onOpen: (StudioSection) -> Unit = {}) {
+fun OverviewScreen(viewModel: StudioViewModel, cloud: StudioCloud, settings: StudioSettings, onOpen: (StudioSection) -> Unit = {}) {
     val counts by viewModel.counts.collectAsState()
     val status by viewModel.status.collectAsState()
     val refreshing by viewModel.refreshing.collectAsState()
@@ -70,46 +83,24 @@ fun OverviewScreen(viewModel: StudioViewModel, cloud: StudioCloud, onOpen: (Stud
 
         BackendCard(status)
 
-        SectionTitle("Orders")
-        when (val c = counts) {
-            Loadable.Loading -> Loading("Loading orders")
-            is Loadable.Failed -> ErrorBox("Couldn't load orders", c.message, onRetry = viewModel::refresh)
-            is Loadable.Loaded -> if (c.value.total == 0L) {
-                EmptyBox("No orders yet", "New manufacturing requests from customers will appear here.")
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ColorTile(c.value.pending.toString(), "Pending requests", Icons.Rounded.Inbox, Modifier.weight(1f).fillMaxHeight(),
-                            colors.primaryContainer, colors.onPrimaryContainer, OrganicShapes.Cookie, onClick = { onOpen(StudioSection.Orders) })
-                        ColorTile(c.value.inProduction.toString(), "In production", Icons.Rounded.Construction, Modifier.weight(1f).fillMaxHeight(),
-                            colors.secondaryContainer, colors.onSecondaryContainer, OrganicShapes.Flower, onClick = { onOpen(StudioSection.Orders) })
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ColorTile(c.value.readyOrShipped.toString(), "Ready or shipped", Icons.Rounded.LocalShipping, Modifier.weight(1f).fillMaxHeight(),
-                            colors.tertiaryContainer, colors.onTertiaryContainer, OrganicShapes.Clover8Leaf, onClick = { onOpen(StudioSection.Orders) })
-                        ColorTile(c.value.completed.toString(), "Completed", Icons.Rounded.TaskAlt, Modifier.weight(1f).fillMaxHeight(),
-                            colors.surfaceVariant, colors.onSurfaceVariant, OrganicShapes.Sunny, onClick = { onOpen(StudioSection.Orders) })
-                    }
-                }
+        var customising by remember { mutableStateOf(false) }
+        OutlinedButton(onClick = { customising = true }, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text("  Customise overview")
+        }
+        if (customising) CustomiseOverviewDialog(settings.overview, onDone = { settings.chooseOverview(it); customising = false }, onDismiss = { customising = false })
+
+        val shown = settings.overview.filter { it.shown }
+        if (shown.isEmpty()) EmptyBox("Nothing on your overview", "Tap Customise overview to choose what appears here.")
+        shown.forEach { setting ->
+            when (setting.card) {
+                OverviewCard.Orders -> OrdersCard(counts, viewModel, onOpen)
+                OverviewCard.Handovers -> HandoversCard(cloud, onOpen)
+                OverviewCard.QuickActions -> QuickActionsCard(onOpen)
+                OverviewCard.Analytics -> { SectionTitle("Analytics"); AnalyticsSummary(cloud) { onOpen(StudioSection.Analytics) } }
+                OverviewCard.Monitor -> { SectionTitle("Cloud monitor"); MonitorSummary(cloud) { onOpen(StudioSection.Monitor) } }
             }
         }
-
-        SectionTitle("Quick actions")
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ActionTile("Products", "Add or publish", Icons.Rounded.Inventory2, OrganicShapes.Cookie, colors.primaryContainer, colors.onPrimaryContainer, Modifier.weight(1f).fillMaxHeight()) { onOpen(StudioSection.Products) }
-                ActionTile("News", "Write a post", Icons.Rounded.Campaign, OrganicShapes.Flower, colors.secondaryContainer, colors.onSecondaryContainer, Modifier.weight(1f).fillMaxHeight()) { onOpen(StudioSection.News) }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ActionTile("Polls", "Ask customers", Icons.Rounded.HowToVote, OrganicShapes.Clover8Leaf, colors.tertiaryContainer, colors.onTertiaryContainer, Modifier.weight(1f).fillMaxHeight()) { onOpen(StudioSection.Polls) }
-                ActionTile("Codes", "Make certificates", Icons.Rounded.QrCode2, OrganicShapes.Sunny, colors.surfaceVariant, colors.onSurfaceVariant, Modifier.weight(1f).fillMaxHeight()) { onOpen(StudioSection.Passport) }
-            }
-        }
-
-        Text(
-            "Diagnostics, support, feedback and usage will appear here as they're built. Until then nothing is shown for them, rather than guessed numbers.",
-            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp),
-        )
 
         Text(
             "Pull the page down to reload it.",
@@ -120,11 +111,105 @@ fun OverviewScreen(viewModel: StudioViewModel, cloud: StudioCloud, onOpen: (Stud
 }
 
 @Composable
+private fun OrdersCard(counts: Loadable<OrderCounts>, viewModel: StudioViewModel, onOpen: (StudioSection) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    SectionTitle("Orders")
+    when (val c = counts) {
+        Loadable.Loading -> Loading("Loading orders")
+        is Loadable.Failed -> ErrorBox("Couldn't load orders", c.message, onRetry = viewModel::refresh)
+        is Loadable.Loaded -> if (c.value.total == 0L) {
+            EmptyBox("No orders yet", "New manufacturing requests from customers will appear here.")
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ColorTile(c.value.pending.toString(), "Pending requests", Icons.Rounded.Inbox, Modifier.weight(1f).fillMaxHeight(),
+                        colors.primaryContainer, colors.onPrimaryContainer, OrganicShapes.Cookie, onClick = { onOpen(StudioSection.Orders) })
+                    ColorTile(c.value.inProduction.toString(), "In production", Icons.Rounded.Construction, Modifier.weight(1f).fillMaxHeight(),
+                        colors.secondaryContainer, colors.onSecondaryContainer, OrganicShapes.Flower, onClick = { onOpen(StudioSection.Orders) })
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ColorTile(c.value.readyOrShipped.toString(), "Ready or shipped", Icons.Rounded.LocalShipping, Modifier.weight(1f).fillMaxHeight(),
+                        colors.tertiaryContainer, colors.onTertiaryContainer, OrganicShapes.Clover8Leaf, onClick = { onOpen(StudioSection.Orders) })
+                    ColorTile(c.value.completed.toString(), "Completed", Icons.Rounded.TaskAlt, Modifier.weight(1f).fillMaxHeight(),
+                        colors.surfaceVariant, colors.onSurfaceVariant, OrganicShapes.Sunny, onClick = { onOpen(StudioSection.Orders) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HandoversCard(cloud: StudioCloud, onOpen: (StudioSection) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    SectionTitle("Handovers")
+    if (!cloud.isAvailable) { EmptyBox("No backend", "Handovers need Woodimension's backend."); return }
+    val repository = remember(cloud) { com.woodimension.studio.data.HandoversRepository(cloud) }
+    val lists by remember(repository) { repository.lists() }.collectAsState(initial = Loadable.Loading)
+    when (val l = lists) {
+        Loadable.Loading -> Loading("Loading handovers")
+        is Loadable.Failed -> EmptyBox("Couldn't load handovers", l.message)
+        is Loadable.Loaded -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ColorTile(l.value.waiting.size.toString(), "Waiting for pickup", Icons.Rounded.QrCodeScanner, Modifier.weight(1f).fillMaxHeight(),
+                colors.primaryContainer, colors.onPrimaryContainer, OrganicShapes.Flower, onClick = { onOpen(StudioSection.Handovers) })
+            ColorTile(l.value.posted.size.toString(), "Posted", Icons.Rounded.LocalShipping, Modifier.weight(1f).fillMaxHeight(),
+                colors.tertiaryContainer, colors.onTertiaryContainer, OrganicShapes.Cookie, onClick = { onOpen(StudioSection.Handovers) })
+        }
+    }
+}
+
+@Composable
+private fun QuickActionsCard(onOpen: (StudioSection) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    SectionTitle("Quick actions")
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ActionTile("Products", "Add or publish", Icons.Rounded.Inventory2, OrganicShapes.Cookie, colors.primaryContainer, colors.onPrimaryContainer, Modifier.weight(1f).fillMaxHeight()) { onOpen(StudioSection.Products) }
+            ActionTile("News", "Write a post", Icons.Rounded.Campaign, OrganicShapes.Flower, colors.secondaryContainer, colors.onSecondaryContainer, Modifier.weight(1f).fillMaxHeight()) { onOpen(StudioSection.News) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ActionTile("Polls", "Ask customers", Icons.Rounded.HowToVote, OrganicShapes.Clover8Leaf, colors.tertiaryContainer, colors.onTertiaryContainer, Modifier.weight(1f).fillMaxHeight()) { onOpen(StudioSection.Polls) }
+            ActionTile("Codes", "Make certificates", Icons.Rounded.QrCode2, OrganicShapes.Sunny, colors.surfaceVariant, colors.onSurfaceVariant, Modifier.weight(1f).fillMaxHeight()) { onOpen(StudioSection.Passport) }
+        }
+    }
+}
+
+/** Choose which cards the Overview shows, and their order. Nothing changes until Done. */
+@Composable
+private fun CustomiseOverviewDialog(current: List<OverviewCardSetting>, onDone: (List<OverviewCardSetting>) -> Unit, onDismiss: () -> Unit) {
+    val draft = remember { current.toMutableStateList() }
+    fun move(i: Int, by: Int) { val j = i + by; if (j in draft.indices) { val x = draft[i]; draft[i] = draft[j]; draft[j] = x } }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
+        title = { Text("Customise overview") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Choose what appears on the Overview, and move cards up or down.", style = MaterialTheme.typography.bodyMedium)
+                draft.forEachIndexed { i, s ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = s.shown, onCheckedChange = { draft[i] = s.copy(shown = it) })
+                        Column(Modifier.weight(1f)) {
+                            Text(s.card.label, style = MaterialTheme.typography.titleSmall)
+                            Text(s.card.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        IconButton(onClick = { move(i, -1) }, enabled = i > 0) { Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Move ${s.card.label} up") }
+                        IconButton(onClick = { move(i, 1) }, enabled = i < draft.lastIndex) { Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Move ${s.card.label} down") }
+                    }
+                }
+                TextButton(onClick = { draft.clear(); draft.addAll(OverviewCard.defaults) }) { Text("Reset to the standard overview") }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onDone(draft.toList()) }) { Text("Done") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+@Composable
 private fun ActionTile(
     title: String, subtitle: String, icon: ImageVector, polygon: androidx.graphics.shapes.RoundedPolygon,
     container: Color, content: Color, modifier: Modifier, onClick: () -> Unit,
 ) {
-    Surface(onClick = onClick, modifier = modifier, shape = MaterialTheme.shapes.extraLarge, color = container, contentColor = content) {
+    Surface(onClick = onClick, modifier = modifier, shape = MaterialTheme.shapes.extraLarge, color = container, contentColor = content, border = com.woodimension.studio.ui.theme.LocalButtonBorder.current) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OrganicBadge(icon, size = 44.dp, polygon = polygon, container = content.copy(alpha = 0.14f), content = content)
             Column {
@@ -198,7 +283,10 @@ private fun ErrorBox(title: String, body: String, onRetry: () -> Unit) {
 @Composable
 fun SectionComingScreen(section: StudioSection) {
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(section.label, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SectionBack()
+            Text(section.label, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        }
         EmptyBox(
             "Not built yet",
             "This area is planned for phase ${section.phase}. Nothing is stored or shown for it yet.",
@@ -218,7 +306,10 @@ fun MoreScreen(
 ) {
     val version = rememberStudioVersion()
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(if (wide) "Settings" else "More", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SectionBack()
+            Text(if (wide) "Settings" else "More", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        }
         SettingsList(onOpenPage)
         if (!wide) {
             SectionTitle("More areas")

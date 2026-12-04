@@ -1,5 +1,7 @@
 package com.woodimension.studio.ui
 
+import com.woodimension.studio.ui.components.RoundBackButton
+import com.woodimension.studio.ui.components.SectionBack
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -36,6 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -137,7 +140,10 @@ fun AnalyticsScreen(cloud: StudioCloud) {
     val problem by vm.problem.collectAsState()
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Analytics", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SectionBack()
+            Text("Analytics", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        }
         Text(
             "Trends from Woodimension's own orders: when requests came in, when they were finished, and which products are asked for. " +
                 "Nothing here tracks what a customer does, and nobody is named.",
@@ -160,6 +166,34 @@ fun AnalyticsScreen(cloud: StudioCloud) {
             else Icon(Icons.Rounded.Autorenew, contentDescription = null, modifier = Modifier.size(18.dp))
             Text("  Update now")
         }
+    }
+}
+
+/** Analytics on the Overview (Customise overview): the two finishing times and the weekly chart. */
+@Composable
+fun AnalyticsSummary(cloud: StudioCloud, onOpen: () -> Unit) {
+    val vm: AnalyticsViewModel = viewModel(factory = viewModelFactory { initializer { AnalyticsViewModel(cloud) } })
+    val trends by vm.trends.collectAsState()
+    val colors = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        when (val t = trends) {
+            Loadable.Loading -> Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.Center) {
+                CircularProgressIndicator(Modifier.semantics { contentDescription = "Loading trends" })
+            }
+            is Loadable.Failed -> Note("Couldn't load the trends", t.message, error = true)
+            is Loadable.Loaded -> {
+                val tr = t.value
+                if (tr == null) Note("No trends yet", "They're worked out once a day. Open Analytics and tap Update now to see them straight away.")
+                else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ColorTile(daysText(tr.averageDays), "Average time to finish", Icons.Rounded.Timer, Modifier.weight(1f).fillMaxHeight(), colors.primaryContainer, colors.onPrimaryContainer, OrganicShapes.Cookie)
+                        ColorTile(daysText(tr.medianDays), "Typical (median)", Icons.Rounded.Schedule, Modifier.weight(1f).fillMaxHeight(), colors.secondaryContainer, colors.onSecondaryContainer, OrganicShapes.Flower)
+                    }
+                    WeeklyChart(tr.weeks)
+                }
+            }
+        }
+        TextButton(onClick = onOpen) { Text("Open Analytics") }
     }
 }
 
@@ -338,7 +372,10 @@ fun SecurityScreen(cloud: StudioCloud) {
     val actions by vm.actions.collectAsState()
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Security", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SectionBack()
+            Text("Security", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        }
         Text("Who has staff access, whether this phone passes App Check, and the latest staff actions.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
 
         SectionTitle("Staff accounts")

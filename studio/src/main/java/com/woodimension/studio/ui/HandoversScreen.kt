@@ -1,5 +1,7 @@
 package com.woodimension.studio.ui
 
+import com.woodimension.studio.ui.components.RoundBackButton
+import com.woodimension.studio.ui.components.SectionBack
 import android.app.Activity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -120,7 +122,10 @@ fun HandoversScreen(cloud: StudioCloud) {
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Handovers", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SectionBack()
+            Text("Handovers", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        }
         Text(
             "When a customer collects in person, scan the pickup code on their phone or watch, check the piece with them, then hand it over.",
             style = MaterialTheme.typography.bodyMedium,
@@ -191,10 +196,11 @@ private fun HandoverCheck(found: HandoverLookup.Found, repository: HandoversRepo
     var working by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    androidx.activity.compose.BackHandler(enabled = !working, onBack = onBack)
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack, enabled = !working) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back to handovers") }
+            RoundBackButton(onClick = onBack, label = "Back to handovers", enabled = !working)
             Column(Modifier.weight(1f)) {
                 Text("Check with the customer", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
                 Text(order.reference, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

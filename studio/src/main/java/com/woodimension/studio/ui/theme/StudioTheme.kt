@@ -24,6 +24,9 @@ val LocalReducedMotion = staticCompositionLocalOf { false }
 
 // Woodimension's warm palette, the same tones as the customer app (app/.../designsystem/theme/Color.kt).
 // TODO: move the shared palette into :shared once the customer app's theme is split out.
+internal val StudioLightScheme: ColorScheme get() = Light
+internal val StudioDarkScheme: ColorScheme get() = Dark
+
 private val Light: ColorScheme = lightColorScheme(
     primary = Color(0xFF9E5330), onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFFFDBCA), onPrimaryContainer = Color(0xFF3A1704),
@@ -74,7 +77,15 @@ enum class ThemeChoice(val label: String) { System("System"), Light("Light"), Da
 @Composable
 fun StudioTheme(
     themeChoice: ThemeChoice = ThemeChoice.System,
-    dynamicColour: Boolean = false,
+    colorTheme: StudioColorTheme = StudioColorTheme.Woodimension,
+    customMain: Color = Color(DEFAULT_CUSTOM_MAIN),
+    customAccent: Color = Color(DEFAULT_CUSTOM_ACCENT),
+    highContrast: Boolean = false,
+    highlightLevel: Int = 2,
+    /** -1 for no button borders, otherwise an index into [ButtonBorderWidths]. */
+    buttonBorder: Int = -1,
+    haptics: Boolean = true,
+    pillLabels: PillLabels = PillLabels.Brief,
     reducedMotion: Boolean = false,
     pureBlack: Boolean = false,
     textSize: TextSize = TextSize.Default,
@@ -90,19 +101,23 @@ fun StudioTheme(
         ThemeChoice.Dark -> true
     }
     val context = LocalContext.current
-    val scheme = when {
-        dynamicColour && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        dark -> Dark
-        else -> Light
-    }
-    val finalScheme = if (dark && pureBlack) scheme.toPureBlack() else scheme
+    val theme = if (colorTheme.available) colorTheme else StudioColorTheme.Woodimension
+    val scheme = remember(theme, dark, customMain, customAccent, context) { studioSchemeFor(theme, dark, customMain, customAccent, context, Light, Dark) }
+    val contrasted = if (highContrast) scheme.withHighContrast() else scheme
+    val blackened = if (dark && pureBlack) contrasted.toPureBlack() else contrasted
+    // Highlight strength tints cards and the pill with the accent, for every theme but Woodimension's own (unless pure black).
+    val accented = theme != StudioColorTheme.Woodimension || (dark && pureBlack)
+    val finalScheme = if (accented) blackened.withAccentContainers(dark, highlightLevel) else blackened
+    val borderColor = if (accented) finalScheme.primary.copy(alpha = 0.7f) else finalScheme.outline
+    val border = remember(buttonBorder, borderColor) { ButtonBorderWidths.getOrNull(buttonBorder)?.let { androidx.compose.foundation.BorderStroke(it, borderColor) } }
     val density = LocalDensity.current
     val scaledDensity = remember(density, textSize) { Density(density.density, density.fontScale * textSize.factor) }
     val typography = studioTypography(rememberStudioFontFamily(font), boldText)
     CompositionLocalProvider(
         LocalReducedMotion provides reducedMotion, LocalDensity provides scaledDensity,
         LocalPageTransition provides pageTransition, LocalAnimationStrength provides animationStrength,
+        LocalButtonBorder provides border, LocalPillLabels provides pillLabels,
+        *(if (haptics) emptyArray() else arrayOf(androidx.compose.ui.platform.LocalHapticFeedback provides NoHaptics)),
     ) {
         MaterialTheme(
             colorScheme = finalScheme,
@@ -113,3 +128,9 @@ fun StudioTheme(
         )
     }
 }
+
+/** Haptics that do nothing (Appearance › Haptic feedback off). */
+private object NoHaptics : androidx.compose.ui.hapticfeedback.HapticFeedback {
+    override fun performHapticFeedback(hapticFeedbackType: androidx.compose.ui.hapticfeedback.HapticFeedbackType) = Unit
+}
+

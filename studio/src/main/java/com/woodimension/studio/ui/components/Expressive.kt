@@ -165,9 +165,9 @@ fun ColorTile(
         }
     }
     if (onClick != null) {
-        Surface(onClick = onClick, modifier = modifier, shape = MaterialTheme.shapes.extraLarge, color = container, contentColor = content, content = body)
+        Surface(onClick = onClick, modifier = modifier, shape = MaterialTheme.shapes.extraLarge, color = container, contentColor = content, border = com.woodimension.studio.ui.theme.LocalButtonBorder.current, content = body)
     } else {
-        Surface(modifier = modifier, shape = MaterialTheme.shapes.extraLarge, color = container, contentColor = content, content = body)
+        Surface(modifier = modifier, shape = MaterialTheme.shapes.extraLarge, color = container, contentColor = content, border = com.woodimension.studio.ui.theme.LocalButtonBorder.current, content = body)
     }
 }
 
@@ -218,8 +218,15 @@ fun FloatingPill(
     val strength = LocalAnimationStrength.current
     val reduced = LocalReducedMotion.current
     // The chosen tab shows its name for a moment when you arrive, then the name melts away (phone pill).
-    var labelOn by remember { mutableStateOf(true) }
-    LaunchedEffect(selectedIndex) { labelOn = true; delay(1600); labelOn = false }
+    val labels = com.woodimension.studio.ui.theme.LocalPillLabels.current
+    var labelOn by remember { mutableStateOf(labels != com.woodimension.studio.ui.theme.PillLabels.Never) }
+    LaunchedEffect(selectedIndex, labels) {
+        when (labels) {
+            com.woodimension.studio.ui.theme.PillLabels.Always -> labelOn = true
+            com.woodimension.studio.ui.theme.PillLabels.Never -> labelOn = false
+            com.woodimension.studio.ui.theme.PillLabels.Brief -> { labelOn = true; delay(1600); labelOn = false }
+        }
+    }
     val labelSpec: FiniteAnimationSpec<IntSize> = if (reduced) tween(120) else spring(
         dampingRatio = AnimationStrength.damped(strength, Jelly.CapsuleDamping), stiffness = AnimationStrength.stiffer(strength, Jelly.CapsuleStiffness),
     )
@@ -267,7 +274,7 @@ fun FloatingPill(
 
     Box(modifier) {
         Surface(
-            shape = shape, color = colors.surfaceContainerHigh, tonalElevation = 3.dp,
+            shape = shape, color = colors.surfaceContainerHigh, tonalElevation = 3.dp, border = com.woodimension.studio.ui.theme.LocalButtonBorder.current,
             modifier = Modifier.shadow(10.dp, shape, ambientColor = colors.primary.copy(alpha = 0.25f), spotColor = colors.primary.copy(alpha = 0.25f)),
         ) {
             Box(if (vertical) Modifier.padding(8.dp) else Modifier.padding(horizontal = 6.dp, vertical = 8.dp)) {
@@ -397,8 +404,8 @@ fun ListCard(
         }
     }
     if (onClick != null) {
-        Surface(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = container, contentColor = onContainer, content = body)
+        Surface(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = container, contentColor = onContainer, border = com.woodimension.studio.ui.theme.LocalButtonBorder.current, content = body)
     } else {
-        Surface(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = container, contentColor = onContainer, content = body)
+        Surface(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = container, contentColor = onContainer, border = com.woodimension.studio.ui.theme.LocalButtonBorder.current, content = body)
     }
 }

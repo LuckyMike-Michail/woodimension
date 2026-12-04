@@ -27,7 +27,14 @@ class MainActivity : ComponentActivity() {
             val systemAnimationsOff = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
             StudioTheme(
                 themeChoice = app.settings.theme,
-                dynamicColour = app.settings.dynamicColour,
+                colorTheme = app.settings.colorTheme,
+                customMain = androidx.compose.ui.graphics.Color(app.settings.customMain),
+                customAccent = androidx.compose.ui.graphics.Color(app.settings.customAccent),
+                highContrast = app.settings.highContrast,
+                highlightLevel = app.settings.highlightLevel,
+                buttonBorder = app.settings.buttonBorder,
+                haptics = app.settings.haptics,
+                pillLabels = app.settings.pillLabels,
                 reducedMotion = app.settings.reduceMotion || app.settings.performance == StudioPerformance.Performance || systemAnimationsOff,
                 pureBlack = app.settings.pureBlack,
                 textSize = app.settings.textSize,
