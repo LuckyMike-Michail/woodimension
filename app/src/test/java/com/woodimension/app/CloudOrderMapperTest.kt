@@ -103,4 +103,13 @@ class CloudOrderMapperTest {
         assertEquals(original.wood, roundTrip.wood)
         assertEquals(original.shape, roundTrip.shape)
     }
+
+    @Test
+    fun yourOwnCancelNoteIsNotShownAsAMessageFromWoodimension() {
+        val at = java.time.Instant.parse("2026-12-01T10:00:00Z")
+        val mine = com.woodimension.app.data.model.ProductionEvent(null, com.woodimension.app.data.model.OrderIssue.Cancelled, at, CloudOrderMapper.CUSTOMER_CANCEL_NOTE)
+        val theirs = com.woodimension.app.data.model.ProductionEvent(com.woodimension.app.data.model.OrderStage.UnderReview, null, at, "We are checking the grain.")
+        assertEquals("", CloudOrderMapper.order("WDO-AB12-CD34", data("cancelled"), listOf(mine), toInstant)!!.message)
+        assertEquals("We are checking the grain.", CloudOrderMapper.order("WDO-AB12-CD34", data("cancelled"), listOf(theirs, mine), toInstant)!!.message)
+    }
 }

@@ -119,7 +119,9 @@ Document ids and fields are validated by `firestore.rules`. "Server" means Cloud
 | `orderEvents` | Owner (only `visibility == customer`), staff | Server | The customer-visible timeline |
 | `orderNotes` | Staff only | Server | Private manufacturing notes |
 | `collections` | Owner, staff | Server | Registered products; written by the redeem function (Phase 3) |
-| `redemptionCodes` | Staff | Server | Hashed codes; atomic redemption (Phase 3) |
+| `redemptionCodes` | Staff | Server | Hashed codes; atomic redemption (Phase 3). Each has a public `serial` (section 19); a gifted code is retired (`redeemedBy: "gifted"`, `giftedTo`) |
+| `gifts/{giftCode}` | Staff | Server (`offerGift`, `giftStatus`, `cancelGift`, `receiveGift`) | One-time gift codes `WDG-XXXX-XXXX`: `codeHash`, `fromUid`, `status`, `expiresAt`, then `toUid`. No app reads them (section 19) |
+| `serialCounters/{year}-{XX}` | Nobody | Server | `last`: the last serial number given for that year and product type. Never reset or deleted |
 | `achievements`, `featureFlags`, `appReleases`, `polls` | Anyone | Staff | |
 | `pollVotes/{pollId}_{uid}` | The voter | The voter, once | One vote per customer per poll: the id makes a second vote a refused re-create; not editable or deletable |
 | `diagnostics` | Staff | Create: signed-in user with `consent`; staff update `status` and `adminNote` only | Allowlist of fields; **no** IMEI, serial, location, contacts, clipboard, tokens or advertising id |
@@ -409,3 +411,44 @@ Enable it in Google Cloud console, confirm Studio > Security says "passes App Ch
 `functions/.env.woodimension` sets `ENFORCE_STAFF_APP_CHECK=true` and the five staff functions were redeployed. Probe:
 a staff call without App Check gets `UNAUTHENTICATED` before any code runs; customer calls are unchanged. To undo:
 set it to `false` and redeploy those functions. A new or reset Studio phone must have its token registered first.
+
+## 19. Gifting and serial numbers (3–4 Dec 2026)
+
+**Serial numbers.** Every certificate code has a public serial, `WDS-<year>-<XX>-<NNNNN>` (e.g. `WDS-2026-BK-00001`):
+the year the code was made (or, for older codes, the year it got its serial), the product-type letters and a running
+number per year and type, kept in `serialCounters` (server only, transaction-safe). The serial is public: it's printed
+beside the private code, shown on the passport and written to NFC tags (`woodimension://passport/<serial>`). It proves
+nothing on its own; only the private code registers a piece.
+- `adminCreateCodes` returns `{ codes, serials }` (`serials[i]` belongs to `codes[i]`); Studio > Passport & codes shows
+  and shares both.
+- `redeemCode` returns `serial`. A code made before serials existed is given one the first time it's registered (or
+  asked about by its owner), inside the same transaction.
+- The customer app reads it (`CloudCommunityMapper.certificate`). Pieces it verified before serials existed are asked
+  about once at start-up, three at a time (so the 10-an-hour registration limit is never used up).
+
+**Gifting** (`functions/src/gifts.ts`, live since 3 Dec 2026). A registered piece moves to someone else:
+1. `offerGift({ code })`: the giver's app sends the piece's **private code once** (as at registration). The server
+   checks by its hash that the caller owns it (`permission-denied` otherwise, without saying whether the code exists),
+   and returns a one-time gift code valid for 14 days (`GIFT_DAYS`). An open code for the same piece is returned again.
+2. `receiveGift({ giftCode })`: in one transaction the gift is used up, a **new** certificate code is made for the new
+   owner (same product, same serial, `giftedFrom`), the giver's code is retired (`redeemedBy: "gifted"`, so it answers
+   "already registered" to anyone), and the `collections` entry moves. Answers: `valid` (+ the new code and the piece),
+   `own_gift`, `accepted`, `cancelled`, `expired` or `unknown`. Wrong guesses share the registration limit.
+3. `giftStatus` / `cancelGift({ giftCode })`: the giver only (`not-found` for anyone else).
+
+Nothing new is stored about either person: guest ids, the code hash and dates. Gift documents are closed to every app
+(staff can read them). Tests: `tests/functions.test.ts` ("gifts", "registration codes") and `tests/rules.test.ts`.
+The demo build uses `DemoTransferService` (sample code `WDG-GJFT-XMAS`, "pretend the other person accepted").
+
+**Live test (4 Dec 2026).** Owner's code `WD-BK-RBAF` registered on one emulator (release build), gifted as
+`WDG-ZBMY-9DKT` to another, received there ("Verified"), giver's collection emptied, old code refused afterwards. The
+test's records (gift, both codes, collection entry, attempt counters, push addresses, two anonymous accounts) were then
+deleted with the CLI account; `serialCounters/2026-BK` was kept so serials never repeat.
+
+**Deleting test data later.** Firestore documents can be removed from the Firebase console, or with the signed-in CLI
+(`npx firebase firestore:delete <path> --project woodimension`). Anonymous accounts: Firebase console > Authentication
+> Users. Never delete `serialCounters`.
+
+**Customer cancel note.** A customer's own cancel writes "Cancelled by you." on the order's timeline (server, app and
+web). The apps show it in the timeline only, never in the "Message from Woodimension" box
+(`CloudOrderMapper.CUSTOMER_CANCEL_NOTE`, web `CUSTOMER_CANCEL_NOTE`).

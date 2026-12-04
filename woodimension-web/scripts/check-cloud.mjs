@@ -57,7 +57,7 @@ test('waiting for the customer is "changes requested", under review', () => {
   assert.equal(o.issue, 'changes_requested')
 })
 
-test('a cancelled order keeps the stage it had reached and says who cancelled it', () => {
+test('a cancelled order keeps the stage it had reached; your own cancel note stays on the timeline, not as a message from Woodimension', () => {
   const events = [
     eventFromWire({ status: 'submitted', at }, toDate),
     eventFromWire({ status: 'under_review', at }, toDate),
@@ -66,8 +66,12 @@ test('a cancelled order keeps the stage it had reached and says who cancelled it
   const o = orderFromWire('x', data('cancelled'), events, toDate, normalize)
   assert.equal(o.issue, 'cancelled')
   assert.equal(o.stage, 1)
-  assert.equal(o.message, 'Cancelled by you.')
+  assert.equal(o.message, undefined)
+  assert.equal(events[2].message, 'Cancelled by you.')
   assert.equal(o.canCancel, false)
+  // A real message from Woodimension before the cancel is still shown.
+  const withNote = [events[0], eventFromWire({ status: 'under_review', message: 'We are checking the grain.', at }, toDate), events[2]]
+  assert.equal(orderFromWire('x', data('cancelled'), withNote, toDate, normalize).message, 'We are checking the grain.')
 })
 
 test('a shipped order says it is on its way, with its tracking reference', () => {

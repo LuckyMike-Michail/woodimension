@@ -10,6 +10,9 @@ import type { Design } from '../data/design'
 import type { IssueId, OrderEvent, OrderView } from '../data/orders'
 import type { Category, Product } from '../data/catalogue'
 
+/** What a customer's own cancel writes on the timeline (app, website and server all use these words). */
+export const CUSTOMER_CANCEL_NOTE = 'Cancelled by you.'
+
 /** A backend status as the web shows it: an index into STAGES, and sometimes an issue on top of it. */
 export interface Shown { stage?: number; issue?: IssueId }
 
@@ -93,7 +96,8 @@ export function orderFromWire(
   // Declined or cancelled: the stage it had reached when it ended.
   const stage = s.stage ?? [...events].reverse().find((e) => e.stage !== undefined && !e.issue)?.stage ?? 0
   const tracking = typeof data.trackingReference === 'string' && data.trackingReference.trim() ? `Tracking reference: ${data.trackingReference}.` : ''
-  const latest = [...events].reverse().find((e) => e.message)?.message ?? (typeof data.message === 'string' ? data.message : '')
+  // Only Woodimension's own words: the note a customer's cancel leaves on the timeline isn't a message from them.
+  const latest = [...events].reverse().find((e) => e.message && e.message !== CUSTOMER_CANCEL_NOTE)?.message ?? (typeof data.message === 'string' ? data.message : '')
   const message = [latest, data.status === 'shipped' ? 'Your piece is on its way.' : '', tracking].filter(Boolean).join(' ')
   const estimated = typeof data.estimatedCollection === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.estimatedCollection)
     ? new Date(`${data.estimatedCollection}T12:00:00`) : undefined

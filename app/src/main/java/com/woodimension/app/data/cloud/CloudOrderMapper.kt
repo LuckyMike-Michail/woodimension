@@ -18,6 +18,9 @@ import java.time.LocalDate
  * makes the order unreadable rather than guessed.
  */
 object CloudOrderMapper {
+    /** What a customer's own cancel writes on the timeline (app, website and server all use these words). */
+    const val CUSTOMER_CANCEL_NOTE = "Cancelled by you."
+
 
     /** A backend status as the app shows it: a stage, and sometimes an issue on top of it. */
     data class Shown(val stage: OrderStage?, val issue: OrderIssue?)
@@ -67,7 +70,9 @@ object CloudOrderMapper {
         val stage = shown.stage ?: events.lastOrNull { it.stage != null && it.issue == null }?.stage ?: OrderStage.Submitted
         val shippedNote = if (data["status"] == "shipped") "Your piece is on its way." else ""
         val tracking = (data["trackingReference"] as? String)?.takeIf { it.isNotBlank() }?.let { "Tracking reference: $it." }.orEmpty()
-        val latestMessage = events.lastOrNull { it.message.isNotBlank() }?.message ?: (data["message"] as? String).orEmpty()
+        // Only Woodimension's own words: the note a customer's cancel leaves on the timeline isn't a message from them.
+        val latestMessage = events.lastOrNull { it.message.isNotBlank() && it.message != CUSTOMER_CANCEL_NOTE }?.message
+            ?: (data["message"] as? String).orEmpty()
         return Order(
             reference = (data["reference"] as? String) ?: id,
             designId = null,
