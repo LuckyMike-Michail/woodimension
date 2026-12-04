@@ -143,10 +143,14 @@ fun OverviewScreen(viewModel: StudioViewModel, cloud: StudioCloud, settings: Stu
             }
         }
         // At the very end: the small "+" pill that adds a widget.
+        val reducedMotion = com.woodimension.studio.ui.theme.LocalReducedMotion.current
+        val plusSpec = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntSize>(if (reducedMotion) 0 else 1000, easing = androidx.compose.animation.core.EaseInOutCubic)
+        val plusFade = androidx.compose.animation.core.tween<Float>(if (reducedMotion) 0 else 1000, easing = androidx.compose.animation.core.EaseInOutCubic)
         androidx.compose.animation.AnimatedVisibility(
             visible = editing, modifier = Modifier.fillMaxWidth(),
-            enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.6f),
-            exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.scaleOut(targetScale = 0.6f),
+            // Grows in height as it appears, like the widgets' edit buttons, so nothing jumps.
+            enter = androidx.compose.animation.expandVertically(plusSpec) + androidx.compose.animation.fadeIn(plusFade) + androidx.compose.animation.scaleIn(plusFade, initialScale = 0.6f),
+            exit = androidx.compose.animation.shrinkVertically(plusSpec) + androidx.compose.animation.fadeOut(plusFade) + androidx.compose.animation.scaleOut(plusFade, targetScale = 0.6f),
         ) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 FilledTonalButton(onClick = { adding = true }, shape = androidx.compose.foundation.shape.CircleShape,
@@ -249,7 +253,7 @@ private fun EditableWidget(
     val reduced = com.woodimension.studio.ui.theme.LocalReducedMotion.current
     val progress by androidx.compose.animation.core.animateFloatAsState(
         if (editing) 1f else 0f,
-        androidx.compose.animation.core.tween(if (reduced) 0 else 1000, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        androidx.compose.animation.core.tween(if (reduced) 0 else 1000, easing = androidx.compose.animation.core.EaseInOutCubic),
         label = "editWidget",
     )
     val colors = MaterialTheme.colorScheme
@@ -261,7 +265,13 @@ private fun EditableWidget(
             .background(colors.primaryContainer.copy(alpha = 0.18f * progress), shape)
             .padding((14 * progress).dp),
     ) {
-        if (progress > 0f) {
+        // The edit buttons grow in over the same second, so everything below glides down instead of jumping.
+        val duration = if (reduced) 0 else 1000
+        androidx.compose.animation.AnimatedVisibility(
+            visible = editing,
+            enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(duration, easing = androidx.compose.animation.core.EaseInOutCubic), expandFrom = Alignment.Top),
+            exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(duration, easing = androidx.compose.animation.core.EaseInOutCubic), shrinkTowards = Alignment.Top),
+        ) {
             Row(Modifier.fillMaxWidth().graphicsLayer { alpha = progress }, verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.DragIndicator, contentDescription = null, tint = colors.primary, modifier = Modifier.semantics { contentDescription = "$label widget" })
                 Spacer(Modifier.weight(1f))
