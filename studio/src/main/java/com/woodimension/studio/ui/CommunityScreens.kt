@@ -47,6 +47,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -411,11 +412,15 @@ fun CodesScreen(cloud: StudioCloud) {
     var name by remember { mutableStateOf("") }
     var batch by remember { mutableStateOf("") }
     var local by remember { mutableStateOf<String?>(null) }
+    var tab by rememberSaveable { mutableStateOf(CodesTab.Make) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionBack()
             Text("Passport & codes", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
         }
+        CodesTabs(tab) { tab = it }
+        if (tab == CodesTab.Find) { FindPieceTab(cloud); return@Column }
+        if (tab == CodesTab.Gifts) { GiftsTab(cloud); return@Column }
         Text("Make certificate codes to print and put with your products. Customers type a code in the app to register that product, and each code works once.", style = MaterialTheme.typography.bodyMedium)
         stats?.let { (total, claimed) -> Text("$total code${if (total == 1) "" else "s"} made · $claimed registered", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Text("Product type", style = MaterialTheme.typography.labelLarge)

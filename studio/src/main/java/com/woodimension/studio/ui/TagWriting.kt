@@ -1,5 +1,8 @@
 package com.woodimension.studio.ui
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.clickable
 import android.app.Activity
 import android.content.Intent
 import android.provider.Settings
@@ -44,7 +47,7 @@ import java.time.Year
  * public serial (as a passport link), never the private registration code.
  */
 @Composable
-internal fun PassportTagSection() {
+internal fun PassportTagSection(initialSerial: String? = null) {
     val context = LocalContext.current
     val hasNfc = remember(context) { PassportTagWriter.state(context) != PassportTagWriter.NfcState.Missing }
     var open by remember { mutableStateOf(false) }
@@ -62,14 +65,15 @@ internal fun PassportTagSection() {
             Text("This phone has no NFC, so it can't write tags.", style = MaterialTheme.typography.bodyMedium)
         }
     }
-    if (open) StudioWriteTagDialog(onDismiss = { open = false })
+    if (open) StudioWriteTagDialog(initialSerial, onDismiss = { open = false })
 }
 
 @Composable
-private fun StudioWriteTagDialog(onDismiss: () -> Unit) {
+private fun StudioWriteTagDialog(initialSerial: String?, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val activity = context as? Activity
-    var serial by remember { mutableStateOf("WDS-${Year.now().value}-") }
+    var serial by remember { mutableStateOf(initialSerial ?: "WDS-${Year.now().value}-") }
+    var choosing by remember { mutableStateOf(false) }
     var lock by remember { mutableStateOf(false) }
     var waiting by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<PassportTagWriter.Result?>(null) }
@@ -107,6 +111,9 @@ private fun StudioWriteTagDialog(onDismiss: () -> Unit) {
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
                             modifier = Modifier.fillMaxWidth(),
                         )
+                        // Pick the serial instead of typing it: the latest codes Woodimension made.
+                        TextButton(onClick = { choosing = !choosing }) { Text(if (choosing) "Hide recent codes" else "Choose from recent codes") }
+                        if (choosing) RecentSerials { picked -> serial = picked; choosing = false; result = null }
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = lock, role = Role.Checkbox, onValueChange = { lock = it }),
                             verticalAlignment = Alignment.CenterVertically,
@@ -129,3 +136,36 @@ private fun StudioWriteTagDialog(onDismiss: () -> Unit) {
         dismissButton = { TextButton(onClick = { waiting = false; onDismiss() }) { Text(if (result is PassportTagWriter.Result.Written) "Done" else "Cancel") } },
     )
 }
+
+/** The latest codes' serials, newest first, to tap instead of typing (unregistered ones first: they're the ones to tag). */
+@Composable
+private fun RecentSerials(onPick: (String) -> Unit) {
+    val context = LocalContext.current
+    val cloud = remember(context) { (context.applicationContext as com.woodimension.studio.StudioApplication).cloud }
+    if (!cloud.isAvailable) { Text("No backend is set up in this build."); return }
+    val repository = remember(cloud) { com.woodimension.studio.data.PiecesRepository(cloud) }
+    val recent by remember(repository) { repository.recent(30) }.collectAsState(initial = com.woodimension.studio.data.Loadable.Loading)
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().heightIn(max = 220.dp)) {
+        when (val r = recent) {
+            com.woodimension.studio.data.Loadable.Loading -> CircularProgressIndicator(Modifier.size(24.dp))
+            is com.woodimension.studio.data.Loadable.Failed -> Text(r.message, color = MaterialTheme.colorScheme.error)
+            is com.woodimension.studio.data.Loadable.Loaded -> {
+                val pieces = r.value.sortedBy { it.owner !is com.woodimension.studio.data.PieceOwner.NotRegistered }
+                if (pieces.isEmpty()) Text("No codes yet.")
+                else androidx.compose.foundation.lazy.LazyColumn {
+                    items(pieces.size) { i ->
+                        val p = pieces[i]
+                        Column(Modifier.fillMaxWidth().clickable { onPick(p.serial) }.padding(vertical = 8.dp)) {
+                            Text(p.serial, style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                p.title + if (p.owner is com.woodimension.studio.data.PieceOwner.NotRegistered) " · not registered yet" else " · registered",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
