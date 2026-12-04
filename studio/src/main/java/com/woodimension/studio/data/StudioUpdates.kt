@@ -120,6 +120,15 @@ data class StudioReleaseNotes(val version: String, val date: String, val summary
 
 val StudioReleaseHistory = listOf(
     StudioReleaseNotes(
+        "0.6.0", "2026-12-04", "Back that stays in Studio, a customisable Overview, and the customer app's appearance options.",
+        listOf(
+            StudioChange("Back stays in Studio", "Back goes to the screen before instead of closing Studio (which asked for your fingerprint again). On the Overview, Back once shows \"Press back again to close Studio\". Every screen has a round back button beside its title."),
+            StudioChange("Customise your Overview", "Tap Customise overview (the pen) under the backend banner: the widgets zoom out with a border in your theme's colour, and you can move them up or down or remove them. The + at the end adds widgets, each shown with a little picture: Orders, Handovers, Quick actions, Analytics and Cloud monitor."),
+            StudioChange("More appearance options", "Colour themes (Woodimension, Wallpaper, Forest, Ocean, Lavender, Rose, Honey, Slate and your own Custom colours), highlight strength, when the pill shows tab names, button borders, haptic feedback and high contrast. Dynamic colours is now the Wallpaper theme."),
+            StudioChange("Fixed", "Text size and page transitions are a 2x2 grid, so Larger is no longer squeezed letter by letter."),
+        ),
+    ),
+    StudioReleaseNotes(
         "0.5.0", "2026-12-04", "Handovers: scan the pickup code and check the piece with the customer.",
         listOf(
             StudioChange("Handovers", "A new Handovers screen lists orders waiting for pickup, posted orders and recent pickups. Scan the customer's pickup code (on their phone or watch), check the product and engraving with them, tick that they confirmed it, then hand it over. The server checks the code and that it's handed over only once."),
