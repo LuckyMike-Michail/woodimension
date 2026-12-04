@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The demo watch app's own name, so it can't be mistaken for the real one. -->
+<resources>
+    <string name="app_name">Woodimension Demo</string>
+    <string name="tile_label">Woodimension Demo order</string>
+</resources>
