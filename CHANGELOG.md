@@ -3,6 +3,20 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.8.2
+
+A small fix.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Cancelling a request no longer shows "Cancelled by you." as a message from Woodimension
+```
+
+### Fixed
+
+- **Your own cancel:** "Cancelled by you." stays on the order's timeline but is no longer shown in the "Message from Woodimension" box. An earlier real message from Woodimension still shows. (Also on the website.)
+
 ## 0.8.1
 
 Fixes found by a live gifting test.

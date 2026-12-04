@@ -28,6 +28,12 @@ const RELEASES: Release[] = [
         ],
       },
       {
+        title: 'Fixed',
+        changes: [
+          { icon: 'orders', tone: 'beige', title: 'Your own cancel', detail: 'When you cancel a request, "Cancelled by you." now stays on its timeline instead of showing as a message from Woodimension.' },
+        ],
+      },
+      {
         title: 'Changed',
         changes: [
           { icon: 'sparkle', tone: 'forest', title: 'A new icon and logo', detail: 'Woodimension’s new wooden W is the site’s icon (in the browser tab, on your home screen and when installed), and the header says “Craft with imagination”. Links to the site now show the new logo.' },

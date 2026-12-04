@@ -114,6 +114,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("0.8.2", Changes082),
         Release("0.8.1", Changes081),
         Release("0.8.0", Changes080),
         Release("0.7.0", Changes070),
@@ -138,6 +139,16 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes082 = listOf(
+    ChangeSection(
+        "Fixed",
+        listOf(
+            Change(Icons.Rounded.Edit, IconTone.Peach, "Your own cancel",
+                "When you cancel a request, \"Cancelled by you.\" now stays on its timeline instead of showing as a message from Woodimension."),
+        ),
+    ),
+)
 
 private val Changes081 = listOf(
     ChangeSection(
