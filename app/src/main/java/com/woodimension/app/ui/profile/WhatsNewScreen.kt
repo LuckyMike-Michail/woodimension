@@ -1,5 +1,6 @@
 package com.woodimension.app.ui.profile
 
+import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.rounded.ViewInAr
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Euro
@@ -116,6 +117,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("0.13.0", Changes0130),
         Release("0.12.0", Changes0120),
         Release("0.11.0", Changes0110),
         Release("0.10.0", Changes0100),
@@ -146,6 +148,20 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes0130 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.Animation, IconTone.Peach, "A new Animations screen",
+                "Profile › Appearance › Animations shows every navigation bar animation and page transition, each playing a demo of itself. Tap one to use it."),
+            Change(Icons.Rounded.CallToAction, IconTone.Teal, "Liquid, Hop and Magnet",
+                "Three new ways for the navigation bar to move: a capsule that flows like a drop, one that hops to the new tab, and one you can flick along the bar into place with a magnet."),
+            Change(Icons.Rounded.ViewCarousel, IconTone.Blue, "Card swipe, Depth stack, Expand and Living",
+                "Four new page transitions: a deck of cards you pull off sideways, screens that stack, screens that grow from where you tapped, and springy pages that build in. They follow your finger when you swipe back."),
+        ),
+    ),
+)
 
 private val Changes0120 = listOf(
     ChangeSection(

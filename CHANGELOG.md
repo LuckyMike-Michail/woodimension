@@ -3,6 +3,30 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.13.0
+
+New animations, with a screen that shows them all.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• New Animations screen: every style plays a demo of itself, tap one to use it
+• Three new navigation bar animations: Liquid, Hop and Magnet (swipe along the bar)
+• Four new page transitions: Card swipe, Depth stack, Expand and Living
+• They follow your finger when you swipe back
+```
+
+### Added
+
+- **Animations** (Profile › Appearance › Animations): every navigation bar animation and page transition, each playing a demo of itself on a loop. Tap one to use it.
+- **Navigation bar:** **Liquid** (the capsule flows like a drop: its front races ahead, its back follows through a thin neck, then it settles with a wobble), **Hop** (the capsule jumps to the new tab in an arc carrying its icon and lands with a squash) and **Magnet** (the capsule glides with friction and a magnet snaps it in with a click; swipe along the bar to flick it, and the icons lean towards your finger).
+- **Page transitions:** **Card swipe** (screens are a deck of cards: changing tabs pulls the top card off towards that side, and deeper screens come in over it from the left), **Depth stack** (the new screen slides over while the one below sinks back), **Expand** (the new screen grows out of the spot you tapped) and **Living** (pages drop in with a bounce, build from the top down and lean a little when you scroll fast). They follow your finger when you swipe back.
+
+### Changed
+
+- Appearance has an **Animations** row in place of the Page transitions buttons, and Navigation bar links to the same screen.
+- Performance mode and Reduce motion still use their own quicker, calmer motion.
+
 ## 0.12.0
 
 See it in your room: augmented reality in Creative Studio.
