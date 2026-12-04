@@ -21,5 +21,4 @@ Needs **Google Play Services for AR** (most recent Android phones have it); the 
 
 - `Woodimension-0.12.0.apk`: the app. Open it over the installed app, or use Profile › Check for updates. Your data is kept.
 - `Woodimension-0.12.0-demo.apk`: the demo app ("Woodimension Demo", sample data, installs alongside).
-- `Woodimension-0.12.0-debug.apk`: the debug test app ("Woodimension Debug", installs alongside). Its online features talk to a local test server, not the real one.
 - `Woodimension-Watch-0.2.0.apk` (and `-demo`): Woodimension for Wear OS, unchanged since 0.11.0, included here so the latest release has everything.
