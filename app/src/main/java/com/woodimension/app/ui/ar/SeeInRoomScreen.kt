@@ -1,5 +1,11 @@
 package com.woodimension.app.ui.ar
 
+import com.google.ar.core.TrackingState
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -88,6 +94,21 @@ private fun RoomScene(piece: ArPiece) {
     var anchor by remember { mutableStateOf<Anchor?>(null) }
     var turn by remember { mutableFloatStateOf(0f) }
     var trouble by remember { mutableStateOf<TrackingFailureReason?>(null) }
+    // Where the piece is drawn: the anchor's position, held still against ARCore's tiny corrections.
+    var shownAt by remember { mutableStateOf<Position?>(null) }
+    val steadier = remember { PieceSteadier() }
+    // Whether the anchor sits on a mapped surface (steady), or on a depth reading until one is found under it.
+    var onSurface by remember { mutableStateOf(false) }
+    var lastGroundCheck by remember { mutableStateOf(0L) }
+    var light by remember { mutableStateOf<LightLevel?>(null) }
+    var lastLightCheck by remember { mutableStateOf(0L) }
+    var showTips by remember { mutableStateOf(false) }
+
+    fun place(newAnchor: Anchor, grounded: Boolean) {
+        anchor?.detach()
+        anchor = newAnchor
+        onSurface = grounded
+    }
 
     // Let ARCore forget the spot when the screen closes.
     DisposableEffect(Unit) { onDispose { anchor?.detach() } }
@@ -106,6 +127,31 @@ private fun RoomScene(piece: ArPiece) {
             sessionConfiguration = { _, config -> config.lightEstimationMode = Config.LightEstimationMode.ENVIRONMENTAL_HDR },
             onTrackingFailureChanged = { trouble = it },
             onSessionUpdated = { session, frame ->
+                val now = frame.timestamp
+                // About once a second: how bright is the camera picture?
+                if (now - lastLightCheck > 1_000_000_000L) {
+                    lastLightCheck = now
+                    light = runCatching {
+                        frame.acquireCameraImage().use { image ->
+                            val y = image.planes[0]
+                            LightMeter.level(LightMeter.mean(y.buffer, image.width, image.height, y.rowStride, y.pixelStride))
+                        }
+                    }.getOrNull() ?: light
+                }
+                val placed = anchor
+                if (placed != null) {
+                    if (placed.trackingState == TrackingState.TRACKING) {
+                        val p = steadier.update(placed.pose.translation)
+                        val next = Position(p[0], p[1], p[2])
+                        if (next != shownAt) shownAt = next
+                    }
+                    // Placed on a depth reading: as soon as ARCore maps the surface under it, move the anchor onto
+                    // that surface. Plane anchors hold still and sit exactly on the wood.
+                    if (!onSurface && now - lastGroundCheck > 500_000_000L) {
+                        lastGroundCheck = now
+                        surfaceUnder(session, placed.pose)?.let { (plane, pose) -> place(plane.createAnchor(pose), grounded = true) }
+                    }
+                }
                 if (anchor == null && viewSize.width > 0) {
                     val cx = viewSize.width / 2f
                     val cy = viewSize.height / 2f
@@ -133,10 +179,24 @@ private fun RoomScene(piece: ArPiece) {
                     CylinderNode(radius = 0.03f, height = 0.001f, materialInstance = disc, position = spot.position)
                 }
             } else {
-                AnchorNode(anchor = placed) {
-                    Node(rotation = Rotation(y = turn)) { WoodPiece(piece) }
+                shownAt?.let { at ->
+                    Node(position = at, rotation = Rotation(y = turn)) { WoodPiece(piece) }
                 }
             }
+        }
+
+        Column(
+            Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                light?.let { LightChip(it) }
+                Surface(onClick = { showTips = !showTips }, shape = CircleShape, color = Color.Black.copy(alpha = 0.6f), contentColor = Color.White) {
+                    Icon(Icons.Rounded.Info, contentDescription = if (showTips) "Hide tips" else "Tips for AR", modifier = Modifier.padding(10.dp))
+                }
+            }
+            androidx.compose.animation.AnimatedVisibility(showTips) { TipsCard(Modifier.widthIn(max = 320.dp)) }
         }
 
         Column(
@@ -145,7 +205,8 @@ private fun RoomScene(piece: ArPiece) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             val hint = when {
-                trouble == TrackingFailureReason.INSUFFICIENT_LIGHT -> "It's a bit dark here. Turn on a light."
+                trouble == TrackingFailureReason.INSUFFICIENT_LIGHT || light == LightLevel.TooDark ->
+                    "It's too dark to see the surface. Turn on a light or open the curtains."
                 trouble == TrackingFailureReason.EXCESSIVE_MOTION -> "Move the phone more slowly."
                 trouble == TrackingFailureReason.INSUFFICIENT_FEATURES -> "Point at a surface with some texture, like wood or a cloth."
                 anchor != null -> "${piece.design.name.ifBlank { "Your design" }} at real size: ${sizeWords(piece)}."
@@ -153,18 +214,29 @@ private fun RoomScene(piece: ArPiece) {
                 aimed == null -> "Move your phone slowly over a table, desk or shelf."
                 else -> "Found a surface. Place your piece where the circle is."
             }
+            if (light == LightLevel.Low && trouble == null) {
+                Surface(shape = RoundedCornerShape(20.dp), color = Color(0xCC6B4A00), contentColor = Color.White) {
+                    Text(
+                        "The light is low, so the piece may wobble a little. More light keeps it steady.",
+                        Modifier.padding(horizontal = 16.dp, vertical = 8.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
             Surface(shape = RoundedCornerShape(20.dp), color = Color.Black.copy(alpha = 0.6f), contentColor = Color.White) {
                 Text(hint, Modifier.padding(horizontal = 16.dp, vertical = 10.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
             }
             if (anchor == null) {
-                Button(onClick = { aimed?.let { anchor = it.anchor() } }, enabled = aimed != null) { Text("Place here") }
+                Button(
+                    onClick = { aimed?.let { spot -> spot.anchor().let { (a, grounded) -> steadier.reset(); shownAt = null; place(a, grounded) } } },
+                    enabled = aimed != null,
+                ) { Text("Place here") }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     FilledTonalButton(onClick = { turn = (turn + 45f) % 360f }) {
                         Icon(Icons.AutoMirrored.Rounded.RotateRight, contentDescription = null)
                         Text("  Turn")
                     }
-                    FilledTonalButton(onClick = { anchor?.detach(); anchor = null }) {
+                    FilledTonalButton(onClick = { anchor?.detach(); anchor = null; shownAt = null; steadier.reset() }) {
                         Icon(Icons.Rounded.OpenWith, contentDescription = null)
                         Text("  Move")
                     }
@@ -181,8 +253,59 @@ private fun RoomScene(piece: ArPiece) {
 private class Spot(private val hit: HitResult, private val session: Session) {
     private val level = Pose.makeTranslation(hit.hitPose.tx(), hit.hitPose.ty(), hit.hitPose.tz())
     val position = Position(level.tx(), level.ty(), level.tz())
-    /** On a mapped plane the anchor follows the plane; elsewhere it's a level point in the room. */
-    fun anchor(): Anchor = if (hit.trackable is Plane) hit.trackable.createAnchor(level) else session.createAnchor(level)
+    /**
+     * The anchor, and whether it's on a mapped surface. On a mapped plane (or a depth reading at a plane's height)
+     * the anchor belongs to the plane, at exactly the plane's height: steadier, and the piece touches the surface.
+     * Elsewhere it's a level point in the room until a surface is mapped under it.
+     */
+    fun anchor(): Pair<Anchor, Boolean> {
+        val plane = hit.trackable as? Plane
+        if (plane != null) return plane.createAnchor(level) to true
+        surfaceUnder(session, level)?.let { (p, pose) -> return p.createAnchor(pose) to true }
+        return session.createAnchor(level) to false
+    }
+}
+
+/** A mapped, level surface right under [pose] (within a few centimetres of its height), and the spot on it. */
+private fun surfaceUnder(session: Session, pose: Pose): Pair<Plane, Pose>? =
+    session.getAllTrackables(Plane::class.java)
+        .filter { it.trackingState == TrackingState.TRACKING && it.type == Plane.Type.HORIZONTAL_UPWARD_FACING && it.subsumedBy == null }
+        .map { it to Pose.makeTranslation(pose.tx(), it.centerPose.ty(), pose.tz()) }
+        .filter { (plane, onPlane) -> kotlin.math.abs(onPlane.ty() - pose.ty()) <= GROUND_SNAP_M && plane.isPoseInPolygon(onPlane) }
+        .minByOrNull { (_, onPlane) -> kotlin.math.abs(onPlane.ty() - pose.ty()) }
+
+/** A depth reading within this height of a mapped surface is on that surface. */
+private const val GROUND_SNAP_M = 0.05f
+
+@Composable
+private fun LightChip(level: LightLevel) {
+    val (dot, words) = when (level) {
+        LightLevel.Good -> Color(0xFF6BCB77) to "Light: good"
+        LightLevel.Low -> Color(0xFFF4B740) to "Light: low"
+        LightLevel.TooDark -> Color(0xFFE5534B) to "Too dark"
+    }
+    Surface(shape = RoundedCornerShape(20.dp), color = Color.Black.copy(alpha = 0.6f), contentColor = Color.White) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.LightMode, contentDescription = null, tint = dot, modifier = Modifier.size(18.dp))
+            Text("  $words", style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+@Composable
+private fun TipsCard(modifier: Modifier = Modifier) {
+    Surface(modifier, shape = RoundedCornerShape(20.dp), color = Color.Black.copy(alpha = 0.72f), contentColor = Color.White) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("For the steadiest view", style = MaterialTheme.typography.titleSmall)
+            listOf(
+                "Use a well-lit room. In dim light the piece wobbles and drifts.",
+                "Surfaces with some pattern (wood grain, a cloth) are easier to find than plain white ones.",
+                "Move the phone slowly at first, so the whole table gets mapped.",
+                "Keep part of the table in view. If the piece jumps, tap Move and place it again.",
+                "Shiny or glass tables are hard for the camera to see.",
+            ).forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
+        }
+    }
 }
 
 private fun HitResult.toSurfaceHit(): SurfaceHit {
@@ -208,6 +331,12 @@ private fun io.github.sceneview.NodeScope.WoodPiece(piece: ArPiece) {
     val thick = (piece.size.thicknessMm / 1000f).coerceAtLeast(0.002f)
     val layers = (thick / LAYER_STEP).toInt().coerceIn(2, 16)
     val flat = Rotation(x = -90f)
+    // A soft shadow right under the piece, where it meets the table: what makes it look like it's resting there.
+    ContactShadow(
+        size = Size(w * 1.5f, 0f, h * 1.5f),
+        context = io.github.sceneview.node.ContactShadowContext.TableTop,
+        apply = { footprint = io.github.sceneview.node.ContactShadowFootprint(halfU = 0.34f, halfV = 0.34f, fade = 0.12f, cornerRadius = 0.08f) },
+    )
     for (i in 0 until layers) {
         ImageNode(bitmap = piece.edge, size = Size(w, h, 0f), position = Position(y = thick * i / layers), rotation = flat)
     }
