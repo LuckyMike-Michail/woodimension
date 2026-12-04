@@ -84,6 +84,8 @@ object CloudCommunityMapper {
             woodType = WoodType.fromId(data["woodId"] as? String ?: ""),
             manufacturingDate = (data["madeOn"] as? String)?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
             personalisation = "",
+            // The piece's public serial number (codes made before serials existed get one when registered).
+            serialNumber = (data["serial"] as? String)?.trim()?.takeIf { com.woodimension.shared.PassportTag.isSerial(it) }.orEmpty(),
         )
     }
 }

@@ -195,6 +195,19 @@ class AppContainer(context: Context, foreground: ForegroundTracker) {
     /** Starts app-wide work: badge check at start-up and optional unlock notifications. */
     fun start() {
         CareReminderWorker.schedule(appContext)
+        // Pieces Woodimension verified before it sent serial numbers back: ask once for their serial, so their passports,
+        // NFC tags and gifts work. A few per start, so this never uses up the hourly limit on registration attempts.
+        if (com.woodimension.app.data.cloud.CloudBootstrap.codeVerifier(appContext) != null) {
+            appScope.launch {
+                runCatching {
+                    val dao = database.registeredProductDao()
+                    dao.verifiedWithoutSerial().take(3).forEach { piece ->
+                        val found = codeVerifier.verify(piece.registrationCode) as? com.woodimension.app.data.repository.CodeVerification.Valid
+                        found?.record?.serialNumber?.takeIf { it.isNotBlank() }?.let { dao.fillSerial(piece.id, it) }
+                    }
+                }
+            }
+        }
         // Keeps the daily update check in step with the setting (stopped when it's Off).
         appScope.launch { runCatching { updateReminders.schedule(preferences.preferences.first().updateReminder) } }
         // The home-screen widget follows orders and care reminders as they change (only if one is placed).

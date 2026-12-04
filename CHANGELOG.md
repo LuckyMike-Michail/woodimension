@@ -3,6 +3,24 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.8.1
+
+Fixes found by a live gifting test.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Registered pieces now get their serial number (passport, NFC tags, gifts)
+• Registering and gifting wait longer for the server instead of giving up
+• Clearer note on the Register screen
+```
+
+### Fixed
+
+- **Serial numbers:** Woodimension's service now gives every certificate code a public serial number (WDS-year-type-number) and sends it back when a piece is registered or received as a gift; a gift keeps the piece's serial. Pieces registered before this get their serial the next time the app opens (a few at a time).
+- **Timeouts:** registering and gifting wait up to 45 seconds (was 20) and say "this can take a moment", so a server waking up after a quiet spell no longer shows "Couldn't reach Woodimension".
+- **Register screen:** release builds no longer say registration is "still under development".
+
 ## 0.8.0
 
 Real gifting and foldables. Woodimension still collects no data from you.

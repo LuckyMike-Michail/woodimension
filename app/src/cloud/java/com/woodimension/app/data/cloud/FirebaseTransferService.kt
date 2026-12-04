@@ -25,7 +25,7 @@ class FirebaseTransferService(private val identity: FirebaseGuestIdentity) : Tra
         if (identity.ensureGuest() !is GuestState.Guest) {
             RemoteResult.Offline
         } else {
-            val result = withTimeout(20_000L) {
+            val result = withTimeout(CALL_TIMEOUT_MILLIS) {
                 FirebaseFunctions.getInstance(identity.app, CloudFunctions.FUNCTIONS_REGION).getHttpsCallable(name).call(data).awaitTask()
             }
             @Suppress("UNCHECKED_CAST")

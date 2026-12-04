@@ -160,14 +160,26 @@ class PollsRepository(private val cloud: StudioCloud) {
 
 // ─────────────────────────────── codes ───────────────────────────────
 
+/** A freshly made certificate code (private, shown once) and the piece's public serial number. */
+data class NewCode(val code: String, val serial: String?) {
+    /** One line for printing or sharing: "WD-KC-ABCD   serial WDS-2026-KC-00001". */
+    val line: String get() = if (serial == null) code else "$code   serial $serial"
+}
+
 class CodesRepository(private val cloud: StudioCloud) {
-    /** Makes a batch of codes. The plain codes come back once; the server keeps only their hashes. */
-    suspend fun create(categoryId: String, count: Int, productName: String, batch: String, woodId: String): Result<List<String>> = try {
+    /**
+     * Makes a batch of codes. The plain codes come back once (the server keeps only their hashes), each with the
+     * piece's public serial number to print beside it.
+     */
+    suspend fun create(categoryId: String, count: Int, productName: String, batch: String, woodId: String): Result<List<NewCode>> = try {
         val res = cloud.functions.getHttpsCallable(CloudFunctions.ADMIN_CREATE_CODES).call(
             mapOf("categoryId" to categoryId, "count" to count, "productName" to productName.trim().ifEmpty { null }, "batch" to batch.trim().ifEmpty { null }, "woodId" to woodId),
         ).await()
         @Suppress("UNCHECKED_CAST")
-        Result.success(((res.data as? Map<String, Any?>)?.get("codes") as? List<Any?>).orEmpty().filterIsInstance<String>())
+        val data = res.data as? Map<String, Any?>
+        val codes = (data?.get("codes") as? List<Any?>).orEmpty().filterIsInstance<String>()
+        val serials = (data?.get("serials") as? List<Any?>).orEmpty().map { it as? String }
+        Result.success(codes.mapIndexed { i, code -> NewCode(code, serials.getOrNull(i)) })
     } catch (e: Exception) { Result.failure(IllegalStateException(describeCloudError(e))) }
 
     /** How many codes exist and how many have been claimed (staff can read the code records, not the codes). */

@@ -39,3 +39,16 @@ export function categoryOfCode(code: string): string | undefined {
   const prefix = code.slice(3, 5);
   return Object.keys(CODE_PREFIXES).find((id) => CODE_PREFIXES[id] === prefix);
 }
+
+/**
+ * Public serial numbers, e.g. WDS-2026-BK-00142: the year the code was made, the product type and a running
+ * number. Safe to print and share (passports, NFC tags); unlike the certificate code, it proves nothing.
+ */
+export function formatSerial(year: number, categoryId: string, n: number): string {
+  const prefix = CODE_PREFIXES[categoryId];
+  if (!prefix) throw new Error(`Unknown product type: ${categoryId}`);
+  return `WDS-${year}-${prefix}-${String(n).padStart(5, "0")}`;
+}
+
+/** The counter document that numbers serials for one year and product type. */
+export const serialCounterId = (year: number, categoryId: string): string => `${year}-${CODE_PREFIXES[categoryId] ?? "XX"}`;

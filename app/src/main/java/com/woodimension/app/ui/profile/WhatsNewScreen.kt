@@ -114,6 +114,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("0.8.1", Changes081),
         Release("0.8.0", Changes080),
         Release("0.7.0", Changes070),
         Release("0.6.0", Changes060),
@@ -137,6 +138,20 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes081 = listOf(
+    ChangeSection(
+        "Fixed",
+        listOf(
+            Change(Icons.Rounded.Verified, IconTone.Teal, "Serial numbers for registered pieces",
+                "Pieces registered with Woodimension now get their public serial number, so their passport shows it, NFC tags can be written and a gift keeps it. Pieces you registered earlier get theirs the next time the app opens."),
+            Change(Icons.Rounded.Speed, IconTone.Peach, "More patient with the server",
+                "Registering and gifting now wait longer for Woodimension's service to answer, and say it can take a moment, instead of giving up too soon."),
+            Change(Icons.Rounded.Edit, IconTone.Blue, "Register screen",
+                "The note under the code box no longer says registration is still being developed: it explains how your code is checked."),
+        ),
+    ),
+)
 
 private val Changes080 = listOf(
     ChangeSection(

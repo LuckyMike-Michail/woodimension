@@ -108,4 +108,13 @@ class CloudCommunityMapperTest {
         assertNull(CloudCommunityMapper.labsProject("p", ok + ("status" to "Done")))
         assertNull(CloudCommunityMapper.labsProject("p", ok + ("title" to " ")))
     }
+
+    @Test
+    fun certificate_carriesThePublicSerial_andIgnoresAnythingElse() {
+        val base = mapOf("categoryId" to "bookmark")
+        assertEquals("WDS-2026-BK-00042", CloudCommunityMapper.certificate("WD-BK-ABCD", base + ("serial" to "WDS-2026-BK-00042"))!!.serialNumber)
+        assertEquals("", CloudCommunityMapper.certificate("WD-BK-ABCD", base)!!.serialNumber)
+        // A private code is never taken as a serial.
+        assertEquals("", CloudCommunityMapper.certificate("WD-BK-ABCD", base + ("serial" to "WD-BK-ABCD"))!!.serialNumber)
+    }
 }

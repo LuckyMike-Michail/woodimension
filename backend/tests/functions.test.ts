@@ -36,7 +36,7 @@ async function seedOrder(status: string, owner = "alice") {
   });
 }
 async function clearAll() {
-  for (const c of ["orders", "orderEvents", "orderNotes", "adminAuditLogs", "redemptionCodes", "collections", "redeemAttempts", "polls", "pollVotes", "pollTallies", "supportTickets", "supportLimits", "adminStats", "gifts"]) {
+  for (const c of ["orders", "orderEvents", "orderNotes", "adminAuditLogs", "redemptionCodes", "collections", "redeemAttempts", "polls", "pollVotes", "pollTallies", "supportTickets", "supportLimits", "adminStats", "gifts", "serialCounters"]) {
     const snap = await db.collection(c).get();
     await Promise.all(snap.docs.map((d) => d.ref.delete()));
   }
@@ -228,6 +228,32 @@ describe("registration codes", () => {
     await mallory.close();
   });
 
+  it("gives every code a public serial number, in order, and returns it when the piece is registered", async () => {
+    const owner = await clientFor("owner", { admin: true });
+    const year = new Date().getUTCFullYear();
+    const first = (await owner.call("adminCreateCodes", { categoryId: "bookmark", count: 2 })).data as { codes: string[]; serials: string[] };
+    expect(first.serials).toEqual([`WDS-${year}-BK-00001`, `WDS-${year}-BK-00002`]);
+    const second = (await owner.call("adminCreateCodes", { categoryId: "bookmark", count: 1 })).data as { serials: string[] };
+    expect(second.serials).toEqual([`WDS-${year}-BK-00003`]);
+    const other = (await owner.call("adminCreateCodes", { categoryId: "coaster", count: 1 })).data as { serials: string[] };
+    expect(other.serials).toEqual([`WDS-${year}-CO-00001`]);
+    const alice = await clientFor("alice");
+    expect((await alice.call("redeemCode", { code: first.codes[1] })).data).toMatchObject({ status: "valid", serial: `WDS-${year}-BK-00002` });
+    // Asking again gives the same serial.
+    expect((await alice.call("redeemCode", { code: first.codes[1] })).data).toMatchObject({ alreadyYours: true, serial: `WDS-${year}-BK-00002` });
+    await alice.close(); await owner.close();
+  });
+
+  it("gives a serial to a code made before serials existed, once, when it's registered", async () => {
+    const { hashCode } = await import("../functions/lib/codes.js");
+    await db.collection("redemptionCodes").doc(hashCode("WD-KC-OLD2")).set({ categoryId: "keychain", productName: "Old tag", woodId: "birch", redeemedBy: null, redeemedAt: null, createdAt: Timestamp.now() });
+    const alice = await clientFor("alice");
+    const got = (await alice.call("redeemCode", { code: "WD-KC-OLD2" })).data as { serial: string };
+    expect(got.serial).toMatch(/^WDS-\d{4}-KC-\d{5}$/);
+    expect(((await alice.call("redeemCode", { code: "WD-KC-OLD2" })).data as { serial: string }).serial).toBe(got.serial);
+    await alice.close();
+  });
+
   it("needs a signed-in customer", async () => {
     const app = initializeApp({ projectId: PROJECT, apiKey: "fake" }, `anon-${counter++}`);
     const fns = getFunctions(app, "europe-west1");
@@ -260,6 +286,8 @@ describe("gifts", () => {
     expect(got).toMatchObject({ status: "valid", categoryId: "coaster", productName: "Oak coaster" });
     expect(got.code).toMatch(/^WD-CO-[A-Z0-9]{4}$/);
     expect(got.code).not.toBe(code);
+    // The piece keeps its public serial when it changes hands.
+    expect(got.serial).toMatch(/^WDS-\d{4}-CO-00001$/);
     expect((await alice.call("giftStatus", { giftCode: offer.giftCode })).data).toEqual({ status: "accepted" });
 
     // Collections moved; the old code is dead for everyone, the new one is Bob's.

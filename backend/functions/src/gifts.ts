@@ -3,7 +3,7 @@ import { FieldValue, getFirestore, Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { randomInt } from "node:crypto";
 import { categoryOfCode, generateCode, hashCode, isWellFormedCode, normaliseCode } from "./codes.js";
-import { countRedeemAttempt } from "./community.js";
+import { countRedeemAttempt, nextSerialInTx } from "./community.js";
 import { customerCallable } from "./security.js";
 
 /**
@@ -124,6 +124,10 @@ export const receiveGift = onCall(customerCallable, async (request) => {
     const old = await tx.get(oldRef);
     if (!old.exists || old.get("redeemedBy") !== gift.get("fromUid")) return { status: "unknown" };
     const categoryId = old.get("categoryId") as string;
+    // The piece keeps its public serial when it changes hands (one is made now for codes from before serials).
+    const oldSerial = (old.get("serial") as string | undefined) ?? null;
+    const freshSerial = oldSerial ? null : await nextSerialInTx(tx, categoryId);
+    const serial = oldSerial ?? freshSerial!.serial;
 
     // A fresh certificate code for the new owner (checked not to exist already).
     let newCode = "";
@@ -136,12 +140,13 @@ export const receiveGift = onCall(customerCallable, async (request) => {
     if (!newCode || categoryOfCode(newCode) !== categoryId) throw new HttpsError("internal", "Couldn't make a new code. Please try again.");
 
     const madeAt = (old.get("createdAt") as Timestamp | undefined) ?? null;
+    freshSerial?.claim();
     const record = {
-      categoryId, productName: (old.get("productName") as string | null) ?? null,
+      categoryId, serial, productName: (old.get("productName") as string | null) ?? null,
       woodId: (old.get("woodId") as string | null) ?? null, madeOn: madeAt ? madeAt.toDate().toISOString().slice(0, 10) : null,
     };
     tx.create(db().collection("redemptionCodes").doc(newHash), {
-      categoryId, productName: record.productName, woodId: record.woodId, batch: old.get("batch") ?? null,
+      categoryId, serial, productName: record.productName, woodId: record.woodId, batch: old.get("batch") ?? null,
       createdAt: madeAt ?? FieldValue.serverTimestamp(), redeemedBy: uid, redeemedAt: FieldValue.serverTimestamp(), giftedFrom: oldHash,
     });
     // The giver's code no longer belongs to anyone and can't be registered again.

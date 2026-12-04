@@ -120,6 +120,12 @@ data class StudioReleaseNotes(val version: String, val date: String, val summary
 
 val StudioReleaseHistory = listOf(
     StudioReleaseNotes(
+        "0.4.2", "2026-12-04", "Serial numbers for new certificate codes.",
+        listOf(
+            StudioChange("Serial numbers", "Passport & codes now shows each new code with its public serial number (like WDS-2026-BK-00001), and Share or copy includes both. Print the private code and the public serial on the certificate: the serial goes on the passport and the NFC tag."),
+        ),
+    ),
+    StudioReleaseNotes(
         "0.4.1", "2026-12-03", "The back gesture shows where you're going.",
         listOf(
             StudioChange("Predictive back", "On Android 14 and newer, swiping back shows a preview of the screen you're going back to. Unsaved-changes checks still ask before anything is lost."),

@@ -54,6 +54,13 @@ interface RegisteredProductDao {
     @Query("DELETE FROM registered_products WHERE id = :id")
     suspend fun delete(id: Long)
 
+    /** Pieces Woodimension verified before it sent serial numbers back (to fill them in). */
+    @Query("SELECT * FROM registered_products WHERE serial_number = '' AND verification_source = 'server'")
+    suspend fun verifiedWithoutSerial(): List<RegisteredProductEntity>
+
+    @Query("UPDATE registered_products SET serial_number = :serial WHERE id = :id AND serial_number = ''")
+    suspend fun fillSerial(id: Long, serial: String)
+
     @Query("DELETE FROM registered_products")
     suspend fun clear()
 }

@@ -19,7 +19,7 @@ class FirebaseProductCodeVerifier(private val identity: FirebaseGuestIdentity) :
         if (identity.ensureGuest() !is GuestState.Guest) {
             CodeVerification.Unavailable("Couldn't sign in to Woodimension's service. Check your connection and try again.")
         } else {
-            val result = withTimeout(20_000L) {
+            val result = withTimeout(CALL_TIMEOUT_MILLIS) {
                 FirebaseFunctions.getInstance(identity.app, CloudFunctions.FUNCTIONS_REGION)
                     .getHttpsCallable(CloudFunctions.REDEEM_CODE).call(mapOf("code" to code)).awaitTask()
             }
@@ -43,3 +43,6 @@ class FirebaseProductCodeVerifier(private val identity: FirebaseGuestIdentity) :
         )
     }
 }
+
+/** Woodimension's service can take a while to wake up after a quiet spell (or a new deploy), so allow it time. */
+internal const val CALL_TIMEOUT_MILLIS = 45_000L

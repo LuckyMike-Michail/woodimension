@@ -135,6 +135,7 @@ fun RegisterScreen(
 
 @Composable
 private fun RegisterForm(viewModel: RegisterViewModel, state: RegisterUiState, onSubmit: () -> Unit, topInset: Dp = 0.dp, onReceiveGift: () -> Unit = {}) {
+    val online = com.woodimension.app.data.cloud.CloudBootstrap.identity(androidx.compose.ui.platform.LocalContext.current).isAvailable
     val verifying = state is RegisterUiState.Verifying
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
@@ -193,7 +194,10 @@ private fun RegisterForm(viewModel: RegisterViewModel, state: RegisterUiState, o
                     ) {
                         WoodLoadingIndicator(Modifier.size(56.dp))
                         Spacer(Modifier.width(12.dp))
-                        Text("Checking your certificate…", style = MaterialTheme.typography.titleSmall)
+                        Column {
+                            Text("Checking your certificate…", style = MaterialTheme.typography.titleSmall)
+                            Text("This can take a moment the first time.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 } else {
                     ExpressiveButton(
@@ -220,11 +224,16 @@ private fun RegisterForm(viewModel: RegisterViewModel, state: RegisterUiState, o
 
             AnimatedVisibility(visible = !verifying) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (viewModel.demoCodes.isEmpty()) {
-                        // Release builds: no demonstration codes are included.
+                    if (viewModel.demoCodes.isEmpty() && online) {
+                        // Release builds with Woodimension's service: real, verified registration.
                         DemoNotice(
-                            "Verified product registration is still under development. Codes can't be registered in this version: " +
-                                "certificates will be checked securely by Woodimension online in a future update. You can still check that a code is typed correctly.",
+                            "Your code is checked securely by Woodimension online and then belongs to you: each code works once. " +
+                                "It's sent only to Woodimension's service, and never shown on shared passports, tags or QR codes.",
+                        )
+                    } else if (viewModel.demoCodes.isEmpty()) {
+                        // Release builds without a service: nothing can be verified.
+                        DemoNotice(
+                            "Registering needs Woodimension's online service, which this version can't reach. You can still check that a code is typed correctly.",
                         )
                     } else {
                         DemoNotice(

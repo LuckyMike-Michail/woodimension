@@ -372,8 +372,8 @@ class CodesViewModel(cloud: StudioCloud) : ViewModel() {
     private val repo = CodesRepository(cloud)
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
-    private val _codes = MutableStateFlow<List<String>>(emptyList())
-    val codes: StateFlow<List<String>> = _codes.asStateFlow()
+    private val _codes = MutableStateFlow<List<com.woodimension.studio.data.NewCode>>(emptyList())
+    val codes: StateFlow<List<com.woodimension.studio.data.NewCode>> = _codes.asStateFlow()
     private val _problem = MutableStateFlow<String?>(null)
     val problem: StateFlow<String?> = _problem.asStateFlow()
     private val _stats = MutableStateFlow<Pair<Int, Int>?>(null)
@@ -436,10 +436,20 @@ fun CodesScreen(cloud: StudioCloud) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("${codes.size} new code${if (codes.size == 1) "" else "s"}", style = MaterialTheme.typography.titleMedium)
-                    Text("Copy or share them now. For safety Woodimension keeps only a scrambled version, so these can't be shown again.", style = MaterialTheme.typography.bodySmall)
-                    codes.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
+                    Text(
+                        "Copy or share them now. For safety Woodimension keeps only a scrambled version, so these can't be shown again. " +
+                            "Print each code with its serial number: the code is private (the customer types it to register), the serial is public " +
+                            "(it goes on the passport and the NFC tag).",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    codes.forEach { c ->
+                        Column {
+                            Text(c.code, style = MaterialTheme.typography.bodyLarge)
+                            c.serial?.let { Text("Serial $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        }
+                    }
                     FilledTonalButton(onClick = {
-                        val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, codes.joinToString("\n")) }
+                        val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, codes.joinToString("\n") { it.line }) }
                         context.startActivity(Intent.createChooser(send, "Share codes"))
                     }) { Text("Share or copy") }
                     OutlinedButton(onClick = vm::clearCodes) { Text("I've saved them, hide") }

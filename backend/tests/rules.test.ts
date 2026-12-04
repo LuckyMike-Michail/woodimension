@@ -343,6 +343,9 @@ describe("registration codes and collections", () => {
     await assertFails(setDoc(doc(anon("bob"), "gifts", "WDG-CCCC-DDDD"), { fromUid: "bob", status: "waiting" }));
     await assertSucceeds(getDoc(doc(admin(), "gifts", "WDG-AAAA-BBBB")));
     await assertFails(updateDoc(doc(admin(), "gifts", "WDG-AAAA-BBBB"), { status: "accepted" }));
+    // Serial counters: server only.
+    await assertFails(getDoc(doc(anon("alice"), "serialCounters", "2026-BK")));
+    await assertFails(setDoc(doc(admin(), "serialCounters", "2026-BK"), { last: 0 }));
   });
   it("keeps a customer's collection private and server-written", async () => {
     await seed((db) => setDoc(doc(db, "collections", "c1"), { ownerUid: "alice", serial: "WDS-1" }));

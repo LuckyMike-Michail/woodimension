@@ -168,7 +168,7 @@ fun GiveGiftScreen(
         val offer = state.offer
         if (offer == null) {
             ExpressiveButton(
-                text = if (state.busy) "Making a gift code…" else "Make a gift code",
+                text = if (state.busy) "Making a gift code… this can take a moment" else "Make a gift code",
                 icon = Icons.Rounded.Redeem,
                 large = true,
                 enabled = !state.busy && availability.canUse,
@@ -307,7 +307,7 @@ fun ReceiveGiftScreen(
             modifier = Modifier.fillMaxWidth(),
         )
         ExpressiveButton(
-            text = if (viewModel.busy) "Checking…" else "Add to my collection",
+            text = if (viewModel.busy) "Checking… this can take a moment" else "Add to my collection",
             icon = Icons.Rounded.Redeem,
             large = true,
             enabled = !viewModel.busy && availability.canUse && viewModel.code.isNotBlank(),
