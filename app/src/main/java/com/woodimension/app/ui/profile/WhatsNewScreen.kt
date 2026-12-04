@@ -115,6 +115,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("0.9.1", Changes091),
         Release("0.9.0", Changes090),
         Release("0.8.2", Changes082),
         Release("0.8.1", Changes081),
@@ -141,6 +142,16 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes091 = listOf(
+    ChangeSection(
+        "Changed",
+        listOf(
+            Change(Icons.Rounded.Edit, IconTone.Peach, "Demo is called Woodimension Demo",
+                "The demo app, its widget, the demo watch app and its tile are now named \"Woodimension Demo\", so you can tell them from the real Woodimension at a glance."),
+        ),
+    ),
+)
 
 private val Changes090 = listOf(
     ChangeSection(

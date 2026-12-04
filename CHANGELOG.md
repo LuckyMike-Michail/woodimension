@@ -3,6 +3,20 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.9.1
+
+A small change, with Woodimension for Wear OS 0.1.1.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• The demo app (and its widget, watch app and tile) is now called "Woodimension Demo"
+```
+
+### Changed
+
+- **Demo builds are called "Woodimension Demo":** the demo phone app, its home-screen widget, the demo watch app and its tile, so they can't be mistaken for the real Woodimension. The real apps keep their name. Woodimension for Wear OS 0.1.1 has only this change.
+
 ## 0.9.0
 
 Woodimension comes to Wear OS.
