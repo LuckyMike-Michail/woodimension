@@ -1,5 +1,19 @@
 package com.woodimension.studio.ui
 
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.key
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.material.icons.rounded.DragIndicator
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.AddCircle
+import androidx.compose.material.icons.rounded.Add
 import com.woodimension.studio.ui.components.RoundBackButton
 import com.woodimension.studio.ui.components.SectionBack
 import androidx.compose.ui.semantics.heading
@@ -83,24 +97,74 @@ fun OverviewScreen(viewModel: StudioViewModel, cloud: StudioCloud, settings: Stu
 
         BackendCard(status)
 
-        var customising by remember { mutableStateOf(false) }
-        OutlinedButton(onClick = { customising = true }, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text("  Customise overview")
-        }
-        if (customising) CustomiseOverviewDialog(settings.overview, onDone = { settings.chooseOverview(it); customising = false }, onDismiss = { customising = false })
-
-        val shown = settings.overview.filter { it.shown }
-        if (shown.isEmpty()) EmptyBox("Nothing on your overview", "Tap Customise overview to choose what appears here.")
-        shown.forEach { setting ->
-            when (setting.card) {
-                OverviewCard.Orders -> OrdersCard(counts, viewModel, onOpen)
-                OverviewCard.Handovers -> HandoversCard(cloud, onOpen)
-                OverviewCard.QuickActions -> QuickActionsCard(onOpen)
-                OverviewCard.Analytics -> { SectionTitle("Analytics"); AnalyticsSummary(cloud) { onOpen(StudioSection.Analytics) } }
-                OverviewCard.Monitor -> { SectionTitle("Cloud monitor"); MonitorSummary(cloud) { onOpen(StudioSection.Monitor) } }
+        var editing by remember { mutableStateOf(false) }
+        var adding by remember { mutableStateOf(false) }
+        // Back leaves edit mode first.
+        androidx.activity.compose.BackHandler(enabled = editing) { editing = false }
+        if (editing) {
+            FilledTonalButton(onClick = { editing = false }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text("  Done")
+            }
+        } else {
+            OutlinedButton(onClick = { editing = true }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text("  Customise overview")
             }
         }
+
+        val layout = settings.overview
+        val shown = layout.filter { it.shown }
+        if (shown.isEmpty()) EmptyBox("Nothing on your overview", if (editing) "Tap + below to add a widget." else "Tap Customise overview to choose what appears here.")
+        shown.forEachIndexed { index, setting ->
+            // Moves within the shown cards; hidden ones keep their place in the saved list.
+            fun move(by: Int) {
+                val other = shown.getOrNull(index + by) ?: return
+                val list = layout.toMutableList()
+                val a = list.indexOf(setting); val b = list.indexOf(other)
+                list[a] = other; list[b] = setting
+                settings.chooseOverview(list)
+            }
+            key(setting.card) {
+                EditableWidget(
+                    editing = editing, label = setting.card.label,
+                    canMoveUp = index > 0, canMoveDown = index < shown.lastIndex,
+                    onMoveUp = { move(-1) }, onMoveDown = { move(1) },
+                    onRemove = { settings.chooseOverview(layout.map { if (it.card == setting.card) it.copy(shown = false) else it }) },
+                ) {
+                    when (setting.card) {
+                        OverviewCard.Orders -> OrdersCard(counts, viewModel, onOpen)
+                        OverviewCard.Handovers -> HandoversCard(cloud, onOpen)
+                        OverviewCard.QuickActions -> QuickActionsCard(onOpen)
+                        OverviewCard.Analytics -> { SectionTitle("Analytics"); AnalyticsSummary(cloud) { onOpen(StudioSection.Analytics) } }
+                        OverviewCard.Monitor -> { SectionTitle("Cloud monitor"); MonitorSummary(cloud) { onOpen(StudioSection.Monitor) } }
+                    }
+                }
+            }
+        }
+        // At the very end: the small "+" pill that adds a widget.
+        androidx.compose.animation.AnimatedVisibility(
+            visible = editing, modifier = Modifier.fillMaxWidth(),
+            enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.6f),
+            exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.scaleOut(targetScale = 0.6f),
+        ) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                FilledTonalButton(onClick = { adding = true }, shape = androidx.compose.foundation.shape.CircleShape,
+                    modifier = Modifier.semantics { contentDescription = "Add a widget" }) {
+                    Icon(Icons.Rounded.Add, contentDescription = null)
+                }
+            }
+        }
+        if (adding) AddWidgetDialog(
+            hidden = layout.filter { !it.shown }.map { it.card },
+            onAdd = { card ->
+                // Added widgets go to the end of the overview.
+                settings.chooseOverview(layout.filter { it.card != card } + OverviewCardSetting(card, true))
+                adding = false
+            },
+            onReset = { settings.chooseOverview(OverviewCard.defaults); adding = false },
+            onDismiss = { adding = false },
+        )
 
         Text(
             "Pull the page down to reload it.",
@@ -173,35 +237,167 @@ private fun QuickActionsCard(onOpen: (StudioSection) -> Unit) {
     }
 }
 
-/** Choose which cards the Overview shows, and their order. Nothing changes until Done. */
+/**
+ * One overview widget. In edit mode it zooms out a little over a second and gains a border in the theme's colour, with
+ * small buttons to move it up or down or remove it; its own buttons rest until you're done.
+ */
 @Composable
-private fun CustomiseOverviewDialog(current: List<OverviewCardSetting>, onDone: (List<OverviewCardSetting>) -> Unit, onDismiss: () -> Unit) {
-    val draft = remember { current.toMutableStateList() }
-    fun move(i: Int, by: Int) { val j = i + by; if (j in draft.indices) { val x = draft[i]; draft[i] = draft[j]; draft[j] = x } }
+private fun EditableWidget(
+    editing: Boolean, label: String, canMoveUp: Boolean, canMoveDown: Boolean,
+    onMoveUp: () -> Unit, onMoveDown: () -> Unit, onRemove: () -> Unit, content: @Composable () -> Unit,
+) {
+    val reduced = com.woodimension.studio.ui.theme.LocalReducedMotion.current
+    val progress by androidx.compose.animation.core.animateFloatAsState(
+        if (editing) 1f else 0f,
+        androidx.compose.animation.core.tween(if (reduced) 0 else 1000, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        label = "editWidget",
+    )
+    val colors = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.extraLarge
+    Column(
+        Modifier.fillMaxWidth()
+            .graphicsLayer { val s = 1f - 0.06f * progress; scaleX = s; scaleY = s }
+            .border(androidx.compose.foundation.BorderStroke(2.5.dp, colors.primary.copy(alpha = progress)), shape)
+            .background(colors.primaryContainer.copy(alpha = 0.18f * progress), shape)
+            .padding((14 * progress).dp),
+    ) {
+        if (progress > 0f) {
+            Row(Modifier.fillMaxWidth().graphicsLayer { alpha = progress }, verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.DragIndicator, contentDescription = null, tint = colors.primary, modifier = Modifier.semantics { contentDescription = "$label widget" })
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = onMoveUp, enabled = editing && canMoveUp) { Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Move $label up") }
+                IconButton(onClick = onMoveDown, enabled = editing && canMoveDown) { Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Move $label down") }
+                IconButton(onClick = onRemove, enabled = editing) { Icon(Icons.Rounded.Close, contentDescription = "Remove $label") }
+            }
+        }
+        Box {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { content() }
+            // While editing, taps on the widget itself do nothing (only its edit buttons work); swipes still scroll the page.
+            if (editing) Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { } })
+        }
+    }
+}
+
+/** The pop-up with the widgets you can add, each drawn as a small picture of what it shows. */
+@Composable
+private fun AddWidgetDialog(hidden: List<OverviewCard>, onAdd: (OverviewCard) -> Unit, onReset: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
-        title = { Text("Customise overview") },
+        icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
+        title = { Text("Add a widget") },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Choose what appears on the Overview, and move cards up or down.", style = MaterialTheme.typography.bodyMedium)
-                draft.forEachIndexed { i, s ->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = s.shown, onCheckedChange = { draft[i] = s.copy(shown = it) })
-                        Column(Modifier.weight(1f)) {
-                            Text(s.card.label, style = MaterialTheme.typography.titleSmall)
-                            Text(s.card.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (hidden.isEmpty()) Text("Every widget is already on your overview. Remove one with ✕ to add it again later.", style = MaterialTheme.typography.bodyMedium)
+                hidden.forEach { card ->
+                    Surface(
+                        onClick = { onAdd(card) }, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Add ${card.label}: ${card.description}" },
+                    ) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            WidgetIllustration(card, Modifier.fillMaxWidth().height(96.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(card.label, style = MaterialTheme.typography.titleMedium)
+                                    Text(card.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Icon(Icons.Rounded.AddCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            }
                         }
-                        IconButton(onClick = { move(i, -1) }, enabled = i > 0) { Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Move ${s.card.label} up") }
-                        IconButton(onClick = { move(i, 1) }, enabled = i < draft.lastIndex) { Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Move ${s.card.label} down") }
                     }
                 }
-                TextButton(onClick = { draft.clear(); draft.addAll(OverviewCard.defaults) }) { Text("Reset to the standard overview") }
+                TextButton(onClick = onReset) { Text("Reset to the standard overview") }
             }
         },
-        confirmButton = { TextButton(onClick = { onDone(draft.toList()) }) { Text("Done") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
     )
+}
+
+/** A small drawn preview of a widget, in the theme's colours. */
+@Composable
+internal fun WidgetIllustration(card: OverviewCard, modifier: Modifier = Modifier) {
+    val c = MaterialTheme.colorScheme
+    val tones = listOf(c.primaryContainer, c.secondaryContainer, c.tertiaryContainer, c.surfaceVariant)
+    val inks = listOf(c.onPrimaryContainer, c.onSecondaryContainer, c.onTertiaryContainer, c.onSurfaceVariant)
+    androidx.compose.foundation.Canvas(modifier.background(c.surfaceContainerLow, MaterialTheme.shapes.medium).padding(10.dp)) {
+        val gap = 8.dp.toPx()
+        val r = androidx.compose.ui.geometry.CornerRadius(14.dp.toPx())
+        fun tile(x: Float, y: Float, w: Float, h: Float, i: Int) =
+            drawRoundRect(tones[i % 4], androidx.compose.ui.geometry.Offset(x, y), androidx.compose.ui.geometry.Size(w, h), r)
+        fun bar(x: Float, y: Float, w: Float, h: Float, color: Color) =
+            drawRoundRect(color, androidx.compose.ui.geometry.Offset(x, y), androidx.compose.ui.geometry.Size(w, h), androidx.compose.ui.geometry.CornerRadius(h / 2))
+        val W = size.width; val H = size.height
+        when (card) {
+            OverviewCard.Orders -> {
+                // Four count tiles, each with a badge dot, a big number and a label line.
+                val w = (W - gap) / 2; val h = (H - gap) / 2
+                for (i in 0 until 4) {
+                    val x = (i % 2) * (w + gap); val y = (i / 2) * (h + gap)
+                    tile(x, y, w, h, i)
+                    drawCircle(inks[i].copy(alpha = 0.25f), h * 0.18f, androidx.compose.ui.geometry.Offset(x + h * 0.32f, y + h * 0.32f))
+                    bar(x + w * 0.45f, y + h * 0.22f, w * 0.18f, h * 0.22f, inks[i].copy(alpha = 0.8f))
+                    bar(x + h * 0.15f, y + h * 0.66f, w * 0.6f, h * 0.14f, inks[i].copy(alpha = 0.45f))
+                }
+            }
+            OverviewCard.Handovers -> {
+                // Waiting for pickup (a little QR code) and posted (a parcel).
+                val w = (W - gap) / 2
+                tile(0f, 0f, w, H, 0); tile(w + gap, 0f, w, H, 2)
+                val q = H * 0.42f; val ox = w * 0.5f - q / 2; val oy = H * 0.18f; val m = q / 5
+                val pattern = listOf(0, 1, 3, 4, 5, 9, 10, 12, 14, 15, 19, 20, 21, 23, 24)
+                for (k in pattern) drawRect(inks[0], androidx.compose.ui.geometry.Offset(ox + (k % 5) * m, oy + (k / 5) * m), androidx.compose.ui.geometry.Size(m * 0.9f, m * 0.9f))
+                bar(w * 0.2f, H * 0.74f, w * 0.6f, H * 0.1f, inks[0].copy(alpha = 0.5f))
+                val px = w + gap + w * 0.3f; val py = H * 0.2f; val ps = w * 0.4f
+                drawRect(inks[2].copy(alpha = 0.7f), androidx.compose.ui.geometry.Offset(px, py), androidx.compose.ui.geometry.Size(ps, ps * 0.8f))
+                drawRect(tones[2], androidx.compose.ui.geometry.Offset(px + ps * 0.42f, py), androidx.compose.ui.geometry.Size(ps * 0.16f, ps * 0.8f))
+                bar(w + gap + w * 0.2f, H * 0.74f, w * 0.6f, H * 0.1f, inks[2].copy(alpha = 0.5f))
+            }
+            OverviewCard.QuickActions -> {
+                // Four shortcut buttons, each a round icon and two lines.
+                val w = (W - gap) / 2; val h = (H - gap) / 2
+                for (i in 0 until 4) {
+                    val x = (i % 2) * (w + gap); val y = (i / 2) * (h + gap)
+                    tile(x, y, w, h, i)
+                    drawCircle(inks[i].copy(alpha = 0.3f), h * 0.28f, androidx.compose.ui.geometry.Offset(x + h * 0.5f, y + h / 2))
+                    bar(x + h * 0.95f, y + h * 0.3f, w * 0.4f, h * 0.16f, inks[i].copy(alpha = 0.8f))
+                    bar(x + h * 0.95f, y + h * 0.56f, w * 0.3f, h * 0.12f, inks[i].copy(alpha = 0.45f))
+                }
+            }
+            OverviewCard.Analytics -> {
+                // Two figures on top, and paired weekly bars on one axis below.
+                val w = (W - gap) / 2; val th = H * 0.34f
+                tile(0f, 0f, w, th, 0); tile(w + gap, 0f, w, th, 1)
+                bar(w * 0.15f, th * 0.3f, w * 0.3f, th * 0.4f, inks[0].copy(alpha = 0.8f))
+                bar(w + gap + w * 0.15f, th * 0.3f, w * 0.3f, th * 0.4f, inks[1].copy(alpha = 0.8f))
+                val base = H; val top = th + gap
+                val heights = listOf(0.4f, 0.7f, 0.5f, 0.9f, 0.6f, 0.8f, 0.45f, 1f)
+                val slot = W / heights.size
+                heights.forEachIndexed { i, f ->
+                    val bh = (base - top) * f
+                    drawRoundRect(c.primary, androidx.compose.ui.geometry.Offset(i * slot + slot * 0.18f, base - bh), androidx.compose.ui.geometry.Size(slot * 0.28f, bh), androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()))
+                    val bh2 = bh * 0.7f
+                    drawRoundRect(c.tertiary, androidx.compose.ui.geometry.Offset(i * slot + slot * 0.52f, base - bh2), androidx.compose.ui.geometry.Size(slot * 0.28f, bh2), androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()))
+                }
+            }
+            OverviewCard.Monitor -> {
+                // A cloud with two totals beside it.
+                val cw = W * 0.38f
+                tile(0f, 0f, cw, H, 3)
+                val cx = cw / 2; val cy = H / 2
+                // One solid cloud: three puffs on a rounded base (opaque, so the overlaps don't darken).
+                val cloud = androidx.compose.ui.graphics.lerp(tones[3], inks[3], 0.45f)
+                drawCircle(cloud, H * 0.13f, androidx.compose.ui.geometry.Offset(cx - H * 0.17f, cy + H * 0.03f))
+                drawCircle(cloud, H * 0.19f, androidx.compose.ui.geometry.Offset(cx, cy - H * 0.05f))
+                drawCircle(cloud, H * 0.14f, androidx.compose.ui.geometry.Offset(cx + H * 0.17f, cy + H * 0.02f))
+                bar(cx - H * 0.3f, cy + H * 0.0f, H * 0.62f, H * 0.17f, cloud)
+                val w = W - cw - gap; val h = (H - gap) / 2
+                tile(cw + gap, 0f, w, h, 1); tile(cw + gap, h + gap, w, h, 0)
+                bar(cw + gap + w * 0.12f, h * 0.3f, w * 0.25f, h * 0.4f, inks[1].copy(alpha = 0.8f))
+                bar(cw + gap + w * 0.45f, h * 0.4f, w * 0.4f, h * 0.22f, inks[1].copy(alpha = 0.45f))
+                bar(cw + gap + w * 0.12f, h + gap + h * 0.3f, w * 0.25f, h * 0.4f, inks[0].copy(alpha = 0.8f))
+                bar(cw + gap + w * 0.45f, h + gap + h * 0.4f, w * 0.4f, h * 0.22f, inks[0].copy(alpha = 0.45f))
+            }
+        }
+    }
 }
 
 @Composable
