@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collectLatest
 
 /**
  * Simple manual dependency container. Swap implementations here (for example a
@@ -192,6 +193,16 @@ class AppContainer(context: Context, foreground: ForegroundTracker) {
         )
     }
 
+    /** Woodimension for Wear OS: the paired watch and the read-only copy it's sent (straight to the watch, never online). */
+    val watch: com.woodimension.app.data.watch.WatchConnection by lazy {
+        com.woodimension.app.data.watch.WatchConnection(appContext) {
+            com.woodimension.app.data.watch.WatchSnapshotBuilder.build(
+                orders.orders.first(), collection.products.first(), catalog.announcementFlow.first(),
+                remoteSettings.notices.first(), com.woodimension.app.data.content.isDemoBuild, java.time.Instant.now(),
+            )
+        }
+    }
+
     /** Starts app-wide work: badge check at start-up and optional unlock notifications. */
     fun start() {
         CareReminderWorker.schedule(appContext)
@@ -217,6 +228,18 @@ class AppContainer(context: Context, foreground: ForegroundTracker) {
                 .collect { runCatching { com.woodimension.app.widget.WoodimensionWidget.refresh(appContext) } }
         }
         appScope.launch { remoteSettings.refresh() }
+        // A paired watch gets a fresh copy whenever orders, the collection, news or notices change.
+        appScope.launch {
+            kotlinx.coroutines.flow.combine(
+                watch.state.map { it.watchId }.distinctUntilChanged(), orders.orders, collection.products, catalog.announcementFlow, remoteSettings.notices,
+            ) { id, o, p, n, u -> listOf(id, o, p, n, u) }
+                .distinctUntilChanged()
+                .collectLatest { values ->
+                    if (values[0] == null) return@collectLatest
+                    kotlinx.coroutines.delay(1_500)
+                    runCatching { watch.sync() }
+                }
+        }
         if (pushRegistrar.isAvailable) {
             // Whenever a notification switch (or the permission prompt) changes, the sign-ups follow.
             appScope.launch {

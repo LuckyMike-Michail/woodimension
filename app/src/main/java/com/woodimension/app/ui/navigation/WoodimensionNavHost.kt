@@ -357,6 +357,7 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
                 onReplayIntroduction = { navController.navigate(Routes.ONBOARDING) { launchSingleTop = true } },
                 onOpenOrders = { navController.navigate(Routes.ORDERS) },
                 onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                onOpenWatch = { navController.navigate(Routes.WATCH) },
                 onOpenSupport = { navController.navigate(Routes.SUPPORT) },
                 onRequestFeature = { navController.navigate(Routes.SUPPORT_FEATURE) },
                 onOpenYourData = { navController.navigate(Routes.YOUR_DATA) },
@@ -484,6 +485,7 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
         composable(Routes.LABS) { LabsScreen(onBack = back) }
         composable(Routes.ABOUT) { AboutScreen(onBack = back) }
         composable(Routes.PRIVACY) { PrivacyScreen(onBack = back) }
+        composable(Routes.WATCH) { com.woodimension.app.ui.profile.WatchScreen(onBack = back) }
         composable(Routes.APPEARANCE) {
             AppearanceScreen(onBack = back, onOpenNavigationBar = { navController.navigate(Routes.NAVIGATION_BAR) })
         }

@@ -9,7 +9,7 @@ learn about woods and how to care for them, and collect badges along the way.
 It works offline, needs no account, and keeps everything on your device. The only time it
 goes online is when you ask it to check for updates.
 
-**Current version: 0.8.2** · Android 8.0 or newer · [Download](https://github.com/LuckyMike-Michail/woodimension/releases/latest) · [What's new](CHANGELOG.md) · [Licence](LICENSE)
+**Current version: 0.9.0** · Android 8.0 or newer · [Download](https://github.com/LuckyMike-Michail/woodimension/releases/latest) · [What's new](CHANGELOG.md) · [Licence](LICENSE)
 
 ---
 
@@ -22,6 +22,7 @@ certificate and a unique code.
 The app is the companion to those pieces:
 
 - **Keep your collection in one place.** Register each piece with its certificate code to see its details, wood and care tips, and arrange your pieces on virtual shelves.
+- **On your watch.** Woodimension for Wear OS (a separate watch app) shows your orders with the pickup code, your collection and news, sent straight from your phone after you pair them with a code.
 - **Design before you order.** Creative Studio lets you try out wood, shape, text and engraving for your own piece, see it in a live preview, and share the design specification.
 - **Look after your wood.** The wood library and step-by-step care guides explain each wood and how to keep it looking its best.
 - **Explore what's new.** Browse the catalogue, upcoming woods and Woodimension Labs projects.
@@ -59,6 +60,18 @@ Get the APKs from the [latest release](https://github.com/LuckyMike-Michail/wood
 
 The demo build installs as a separate app, so you can keep both. Updates install over the
 previous version and keep your collection, designs and settings.
+
+### On a Wear OS watch
+
+`Woodimension-Watch-<version>.apk` is a small read-only companion for Wear OS 3 or newer (`-demo` pairs with the demo
+app). Watches can't open APKs themselves, so install it from a computer:
+
+1. On the watch: Settings › Developer options › **Wireless debugging** on, then *Pair new device* (it shows a pairing
+   code and an address).
+2. On the computer: `adb pair <address> <code>`, then `adb connect <address shown under Wireless debugging>`.
+3. `adb install Woodimension-Watch-<version>.apk`.
+
+Open Woodimension on the watch; it shows a 6-digit code. On the phone, open **Profile › Wear OS watch** and type it.
 
 ## Try it in a browser (experimental)
 

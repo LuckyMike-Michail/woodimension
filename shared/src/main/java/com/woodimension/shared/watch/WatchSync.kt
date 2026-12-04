@@ -1,0 +1,209 @@
+package com.woodimension.shared.watch
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/*
+ * Woodimension for Wear OS: what the phone sends to a paired watch, and how they pair.
+ *
+ * The copy goes straight from the phone to the watch over Wear OS's own phone–watch link (the
+ * Wearable Data Layer), never through Woodimension's servers. It's read-only and holds no private
+ * registration codes, no contact details and nothing typed into a request beyond the product name.
+ */
+
+/** Paths and names both apps use on the Wear OS link. */
+object WatchLink {
+    /** Declared by the watch app (res/values/wear.xml), so the phone can find watches that have it. */
+    const val CAPABILITY_WATCH = "woodimension_watch"
+
+    /** Phone → watch request: the pairing code typed on the phone. Answer: a [PairAnswer] name. */
+    const val PATH_PAIR = "/woodimension/pair"
+    /** Phone → watch message: a [WatchSnapshot]. Only accepted from the paired phone. */
+    const val PATH_SNAPSHOT = "/woodimension/snapshot"
+    /** Phone → watch message: forget the phone and wipe the copy. Only accepted from the paired phone. */
+    const val PATH_UNPAIR = "/woodimension/unpair"
+    /** Watch → phone message: please send a fresh copy. Only answered for the paired watch. */
+    const val PATH_SYNC_REQUEST = "/woodimension/sync"
+
+    const val CODE_LENGTH = 6
+
+    /** Keeps only digits, at most [CODE_LENGTH] of them (for the phone's code field). */
+    fun cleanCode(typed: String): String = typed.filter { it.isDigit() }.take(CODE_LENGTH)
+
+    fun isCodeShaped(code: String): Boolean = code.length == CODE_LENGTH && code.all { it.isDigit() }
+
+    /** "123456" → "123 456", easier to read on a small screen. */
+    fun spaced(code: String): String = if (code.length == CODE_LENGTH) code.take(3) + " " + code.drop(3) else code
+}
+
+/** The watch's answer to a pairing attempt. */
+enum class PairAnswer {
+    /** Paired: the phone may now send copies. */
+    Ok,
+    /** Not the code on the watch's screen. */
+    Wrong,
+    /** Too many wrong tries or the code is too old: the watch shows a new one. */
+    NewCode,
+    /** The watch is already paired with another phone. Unpair it there (or on the watch) first. */
+    Taken;
+
+    companion object {
+        fun from(bytes: ByteArray?): PairAnswer? = bytes?.let { b -> entries.firstOrNull { it.name == String(b, Charsets.UTF_8) } }
+    }
+}
+
+/** The watch's rules for a pairing attempt. Pure, so it's tested on the computer. */
+object PairingRules {
+    /** A code shown on the watch is good for this long. */
+    const val CODE_LIFETIME_MILLIS = 10 * 60 * 1000L
+    /** Wrong tries allowed before the watch makes a new code. */
+    const val MAX_WRONG = 5
+
+    data class Decision(val answer: PairAnswer, val wrongTries: Int)
+
+    fun check(entered: String, shown: String?, shownAt: Long, wrongTries: Int, alreadyPairedWith: String?, from: String, now: Long): Decision {
+        if (alreadyPairedWith != null && alreadyPairedWith != from) return Decision(PairAnswer.Taken, wrongTries)
+        if (shown == null || now - shownAt > CODE_LIFETIME_MILLIS || now < shownAt) return Decision(PairAnswer.NewCode, 0)
+        if (WatchLink.isCodeShaped(entered) && constantTimeEquals(entered, shown)) return Decision(PairAnswer.Ok, 0)
+        val tries = wrongTries + 1
+        return if (tries >= MAX_WRONG) Decision(PairAnswer.NewCode, 0) else Decision(PairAnswer.Wrong, tries)
+    }
+
+    /** A fresh code from [random] (the watch passes SecureRandom). */
+    fun newCode(random: java.util.Random): String = (1..WatchLink.CODE_LENGTH).joinToString("") { random.nextInt(10).toString() }
+
+    private fun constantTimeEquals(a: String, b: String): Boolean {
+        if (a.length != b.length) return false
+        var diff = 0
+        for (i in a.indices) diff = diff or (a[i].code xor b[i].code)
+        return diff == 0
+    }
+}
+
+/** How an order looks on the watch. */
+enum class WatchOrderGroup(val label: String) {
+    Waiting("Waiting for approval"),
+    Active("In the workshop"),
+    Ready("Ready to collect"),
+    Done("Collected"),
+    Closed("Cancelled or declined"),
+}
+
+data class WatchOrder(
+    val reference: String,
+    val name: String,
+    /** The stage's or issue's own words, e.g. "Laser engraving or cutting". */
+    val status: String,
+    /** 1-based stage number out of [steps]. */
+    val step: Int,
+    val steps: Int,
+    val group: WatchOrderGroup,
+    /** The latest message from Woodimension, if any (short). */
+    val message: String = "",
+    /** What the pickup QR code holds (the order reference only), when it's ready to collect. */
+    val pickupCode: String? = null,
+    val updatedAt: Long = 0,
+)
+
+data class WatchPiece(
+    val name: String,
+    /** The kind of product, e.g. "Bookmark". */
+    val kind: String,
+    val wood: String,
+    /** Public serial, e.g. "WDS-2026-BK-00001" (empty for older pieces). Never the private code. */
+    val serial: String = "",
+    /** "2026-11-30" or empty. */
+    val made: String = "",
+    val registeredAt: Long = 0,
+    val personalisation: String = "",
+    val favourite: Boolean = false,
+    val sample: Boolean = false,
+)
+
+data class WatchNews(val title: String, val tag: String, val summary: String)
+
+/** Everything the watch shows, as the phone saw it at [sentAt]. */
+data class WatchSnapshot(
+    val sentAt: Long,
+    val orders: List<WatchOrder> = emptyList(),
+    val pieces: List<WatchPiece> = emptyList(),
+    val news: List<WatchNews> = emptyList(),
+    /** Short notices: a new app version, a pause to online features, a note from Woodimension. */
+    val updates: List<String> = emptyList(),
+    /** Sent by the demo app: everything in it is sample data. */
+    val demo: Boolean = false,
+) {
+    /** The order the tile shows: ready to collect first, then the most recently changed one still going. */
+    val headline: WatchOrder?
+        get() = orders.filter { it.group == WatchOrderGroup.Ready }.maxByOrNull { it.updatedAt }
+            ?: orders.filter { it.group == WatchOrderGroup.Active || it.group == WatchOrderGroup.Waiting }.maxByOrNull { it.updatedAt }
+
+    companion object {
+        /** Format version; a watch ignores copies newer than it understands. */
+        const val VERSION = 1
+        // Keeps a copy well under the Data Layer's message limit (about 100 KB).
+        const val MAX_ORDERS = 20
+        const val MAX_PIECES = 60
+        const val MAX_NEWS = 8
+        const val MAX_TEXT = 280
+    }
+}
+
+/** JSON on the wire. Decoding never throws: anything unreadable is null or skipped. */
+object WatchSnapshotCodec {
+    fun encode(s: WatchSnapshot): ByteArray = JSONObject().apply {
+        put("v", WatchSnapshot.VERSION)
+        put("sentAt", s.sentAt)
+        put("demo", s.demo)
+        put("orders", JSONArray(s.orders.take(WatchSnapshot.MAX_ORDERS).map { o ->
+            JSONObject().put("ref", o.reference).put("name", short(o.name)).put("status", short(o.status))
+                .put("step", o.step).put("steps", o.steps).put("group", o.group.name).put("message", short(o.message))
+                .put("pickup", o.pickupCode ?: JSONObject.NULL).put("updatedAt", o.updatedAt)
+        }))
+        put("pieces", JSONArray(s.pieces.take(WatchSnapshot.MAX_PIECES).map { p ->
+            JSONObject().put("name", short(p.name)).put("kind", short(p.kind)).put("wood", short(p.wood)).put("serial", p.serial)
+                .put("made", p.made).put("registeredAt", p.registeredAt).put("personalisation", short(p.personalisation))
+                .put("favourite", p.favourite).put("sample", p.sample)
+        }))
+        put("news", JSONArray(s.news.take(WatchSnapshot.MAX_NEWS).map { n ->
+            JSONObject().put("title", short(n.title)).put("tag", short(n.tag)).put("summary", short(n.summary))
+        }))
+        put("updates", JSONArray(s.updates.map(::short)))
+    }.toString().toByteArray(Charsets.UTF_8)
+
+    fun decode(bytes: ByteArray?): WatchSnapshot? = runCatching {
+        val o = JSONObject(String(bytes ?: return null, Charsets.UTF_8))
+        if (o.optInt("v", 0) !in 1..WatchSnapshot.VERSION) return null
+        WatchSnapshot(
+            sentAt = o.optLong("sentAt"),
+            demo = o.optBoolean("demo"),
+            orders = o.optJSONArray("orders").objects().mapNotNull { j ->
+                val ref = j.optString("ref").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val group = WatchOrderGroup.entries.firstOrNull { it.name == j.optString("group") } ?: return@mapNotNull null
+                WatchOrder(
+                    reference = ref, name = j.optString("name"), status = j.optString("status"),
+                    step = j.optInt("step"), steps = j.optInt("steps"), group = group, message = j.optString("message"),
+                    pickupCode = if (j.isNull("pickup")) null else j.optString("pickup").takeIf { it.isNotBlank() },
+                    updatedAt = j.optLong("updatedAt"),
+                )
+            },
+            pieces = o.optJSONArray("pieces").objects().mapNotNull { j ->
+                val name = j.optString("name").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                WatchPiece(
+                    name = name, kind = j.optString("kind"), wood = j.optString("wood"), serial = j.optString("serial"),
+                    made = j.optString("made"), registeredAt = j.optLong("registeredAt"), personalisation = j.optString("personalisation"),
+                    favourite = j.optBoolean("favourite"), sample = j.optBoolean("sample"),
+                )
+            },
+            news = o.optJSONArray("news").objects().mapNotNull { j ->
+                val title = j.optString("title").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                WatchNews(title, j.optString("tag"), j.optString("summary"))
+            },
+            updates = o.optJSONArray("updates")?.let { a -> (0 until a.length()).mapNotNull { a.optString(it).takeIf(String::isNotBlank) } }.orEmpty(),
+        )
+    }.getOrNull()
+
+    private fun short(text: String): String = text.trim().let { if (it.length <= WatchSnapshot.MAX_TEXT) it else it.take(WatchSnapshot.MAX_TEXT - 1).trimEnd() + "…" }
+
+    private fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
+}

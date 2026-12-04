@@ -82,6 +82,7 @@ import com.woodimension.app.ui.common.RenameDesignDialog
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.ui.platform.LocalContext
@@ -104,6 +105,7 @@ fun ProfileScreen(
     onReplayIntroduction: () -> Unit,
     onOpenOrders: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
+    onOpenWatch: () -> Unit = {},
     onOpenSupport: () -> Unit = {},
     onRequestFeature: () -> Unit = {},
     onOpenYourData: () -> Unit = {},
@@ -254,6 +256,17 @@ fun ProfileScreen(
                                 onOpenNotifications()
                             },
                             leading = { SettingIcon(Icons.Rounded.Notifications, IconTone.Cyan) },
+                        )
+                    }
+                    tile {
+                        NavigationRow(
+                            title = "Wear OS watch",
+                            subtitle = "Orders, collection and news on your wrist",
+                            onClick = {
+                                haptics.click()
+                                onOpenWatch()
+                            },
+                            leading = { SettingIcon(Icons.Rounded.Watch, IconTone.Green) },
                         )
                     }
                     tile {

@@ -9,7 +9,7 @@ plugins {
 }
 
 /** App version shown to users; also used in the APK file names (Woodimension-<version>.apk). */
-val appVersionName = "0.8.2"
+val appVersionName = "0.9.0"
 
 // ---- Release signing ----------------------------------------------------------------------
 // Read from keystore.properties in the project root (git-ignored). Any value that's missing
@@ -77,7 +77,7 @@ android {
         minSdk = 26
         targetSdk = 36
         // Raise versionCode by 1 for every APK you publish, or phones won't install it as an update.
-        versionCode = 24
+        versionCode = 25
         versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Woodimension's real Firebase project, for RELEASE builds only (debug always uses the local emulators).
@@ -211,6 +211,8 @@ configurations.matching { it.name.contains("AndroidTest") }.configureEach {
 
 dependencies {
     implementation(libs.zxing.core)
+    // Woodimension for Wear OS: pairing and sending the watch its copy over Wear OS's own phone–watch link.
+    implementation(libs.play.services.wearable)
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
     implementation(libs.androidx.window)

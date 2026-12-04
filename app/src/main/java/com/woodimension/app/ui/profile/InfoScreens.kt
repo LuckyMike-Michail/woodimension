@@ -173,6 +173,12 @@ fun PrivacyScreen(onBack: () -> Unit) {
                 "On the product page the registration code stays hidden until you choose to show it.",
         )
         InfoSection(
+            "Woodimension for Wear OS",
+            "If you pair a watch (Profile › Wear OS watch), this phone sends it a read-only copy of your orders (with the pickup code, which holds only the order reference), your collection (names, woods and public serial numbers) and Woodimension's news. " +
+                "Your private registration codes are never sent. The copy goes straight to your watch over Wear OS's own phone–watch connection, usually Bluetooth; when the two aren't close, Wear OS may pass it through Google's network, as it does for any watch app. " +
+                "Nothing goes to Woodimension. Pairing needs the code shown on your watch, and unpairing (on the phone or the watch) wipes the copy on the watch.",
+        )
+        InfoSection(
             "Update reminders and the home-screen widget",
             "Update reminders are off unless you choose them in Check for updates. When on, the app asks GitHub for the latest Woodimension release at most once a day, " +
                 "the same request Check for updates makes; nothing about you is sent. The home-screen widget shows your latest order or next care reminder from what's already " +

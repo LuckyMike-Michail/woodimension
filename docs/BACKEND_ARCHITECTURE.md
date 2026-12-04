@@ -452,3 +452,23 @@ deleted with the CLI account; `serialCounters/2026-BK` was kept so serials never
 **Customer cancel note.** A customer's own cancel writes "Cancelled by you." on the order's timeline (server, app and
 web). The apps show it in the timeline only, never in the "Message from Woodimension" box
 (`CloudOrderMapper.CUSTOMER_CANCEL_NOTE`, web `CUSTOMER_CANCEL_NOTE`).
+
+## 20. Woodimension for Wear OS (4 Dec 2026)
+
+No backend involvement. The `:wear` module (application id `com.woodimension.app`, same signing key; demo:
+`.demo` with the debug key) gets everything from the phone app over the Wearable Data Layer (Play services
+Wearable), never from Firebase. The format and pairing rules live in `:shared` (`shared/.../watch/WatchSync.kt`).
+
+- **Pairing:** the watch shows a 6-digit code (SecureRandom; 10 minutes; 5 wrong tries make a new one). The phone sends
+  the typed code as a Data Layer *request* (`/woodimension/pair`) to watches with the `woodimension_watch` capability;
+  the watch answers `Ok`, `Wrong`, `NewCode` or `Taken` and remembers the phone's node id.
+- **Copies:** `/woodimension/snapshot` messages (JSON, under ~90 KB), only from the paired phone, only to the paired
+  watch (messages, not data items, so other watches on the same phone never get it). Holds orders (stage, message,
+  pickup code = order reference), pieces (name, kind, wood, public serial, dates, engraving), news and notices. Never the
+  private registration code. The phone sends one when any of those change, on pairing, on Sync now, and when the watch
+  asks (`/woodimension/sync`).
+- **Unpairing:** `/woodimension/unpair` either way; the watch wipes its copy and shows a new code.
+- The watch app has **no permissions** (no internet). The capability array must survive resource shrinking:
+  `wear/src/main/res/raw/keep.xml`.
+- Test on the owner's watch with the demo builds on both devices.
+

@@ -69,6 +69,8 @@ object Routes {
     const val WHATS_NEW = "whats_new"
     const val ONBOARDING = "onboarding"
     const val NOTIFICATIONS = "notifications"
+    /** Profile › Wear OS watch (pairing Woodimension for Wear OS). */
+    const val WATCH = "watch"
     const val SUPPORT = "support"
     /** Help & support, opened straight on the Request a feature form. */
     const val SUPPORT_FEATURE = "support/feature"

@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Keyboard
@@ -114,6 +115,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("0.9.0", Changes090),
         Release("0.8.2", Changes082),
         Release("0.8.1", Changes081),
         Release("0.8.0", Changes080),
@@ -139,6 +141,18 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes090 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.Watch, IconTone.Teal, "Woodimension for Wear OS",
+                "A small watch app: your orders (with the pickup code), your collection and news on your wrist, plus a tile with your latest order. Pair it in Profile › Wear OS watch by typing the code your watch shows."),
+            Change(Icons.Rounded.Lock, IconTone.Blue, "Straight from your phone",
+                "Your watch gets a read-only copy over Wear OS's own phone–watch link. Nothing goes through Woodimension, your private registration codes are never sent, and unpairing wipes the copy on the watch."),
+        ),
+    ),
+)
 
 private val Changes082 = listOf(
     ChangeSection(

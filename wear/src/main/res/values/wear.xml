@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lets the Woodimension phone app find watches that have this app (WatchLink.CAPABILITY_WATCH). -->
+<resources>
+    <string-array name="android_wear_capabilities">
+        <item>woodimension_watch</item>
+    </string-array>
+</resources>

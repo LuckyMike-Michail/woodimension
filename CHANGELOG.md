@@ -3,6 +3,28 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.9.0
+
+Woodimension comes to Wear OS.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• New: Woodimension for Wear OS – orders with the pickup code, your collection and news on your watch, plus a tile
+• Pair it in Profile › Wear OS watch with the code your watch shows
+• The watch gets a read-only copy straight from your phone; nothing goes through Woodimension
+```
+
+### Added
+
+- **Woodimension for Wear OS 0.1.0** (separate APK, `Woodimension-Watch-0.1.0.apk`): My orders (stage, progress, Woodimension's message, and the pickup QR code when it's ready), My collection (passport details with the public serial), News and notices (including "a new version is out"), and a tile with your latest order. Wear OS 3 or newer.
+- **Profile › Wear OS watch:** pair a watch by typing the 6-digit code it shows (codes last 10 minutes; five wrong tries make a new one), Sync now, and Unpair (which wipes the watch's copy).
+- The phone sends the watch a fresh copy by itself whenever orders, the collection, news or notices change.
+
+### Privacy
+
+- The copy goes straight to the watch over Wear OS's own phone–watch link (Google Play services Wearable). Nothing reaches Woodimension, no private registration codes are sent, and a pickup code holds only the order reference. The watch app has no internet permission and no other permissions. Privacy information has a new section about it.
+
 ## 0.8.2
 
 A small fix.

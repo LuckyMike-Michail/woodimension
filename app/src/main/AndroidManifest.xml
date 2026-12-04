@@ -58,6 +58,17 @@
         </activity>
 
         <!-- Home-screen widget (Phase 4): reads only what's saved on the phone. -->
+        <!-- Woodimension for Wear OS: the paired watch asking for a fresh copy, or saying it forgot this phone.
+             Only the Woodimension watch app (same package and signing key) can reach it. -->
+        <service
+            android:name=".data.watch.WatchListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data android:host="*" android:pathPrefix="/woodimension" android:scheme="wear" />
+            </intent-filter>
+        </service>
+
         <receiver
             android:name=".widget.WoodimensionWidgetReceiver"
             android:exported="true"

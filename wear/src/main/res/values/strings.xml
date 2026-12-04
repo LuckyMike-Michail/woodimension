@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Woodimension</string>
+    <string name="tile_label">Woodimension order</string>
+    <string name="tile_description">Your latest Woodimension order at a glance.</string>
+</resources>
