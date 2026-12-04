@@ -63,8 +63,10 @@ object PhoneLink {
         Wearable.getMessageClient(context).sendMessage(node, path, ByteArray(0)).awaitOrNull() != null
 }
 
+/** Redraws the tile and the watch face complication (after a new copy, unpairing or a change of colours). */
 fun refreshTile(context: Context) {
     runCatching { TileService.getUpdater(context).requestUpdate(OrderTileService::class.java) }
+    OrderComplicationService.refresh(context)
 }
 
 /** Waits for a Play services task without another library; null if it failed. */

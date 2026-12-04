@@ -33,7 +33,18 @@ import kotlin.coroutines.resume
 
 /** Works out the watch's copy from what's saved on the phone. No private codes, no contact details. */
 object WatchSnapshotBuilder {
-    fun build(orders: List<Order>, pieces: List<RegisteredProduct>, news: List<Announcement>, notices: List<HomeNotice>, demo: Boolean, now: Instant): WatchSnapshot {
+    /** The phone's appearance, for a watch set to "Match my phone". */
+    fun appearance(p: com.woodimension.app.data.model.UserPreferences): com.woodimension.shared.watch.WatchAppearance =
+        com.woodimension.shared.watch.WatchAppearance(
+            theme = if (p.colorTheme == com.woodimension.app.data.model.ColorTheme.Wallpaper) "WatchFace" else p.colorTheme.name,
+            customMain = p.customMainColor, customAccent = p.customAccentColor, textScale = p.textScale.factor,
+            bold = p.boldText, highContrast = p.highContrast, reduceMotion = p.reducedMotion, haptics = p.hapticsEnabled,
+        )
+
+    fun build(
+        orders: List<Order>, pieces: List<RegisteredProduct>, news: List<Announcement>, notices: List<HomeNotice>, demo: Boolean, now: Instant,
+        appearance: com.woodimension.shared.watch.WatchAppearance? = null,
+    ): WatchSnapshot {
         val watchOrders = orders.mapNotNull { order ->
             val group = when (order.category) {
                 OrderCategory.AwaitingApproval -> WatchOrderGroup.Waiting
@@ -81,7 +92,7 @@ object WatchSnapshotBuilder {
                     else "Woodimension ${notice.versionName} is out. Update it on your phone."
             }
         }
-        return WatchSnapshot(now.toEpochMilli(), watchOrders, watchPieces, watchNews, updates, demo)
+        return WatchSnapshot(now.toEpochMilli(), watchOrders, watchPieces, watchNews, updates, demo, appearance)
     }
 }
 

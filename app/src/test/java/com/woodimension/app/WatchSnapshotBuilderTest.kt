@@ -71,4 +71,17 @@ class WatchSnapshotBuilderTest {
         assertEquals(listOf("Woodimension 0.9.0 is out. Update it on your phone.", "Paused for a moment"), s.updates)
         assertEquals(now.toEpochMilli(), s.sentAt)
     }
+
+    @Test
+    fun thePhonesAppearanceGoesAlongForMatchMyPhone() {
+        val prefs = com.woodimension.app.data.model.UserPreferences(
+            colorTheme = com.woodimension.app.data.model.ColorTheme.Wallpaper, textScale = com.woodimension.app.data.model.TextScale.Large,
+            boldText = true, reducedMotion = true, hapticsEnabled = false,
+        )
+        val a = WatchSnapshotBuilder.appearance(prefs)
+        assertEquals("WatchFace", a.theme)
+        assertEquals(1.15f, a.textScale)
+        assertTrue(a.bold && a.reduceMotion && !a.haptics)
+        assertEquals("Ocean", WatchSnapshotBuilder.appearance(prefs.copy(colorTheme = com.woodimension.app.data.model.ColorTheme.Ocean)).theme)
+    }
 }

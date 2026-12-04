@@ -3,4 +3,5 @@
 <resources>
     <string name="app_name">Woodimension Demo</string>
     <string name="tile_label">Woodimension Demo order</string>
+    <string name="complication_label">Woodimension Demo order</string>
 </resources>

@@ -18,6 +18,7 @@ class WatchSyncTest {
         news = listOf(WatchNews("Spruce is coming", "Woods", "A new wood, soon.")),
         updates = listOf("Woodimension 0.9.0 is out."),
         demo = true,
+        appearance = WatchAppearance("Custom", 0xFFB5651D.toInt(), 0xFF3D6B35.toInt(), 1.15f, bold = true, highContrast = false, reduceMotion = true, haptics = false),
     )
 
     @Test
@@ -91,5 +92,11 @@ class WatchSyncTest {
         assertEquals("123 456", WatchLink.spaced("123456"))
         assertEquals(PairAnswer.Ok, PairAnswer.from("Ok".toByteArray()))
         assertNull(PairAnswer.from("maybe".toByteArray()))
+    }
+
+    @Test
+    fun olderPhonesSendNoAppearance() {
+        val back = WatchSnapshotCodec.decode(WatchSnapshotCodec.encode(snapshot.copy(appearance = null)))!!
+        assertNull(back.appearance)
     }
 }

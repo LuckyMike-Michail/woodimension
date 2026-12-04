@@ -10,7 +10,7 @@ plugins {
 }
 
 /** Watch app version, used in the APK file name (Woodimension-Watch-<version>.apk). */
-val watchVersionName = "0.1.1"
+val watchVersionName = "0.2.0"
 
 // Same release key as the phone app (root keystore.properties or the WOODIMENSION_* variables).
 val keystoreProperties = Properties().apply {
@@ -54,7 +54,7 @@ android {
         // Wear OS 3 and later.
         minSdk = 30
         targetSdk = 36
-        versionCode = 2
+        versionCode = 3
         versionName = watchVersionName
     }
 
@@ -117,11 +117,13 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material.icons.extended)
-    implementation(libs.androidx.wear.compose.material)
+    implementation(libs.androidx.wear.compose.material3)
     implementation(libs.androidx.wear.compose.foundation)
     implementation(libs.androidx.wear.compose.navigation)
     implementation(libs.androidx.wear.tiles)
     implementation(libs.androidx.wear.protolayout)
+    implementation(libs.androidx.wear.protolayout.material3)
+    implementation(libs.androidx.wear.complications.source)
     implementation(libs.play.services.wearable)
     // The pickup QR code, drawn on the watch (no camera, no internet).
     implementation(libs.zxing.core)

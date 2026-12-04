@@ -199,6 +199,7 @@ class AppContainer(context: Context, foreground: ForegroundTracker) {
             com.woodimension.app.data.watch.WatchSnapshotBuilder.build(
                 orders.orders.first(), collection.products.first(), catalog.announcementFlow.first(),
                 remoteSettings.notices.first(), com.woodimension.app.data.content.isDemoBuild, java.time.Instant.now(),
+                com.woodimension.app.data.watch.WatchSnapshotBuilder.appearance(preferences.preferences.first()),
             )
         }
     }
@@ -231,7 +232,8 @@ class AppContainer(context: Context, foreground: ForegroundTracker) {
         // A paired watch gets a fresh copy whenever orders, the collection, news or notices change.
         appScope.launch {
             kotlinx.coroutines.flow.combine(
-                watch.state.map { it.watchId }.distinctUntilChanged(), orders.orders, collection.products, catalog.announcementFlow, remoteSettings.notices,
+                watch.state.map { it.watchId }.distinctUntilChanged(), orders.orders, collection.products, catalog.announcementFlow,
+                kotlinx.coroutines.flow.combine(remoteSettings.notices, preferences.preferences.map { com.woodimension.app.data.watch.WatchSnapshotBuilder.appearance(it) }) { u, a -> u to a },
             ) { id, o, p, n, u -> listOf(id, o, p, n, u) }
                 .distinctUntilChanged()
                 .collectLatest { values ->

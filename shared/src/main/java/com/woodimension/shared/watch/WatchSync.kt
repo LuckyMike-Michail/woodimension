@@ -122,6 +122,23 @@ data class WatchPiece(
 
 data class WatchNews(val title: String, val tag: String, val summary: String)
 
+/**
+ * The phone's appearance choices, for a watch set to "Match my phone". [theme] is a theme name: Woodimension, Forest,
+ * Ocean, Lavender, Rose, Honey, Slate, Custom (with [customMain] and [customAccent]) or WatchFace (the phone's
+ * Wallpaper colours become the watch face's). The watch ignores names it doesn't know.
+ */
+data class WatchAppearance(
+    val theme: String = "Woodimension",
+    val customMain: Int = 0,
+    val customAccent: Int = 0,
+    /** 1.0, 1.15 or 1.3. */
+    val textScale: Float = 1f,
+    val bold: Boolean = false,
+    val highContrast: Boolean = false,
+    val reduceMotion: Boolean = false,
+    val haptics: Boolean = true,
+)
+
 /** Everything the watch shows, as the phone saw it at [sentAt]. */
 data class WatchSnapshot(
     val sentAt: Long,
@@ -132,6 +149,8 @@ data class WatchSnapshot(
     val updates: List<String> = emptyList(),
     /** Sent by the demo app: everything in it is sample data. */
     val demo: Boolean = false,
+    /** The phone's appearance (for "Match my phone"); null from phones that don't send it. */
+    val appearance: WatchAppearance? = null,
 ) {
     /** The order the tile shows: ready to collect first, then the most recently changed one still going. */
     val headline: WatchOrder?
@@ -169,6 +188,11 @@ object WatchSnapshotCodec {
             JSONObject().put("title", short(n.title)).put("tag", short(n.tag)).put("summary", short(n.summary))
         }))
         put("updates", JSONArray(s.updates.map(::short)))
+        s.appearance?.let { a ->
+            put("appearance", JSONObject().put("theme", a.theme).put("customMain", a.customMain).put("customAccent", a.customAccent)
+                .put("textScale", a.textScale.toDouble()).put("bold", a.bold).put("highContrast", a.highContrast)
+                .put("reduceMotion", a.reduceMotion).put("haptics", a.haptics))
+        }
     }.toString().toByteArray(Charsets.UTF_8)
 
     fun decode(bytes: ByteArray?): WatchSnapshot? = runCatching {
@@ -200,6 +224,13 @@ object WatchSnapshotCodec {
                 WatchNews(title, j.optString("tag"), j.optString("summary"))
             },
             updates = o.optJSONArray("updates")?.let { a -> (0 until a.length()).mapNotNull { a.optString(it).takeIf(String::isNotBlank) } }.orEmpty(),
+            appearance = o.optJSONObject("appearance")?.let { a ->
+                WatchAppearance(
+                    theme = a.optString("theme", "Woodimension"), customMain = a.optInt("customMain"), customAccent = a.optInt("customAccent"),
+                    textScale = a.optDouble("textScale", 1.0).toFloat().coerceIn(0.8f, 1.5f), bold = a.optBoolean("bold"),
+                    highContrast = a.optBoolean("highContrast"), reduceMotion = a.optBoolean("reduceMotion"), haptics = a.optBoolean("haptics", true),
+                )
+            },
         )
     }.getOrNull()
 
