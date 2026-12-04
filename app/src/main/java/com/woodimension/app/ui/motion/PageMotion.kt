@@ -1,5 +1,8 @@
 package com.woodimension.app.ui.motion
 
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.Path
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.Animatable
@@ -37,7 +40,7 @@ enum class PageRole { Enter, Exit, PopEnter, PopExit }
 
 /** The physics-based page transitions (the others are plain Compose enter/exit transitions). */
 val PageTransition.isPhysics: Boolean
-    get() = this == PageTransition.BookFlip || this == PageTransition.DepthStack || this == PageTransition.Expand || this == PageTransition.Living
+    get() = this == PageTransition.CardSwipe || this == PageTransition.DepthStack || this == PageTransition.Expand || this == PageTransition.Living
 
 /**
  * What the navigation is doing right now, set by the nav host as each change starts, and the last place you
@@ -45,6 +48,9 @@ val PageTransition.isPhysics: Boolean
  */
 object PageMotionState {
     @Volatile var pop: Boolean = false
+    /** A change between two tabs, and whether the new tab is to the right. */
+    @Volatile var tab: Boolean = false
+    @Volatile var tabForward: Boolean = true
     /** The last touch, as a fraction of the window (0..1 across, 0..1 down). */
     @Volatile var touch: Offset = Offset(0.5f, 0.5f)
     /** Where each open screen grew from, so it shrinks back into the same spot. */
@@ -53,7 +59,7 @@ object PageMotionState {
 
 /** Each style's spring: its physics. Damping below 1 overshoots (a settle); stiffness is speed. */
 fun pageSpring(style: PageTransition): SpringSpec<Float> = when (style) {
-    PageTransition.BookFlip -> spring(dampingRatio = 0.7f, stiffness = 70f)
+    PageTransition.CardSwipe -> spring(dampingRatio = 0.8f, stiffness = 150f)
     PageTransition.DepthStack -> spring(dampingRatio = 0.86f, stiffness = 260f)
     PageTransition.Expand -> spring(dampingRatio = 0.78f, stiffness = 230f)
     PageTransition.Living -> spring(dampingRatio = 0.5f, stiffness = 190f)
@@ -71,6 +77,10 @@ data class PageLook(
     val scale: Float = 1f,
     val rotationY: Float = 0f,
     val origin: Offset = Offset(0.5f, 0.5f),
+    /** Tilt in the screen's plane, in degrees (a card held at the bottom and pulled sideways). */
+    val rotationZ: Float = 0f,
+    /** Card swipe: the card being pulled off above this page, cut out of it so this page shows only where uncovered. */
+    val cutOut: CardCut? = null,
     val alpha: Float = 1f,
     val shade: Float = 0f,
     /** 0..1 of the full corner rounding (28 dp). */
@@ -79,23 +89,49 @@ data class PageLook(
     val bands: FloatArray? = null,
 )
 
-/** The look of [style] for a page in [role] at [v]. [grewFrom] is where Expand grows from (a fraction). */
-fun pageLook(style: PageTransition, role: PageRole, v: Float, grewFrom: Offset = Offset(0.5f, 0.5f), rtl: Boolean = false): PageLook {
+/** A card moved [offset] page-widths sideways and tilted [angle] degrees around [origin] (fractions of the page). */
+data class CardCut(val offset: Float, val angle: Float, val origin: Offset)
+
+/** Card swipe: the pulled card's position when it has gone [gone] of the way (0 on the deck, 1 off the screen). */
+fun pulledCard(gone: Float, side: Float): CardCut = CardCut(offset = side * gone * 1.2f, angle = side * gone * 16f, origin = CardHold)
+
+/** Where a pulled card pivots: below its bottom edge, like a card held from underneath. */
+private val CardHold = Offset(0.5f, 1.4f)
+
+/**
+ * The look of [style] for a page in [role] at [v]. [grewFrom] is where Expand grows from (a fraction). [tab] says the
+ * change is between two tabs, [tabForward] that the new tab is to the right.
+ */
+fun pageLook(
+    style: PageTransition,
+    role: PageRole,
+    v: Float,
+    grewFrom: Offset = Offset(0.5f, 0.5f),
+    rtl: Boolean = false,
+    tab: Boolean = false,
+    tabForward: Boolean = true,
+): PageLook {
     val out = (1f - v).coerceAtLeast(-0.2f) // how far from settled (negative while overshooting)
     val hidden = out.coerceIn(0f, 1f)
     val dir = if (rtl) -1f else 1f
     val under = role == PageRole.Exit || role == PageRole.PopEnter
     return when (style) {
-        PageTransition.BookFlip -> if (under) {
-            PageLook(scale = 1f - 0.03f * hidden, shade = 0.3f * hidden)
+        PageTransition.CardSwipe -> if (tab) {
+            // Tabs: the old card is pulled off towards the new tab's side; the new card was underneath and rises a
+            // little as it's uncovered. The new screen is drawn on top, so it cuts the pulled card's shape out of
+            // itself and shows only where the card has already moved away.
+            val side = (if (tabForward) 1f else -1f) * dir
+            if (role == PageRole.Enter || role == PageRole.PopEnter) {
+                // Both moves run on the same spring, so the old card has gone as far as this page has arrived.
+                PageLook(scale = 0.94f + 0.06f * v.coerceAtMost(1f), cutOut = pulledCard(v.coerceIn(0f, 1f), side))
+            } else {
+                pulledCard(hidden, side).let { PageLook(translationX = it.offset, rotationZ = it.angle, origin = it.origin, corner = hidden.coerceAtMost(0.6f)) }
+            }
+        } else if (under) {
+            PageLook(scale = 1f - 0.05f * hidden, shade = 0.25f * hidden)
         } else {
-            // The page on top turns around the spine: edge-on (90°) when hidden, flat when settled, a few degrees
-            // past flat while the spring settles. It darkens as it turns away from the light.
-            PageLook(
-                rotationY = (-90f * out * dir).coerceIn(-90f, 90f),
-                origin = Offset(if (rtl) 1f else 0f, 0.5f),
-                shade = 0.45f * hidden,
-            )
+            // Deeper screens: the new card comes in over the screen from the left, and leaves that way.
+            pulledCard(out, -dir).let { PageLook(translationX = it.offset, rotationZ = it.angle, origin = it.origin, corner = hidden.coerceAtMost(0.6f)) }
         }
         PageTransition.DepthStack -> if (under) {
             PageLook(scale = 1f - 0.08f * hidden, shade = 0.35f * hidden, corner = hidden)
@@ -130,6 +166,22 @@ fun pageLook(style: PageTransition, role: PageRole, v: Float, grewFrom: Offset =
 
 const val LIVING_BANDS = 5
 
+/** The outline of a page-sized card moved and tilted as [cut] says. */
+internal fun cardPath(cut: CardCut, w: Float, h: Float): Path {
+    val px = cut.origin.x * w
+    val py = cut.origin.y * h
+    val rad = Math.toRadians(cut.angle.toDouble())
+    val c = kotlin.math.cos(rad).toFloat()
+    val sn = kotlin.math.sin(rad).toFloat()
+    fun corner(x: Float, y: Float): Offset {
+        val dx = x - px
+        val dy = y - py
+        return Offset(px + dx * c - dy * sn + cut.offset * w, py + dx * sn + dy * c)
+    }
+    val a = corner(0f, 0f); val b = corner(w, 0f); val d = corner(w, h); val e = corner(0f, h)
+    return Path().apply { moveTo(a.x, a.y); lineTo(b.x, b.y); lineTo(d.x, d.y); lineTo(e.x, e.y); close() }
+}
+
 /** Draws a page with [look] (read every frame, so the page itself never recomposes while it moves). */
 fun Modifier.pageLayer(look: () -> PageLook): Modifier = this
     .graphicsLayer {
@@ -139,18 +191,23 @@ fun Modifier.pageLayer(look: () -> PageLook): Modifier = this
         scaleX = l.scale
         scaleY = l.scale
         rotationY = l.rotationY
+        rotationZ = l.rotationZ
         cameraDistance = 14f * density
         transformOrigin = TransformOrigin(l.origin.x, l.origin.y)
         alpha = l.alpha
         val corner = l.corner * 28.dp.toPx()
         shape = if (corner > 0.5f) RoundedCornerShape(corner) else RectangleShape
         clip = corner > 0.5f
-        shadowElevation = if (l.translationX != 0f || l.corner > 0f) 12.dp.toPx() else 0f
+        shadowElevation = if (l.translationX != 0f || l.corner > 0f || l.rotationZ != 0f) 12.dp.toPx() else 0f
     }
     .drawWithContent {
         val l = look()
         val bands = l.bands
-        if (bands == null) {
+        val cut = l.cutOut
+        // Once the pulled card is off the screen there's nothing left to cut out.
+        if (cut != null && kotlin.math.abs(cut.offset) < 1.19f) {
+            clipPath(cardPath(cut, size.width, size.height), ClipOp.Difference) { this@drawWithContent.drawContent() }
+        } else if (bands == null) {
             drawContent()
         } else {
             val h = size.height / bands.size
@@ -170,6 +227,8 @@ fun AnimatedVisibilityScope.PhysicsPage(style: PageTransition, key: String, cont
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val entering = transition.targetState == EnterExitState.Visible
     // Which way this change goes is read once, when it starts.
+    val tab = remember(entering) { PageMotionState.tab }
+    val tabForward = remember(entering) { PageMotionState.tabForward }
     val role = remember(entering) {
         val pop = PageMotionState.pop
         when {
@@ -203,6 +262,6 @@ fun AnimatedVisibilityScope.PhysicsPage(style: PageTransition, key: String, cont
         Modifier
             .fillMaxSize()
             .then(if (leaning != null) Modifier.nestedScroll(leaning).graphicsLayer { rotationX = lean.value; cameraDistance = 14f * density } else Modifier)
-            .pageLayer { pageLook(style, role, v, PageMotionState.grewFrom[key] ?: grewFrom, rtl) },
+            .pageLayer { pageLook(style, role, v, PageMotionState.grewFrom[key] ?: grewFrom, rtl, tab, tabForward) },
     ) { content() }
 }

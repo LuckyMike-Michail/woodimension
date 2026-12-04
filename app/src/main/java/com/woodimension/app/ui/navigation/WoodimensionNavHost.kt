@@ -234,7 +234,9 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
     // the nav host only records which way the change goes.
     val physics = !reducedMotion && transition.isPhysics
     val enter: NavScope.() -> EnterTransition = {
-        PageMotionState.pop = isTabSwitch && !tabForward
+        PageMotionState.pop = false
+        PageMotionState.tab = isTabSwitch
+        PageMotionState.tabForward = tabForward
         when {
             reducedMotion -> fadeIn(NavMotion.reducedFade)
             physics -> EnterTransition.None
@@ -258,6 +260,7 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
     }
     val popEnter: NavScope.() -> EnterTransition = {
         PageMotionState.pop = true
+        PageMotionState.tab = false
         when {
             reducedMotion -> fadeIn(NavMotion.reducedFade)
             physics -> EnterTransition.None

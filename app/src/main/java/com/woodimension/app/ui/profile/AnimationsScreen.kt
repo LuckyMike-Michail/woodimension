@@ -153,7 +153,7 @@ fun AnimationsScreen(
                 SettingsSectionHeader("Page transitions")
                 PageTransition.entries.forEach { option ->
                     ChoiceCard(
-                        title = option.label + if (option.ordinal >= PageTransition.BookFlip.ordinal) "  ·  new" else "",
+                        title = option.label + if (option.ordinal >= PageTransition.CardSwipe.ordinal) "  ·  new" else "",
                         description = option.description,
                         selected = prefs.pageTransition == option,
                         onClick = { haptics.tick(); viewModel.setPageTransition(option) },
@@ -236,37 +236,67 @@ private fun PillDemo(animation: PillAnimation, showLabels: Boolean) {
     }
 }
 
+/** One move in a page demo: from one page to another, as a tab change (and which way) or a deeper screen / back. */
+private data class DemoStep(val from: Int, val to: Int, val tab: Boolean, val forward: Boolean, val pop: Boolean)
+
+/** Open a screen and go back, then switch to the tab on the right and back again. */
+private val DemoSteps = listOf(
+    DemoStep(from = 0, to = 1, tab = false, forward = true, pop = false),
+    DemoStep(from = 1, to = 0, tab = false, forward = true, pop = true),
+    DemoStep(from = 0, to = 2, tab = true, forward = true, pop = false),
+    DemoStep(from = 2, to = 0, tab = true, forward = false, pop = false),
+)
+
 /**
- * A tiny phone that opens a screen and goes back, over and over, with this transition. A dot shows the tap that
- * opens it (Expand grows from there).
+ * A tiny phone that plays this transition over and over: opening a screen and going back, then switching tabs to
+ * the right and back. A dot shows each tap (Expand grows from there).
  */
 @Composable
 private fun PageDemo(style: PageTransition) {
     val colors = MaterialTheme.colorScheme
     val reduced = LocalReducedMotion.current
-    val pageA = remember { FloatAnimatable(1f) }
-    val pageB = remember { FloatAnimatable(0f) }
-    var forward by remember { mutableStateOf(true) }
+    // Each page's visibility (0 hidden, 1 settled).
+    val pages = remember { List(3) { FloatAnimatable(if (it == 0) 1f else 0f) } }
+    var step by remember { mutableStateOf(DemoSteps[0]) }
+    var moving by remember { mutableStateOf(false) }
+    // The move about to happen, so the tap shows where that move starts.
+    var upcoming by remember { mutableStateOf(DemoSteps[0]) }
     val tap = remember { FloatAnimatable(0f) }
     val origin = Offset(0.5f, 0.42f)
     LaunchedEffect(style, reduced) {
-        pageA.snapTo(1f); pageB.snapTo(0f); forward = true
+        pages.forEachIndexed { i, a -> a.snapTo(if (i == 0) 1f else 0f) }
         if (reduced) return@LaunchedEffect
         val spec = pageSpring(style)
+        var i = 0
         while (true) {
             delay(900)
-            // The tap.
+            val next = DemoSteps[i % DemoSteps.size]
+            i++
+            upcoming = next
             tap.snapTo(1f)
             launch { tap.animateTo(0f, androidx.compose.animation.core.tween(450)) }
             delay(180)
-            forward = true
-            launch { pageA.animateTo(0f, spec) }
-            pageB.animateTo(1f, spec)
-            delay(1300)
-            forward = false
-            launch { pageB.animateTo(0f, spec) }
-            pageA.animateTo(1f, spec)
+            step = next
+            moving = true
+            launch { pages[next.from].animateTo(0f, spec) }
+            pages[next.to].animateTo(1f, spec)
+            moving = false
+            delay(500)
         }
+    }
+    fun lookOf(page: Int): com.woodimension.app.ui.motion.PageLook {
+        val s = step
+        val v = pages[page].value
+        val entering = page == s.to
+        if (page != s.from && page != s.to) return pageLook(PageTransition.Fade, PageRole.PopExit, 0f)
+        val role = when {
+            entering && s.pop -> PageRole.PopEnter
+            entering -> PageRole.Enter
+            s.pop -> PageRole.PopExit
+            else -> PageRole.Exit
+        }
+        if (!entering && v <= 0.001f && !moving) return pageLook(PageTransition.Fade, PageRole.PopExit, 0f)
+        return pageLook(style, role, v, origin, tab = s.tab, tabForward = s.forward)
     }
     Box(
         Modifier
@@ -276,30 +306,27 @@ private fun PageDemo(style: PageTransition) {
             .background(colors.surfaceContainerLowest)
             .border(2.dp, colors.outlineVariant, RoundedCornerShape(14.dp)),
     ) {
-        // Page A: a list, with the card that gets tapped.
-        DemoPage(
-            Modifier.pageLayer { pageLook(style, if (forward) PageRole.Exit else PageRole.PopEnter, pageA.value, origin) },
-            list = true,
-        )
-        // Page B: the screen that opens, always drawn on top.
-        DemoPage(
-            Modifier.pageLayer {
-                val v = pageB.value
-                if (v <= 0.001f && !pageB.isRunning) pageLook(PageTransition.Fade, PageRole.PopExit, 0f)
-                else pageLook(style, if (forward) PageRole.Enter else PageRole.PopExit, v, origin)
-            },
-            list = false,
-        )
-        // The tap.
-        Box(
-            Modifier
-                .fillMaxSize()
-                .graphicsLayer { alpha = tap.value },
-            contentAlignment = Alignment.TopStart,
-        ) {
+        // Drawn in the nav host's order: going back, the page leaving is on top; otherwise the page arriving is.
+        val s = step
+        val top = if (s.pop) s.from else s.to
+        (0 until 3).filter { it != top }.forEach { page -> DemoPage(Modifier.pageLayer { lookOf(page) }, kind = page) }
+        DemoPage(Modifier.pageLayer { lookOf(top) }, kind = top)
+        // The tap: on the card for a deeper screen, on the bar for a tab.
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = tap.value }) {
             Box(
                 Modifier
-                    .padding(start = 38.dp, top = 66.dp)
+                    .padding(
+                        start = when {
+                            upcoming.tab -> if (upcoming.forward) 40.dp else 26.dp
+                            upcoming.pop -> 12.dp
+                            else -> 38.dp
+                        },
+                        top = when {
+                            upcoming.tab -> 152.dp
+                            upcoming.pop -> 4.dp
+                            else -> 66.dp
+                        },
+                    )
                     .size(16.dp)
                     .clip(CircleShape)
                     .background(colors.primary.copy(alpha = 0.5f)),
@@ -309,18 +336,24 @@ private fun PageDemo(style: PageTransition) {
 }
 
 @Composable
-private fun DemoPage(modifier: Modifier, list: Boolean) {
+private fun DemoPage(modifier: Modifier, kind: Int) {
     val colors = MaterialTheme.colorScheme
     Column(
         modifier
             .fillMaxSize()
-            .background(if (list) colors.surface else colors.surfaceContainerHigh)
+            .background(
+                when (kind) {
+                    0 -> colors.surface
+                    1 -> colors.surfaceContainerHigh
+                    else -> colors.surfaceContainer
+                },
+            )
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Box(Modifier.fillMaxWidth(0.6f).height(8.dp).clip(CircleShape).background(colors.onSurface.copy(alpha = 0.5f)))
-        if (list) {
-            repeat(5) { i ->
+        when (kind) {
+            0 -> repeat(4) { i ->
                 Box(
                     Modifier
                         .fillMaxWidth()
@@ -329,9 +362,26 @@ private fun DemoPage(modifier: Modifier, list: Boolean) {
                         .background(if (i == 2) colors.primaryContainer else colors.surfaceContainerHighest),
                 )
             }
-        } else {
-            Box(Modifier.fillMaxWidth().height(70.dp).clip(RoundedCornerShape(8.dp)).background(colors.primaryContainer))
-            repeat(4) { Box(Modifier.fillMaxWidth(if (it % 2 == 0) 1f else 0.7f).height(7.dp).clip(CircleShape).background(colors.onSurface.copy(alpha = 0.25f))) }
+            1 -> {
+                Box(Modifier.fillMaxWidth().height(70.dp).clip(RoundedCornerShape(8.dp)).background(colors.primaryContainer))
+                repeat(4) { Box(Modifier.fillMaxWidth(if (it % 2 == 0) 1f else 0.7f).height(7.dp).clip(CircleShape).background(colors.onSurface.copy(alpha = 0.25f))) }
+            }
+            else -> repeat(3) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    repeat(2) { Box(Modifier.weight(1f).height(30.dp).clip(RoundedCornerShape(6.dp)).background(colors.tertiaryContainer)) }
+                }
+            }
+        }
+        if (kind != 1) {
+            // A little tab bar, so the tab changes read as tab changes.
+            Spacer(Modifier.weight(1f))
+            Row(
+                Modifier.fillMaxWidth().height(14.dp).clip(CircleShape).background(colors.surfaceContainerHighest).padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                repeat(3) { i -> Box(Modifier.size(6.dp).clip(CircleShape).background(if ((kind == 0 && i == 0) || (kind == 2 && i == 1)) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.5f))) }
+            }
         }
     }
 }

@@ -94,8 +94,8 @@ enum class PageTransition(val label: String, val description: String) {
     Fade("Fade", "One screen fades into the next, with no movement."),
     /** The new screen grows in from slightly smaller while the old one fades away. */
     Zoom("Zoom", "The new screen grows in from slightly smaller while the old one fades away."),
-    /** Flat, stiff pages turning around a spine, landing on a spring. */
-    BookFlip("Book flip", "Screens turn like the flat, stiff pages of a board book, around a spine at the edge, and land with a small settle."),
+    /** A deck of cards: tab changes pull the top card off sideways; deeper screens come in over it from the left. */
+    CardSwipe("Card swipe", "Screens are a deck of cards: changing tabs pulls the top card off to that side, tilting as it goes, and deeper screens come in over it from the left."),
     /** Cards stacking: the new one slides over on a spring while the one below sinks back. */
     DepthStack("Depth stack", "Screens stack like cards: the new one slides over on a spring while the one underneath sinks back, smaller and dimmer."),
     /** The new screen grows out of the spot you tapped, and shrinks back into it. */
