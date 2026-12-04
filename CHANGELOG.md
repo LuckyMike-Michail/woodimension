@@ -3,6 +3,24 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.11.0
+
+With Woodimension for Wear OS 0.2.0.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Woodimension for Wear OS 0.2.0: new look, a floating half ring to get around, a tour and a gesture guide
+• A watch face complication and a better tile with a Pickup code button
+• Your watch can match your phone's theme, text size and motion settings
+```
+
+### Added
+
+- **Match my phone:** the phone now sends its colour theme, text size, bold text, reduced motion and haptics to a paired watch (nothing else, and still only phone to watch).
+- **Woodimension for Wear OS 0.2.0:** Wear OS Material 3 (items morph at the round edges; crown and bezel scrolling with haptic ticks); a floating half ring at the bottom for Home, Orders, Collection, News and Settings; Settings with Match my phone or the watch's own theme (eight, including the watch face's colours), text size, bold, high contrast, reduce motion and haptics; animations throughout (all off with reduce motion); a welcome tour after pairing and a hands-on navigation guide; a Material 3 tile with a progress ring and a Pickup code button; a watch face complication (short text, ring or long text); the pickup code at full brightness with the screen kept on.
+- **New icons:** an orange W for Woodimension for Wear OS, and DEMO icons for the demo phone and watch apps.
+
 ## 0.10.0
 
 Safer pickups, with Woodimension Studio 0.5.0.
