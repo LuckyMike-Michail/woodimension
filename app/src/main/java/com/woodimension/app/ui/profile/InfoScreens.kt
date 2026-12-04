@@ -174,7 +174,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
         )
         InfoSection(
             "Woodimension for Wear OS",
-            "If you pair a watch (Profile › Wear OS watch), this phone sends it a read-only copy of your orders (with the pickup code, which holds only the order reference), your collection (names, woods and public serial numbers) and Woodimension's news. " +
+            "If you pair a watch (Profile › Wear OS watch), this phone sends it a read-only copy of your orders (with the pickup code, which holds the order reference and its one-time pickup secret), your collection (names, woods and public serial numbers) and Woodimension's news. " +
                 "Your private registration codes are never sent. The copy goes straight to your watch over Wear OS's own phone–watch connection, usually Bluetooth; when the two aren't close, Wear OS may pass it through Google's network, as it does for any watch app. " +
                 "Nothing goes to Woodimension. Pairing needs the code shown on your watch, and unpairing (on the phone or the watch) wipes the copy on the watch.",
         )

@@ -89,6 +89,7 @@ object CloudOrderMapper {
             events = events,
             updatedAt = toInstant(data["updatedAt"]) ?: submittedAt,
             lastSyncedAt = now,
+            pickupSecret = (data["pickupSecret"] as? String)?.takeIf(com.woodimension.shared.PickupCode::isSecret),
         )
     }
 

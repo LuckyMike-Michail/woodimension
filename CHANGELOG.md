@@ -3,6 +3,26 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.10.0
+
+Safer pickups, with Woodimension Studio 0.5.0.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Safer pickups: the QR code of an order that's ready to collect now holds a one-time pickup code
+• Woodimension scans it and checks your piece with you before handing it over
+```
+
+### Changed
+
+- **Safer pickups:** when an order becomes ready to collect, Woodimension gives it a one-time pickup secret that only your app can read. The pickup QR code (phone and watch) now holds the order reference and that secret. Studio scans it, checks the piece with you, and the server hands it over only if it matches, once. Your watch gets it automatically; Woodimension for Wear OS needs no update.
+- Saved orders move to a new database version (5) with the pickup secret; nothing is lost.
+
+### Backend
+
+- `adminConfirmHandover` (staff only, App Check): hands an order over after checking the secret; recorded in the audit log. `adminSetOrderStatus` and Studio give ready orders a pickup secret, and an order collected in person can no longer be marked collected directly (rules and function).
+
 ## 0.9.1
 
 A small change, with Woodimension for Wear OS 0.1.1.

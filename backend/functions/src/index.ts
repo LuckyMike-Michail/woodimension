@@ -4,6 +4,7 @@ import { FieldValue, getFirestore, Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { customerCanCancel, isStatus, validateTransition, type OrderStatus } from "./orderStatus.js";
 import { customerCallable, requireAdmin, staffCallable } from "./security.js";
+import { newPickupSecret } from "./handover.js";
 
 initializeApp();
 const db = getFirestore();
@@ -38,11 +39,17 @@ export const adminSetOrderStatus = onCall(staffCallable, async (request) => {
     const order = snap.data() as { status: string; ownerUid: string };
     const check = validateTransition(order.status, to, input);
     if (!check.ok) throw new HttpsError(check.code, check.message);
+    // A piece collected in person is handed over only after scanning the customer's pickup code (adminConfirmHandover).
+    if (order.status === "ready_for_collection" && to === "collected") {
+      throw new HttpsError("failed-precondition", "Hand it over in Studio › Handovers, after scanning the customer's pickup code.");
+    }
 
     const update: Record<string, unknown> = { status: to, updatedAt: FieldValue.serverTimestamp(), updatedBy: staffUid };
     if (to === "approved") { update.priceCents = input.priceCents; update.currency = "EUR"; }
     if (input.estimatedDate !== undefined) update.estimatedCollection = input.estimatedDate;
     if (input.trackingReference !== undefined) update.trackingReference = input.trackingReference;
+    // The one-time code the customer shows at pickup (only they and staff can read it).
+    if (to === "ready_for_collection") update.pickupSecret = newPickupSecret();
     tx.update(orderRef, update);
 
     tx.create(db.collection("orderEvents").doc(), {
@@ -161,3 +168,4 @@ export {
 export { sendSupportMessage, deleteSupportTicket, onSupportMessage, cleanupSupport } from "./support.js";
 export { collectStats, adminRefreshStats, adminListStaff } from "./ops.js";
 export { offerGift, giftStatus, cancelGift, receiveGift } from "./gifts.js";
+export { adminConfirmHandover } from "./handover.js";

@@ -120,6 +120,14 @@ data class StudioReleaseNotes(val version: String, val date: String, val summary
 
 val StudioReleaseHistory = listOf(
     StudioReleaseNotes(
+        "0.5.0", "2026-12-04", "Handovers: scan the pickup code and check the piece with the customer.",
+        listOf(
+            StudioChange("Handovers", "A new Handovers screen lists orders waiting for pickup, posted orders and recent pickups. Scan the customer's pickup code (on their phone or watch), check the product and engraving with them, tick that they confirmed it, then hand it over. The server checks the code and that it's handed over only once."),
+            StudioChange("Safer pickups", "Orders that are ready to collect get a one-time pickup code only the customer's app can read. An order collected in person can now only be marked collected in Handovers. Posted orders work as before."),
+            StudioChange("No camera permission", "Scanning uses Google's code scanner, which runs inside Google Play services: Studio never gets the camera or a picture, only the code's text."),
+        ),
+    ),
+    StudioReleaseNotes(
         "0.4.2", "2026-12-04", "Serial numbers for new certificate codes.",
         listOf(
             StudioChange("Serial numbers", "Passport & codes now shows each new code with its public serial number (like WDS-2026-BK-00001), and Share or copy includes both. Print the private code and the public serial on the certificate: the serial goes on the passport and the NFC tag."),

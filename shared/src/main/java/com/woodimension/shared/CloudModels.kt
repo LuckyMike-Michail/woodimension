@@ -44,6 +44,8 @@ object CloudFunctions {
     const val DELETE_SUPPORT_TICKET = "deleteSupportTicket"
     const val ADMIN_REFRESH_STATS = "adminRefreshStats"
     const val ADMIN_LIST_STAFF = "adminListStaff"
+    /** Staff confirm a pickup after scanning the customer's code (backend/functions/src/handover.ts). */
+    const val ADMIN_CONFIRM_HANDOVER = "adminConfirmHandover"
 }
 
 /** Feature flags (`featureFlags/<id>`). Every flag has a safe default for when the backend can't be reached. */

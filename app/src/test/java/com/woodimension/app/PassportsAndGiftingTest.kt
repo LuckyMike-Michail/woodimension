@@ -40,6 +40,18 @@ class PassportsAndGiftingTest {
     }
 
     @Test
+    fun qr_carriesThePickupSecretOnceThereIsOne() {
+        val order = com.woodimension.app.data.model.Order(
+            reference = "WDO-7F3K-92QD", designId = null, design = com.woodimension.app.data.model.Design(), productName = "Tag",
+            stage = com.woodimension.app.data.model.OrderStage.ReadyForCollection, submittedAt = Instant.EPOCH,
+        )
+        assertEquals("WDO-7F3K-92QD", CollectionCode.contents(order))
+        val withSecret = order.copy(pickupSecret = "K7P2M9QX")
+        assertEquals("WDO-7F3K-92QD/K7P2M9QX", decode(CollectionCode.contents(withSecret)))
+        assertEquals(com.woodimension.shared.PickupCode.Scanned("WDO-7F3K-92QD", "K7P2M9QX"), com.woodimension.shared.PickupCode.parse(decode(CollectionCode.contents(withSecret))))
+    }
+
+    @Test
     fun qr_scansBackToExactlyTheOrderReference() {
         assertEquals("WDO-7F3K-92QD", decode("WDO-7F3K-92QD"))
     }

@@ -50,7 +50,8 @@ import com.woodimension.app.designsystem.component.QrCode
 @Composable
 internal fun CollectionCodeCard(order: Order, modifier: Modifier = Modifier) {
     var fullScreen by rememberSaveable { mutableStateOf(false) }
-    val reference = CollectionCode.contents(order)
+    val contents = CollectionCode.contents(order)
+    val reference = order.reference
     Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(32.dp), color = MaterialTheme.colorScheme.primaryContainer) {
         Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Show this when you collect", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
@@ -62,11 +63,11 @@ internal fun CollectionCodeCard(order: Order, modifier: Modifier = Modifier) {
                     .clickable(onClickLabel = "Show the code full screen") { fullScreen = true }
                     .padding(12.dp),
             ) {
-                QrCode(reference, "QR code for order $reference")
+                QrCode(contents, "QR code for order $reference")
             }
             Text(reference, style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace, letterSpacing = 1.sp))
             Text(
-                "It holds only your order reference. It works without internet, from the copy saved on this phone.",
+                "Woodimension scans it and checks your piece with you before handing it over. It holds your order reference and a one-time pickup code, and works without internet.",
                 style = MaterialTheme.typography.bodySmall,
                 textAlign = TextAlign.Center,
             )
@@ -76,12 +77,12 @@ internal fun CollectionCodeCard(order: Order, modifier: Modifier = Modifier) {
             }
         }
     }
-    if (fullScreen) CollectionCodeFullScreen(reference, onDismiss = { fullScreen = false })
+    if (fullScreen) CollectionCodeFullScreen(contents, reference, onDismiss = { fullScreen = false })
 }
 
 /** The code big and bright on white, with the screen kept on, for the scanner at pickup. */
 @Composable
-private fun CollectionCodeFullScreen(reference: String, onDismiss: () -> Unit) {
+private fun CollectionCodeFullScreen(contents: String, reference: String, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val view = LocalView.current
         val activity = LocalContext.current as? Activity
@@ -109,7 +110,7 @@ private fun CollectionCodeFullScreen(reference: String, onDismiss: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
             ) {
                 Text("Order ready to collect", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color.Black)
-                QrCode(reference, "QR code for order $reference", Modifier.widthIn(max = 480.dp).fillMaxWidth())
+                QrCode(contents, "QR code for order $reference", Modifier.widthIn(max = 480.dp).fillMaxWidth())
                 Text(reference, style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Monospace, letterSpacing = 2.sp), color = Color.Black)
                 Text("Screen brightness is turned up while this shows.", style = MaterialTheme.typography.bodyMedium, color = Color.DarkGray)
                 OutlinedButton(onClick = onDismiss) { Text("Done", color = Color.Black) }

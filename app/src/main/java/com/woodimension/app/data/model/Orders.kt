@@ -114,6 +114,8 @@ data class Order(
     val lastSeenStage: OrderStage? = null,
     /** How the request was sent (by email or as a PDF while the online service isn't set up). */
     val sentVia: RequestChannel = RequestChannel.Service,
+    /** The one-time pickup secret Woodimension gives an order that's ready to collect (in its QR code only). */
+    val pickupSecret: String? = null,
 ) {
     val category: OrderCategory
         get() = when {

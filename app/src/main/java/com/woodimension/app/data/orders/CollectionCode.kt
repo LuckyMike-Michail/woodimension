@@ -8,15 +8,16 @@ import com.woodimension.app.data.model.Order
 import com.woodimension.app.data.model.OrderCategory
 
 /**
- * The QR code shown at pickup. It holds the order reference and nothing else: no private
+ * The QR code shown at pickup. It holds the order reference and, once Woodimension has made it, the order's
+ * one-time pickup secret (shared PickupCode format), which Studio checks before handing the piece over. No private
  * codes, names or contact details. Drawn on the phone from the saved order, so it works offline.
  */
 object CollectionCode {
     /** Exactly what the QR code contains. */
-    fun contents(order: Order): String = order.reference.trim()
+    fun contents(order: Order): String = com.woodimension.shared.PickupCode.format(order.reference, order.pickupSecret)
 
     /** Only orders that are ready to collect show a code. */
-    fun isShown(order: Order): Boolean = order.category == OrderCategory.ReadyForCollection && contents(order).isNotEmpty()
+    fun isShown(order: Order): Boolean = order.category == OrderCategory.ReadyForCollection && order.reference.isNotBlank()
 
     /** The code's squares, row by row (true = dark), with the standard quiet border around it. */
     fun modules(text: String): List<BooleanArray> {

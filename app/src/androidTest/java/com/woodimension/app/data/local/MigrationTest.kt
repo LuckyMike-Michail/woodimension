@@ -63,12 +63,32 @@ class MigrationTest {
             )
             close()
         }
-        val db = helper.runMigrationsAndValidate(dbName, 4, true, *WoodimensionMigrations.ALL)
+        val db = helper.runMigrationsAndValidate(dbName, 5, true, *WoodimensionMigrations.ALL)
         db.query("SELECT name, text, reference FROM designs WHERE id = 7").use {
             assertTrue(it.moveToFirst())
             assertEquals("My tag", it.getString(0))
             assertEquals("HI", it.getString(1))
             assertTrue("a reference was given", it.getString(2).startsWith("WDD-"))
+        }
+    }
+
+    @Test
+    fun version4To5KeepsOrdersAndAddsNoPickupSecretYet() {
+        helper.createDatabase(dbName, 4).apply {
+            execSQL(
+                "INSERT INTO orders (id, reference, design_id, design_json, product_name, stage, issue, submitted_at, " +
+                    "estimated_collection_epoch_day, confirmed_price_cents, currency, customer_instructions, message, updated_at, " +
+                    "last_synced_at, is_sample, last_seen_stage, sent_via) VALUES (1, 'WDO-AAAA-BBBB', NULL, '{}', 'Keychain', " +
+                    "'ready_for_collection', NULL, 2000, NULL, 500, 'EUR', '', '', 2000, NULL, 0, NULL, 'service')",
+            )
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(dbName, 5, true, WoodimensionMigrations.MIGRATION_4_5)
+        db.query("SELECT reference, stage, pickup_secret FROM orders").use {
+            assertTrue(it.moveToFirst())
+            assertEquals("WDO-AAAA-BBBB", it.getString(0))
+            assertEquals("ready_for_collection", it.getString(1))
+            assertTrue(it.isNull(2))
         }
     }
 }

@@ -20,6 +20,9 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.WoodimensionStudio">
+        <!-- Lets Play services fetch the code scanner when Studio is installed, so the first scan is quick. -->
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
+
 
         <activity
             android:name=".MainActivity"

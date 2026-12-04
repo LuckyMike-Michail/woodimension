@@ -236,6 +236,26 @@ describe("orders: staff change status", () => {
     await assertFails(moveOrder(anon("alice"), "alice", "under_review"));
     await assertFails(moveOrder(nobody(), "x", "under_review"));
   });
+  it("needs a one-time pickup secret to become ready to collect, and nothing else may change it", async () => {
+    await seedOrderAt("quality_inspection");
+    await assertFails(moveOrder(admin(), staff, "ready_for_collection"));
+    await assertFails(moveOrder(admin(), staff, "ready_for_collection", { pickupSecret: "short" }));
+    await assertFails(moveOrder(admin(), staff, "ready_for_collection", { pickupSecret: "K7P2M9Q0" })); // 0 isn't used
+    await assertSucceeds(moveOrder(admin(), staff, "ready_for_collection", { pickupSecret: "K7P2M9QX" }));
+    await seedOrderAt("ready_for_collection", { pickupSecret: "K7P2M9QX" });
+    await assertFails(moveOrder(admin(), staff, "quality_inspection", { pickupSecret: "AAAAAAAA" }));
+  });
+  it("never hands a ready order over directly: that needs the pickup code (adminConfirmHandover)", async () => {
+    await seedOrderAt("ready_for_collection", { pickupSecret: "K7P2M9QX" });
+    await assertFails(moveOrder(admin(), staff, "collected"));
+    // Posting it is still a normal move.
+    await assertSucceeds(moveOrder(admin(), staff, "shipped", { trackingReference: "AN123456789IE" }));
+  });
+  it("lets only the owner (and staff) read the pickup secret", async () => {
+    await seedOrderAt("ready_for_collection", { pickupSecret: "K7P2M9QX" });
+    await assertSucceeds(getDoc(doc(anon("alice"), "orders", REF)));
+    await assertFails(getDoc(doc(anon("bob"), "orders", REF)));
+  });
   it("ends orders for good", async () => {
     await seedOrderAt("collected");
     await assertFails(moveOrder(admin(), staff, "under_review"));

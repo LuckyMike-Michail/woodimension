@@ -193,6 +193,7 @@ class OrderRepository(
             isSample = order.isSample,
             lastSeenStage = null,
             sentVia = order.sentVia.id,
+            pickupSecret = order.pickupSecret,
         ),
         order.events.map { e ->
             ProductionEventEntity(orderId = 0, stage = e.stage?.id, issue = e.issue?.id, at = e.at.toEpochMilli(), message = e.message)
@@ -220,4 +221,5 @@ internal fun OrderEntity.toDomain(events: List<ProductionEventEntity>) = Order(
     isSample = isSample,
     lastSeenStage = OrderStage.fromId(lastSeenStage),
     sentVia = RequestChannel.fromId(sentVia),
+    pickupSecret = pickupSecret,
 )

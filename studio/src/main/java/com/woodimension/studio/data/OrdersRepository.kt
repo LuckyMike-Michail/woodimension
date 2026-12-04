@@ -106,6 +106,9 @@ class OrdersRepository(private val cloud: StudioCloud) {
             internalNote = input.internalNote.trim().takeIf { it.isNotEmpty() },
         )
         (OrderRules.check(from, to, change) as? StatusCheck.Invalid)?.let { return ActionResult.Problem(it.message) }
+        if (from == OrderStatus.ReadyForCollection && to == OrderStatus.Collected) {
+            return ActionResult.Problem("Hand it over in Handovers: scan the customer's pickup code and check the piece with them first.")
+        }
         val staffUid = cloud.auth.currentUser?.uid ?: return ActionResult.Problem("You're signed out. Please sign in again.")
         return try {
             val db = cloud.firestore
@@ -124,6 +127,8 @@ class OrdersRepository(private val cloud: StudioCloud) {
                     change.estimatedDate?.let { put("estimatedCollection", it) }
                     change.trackingReference?.let { put("trackingReference", it) }
                     change.customerMessage?.let { put("message", it) }
+                    // The one-time code the customer shows at pickup (the security rules require a new one here).
+                    if (to == OrderStatus.ReadyForCollection) put("pickupSecret", com.woodimension.shared.PickupCode.newSecret(java.security.SecureRandom()))
                 }
                 tx.update(orderRef, update)
                 tx.set(

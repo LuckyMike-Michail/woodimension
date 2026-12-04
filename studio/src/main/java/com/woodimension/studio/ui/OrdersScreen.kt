@@ -187,7 +187,11 @@ private fun OrderDetail(vm: OrdersViewModel, order: StudioOrder) {
                     style = MaterialTheme.typography.bodyMedium,
                 )
             } else {
-                next.forEach { to ->
+                // Collected in person: only through Handovers, after scanning the customer's pickup code.
+                if (order.status == OrderStatus.ReadyForCollection) {
+                    Text("Collecting in person? Open Handovers, scan the customer's pickup code and check the piece with them.", style = MaterialTheme.typography.bodyMedium)
+                }
+                next.filterNot { order.status == OrderStatus.ReadyForCollection && it == OrderStatus.Collected }.forEach { to ->
                     val ending = to == OrderStatus.Declined || to == OrderStatus.Cancelled
                     if (ending) {
                         OutlinedButton(onClick = { choosing = to }, modifier = Modifier.fillMaxWidth()) { Text(to.label) }

@@ -25,6 +25,9 @@ data class StudioOrder(
     val createdAt: Instant?,
     val updatedAt: Instant?,
     val isSample: Boolean,
+    /** When it was handed over in person (Handovers), and how: "code" or "checked_without_code". */
+    val collectedAt: Instant? = null,
+    val handoverMethod: String? = null,
 ) {
     val displayTitle: String get() = if (designName.isBlank() || productName.contains(designName)) productName else "$productName: $designName"
 
@@ -67,6 +70,8 @@ data class StudioOrder(
                 createdAt = toInstant(data["createdAt"]),
                 updatedAt = toInstant(data["updatedAt"]),
                 isSample = data["sample"] == true,
+                collectedAt = toInstant(data["collectedAt"]),
+                handoverMethod = data["handover"] as? String,
             )
         }
     }

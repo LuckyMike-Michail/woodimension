@@ -101,6 +101,55 @@ describe("adminSetOrderStatus", () => {
   });
 });
 
+describe("pickup handover", () => {
+  it("gives an order a pickup secret when it becomes ready, and won't mark it collected directly", async () => {
+    await seedOrder("quality_inspection");
+    const staff = await clientFor("staff1", { admin: true });
+    await staff.call("adminSetOrderStatus", { orderId: REF, to: "ready_for_collection" });
+    const secret = (await db.collection("orders").doc(REF).get()).get("pickupSecret");
+    expect(secret).toMatch(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/);
+    await failsWith(staff.call("adminSetOrderStatus", { orderId: REF, to: "collected" }), "failed-precondition");
+    await staff.close();
+  });
+
+  it("hands over with the right code, once, and records it", async () => {
+    await seedOrder("ready_for_collection");
+    await db.collection("orders").doc(REF).update({ pickupSecret: "K7P2M9QX" });
+    const staff = await clientFor("staff1", { admin: true });
+    await failsWith(staff.call("adminConfirmHandover", { orderId: REF, secret: "AAAAAAAA" }), "permission-denied");
+    expect((await db.collection("orders").doc(REF).get()).get("status")).toBe("ready_for_collection");
+    await staff.call("adminConfirmHandover", { orderId: REF, secret: "K7P2M9QX" });
+    const order = (await db.collection("orders").doc(REF).get()).data()!;
+    expect(order.status).toBe("collected");
+    expect(order.handover).toBe("code");
+    expect(order.pickupSecret).toBeUndefined();
+    const events = await db.collection("orderEvents").where("orderId", "==", REF).get();
+    expect(events.docs.map((d) => d.get("status"))).toContain("collected");
+    const audit = await db.collection("adminAuditLogs").where("action", "==", "order.handover").get();
+    expect(audit.size).toBe(1);
+    await failsWith(staff.call("adminConfirmHandover", { orderId: REF, secret: "K7P2M9QX" }), "failed-precondition");
+    await staff.close();
+  });
+
+  it("needs an explicit confirmation to hand over without a code, and only for ready orders", async () => {
+    await seedOrder("engraving");
+    const staff = await clientFor("staff1", { admin: true });
+    await failsWith(staff.call("adminConfirmHandover", { orderId: REF, withoutCode: true }), "failed-precondition");
+    await seedOrder("ready_for_collection");
+    await failsWith(staff.call("adminConfirmHandover", { orderId: REF }), "invalid-argument");
+    await staff.call("adminConfirmHandover", { orderId: REF, withoutCode: true });
+    expect((await db.collection("orders").doc(REF).get()).get("handover")).toBe("checked_without_code");
+    await staff.close();
+  });
+
+  it("is staff only", async () => {
+    await seedOrder("ready_for_collection");
+    const alice = await clientFor("alice");
+    await failsWith(alice.call("adminConfirmHandover", { orderId: REF, withoutCode: true }), "permission-denied");
+    await alice.close();
+  });
+});
+
 describe("customerCancelOrder", () => {
   it("lets the owner cancel before approval and records it", async () => {
     await seedOrder("under_review");

@@ -472,3 +472,20 @@ Wearable), never from Firebase. The format and pairing rules live in `:shared` (
   `wear/src/main/res/raw/keep.xml`.
 - Test on the owner's watch with the demo builds on both devices.
 
+## 21. Pickup confirmation (Handovers, 4 Dec 2026)
+
+- When an order becomes `ready_for_collection` it gets `pickupSecret`: 8 characters from
+  `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, made by `adminSetOrderStatus` or by Studio's status transaction (the rules
+  require a new valid one on that move, and refuse any other change to it). Readable by the owner and staff only.
+- The customer app stores it (Room version 5, `orders.pickup_secret`) and shows it in the pickup QR code as
+  `WDO-AB12-CD34/K7P2M9QX` (`shared/.../PickupCode.kt`); the watch gets the same text from the phone.
+- **`adminConfirmHandover({ orderId, secret? , withoutCode? })`** (staff, App Check enforced): only for a
+  `ready_for_collection` order; the secret must match (constant-time), or `withoutCode: true` must be sent (older apps,
+  typed references). Sets `collected`, `collectedAt`, `handover` (`code` / `checked_without_code`), deletes the secret,
+  writes the customer timeline entry and an `order.handover` audit entry. Once only.
+- A ready order can't go to `collected` any other way (rules and `adminSetOrderStatus`). `shipped` → `completed` is
+  unchanged.
+- Studio 0.5.0 › Handovers: waiting (status `ready_for_collection`), posted (`shipped`) and the last 30 handovers
+  (index `orders: status, updatedAt desc`). Scanning uses Google's code scanner (`play-services-code-scanner`), which
+  runs in Play services, so Studio has no CAMERA permission.
+

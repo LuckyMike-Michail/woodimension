@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.QrCode2
+import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Settings
@@ -63,6 +64,7 @@ import com.woodimension.studio.ui.theme.LocalReducedMotion
 enum class StudioSection(val label: String, val icon: ImageVector, val phase: Int?) {
     Overview("Overview", Icons.Rounded.Dashboard, null),
     Orders("Orders", Icons.Rounded.ShoppingBag, null),
+    Handovers("Handovers", Icons.Rounded.QrCodeScanner, null),
     Products("Products", Icons.Rounded.Inventory2, null),
     Passport("Passport & codes", Icons.Rounded.QrCode2, null),
     News("News", Icons.Rounded.Campaign, null),
@@ -145,6 +147,7 @@ private fun StudioShell(viewModel: StudioViewModel, cloud: StudioCloud, settings
                             )
                             k.section == StudioSection.Overview -> OverviewScreen(viewModel, cloud, onOpen = { section = it; showMore = false })
                             k.section == StudioSection.Orders -> OrdersScreen(cloud)
+                            k.section == StudioSection.Handovers -> HandoversScreen(cloud)
                             k.section == StudioSection.Products -> ProductsScreen(cloud)
                             k.section == StudioSection.News -> NewsScreen(cloud)
                             k.section == StudioSection.Polls -> PollsScreen(cloud)
@@ -183,4 +186,4 @@ private data class ScreenKey(val section: StudioSection, val more: Boolean, val 
 }
 
 private val CompactTabs = listOf(StudioSection.Overview, StudioSection.Orders, StudioSection.Products, StudioSection.News)
-private val WideTabs = listOf(StudioSection.Overview, StudioSection.Orders, StudioSection.Products, StudioSection.News, StudioSection.Polls, StudioSection.Passport)
+private val WideTabs = listOf(StudioSection.Overview, StudioSection.Orders, StudioSection.Handovers, StudioSection.Products, StudioSection.News, StudioSection.Polls, StudioSection.Passport)

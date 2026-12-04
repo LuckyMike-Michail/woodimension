@@ -115,6 +115,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("0.10.0", Changes0100),
         Release("0.9.1", Changes091),
         Release("0.9.0", Changes090),
         Release("0.8.2", Changes082),
@@ -142,6 +143,16 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes0100 = listOf(
+    ChangeSection(
+        "Changed",
+        listOf(
+            Change(Icons.Rounded.Lock, IconTone.Blue, "Safer pickups",
+                "An order that's ready to collect now has a one-time pickup code inside its QR code, on your phone and your watch. Woodimension scans it and checks your piece with you before handing it over, so nobody else can collect it."),
+        ),
+    ),
+)
 
 private val Changes091 = listOf(
     ChangeSection(

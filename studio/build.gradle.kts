@@ -63,8 +63,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // Studio has its own version line, separate from the customer app's. Not for release yet.
-        versionCode = 12
-        versionName = "0.4.2"
+        versionCode = 13
+        versionName = "0.5.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "EMULATOR_HOST", "\"$emulatorHost\"")
         // The owner's Google sign-in client id (public, not a secret). Blank until a Firebase
@@ -135,6 +135,9 @@ dependencies {
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play)
     implementation(libs.googleid)
+    // Scanning a customer's pickup QR code (Handovers). The scanner runs inside Google Play services, so Studio never
+    // gets the camera or a picture: only the decoded text.
+    implementation(libs.play.services.code.scanner)
 
     testImplementation(libs.junit)
     testImplementation(libs.org.json)

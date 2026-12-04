@@ -172,7 +172,7 @@ service cloud.firestore {
       let after = request.resource.data;
       let before = resource.data;
       let changed = after.diff(before).affectedKeys();
-      return changed.hasOnly(['status', 'priceCents', 'currency', 'estimatedCollection', 'trackingReference', 'message', 'updatedAt', 'updatedBy'])
+      return changed.hasOnly(['status', 'priceCents', 'currency', 'estimatedCollection', 'trackingReference', 'message', 'updatedAt', 'updatedBy', 'pickupSecret'])
         && changed.hasAll(['status', 'updatedAt']) // updatedBy may stay the same when the same person makes the next change
         && validMove(before.status, after.status)
         && after.updatedAt == request.time
@@ -191,7 +191,13 @@ service cloud.firestore {
               ? (changed.hasAny(['trackingReference']) && after.trackingReference is string
                  && after.trackingReference.size() >= 1 && after.trackingReference.size() <= 80)
               : true)
-        && (!changed.hasAny(['estimatedCollection']) || (after.estimatedCollection is string && after.estimatedCollection.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')));
+        && (!changed.hasAny(['estimatedCollection']) || (after.estimatedCollection is string && after.estimatedCollection.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
+        // Becoming ready to collect needs a new one-time pickup secret; nothing else may change it.
+        && (after.status == 'ready_for_collection'
+              ? (changed.hasAny(['pickupSecret']) && after.pickupSecret is string && after.pickupSecret.matches('^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$'))
+              : !changed.hasAny(['pickupSecret']))
+        // A piece collected in person is handed over only by adminConfirmHandover (after scanning the pickup code).
+        && !(before.status == 'ready_for_collection' && after.status == 'collected');
     }
     // A customer can cancel their own request until Woodimension has approved it: only the status (to "cancelled")
     // and the update time may change, and only from a status where the work hasn't started.

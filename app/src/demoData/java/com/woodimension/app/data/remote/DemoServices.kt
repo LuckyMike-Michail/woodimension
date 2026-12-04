@@ -192,6 +192,7 @@ private fun sampleOrders(seed: Instant): JSONArray {
                 productName = "Keychain: Name tag", stage = OrderStage.ReadyForCollection,
                 submittedAt = day(14), estimatedCollection = date(0), confirmedPriceCents = 500,
                 message = "Sample message: ready! Bring your order reference when you collect.",
+                pickupSecret = "DEMQ7KPX",
                 events = OrderStage.entries.take(OrderStage.ReadyForCollection.ordinal + 1).mapIndexed { i, s -> ProductionEvent(s, null, day(14L - i * 2L)) },
                 updatedAt = day(0), isSample = true,
             ),
