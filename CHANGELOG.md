@@ -3,6 +3,30 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.12.0
+
+See it in your room: augmented reality in Creative Studio.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• See it in your room: place your keychain, bookmark or coaster design on a real table at its real size
+• Turn it and move it, with a soft shadow where it rests
+• A light check and tips for the steadiest view
+• The camera is used only on that screen; nothing is recorded, saved or sent
+```
+
+### Added
+
+- **See it in your room** (Creative Studio › the size card): your flat design (keychain, bookmark or coaster) cut to its shape, with its engraving and wood edge, placed on a table or desk at its estimated real size. Place here, Turn and Move. It finds the nearest real surface (not the floor behind a desk) using the phone's depth sensing, rests exactly on it with a soft contact shadow, and holds still instead of following ARCore's tiny corrections.
+- **Light check:** a Light good / low / too dark chip, a note when the light is low, and tips (ⓘ) for a steady view.
+- Needs Google Play Services for AR (most recent phones); the button only shows on phones that can use it. The camera is asked for only when you open that screen, and the picture stays on your phone. Uses ARCore through SceneView (Google's Filament renderer).
+
+### Changed
+
+- The app is larger (about 17 MB, was 7 MB) because of the 3D renderer.
+- New permission: camera (only for See it in your room).
+
 ## 0.11.0
 
 With Woodimension for Wear OS 0.2.0.

@@ -1,5 +1,6 @@
 package com.woodimension.app.ui.profile
 
+import androidx.compose.material.icons.rounded.ViewInAr
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Euro
 import androidx.compose.material.icons.rounded.Redeem
@@ -115,6 +116,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("0.12.0", Changes0120),
         Release("0.11.0", Changes0110),
         Release("0.10.0", Changes0100),
         Release("0.9.1", Changes091),
@@ -144,6 +146,18 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes0120 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.ViewInAr, IconTone.Teal, "See it in your room",
+                "In Creative Studio, place your keychain, bookmark or coaster on a real table at its real size, then turn it or move it. It rests on the surface with a soft shadow and holds still. The camera is used only on that screen, and nothing is recorded, saved or sent."),
+            Change(Icons.Rounded.LightMode, IconTone.Peach, "A light check",
+                "A small chip tells you if the room is bright enough, with tips for the steadiest view. More light keeps the piece from wobbling."),
+        ),
+    ),
+)
 
 private val Changes0110 = listOf(
     ChangeSection(
