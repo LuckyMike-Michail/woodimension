@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -253,6 +254,37 @@ private fun layoutFor(design: Design, size: Size): DesignLayout {
 }
 
 /**
+ * The design drawn on its own, square [sidePx] across, exactly as the preview draws it but without the key ring (for
+ * AR, where the piece is cut out and a painted ring would sit on the wood).
+ */
+internal fun renderPieceImage(design: Design, sidePx: Int, measurer: TextMeasurer, fontFamily: FontFamily, density: Density): ImageBitmap {
+    val size = Size(sidePx.toFloat(), sidePx.toFloat())
+    val image = ImageBitmap(sidePx, sidePx)
+    val layout = layoutFor(design, size)
+    val outline = design.shape.outline(layout.bounds)
+    val (base, grainColor) = design.wood.colors()
+    val grain = cachedWoodGrain(layout.bounds, seed = design.shape.ordinal * 13 + design.category.ordinal + 5)
+    val textLayout = measurer.measure(
+        text = design.text.ifBlank { "Your text" },
+        style = TextStyle(
+            fontFamily = fontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = with(density) { (layout.fontPx * design.textSize.scale).toSp() },
+            textAlign = TextAlign.Center,
+        ),
+        overflow = TextOverflow.Ellipsis,
+        maxLines = 2,
+        constraints = Constraints(maxWidth = max(1, layout.maxTextWidth.toInt())),
+        density = density,
+    )
+    androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(density, androidx.compose.ui.unit.LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(image), size) {
+        drawWoodBody(design.category, layout, grain, outline, base, grainColor)
+        drawDetails(design, layout, outline, textLayout, Color.Transparent, placeholder = design.text.isBlank(), showRing = false)
+    }
+    return image
+}
+
+/**
  * Where the piece sits in a preview of [size], and its outline with any hole cut out (for AR: the design is cut to
  * exactly this shape, so the ring, shadow and background around it are left behind).
  */
@@ -358,6 +390,7 @@ private fun DrawScope.drawDetails(
     textLayout: TextLayoutResult,
     holeColor: Color,
     placeholder: Boolean,
+    showRing: Boolean = true,
 ) {
     val burn = WoodBrand.Burn
     val hole = layout.hole
@@ -374,7 +407,7 @@ private fun DrawScope.drawDetails(
         drawCircle(holeColor, radius = layout.holeRadius, center = hole)
         drawCircle(WoodBrand.BurntEdge, radius = layout.holeRadius, center = hole, style = Stroke(width = 1.5.dp.toPx()))
     }
-    val ring = layout.ringCenter
+    val ring = layout.ringCenter?.takeIf { showRing }
     if (ring != null) {
         drawCircle(
             brush = Brush.linearGradient(

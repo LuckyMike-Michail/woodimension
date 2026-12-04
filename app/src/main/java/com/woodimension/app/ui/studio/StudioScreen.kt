@@ -1,5 +1,7 @@
 package com.woodimension.app.ui.studio
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.layout.positionInWindow
 
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -164,6 +166,9 @@ fun StudioScreen(
     // Gift version: exports leave out the reference and technical details (Phase 3).
     var giftVersion by rememberSaveable { mutableStateOf(false) }
     val currentGiftVersion by rememberUpdatedState(giftVersion)
+    val arMeasurer = rememberTextMeasurer()
+    val arBrandFont = rememberBrandFontFamily()
+    val arDensity = LocalDensity.current
     // AR 1: flat pieces, on phones with Google Play Services for AR (or that can get it).
     val arReady = remember(context) { com.woodimension.app.ui.ar.arSupport(context) != com.woodimension.app.ui.ar.ArSupport.Unsupported }
     val seeInRoom: (() -> Unit)? = if (arReady && state.design.category in com.woodimension.app.ui.ar.ArPieces.flatCategories) {
@@ -171,7 +176,8 @@ fun StudioScreen(
             val design = state.design
             scope.launch {
                 try {
-                    com.woodimension.app.ui.ar.ArPieces.pending = com.woodimension.app.ui.ar.ArPieces.make(design, previewLayer.toImageBitmap())
+                    val image = renderPieceImage(design, AR_IMAGE_PX, arMeasurer, design.font.toFontFamily(arBrandFont), arDensity)
+                    com.woodimension.app.ui.ar.ArPieces.pending = com.woodimension.app.ui.ar.ArPieces.make(design, image)
                     onSeeInRoom()
                 } catch (e: CancellationException) {
                     throw e
@@ -932,3 +938,6 @@ private fun SavedDesignsSheet(
         Spacer(Modifier.height(16.dp))
     }
 }
+
+/** The square image the AR piece is cut from: sharp enough for a few centimetres of wood up close. */
+private const val AR_IMAGE_PX = 1600

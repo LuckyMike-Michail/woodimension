@@ -41,6 +41,10 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.google.ar.core.Anchor
 import com.google.ar.core.Config
+import com.google.ar.core.Session
+import com.google.ar.core.DepthPoint
+import com.google.ar.core.Point
+import com.google.ar.core.Pose
 import com.google.ar.core.HitResult
 import com.google.ar.core.Plane
 import com.google.ar.core.TrackingFailureReason
@@ -79,7 +83,8 @@ fun SeeInRoomScreen(onBack: () -> Unit) {
 @Composable
 private fun RoomScene(piece: ArPiece) {
     var viewSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
-    var aimed by remember { mutableStateOf<HitResult?>(null) }
+    var aimed by remember { mutableStateOf<Spot?>(null) }
+    var blocked by remember { mutableStateOf(false) }
     var anchor by remember { mutableStateOf<Anchor?>(null) }
     var turn by remember { mutableFloatStateOf(0f) }
     var trouble by remember { mutableStateOf<TrackingFailureReason?>(null) }
@@ -91,21 +96,41 @@ private fun RoomScene(piece: ArPiece) {
         ARSceneView(
             modifier = Modifier.fillMaxSize(),
             planeFindingMode = Config.PlaneFindingMode.HORIZONTAL,
+            // Depth lets the circle land on what's really nearest (the desk), not only on surfaces ARCore has already
+            // mapped as planes (often the floor first). Phones without depth fall back to planes and feature points.
+            depthMode = Config.DepthMode.AUTOMATIC,
+            // ARCore's own camera mode: depth doesn't work with the highest-resolution mode on some phones.
+            sessionCameraConfig = null,
+            // Our own circle shows the spot; SceneView's dots and rings over every found surface only clutter the view.
+            planeRenderer = false,
             sessionConfiguration = { _, config -> config.lightEstimationMode = Config.LightEstimationMode.ENVIRONMENTAL_HDR },
             onTrackingFailureChanged = { trouble = it },
+            onSessionUpdated = { session, frame ->
+                if (anchor == null && viewSize.width > 0) {
+                    val cx = viewSize.width / 2f
+                    val cy = viewSize.height / 2f
+                    val hits = frame.hitTest(cx, cy)
+                    // The nearest real point a little around the circle, to measure the surface's slope.
+                    fun around(x: Float, y: Float): FloatArray? = frame.hitTest(x, y)
+                        .firstOrNull { it.distance >= SpotPicker.MIN_DISTANCE_M && it.toSurfaceHit().kind.let { k -> k == SurfaceKind.Depth || k == SurfaceKind.Tabletop } }
+                        ?.hitPose?.translation
+                    val d = viewSize.width * 0.06f
+                    val corners = listOf(around(cx - d, cy), around(cx + d, cy), around(cx, cy - d), around(cx, cy + d))
+                    val fitted = if (corners.all { it != null }) levelness(corners[0]!!, corners[1]!!, corners[2]!!, corners[3]!!) else null
+                    when (val pick = SpotPicker.pick(hits.map { it.toSurfaceHit() }, fitted)) {
+                        is SpotPicker.Pick.At -> { aimed = Spot(hits[pick.index], session); blocked = false }
+                        SpotPicker.Pick.Wall -> { aimed = null; blocked = true }
+                        SpotPicker.Pick.Nothing -> { aimed = null; blocked = false }
+                    }
+                }
+            },
         ) {
             val placed = anchor
             if (placed == null) {
-                if (viewSize.width > 0) {
-                    PlacementReticle(
-                        xPx = viewSize.width / 2f,
-                        yPx = viewSize.height / 2f,
-                        predicate = { hit ->
-                            val plane = hit.trackable as? Plane
-                            plane != null && plane.type == Plane.Type.HORIZONTAL_UPWARD_FACING && plane.isPoseInPolygon(hit.hitPose)
-                        },
-                        onHitResultChanged = { aimed = it },
-                    )
+                aimed?.let { spot ->
+                    val disc = remember(materialLoader) { materialLoader.createColorInstance(Color(0xCCFFFFFF)) }
+                    DisposableEffect(materialLoader, disc) { onDispose { materialLoader.destroyMaterialInstance(disc) } }
+                    CylinderNode(radius = 0.03f, height = 0.001f, materialInstance = disc, position = spot.position)
                 }
             } else {
                 AnchorNode(anchor = placed) {
@@ -124,6 +149,7 @@ private fun RoomScene(piece: ArPiece) {
                 trouble == TrackingFailureReason.EXCESSIVE_MOTION -> "Move the phone more slowly."
                 trouble == TrackingFailureReason.INSUFFICIENT_FEATURES -> "Point at a surface with some texture, like wood or a cloth."
                 anchor != null -> "${piece.design.name.ifBlank { "Your design" }} at real size: ${sizeWords(piece)}."
+                blocked -> "That's a wall or the side of something. Aim at the top of a table."
                 aimed == null -> "Move your phone slowly over a table, desk or shelf."
                 else -> "Found a surface. Place your piece where the circle is."
             }
@@ -131,7 +157,7 @@ private fun RoomScene(piece: ArPiece) {
                 Text(hint, Modifier.padding(horizontal = 16.dp, vertical = 10.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
             }
             if (anchor == null) {
-                Button(onClick = { aimed?.let { anchor = it.createAnchor() } }, enabled = aimed != null) { Text("Place here") }
+                Button(onClick = { aimed?.let { anchor = it.anchor() } }, enabled = aimed != null) { Text("Place here") }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     FilledTonalButton(onClick = { turn = (turn + 45f) % 360f }) {
@@ -146,6 +172,32 @@ private fun RoomScene(piece: ArPiece) {
             }
         }
     }
+}
+
+/**
+ * Where the circle is: the hit's position, laid flat with gravity (ARCore's world Y is straight up), so the piece
+ * lies level even where the depth reading's tilt is rough.
+ */
+private class Spot(private val hit: HitResult, private val session: Session) {
+    private val level = Pose.makeTranslation(hit.hitPose.tx(), hit.hitPose.ty(), hit.hitPose.tz())
+    val position = Position(level.tx(), level.ty(), level.tz())
+    /** On a mapped plane the anchor follows the plane; elsewhere it's a level point in the room. */
+    fun anchor(): Anchor = if (hit.trackable is Plane) hit.trackable.createAnchor(level) else session.createAnchor(level)
+}
+
+private fun HitResult.toSurfaceHit(): SurfaceHit {
+    val up = hitPose.getTransformedAxis(1, 1f)[1]
+    val kind = when (val t = trackable) {
+        is Plane -> when {
+            t.type != Plane.Type.HORIZONTAL_UPWARD_FACING -> if (t.type == Plane.Type.VERTICAL) SurfaceKind.Wall else SurfaceKind.Other
+            t.isPoseInPolygon(hitPose) && t.subsumedBy == null -> SurfaceKind.Tabletop
+            else -> SurfaceKind.TabletopBeyond
+        }
+        is DepthPoint -> SurfaceKind.Depth
+        is Point -> if (t.orientationMode == Point.OrientationMode.ESTIMATED_SURFACE_NORMAL) SurfaceKind.Depth else SurfaceKind.Other
+        else -> SurfaceKind.Other
+    }
+    return SurfaceHit(kind, distance, up, hitPose.ty())
 }
 
 /** The piece lying flat: a stack of thin outline layers for the wood's edge, with the engraved face on top. */
