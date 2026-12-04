@@ -120,6 +120,14 @@ data class StudioReleaseNotes(val version: String, val date: String, val summary
 
 val StudioReleaseHistory = listOf(
     StudioReleaseNotes(
+        "0.6.1", "2026-12-04", "Find a piece by its serial, see every gift code, and pick serials for NFC tags.",
+        listOf(
+            StudioChange("Find a piece", "Passport & codes > Find a piece: type a serial (\"2026 bk 1\" works too) or tap one of the latest codes to see the product, wood, when its code was made, its batch, whether it's registered (a guest tag, never a name) and its gift history. Write NFC tag starts with that serial."),
+            StudioChange("Gifts", "Passport & codes > Gifts lists every gift code with its piece, guest tags and dates, filtered by Waiting, Received, Cancelled or Expired."),
+            StudioChange("Pick a serial for a tag", "Write NFC tag has Choose from recent codes, unregistered ones first, so you don't have to type the serial."),
+        ),
+    ),
+    StudioReleaseNotes(
         "0.6.0", "2026-12-04", "Back that stays in Studio, a customisable Overview, and the customer app's appearance options.",
         listOf(
             StudioChange("Back stays in Studio", "Back goes to the screen before instead of closing Studio (which asked for your fingerprint again). On the Overview, Back once shows \"Press back again to close Studio\". Every screen has a round back button beside its title."),

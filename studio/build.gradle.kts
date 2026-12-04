@@ -63,8 +63,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // Studio has its own version line, separate from the customer app's. Not for release yet.
-        versionCode = 14
-        versionName = "0.6.0"
+        versionCode = 15
+        versionName = "0.6.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "EMULATOR_HOST", "\"$emulatorHost\"")
         // The owner's Google sign-in client id (public, not a secret). Blank until a Firebase
