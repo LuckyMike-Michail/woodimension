@@ -37,13 +37,27 @@ class AppLock(context: Context) {
         if (!on) locked = false
     }
 
-    /** Studio went to the background (not a rotation): lock it for when it comes back. */
-    fun onLeftApp() { if (enabled) locked = true }
+    /** Until when Studio's own pickup-code scanner (a Google Play services screen on top of Studio) may be open. */
+    private var scannerUntil = 0L
+
+    /**
+     * Studio is opening Google's code scanner, which covers Studio like another app would. Leaving for it doesn't lock
+     * Studio, for at most [SCANNER_GRACE_MILLIS]; [scannerClosed] ends that as soon as the scan is over.
+     */
+    fun scannerOpening(now: Long = android.os.SystemClock.elapsedRealtime()) { scannerUntil = now + SCANNER_GRACE_MILLIS }
+    fun scannerClosed() { scannerUntil = 0L }
+
+    /** Studio went to the background (not a rotation): lock it for when it comes back, unless it's our own scanner. */
+    fun onLeftApp(now: Long = android.os.SystemClock.elapsedRealtime()) {
+        if (enabled && now >= scannerUntil) locked = true
+    }
     fun unlocked() { locked = false }
 
     enum class Availability { Ready, NoFingerprint, NotSupported }
 
     companion object {
+        const val SCANNER_GRACE_MILLIS = 2 * 60 * 1000L
+
         /** Whether this phone can do a strong fingerprint check right now. */
         fun availability(context: Context): Availability {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || !context.packageManager.hasSystemFeature(PackageManager.FEATURE_FINGERPRINT)) {

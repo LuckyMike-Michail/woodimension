@@ -100,7 +100,12 @@ fun HandoversScreen(cloud: StudioCloud) {
     fun scan() {
         val activity = context as? Activity ?: return
         val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).enableAutoZoom().build()
+        // The scanner covers Studio like another app; the fingerprint lock lets that pass while the scan is open.
+        val lock = (activity.application as com.woodimension.studio.StudioApplication).lock
+        lock.scannerOpening()
         GmsBarcodeScanning.getClient(activity, options).startScan()
+            .addOnCompleteListener { lock.scannerClosed() }
+            .addOnCanceledListener { lock.scannerClosed() }
             .addOnSuccessListener { barcode -> barcode.rawValue?.let(::lookUp) ?: run { problem = "That code couldn't be read. Try again." } }
             .addOnFailureListener { problem = "The scanner couldn't start (${it.message ?: "Google Play services"}). Type the reference instead." }
     }
