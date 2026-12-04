@@ -87,6 +87,7 @@ private val HighlightNames = listOf("Subtle", "Soft", "Medium", "Bold", "Strong"
 fun AppearanceScreen(
     onBack: () -> Unit,
     onOpenNavigationBar: () -> Unit,
+    onOpenAnimations: () -> Unit = {},
     viewModel: ProfileViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -324,24 +325,15 @@ fun AppearanceScreen(
                 SettingsSectionHeader("Motion and feedback")
                 SettingsGroup {
                     tile {
-                        SettingControl(
-                            Icons.Rounded.Animation, IconTone.Peach, "Page transitions",
-                            prefs.pageTransition.description,
-                        ) {
-                            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                                PageTransition.entries.forEachIndexed { index, option ->
-                                    SegmentedButton(
-                                        selected = prefs.pageTransition == option,
-                                        onClick = {
-                                            haptics.tick()
-                                            viewModel.setPageTransition(option)
-                                        },
-                                        shape = SegmentedButtonDefaults.itemShape(index, PageTransition.entries.size),
-                                        icon = {},
-                                    ) { Text(option.label, maxLines = 1, softWrap = false) }
-                                }
-                            }
-                        }
+                        NavigationRow(
+                            title = "Animations",
+                            subtitle = "Page transitions: ${prefs.pageTransition.label} · Navigation bar: ${prefs.pillAnimation.label}",
+                            onClick = {
+                                haptics.click()
+                                onOpenAnimations()
+                            },
+                            leading = { SettingIcon(Icons.Rounded.Animation, IconTone.Peach) },
+                        )
                     }
                     tile {
                         SettingControl(

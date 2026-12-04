@@ -1,5 +1,6 @@
 package com.woodimension.app.ui
 
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Spring
@@ -224,7 +225,25 @@ fun WoodimensionApp(
                 .consumeWindowInsets(PaddingValues(bottom = classicBarHeight))
         }
 
-        Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                // Remembers where you last touched (without taking the touch), so the Expand page transition
+                // grows the next screen out of that spot, the pill's tabs included.
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                            event.changes.firstOrNull { it.pressed && !it.previousPressed }?.let { down ->
+                                if (size.width > 0 && size.height > 0) {
+                                    com.woodimension.app.ui.motion.PageMotionState.touch =
+                                        androidx.compose.ui.geometry.Offset(down.position.x / size.width, down.position.y / size.height)
+                                }
+                            }
+                        }
+                    }
+                },
+        ) {
             CompositionLocalProvider(
                 LocalBottomBarInset provides if (layout == NavLayout.Pill) floatingBarSpace(showLabels) else 0.dp,
             ) {

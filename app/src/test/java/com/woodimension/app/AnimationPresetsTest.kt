@@ -53,6 +53,7 @@ class AnimationPresetsTest {
         assertEquals(PillAnimation.Jelly, prefs.pillAnimation)
         assertEquals(DEFAULT_ANIMATION_STRENGTH, prefs.animationStrength)
         assertEquals(PageTransition.Slide, prefs.pageTransition)
-        assertEquals(3, PageTransition.entries.size)
+        assertEquals(7, PageTransition.entries.size)
+        assertEquals(6, PillAnimation.entries.size)
     }
 }

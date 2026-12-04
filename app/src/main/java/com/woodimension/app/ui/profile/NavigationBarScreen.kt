@@ -74,6 +74,7 @@ import com.woodimension.app.ui.AppViewModelProvider
 @Composable
 fun NavigationBarScreen(
     onBack: () -> Unit,
+    onOpenAnimations: () -> Unit = {},
     viewModel: ProfileViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -157,19 +158,10 @@ fun NavigationBarScreen(
                             prefs.pillAnimation.description,
                         ) {
                             Column {
-                                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                                    PillAnimation.entries.forEachIndexed { index, option ->
-                                        SegmentedButton(
-                                            selected = prefs.pillAnimation == option,
-                                            onClick = {
-                                                haptics.tick()
-                                                viewModel.setPillAnimation(option)
-                                            },
-                                            shape = SegmentedButtonDefaults.itemShape(index, PillAnimation.entries.size),
-                                            icon = {},
-                                        ) { Text(option.label, maxLines = 1, softWrap = false) }
-                                    }
-                                }
+                                androidx.compose.material3.FilledTonalButton(
+                                    onClick = { haptics.click(); onOpenAnimations() },
+                                    modifier = Modifier.padding(top = 8.dp),
+                                ) { Text("${prefs.pillAnimation.label} · see them all") }
                                 PillAnimationPreview(prefs.pillAnimation, prefs.navLabels)
                             }
                         }

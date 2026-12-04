@@ -66,6 +66,7 @@ object Routes {
     const val UPDATE_CHANGES = "update_changes"
     const val DIAGNOSTICS = "diagnostics"
     const val NAVIGATION_BAR = "navigation_bar"
+    const val ANIMATIONS = "animations"
     const val WHATS_NEW = "whats_new"
     const val ONBOARDING = "onboarding"
     const val NOTIFICATIONS = "notifications"

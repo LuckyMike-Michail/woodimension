@@ -133,6 +133,11 @@ data class PillMotion(
             PillAnimation.Calm -> Calm
             PillAnimation.Bouncy -> Bouncy
             PillAnimation.Jelly -> Jelly
+            // The new ones move a capsule between tabs (ui/PillTravel.kt); the tabs themselves press
+            // and pop like these.
+            PillAnimation.Liquid -> Calm
+            PillAnimation.Hop -> Bouncy
+            PillAnimation.Magnet -> Jelly.copy(stretchPerSpeed = 0f, stretchMax = 0f)
         }
 
         val Calm = PillMotion(

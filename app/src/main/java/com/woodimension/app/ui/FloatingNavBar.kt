@@ -1,5 +1,17 @@
 package com.woodimension.app.ui
 
+import com.woodimension.app.designsystem.rememberWoodHaptics
+import com.woodimension.app.data.model.PillAnimation
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.Canvas
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.runtime.CompositionLocalProvider
@@ -102,6 +114,9 @@ private val IconOnlyCapsuleExtra = 16.dp
 // No gap: the 48dp circles already leave clear space around each 24dp icon.
 private val PillItemGap = 0.dp
 
+/** Hop: how high the capsule jumps above the bar. */
+private val HopLift = 30.dp
+
 /** Side pill: corner size of the selected capsule, and room for the name under the icon. */
 private val StackedCapsuleRadius = 24.dp
 private val StackedLabelExtra = 20.dp
@@ -195,6 +210,42 @@ internal fun FloatingNavigationBar(
             label = "pillLabels",
         )
 
+        // Liquid, Hop and Magnet move one capsule between the tabs (ui/PillTravel.kt).
+        val traveller = LocalPillAnimation.current.takeIf {
+            !reduced && !isPerformanceMode && (it == PillAnimation.Liquid || it == PillAnimation.Hop || it == PillAnimation.Magnet)
+        }
+        val travel = remember(destinations.size) { PillTravel(destinations.size) }
+        travel.noteSelection(selectedIndex, traveller)
+        val capsulePx = with(density) { CapsuleSize.toPx() }
+        travel.capsule = capsulePx
+        val liftPx = with(density) { HopLift.toPx() }
+        val snapPx = with(density) { CapsuleSize.toPx() * 1.2f }
+        val iconPx = with(density) { 24.dp.toPx() }
+        val capsuleColour = MaterialTheme.colorScheme.secondaryContainer
+        val iconColour = MaterialTheme.colorScheme.onSecondaryContainer
+        val painters = destinations.map { rememberVectorPainter(it.selectedIcon) }
+        val haptics = rememberWoodHaptics()
+        val scope = rememberCoroutineScope()
+        val latestIndex by rememberUpdatedState(currentIndex)
+        val latestNavigate by rememberUpdatedState(onNavigate)
+        LaunchedEffect(selectedIndex, traveller) {
+            val from = travel.fromIndex
+            if (traveller == null || from < 0 || from == selectedIndex) return@LaunchedEffect
+            when (traveller) {
+                PillAnimation.Liquid -> runLiquid(travel, selectedIndex)
+                PillAnimation.Hop -> runHop(travel, selectedIndex, capsulePx, liftPx)
+                else -> if (travel.arrivedBySwipe) {
+                    travel.arrivedBySwipe = false
+                } else {
+                    val fromX = travel.centreX(from, travel.inner) ?: return@LaunchedEffect
+                    val toX = travel.centreX(selectedIndex, travel.inner) ?: return@LaunchedEffect
+                    // Flicked towards the new tab: friction slows it, the magnet pulls it in.
+                    runMagnet(travel, fromX, (toX - fromX) * 4.2f, null, selectedIndex, snapPx) { haptics.tick() }
+                }
+            }
+        }
+
+        Box(Modifier.onGloballyPositioned { travel.outer = it.positionInWindow() }) {
         Surface(
             shape = RoundedCornerShape(percent = 50),
             color = MaterialTheme.colorScheme.surfaceContainer,
@@ -203,6 +254,56 @@ internal fun FloatingNavigationBar(
             border = LocalButtonBorder.current,
             modifier = Modifier.height(BottomPillHeight),
         ) {
+            Box(
+                Modifier
+                    .fillMaxHeight()
+                    .onGloballyPositioned { travel.inner = it.positionInWindow() }
+                    .then(
+                        if (traveller != PillAnimation.Magnet) Modifier else Modifier.pointerInput(Unit) {
+                            // Magnet: swipe along the bar to flick the capsule into a tab.
+                            val tracker = VelocityTracker()
+                            detectHorizontalDragGestures(
+                                onDragStart = { at ->
+                                    tracker.resetTracking()
+                                    travel.dragging = true
+                                    travel.puckX = at.x
+                                    travel.puckAlpha = 1f
+                                },
+                                onHorizontalDrag = { change, _ ->
+                                    change.consume()
+                                    tracker.addPosition(change.uptimeMillis, change.position)
+                                    travel.puckX = change.position.x
+                                },
+                                onDragCancel = { travel.dragging = false; travel.puckAlpha = 0f },
+                                onDragEnd = {
+                                    travel.dragging = false
+                                    val velocity = tracker.calculateVelocity().x
+                                    scope.launch {
+                                        val chosen = runMagnet(
+                                            travel, travel.puckX, velocity, { travel.nearest(travel.puckX) },
+                                            travel.nearest(travel.puckX), snapPx,
+                                        ) { haptics.tick() }
+                                        if (chosen != latestIndex) {
+                                            travel.arrivedBySwipe = true
+                                            latestNavigate(destinations[chosen])
+                                        }
+                                    }
+                                },
+                            )
+                        },
+                    ),
+            ) {
+                if (traveller == PillAnimation.Liquid || traveller == PillAnimation.Magnet) {
+                    Canvas(Modifier.matchParentSize()) {
+                        if (traveller == PillAnimation.Liquid) {
+                            drawLiquid(travel, selectedIndex, capsulePx, capsuleColour)
+                        } else {
+                            travel.version
+                            val cy = travel.rectIn(selectedIndex, travel.inner)?.center?.y ?: (size.height / 2f)
+                            drawPuck(travel, capsulePx, cy, capsuleColour)
+                        }
+                    }
+                }
             Row(
                 Modifier
                     .fillMaxHeight()
@@ -219,7 +320,39 @@ internal fun FloatingNavigationBar(
                         labelWidth = labelWidths[index],
                         labelStyle = labelStyle,
                         onClick = { if (index != currentIndex) onNavigate(destination) },
+                        drawCapsule = traveller != PillAnimation.Liquid,
+                        growDelayMs = if (index == selectedIndex) travel.arriveMs else 0L,
+                        onPlaced = { coordinates ->
+                            travel.tabs[index] = coordinates.boundsInWindow()
+                            travel.version++
+                        },
+                        iconScale = {
+                            when (traveller) {
+                                // Hop: the ball carries the new icon; icons it flies over duck under it.
+                                PillAnimation.Hop -> if (travel.flying <= 0f) 1f else if (index == selectedIndex) 0f else {
+                                    val cx = travel.centreX(index, travel.outer) ?: 0f
+                                    1f - 0.3f * (1f - abs(travel.ballX - cx) / capsulePx).coerceIn(0f, 1f)
+                                }
+                                else -> 1f
+                            }
+                        },
+                        iconShift = {
+                            // Magnet: icons near your finger lean towards it.
+                            if (traveller != PillAnimation.Magnet || !travel.dragging) 0f else {
+                                val cx = travel.centreX(index, travel.inner) ?: 0f
+                                val gap = travel.puckX - cx
+                                val near = (1f - abs(gap) / (capsulePx * 1.5f)).coerceIn(0f, 1f)
+                                gap.coerceIn(-capsulePx, capsulePx) * 0.14f * near
+                            }
+                        },
                     )
+                }
+            }
+            }
+        }
+            if (traveller == PillAnimation.Hop) {
+                Canvas(Modifier.matchParentSize()) {
+                    drawHop(travel, capsulePx, capsuleColour, painters.getOrNull(travel.ballIcon), iconPx, iconColour)
                 }
             }
         }
@@ -242,6 +375,13 @@ private fun PillTab(
     onClick: () -> Unit,
     /** Side pill: the name sits under the icon, and the capsule grows taller instead of wider. */
     stacked: Boolean = false,
+    /** False when a travelling capsule (Liquid) stands in for the tab's own. */
+    drawCapsule: Boolean = true,
+    /** How long the capsule waits before growing (a travelling capsule is on its way: Hop, Magnet). */
+    growDelayMs: Long = 0L,
+    onPlaced: (androidx.compose.ui.layout.LayoutCoordinates) -> Unit = {},
+    iconScale: () -> Float = { 1f },
+    iconShift: () -> Float = { 0f },
 ) {
     val reduced = LocalReducedMotion.current
     val colors = MaterialTheme.colorScheme
@@ -265,8 +405,11 @@ private fun PillTab(
         // Each animateTo continues from the current value and speed, so quick taps redirect
         // the motion smoothly instead of snapping or queueing.
         if (selected) {
+            // A travelling capsule on its way (Hop, Magnet): the tab opens now, so the bar keeps its width, but
+            // its own capsule only shows once the traveller arrives.
             launch { expand.animateTo(1f, barSpring) }
             launch { capsuleSquash.animateTo(1f, barSpring) }
+            if (growDelayMs > 0L) { capsuleAlpha.snapTo(0f); kotlinx.coroutines.delay(growDelayMs) }
             launch { capsuleAlpha.animateTo(1f, NavMotion.pillFade) }
         } else {
             launch { expand.animateTo(0f, barSpring) }
@@ -343,8 +486,9 @@ private fun PillTab(
                 modifier = Modifier
                     .size(24.dp)
                     .graphicsLayer {
-                        scaleX = iconPop.value
-                        scaleY = iconPop.value
+                        scaleX = iconPop.value * iconScale()
+                        scaleY = iconPop.value * iconScale()
+                        translationX = iconShift()
                     },
             )
         }
@@ -361,7 +505,7 @@ private fun PillTab(
                         val stretch = if (motion.stretchPerSpeed == 0f) 1f
                             else 1f - (abs(expand.velocity) * motion.stretchPerSpeed).coerceAtMost(motion.stretchMax)
                         if (stacked) { scaleY = capsuleSquash.value; scaleX = stretch } else { scaleX = capsuleSquash.value; scaleY = stretch }
-                        alpha = capsuleAlpha.value
+                        alpha = if (drawCapsule) capsuleAlpha.value else 0f
                     }
                     .background(capsuleColor, shape),
             )
@@ -380,6 +524,7 @@ private fun PillTab(
             }
         },
         modifier = Modifier
+            .onGloballyPositioned(onPlaced)
             .graphicsLayer {
                 scaleX = pressX
                 scaleY = pressY

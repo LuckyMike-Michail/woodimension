@@ -66,6 +66,12 @@ enum class PillAnimation(val label: String, val description: String) {
     Bouncy("Bouncy", "The capsule opens with a small bounce, and a press shrinks the tab and springs it back."),
     /** The most playful: tabs squish when pressed, the capsule stretches as it moves, and the icon pops. */
     Jelly("Jelly", "Tabs squish like jelly when pressed, the capsule stretches as it moves and the icon pops."),
+    /** A drop of liquid: the front races ahead, the back follows, a thin neck between, then a round settle. */
+    Liquid("Liquid", "The capsule flows like a drop of liquid: its front races ahead, its back follows through a thin neck, and it settles with a wobble."),
+    /** The capsule hops to the new tab in an arc under gravity and lands with a squash. */
+    Hop("Hop", "The capsule hops to the new tab in a little arc, carrying its icon, and lands with a squash."),
+    /** Swipe along the bar to flick the capsule; it glides with friction and a magnet snaps it into a tab. */
+    Magnet("Magnet", "Swipe along the bar to flick the capsule: it glides, slows with friction and a magnet snaps it into the nearest tab. Tabs lean towards your finger."),
 }
 
 /** The typeface the whole app is written in (Appearance › Font). */
@@ -88,6 +94,14 @@ enum class PageTransition(val label: String, val description: String) {
     Fade("Fade", "One screen fades into the next, with no movement."),
     /** The new screen grows in from slightly smaller while the old one fades away. */
     Zoom("Zoom", "The new screen grows in from slightly smaller while the old one fades away."),
+    /** Flat, stiff pages turning around a spine, landing on a spring. */
+    BookFlip("Book flip", "Screens turn like the flat, stiff pages of a board book, around a spine at the edge, and land with a small settle."),
+    /** Cards stacking: the new one slides over on a spring while the one below sinks back. */
+    DepthStack("Depth stack", "Screens stack like cards: the new one slides over on a spring while the one underneath sinks back, smaller and dimmer."),
+    /** The new screen grows out of the spot you tapped, and shrinks back into it. */
+    Expand("Expand", "The new screen grows out of the spot you tapped, rounded at first, and shrinks back into it when you go back."),
+    /** Springy pages that build in band by band, and lean a little when you scroll fast. */
+    Living("Living", "Pages drop in with a bounce and build from the top down, and lean a little when you scroll fast, then settle."),
 }
 
 /** Steps on the animation strength slider: positions 0 (Softer) to [MAX_ANIMATION_STRENGTH] (Rougher). */

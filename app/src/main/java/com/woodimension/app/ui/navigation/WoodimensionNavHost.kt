@@ -27,7 +27,12 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
+import androidx.navigation.compose.composable as navComposable
+import androidx.navigation.NamedNavArgument
+import androidx.navigation.NavGraphBuilder
+import com.woodimension.app.ui.motion.PageMotionState
+import com.woodimension.app.ui.motion.PhysicsPage
+import com.woodimension.app.ui.motion.isPhysics
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navArgument
 import androidx.compose.animation.core.SpringSpec
@@ -225,9 +230,14 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
     //   shifts a little to the left and dims slightly behind it. Going back reverses this.
     // These also drive predictive back: the screen follows your finger during the gesture.
     // Reduce motion (in-app or the system's "Remove animations") keeps a plain crossfade.
+    // The physics styles (Book flip, Depth stack, Expand, Living) move each screen themselves (PhysicsPage):
+    // the nav host only records which way the change goes.
+    val physics = !reducedMotion && transition.isPhysics
     val enter: NavScope.() -> EnterTransition = {
+        PageMotionState.pop = isTabSwitch && !tabForward
         when {
             reducedMotion -> fadeIn(NavMotion.reducedFade)
+            physics -> EnterTransition.None
             transition == PageTransition.Fade -> fadeIn(NavMotion.pageFadeIn)
             transition == PageTransition.Zoom ->
                 scaleIn(zoom, initialScale = if (isTabSwitch) tabZoomFrom(tabForward != rtl) else NavMotion.ZoomFromScale) + fadeIn(NavMotion.pageFadeIn)
@@ -238,6 +248,7 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
     val exit: NavScope.() -> ExitTransition = {
         when {
             reducedMotion -> fadeOut(NavMotion.reducedFade)
+            physics -> ExitTransition.None
             transition == PageTransition.Fade -> fadeOut(NavMotion.pageFadeOut)
             transition == PageTransition.Zoom ->
                 scaleOut(zoom, targetScale = if (isTabSwitch) tabZoomAway(tabForward != rtl) else NavMotion.ZoomAwayScale) + fadeOut(NavMotion.pageFadeOut)
@@ -246,8 +257,10 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
         }
     }
     val popEnter: NavScope.() -> EnterTransition = {
+        PageMotionState.pop = true
         when {
             reducedMotion -> fadeIn(NavMotion.reducedFade)
+            physics -> EnterTransition.None
             transition == PageTransition.Fade -> fadeIn(NavMotion.pageFadeIn)
             transition == PageTransition.Zoom ->
                 scaleIn(zoom, initialScale = if (isTabSwitch) tabZoomFrom(tabForward != rtl) else NavMotion.ZoomAwayScale) + fadeIn(NavMotion.pageFadeIn)
@@ -256,8 +269,10 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
         }
     }
     val popExit: NavScope.() -> ExitTransition = {
+        PageMotionState.pop = true
         when {
             reducedMotion -> fadeOut(NavMotion.reducedFade)
+            physics -> ExitTransition.None
             transition == PageTransition.Fade -> fadeOut(NavMotion.pageFadeOut)
             transition == PageTransition.Zoom ->
                 scaleOut(zoom, targetScale = if (isTabSwitch) tabZoomAway(tabForward != rtl) else NavMotion.ZoomFromScale) + fadeOut(NavMotion.pageFadeOut)
@@ -491,9 +506,14 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
         composable(Routes.PRIVACY) { PrivacyScreen(onBack = back) }
         composable(Routes.WATCH) { com.woodimension.app.ui.profile.WatchScreen(onBack = back) }
         composable(Routes.APPEARANCE) {
-            AppearanceScreen(onBack = back, onOpenNavigationBar = { navController.navigate(Routes.NAVIGATION_BAR) })
+            AppearanceScreen(
+                onBack = back,
+                onOpenNavigationBar = { navController.navigate(Routes.NAVIGATION_BAR) },
+                onOpenAnimations = { navController.navigate(Routes.ANIMATIONS) },
+            )
         }
-        composable(Routes.NAVIGATION_BAR) { NavigationBarScreen(onBack = back) }
+        composable(Routes.NAVIGATION_BAR) { NavigationBarScreen(onBack = back, onOpenAnimations = { navController.navigate(Routes.ANIMATIONS) }) }
+        composable(Routes.ANIMATIONS) { com.woodimension.app.ui.profile.AnimationsScreen(onBack = back) }
         composable(Routes.PERFORMANCE) { PerformanceScreen(onBack = back) }
         composable(Routes.UPDATES) { UpdaterScreen(onBack = back, onOpenChanges = { navController.navigate(Routes.UPDATE_CHANGES) }) }
         composable(Routes.UPDATE_CHANGES) { UpdateChangesScreen(onBack = back) }
@@ -558,5 +578,22 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
                 if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack()
             })
         }
+    }
+}
+
+/**
+ * Every screen goes through here: with a physics page transition chosen, the screen moves itself (PhysicsPage);
+ * otherwise it's the nav host's own enter and exit transitions.
+ */
+private fun NavGraphBuilder.composable(
+    route: String,
+    arguments: List<NamedNavArgument> = emptyList(),
+    content: @Composable androidx.compose.animation.AnimatedContentScope.(NavBackStackEntry) -> Unit,
+) = navComposable(route, arguments) { entry ->
+    val style = LocalPageTransition.current
+    if (style.isPhysics && !LocalReducedMotion.current && !isPerformanceMode) {
+        PhysicsPage(style, entry.id) { content(entry) }
+    } else {
+        content(entry)
     }
 }
