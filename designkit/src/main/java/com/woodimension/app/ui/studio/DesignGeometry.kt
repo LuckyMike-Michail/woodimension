@@ -48,6 +48,16 @@ object EngravingFonts {
     }
 }
 
+/**
+ * How engraving text is laid out, everywhere it's measured or drawn (the app's preview, its size advice, Studio's laser
+ * files and the website): lines break greedily at spaces (a word too long for a line breaks between letters), with
+ * no extra font padding. Simple on purpose, so a web browser lays the same text out the same way.
+ */
+object EngravingText {
+    val LineBreaking: androidx.compose.ui.text.style.LineBreak = androidx.compose.ui.text.style.LineBreak.Simple
+    val Platform: androidx.compose.ui.text.PlatformTextStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
+}
+
 /** This engraving font's family, loaded from the bundled fonts. */
 @androidx.compose.runtime.Composable
 fun EngravingFont.rememberFontFamily(): FontFamily {
@@ -201,7 +211,8 @@ fun starPath(center: Offset, radius: Float): Path {
 /** One part of a decorative pattern: a filled shape, or a line drawn [width] wide (dashed when [dash] is set). */
 sealed interface PatternMark {
     val path: Path
-    data class Fill(override val path: Path) : PatternMark
+    /** [circle] is set for round dots: centre x, centre y and radius (so they can be described simply). */
+    data class Fill(override val path: Path, val circle: FloatArray? = null) : PatternMark
     data class Line(override val path: Path, val width: Float, val dash: FloatArray? = null, val round: Boolean = false) : PatternMark
 }
 
@@ -236,7 +247,7 @@ fun patternMarks(design: Design, layout: DesignLayout, minStroke: Float = 0f): L
                 var x = b.left + gap / 2
                 while (x < b.right) {
                     if ((Offset(x, y) - layout.textCenter).getDistance() > m * 0.24f && fitsWhole(Offset(x, y), m * 0.013f)) {
-                        marks += PatternMark.Fill(Path().apply { addOval(Rect(Offset(x, y), m * 0.013f)) })
+                        marks += PatternMark.Fill(Path().apply { addOval(Rect(Offset(x, y), m * 0.013f)) }, floatArrayOf(x, y, m * 0.013f))
                     }
                     x += gap
                 }

@@ -10,7 +10,8 @@
     "test": "npm run typecheck && npm run check:catalogue && npm run check:cloud",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
-    "check:cloud": "node --test scripts/check-cloud.mjs"
+    "check:cloud": "node --test scripts/check-cloud.mjs",
+    "check:design": "node scripts/check-design.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.0",

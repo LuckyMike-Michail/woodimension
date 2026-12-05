@@ -15,6 +15,7 @@ android {
 
     defaultConfig {
         minSdk = 26
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -40,4 +41,7 @@ dependencies {
     api(libs.androidx.graphics.shapes)
     testImplementation(libs.junit)
     testImplementation(libs.org.json)
+    // Only for WebDesignDataGenerator (writes the website's copy of the design geometry; run on the emulator).
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
 }

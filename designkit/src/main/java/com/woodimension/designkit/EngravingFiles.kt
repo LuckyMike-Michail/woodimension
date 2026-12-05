@@ -112,7 +112,7 @@ object EngravingFiles {
         // Density 1: a font size in sp is then the same number of canvas units.
         val result = measurer.measure(
             text = design.text,
-            style = TextStyle(fontFamily = fontFamily, fontWeight = FontWeight.SemiBold, fontSize = sizePx.sp, textAlign = TextAlign.Center),
+            style = TextStyle(fontFamily = fontFamily, fontWeight = FontWeight.SemiBold, fontSize = sizePx.sp, textAlign = TextAlign.Center, lineBreak = com.woodimension.app.ui.studio.EngravingText.LineBreaking, platformStyle = com.woodimension.app.ui.studio.EngravingText.Platform),
             overflow = TextOverflow.Ellipsis,
             maxLines = 2,
             constraints = Constraints(maxWidth = max(1, maxWidth.toInt())),

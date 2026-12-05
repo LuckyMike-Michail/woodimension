@@ -1,0 +1,48 @@
+import { useEffect, useState } from 'react'
+
+/**
+ * The design geometry, made by the Android app's own design code (designkit's WebDesignDataGenerator), so the website
+ * draws every piece, hole and pattern exactly as the app does and as Studio's laser files engrave it. Millimetres on
+ * the real piece, top-left corner at 0, 0. Loaded only when a page draws a design.
+ */
+export interface PatternParts {
+  dots: [number, number, number][]
+  fills: string[]
+  lines: { d: string; width: number; round: boolean; dash: number[] | null }[]
+}
+export interface PieceData {
+  category: string
+  shape: string
+  widthMm: number
+  heightMm: number
+  thicknessMm: number
+  outline: string
+  holes: string[]
+  text: { x: number; y: number; fontMm: number; maxWidthMm: number; rotate: boolean }
+  patterns: Record<string, PatternParts>
+}
+export interface DesignData {
+  textSizes: Record<string, number>
+  maxText: number
+  pieces: PieceData[]
+  fonts: Record<string, { lineHeight: number; baseline: number }>
+}
+
+let cached: DesignData | null = null
+let loading: Promise<DesignData> | null = null
+
+export function loadDesignData(): Promise<DesignData> {
+  if (cached) return Promise.resolve(cached)
+  loading ??= import('./designData.json').then((m) => (cached = m.default as unknown as DesignData))
+  return loading
+}
+
+/** The design data once it has loaded (null until then). */
+export function useDesignData(): DesignData | null {
+  const [data, setData] = useState<DesignData | null>(cached)
+  useEffect(() => { if (!data) loadDesignData().then(setData).catch(() => undefined) }, [data])
+  return data
+}
+
+export const pieceFor = (data: DesignData, category: string, shape: string) =>
+  data.pieces.find((p) => p.category === category && p.shape === shape)

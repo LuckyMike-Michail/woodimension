@@ -1,5 +1,8 @@
-import { useId } from 'react'
-import { DEPTHS, FONTS, SIZES, type Design, type ShapeId } from '../data/design'
+import { useEffect, useId, useState } from 'react'
+import { DEPTHS, FONTS, SIZES, type Design, type FontId, type ShapeId } from '../data/design'
+import { pieceFor, useDesignData, type DesignData, type PieceData } from '../designkit/data'
+import { engravingFamily, loadEngravingFont, measurerFor } from '../designkit/fonts'
+import { layoutText } from '../designkit/textLayout'
 
 /** Drawing area is 340 × 260; shapes are centred around (170, 125). */
 const CX = 170
@@ -60,6 +63,61 @@ function Illustration({ category, grain }: { category: string; grain: string }) 
 
 const FALLBACK_SHAPE: Record<string, ShapeId> = { keychain: 'tag', bookmark: 'bookmark', coaster: 'circle' }
 
+const ENGRAVE = '#5c402d'
+
+/**
+ * A Creative Studio design drawn from the app's own geometry (designkit), in the engraving fonts: exactly what Studio's
+ * laser file engraves. Millimetres, fitted into the preview's 340 × 260 box.
+ */
+function DesignArt({ piece, data, design, grain, clip }: { piece: PieceData; data: DesignData; design: Partial<Design>; grain: string; clip: string }) {
+  const font: FontId = design.font ?? 'rounded'
+  const [fontReady, setFontReady] = useState(false)
+  useEffect(() => {
+    let live = true
+    setFontReady(false)
+    loadEngravingFont(font).then(() => { if (live) setFontReady(true) })
+    return () => { live = false }
+  }, [font])
+  const depth = DEPTHS.find((d) => d.id === design.depth) ?? DEPTHS[1]
+  const typed = (design.text ?? '').trim()
+  // Like the app: a faint "Your text" until something is typed.
+  const text = typed || 'Your text'
+  const fontMm = piece.text.fontMm * (data.textSizes[design.size ?? 'm'] ?? 1)
+  const measure100 = measurerFor(font, 100)
+  const layout = layoutText(text, piece.text.maxWidthMm, fontMm, data.fonts[font], (t) => (measure100(t) * fontMm) / 100)
+  const top = piece.text.y - layout.height / 2
+  const parts = design.pattern && design.pattern !== 'none' ? piece.patterns[design.pattern] : undefined
+  const fit = Math.min(300 / piece.widthMm, 205 / piece.heightMm)
+  const ox = 170 - (piece.widthMm * fit) / 2
+  const oy = 120 - (piece.heightMm * fit) / 2
+  return (
+    <g transform={`translate(${ox} ${oy}) scale(${fit})`}>
+      <defs><clipPath id={clip}><path d={piece.outline} /></clipPath></defs>
+      <path d={piece.outline} fill={`url(#${grain})`} stroke="#7e593d" strokeWidth={1.6 / fit} strokeLinejoin="round" />
+      <g clipPath={`url(#${clip})`} opacity={depth.alpha * 0.55} fill={ENGRAVE}>
+        {parts?.dots.map(([cx, cy, r], i) => <circle key={`d${i}`} cx={cx} cy={cy} r={r} />)}
+        {parts?.fills.map((d, i) => <path key={`f${i}`} d={d} />)}
+        {parts?.lines.map((l, i) => (
+          <path key={`l${i}`} d={l.d} fill="none" stroke={ENGRAVE} strokeWidth={l.width} strokeLinecap={l.round ? 'round' : 'butt'} strokeDasharray={l.dash?.join(' ')} />
+        ))}
+      </g>
+      {fontReady && (
+        // The clip on the outer layer, the rotation (bookmarks) on the inner one, so the outline isn't turned too.
+        <g clipPath={`url(#${clip})`}><g transform={piece.text.rotate ? `rotate(-90 ${piece.text.x} ${piece.text.y})` : undefined}
+          fontFamily={`"${engravingFamily(font)}"`} fontWeight={600} fontSize={fontMm} textAnchor="middle" fill={ENGRAVE}>
+          {layout.lines.map((line, i) => (
+            <g key={i}>
+              {typed && depth.glow > 0 && <text x={piece.text.x} y={top + layout.baselines[i] + 0.12} fill="#f8e2b8" opacity=".75">{line.text}</text>}
+              <text x={piece.text.x} y={top + layout.baselines[i]} opacity={typed ? depth.alpha : 0.25}>{line.text}</text>
+            </g>
+          ))}
+        </g></g>
+      )}
+      {piece.holes.map((d, i) => <path key={`h${i}`} d={d} fill="#6d4c35" opacity=".8" />)}
+    </g>
+  )
+}
+
 export function ProductPreview({ design, category, large = false, caption = true }: { design?: Partial<Design>; category?: string; large?: boolean; caption?: boolean }) {
   const uid = useId().replace(/:/g, '')
   const grain = `grain-${uid}`
@@ -73,6 +131,8 @@ export function ProductPreview({ design, category, large = false, caption = true
   const depth = DEPTHS.find((d) => d.id === design?.depth) ?? DEPTHS[1]
   const pattern = design?.pattern ?? 'none'
   const text = (design?.text ?? '').trim() || (design ? 'YOUR IDEA' : '')
+  const data = useDesignData()
+  const piece = data && shapeId ? pieceFor(data, cat, shapeId) : undefined
 
   let fontSize = 0
   if (geometry && text) {
@@ -97,7 +157,9 @@ export function ProductPreview({ design, category, large = false, caption = true
           {pattern === 'waves' && <pattern id={pat} width="40" height="16" patternUnits="userSpaceOnUse"><path d="M0 8C10 0 10 0 20 8S30 16 40 8" fill="none" stroke={engrave} strokeWidth="2.4" /></pattern>}
         </defs>
         <ellipse cx="170" cy="234" rx="112" ry="14" fill="#9b6d49" opacity=".22" />
-        {geometry ? (
+        {piece && data ? (
+          <DesignArt piece={piece} data={data} design={{ ...design, category: cat as Design['category'], shape: shapeId }} grain={grain} clip={`${clip}-art`} />
+        ) : geometry ? (
           <g>
             <path d={geometry.d} fill={`url(#${grain})`} stroke="#7e593d" strokeWidth="5" strokeLinejoin="round" />
             <g clipPath={`url(#${clip})`}>
