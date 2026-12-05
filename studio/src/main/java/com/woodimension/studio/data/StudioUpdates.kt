@@ -120,6 +120,12 @@ data class StudioReleaseNotes(val version: String, val date: String, val summary
 
 val StudioReleaseHistory = listOf(
     StudioReleaseNotes(
+        "0.7.2", "2026-12-05", "Engraving files use the same fixed fonts as the customer app 0.14.1 and the website.",
+        listOf(
+            StudioChange("Fixed engraving fonts", "The SVG and the PDF job sheet draw text with the bundled engraving fonts and the same line breaks the customer sees, instead of this phone's own fonts."),
+        ),
+    ),
+    StudioReleaseNotes(
         "0.7.1", "2026-12-05", "Engraving files use only whole stars and dots, matching the customer app 0.13.2.",
         listOf(
             StudioChange("Whole stars and dots", "Star and dot patterns are placed only where they fit whole on the piece, never cut off by the edge or over the hole, exactly as the customer now sees them."),

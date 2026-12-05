@@ -3,6 +3,27 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.14.1
+
+With Woodimension for Wear OS 0.3.1.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Engraving text uses the same fixed fonts everywhere, so your preview matches the engraved piece exactly
+• Watch: switching between Home, Orders, Collection, News and Settings is smooth again
+• Watch: "Updated …" keeps itself current
+```
+
+### Changed
+
+- **Engraving fonts:** the five text styles (Rounded, Classic, Modern, Typewriter, Script) now use fixed open-licence fonts bundled in the app (Google Sans Flex, Fraunces, DM Sans, IBM Plex Mono, Dancing Script) instead of the phone's own fonts, and text breaks onto two lines the same way as in Woodimension's engraving files. Existing designs keep their style; the letters may look slightly different.
+
+### Fixed
+
+- **Woodimension for Wear OS 0.3.1:** changing tab blanked the screen for a moment and slid a whole new page in, and going back to Home showed two rings sliding past each other. The main screens now share one ring whose highlight springs to the new tab while the content slides gently towards it. Swipe right or Back returns to Home.
+- Watch: the "Updated … ago" line on Home and Settings now keeps itself current while you look at it.
+
 ## 0.14.0
 
 With Woodimension for Wear OS 0.3.0.

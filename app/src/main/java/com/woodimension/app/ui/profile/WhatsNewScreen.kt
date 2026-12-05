@@ -118,6 +118,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("0.14.1", Changes0141),
         Release("0.14.0", Changes0140),
         Release("0.13.2", Changes0132),
         Release("0.13.1", Changes0131),
@@ -152,6 +153,25 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes0141 = listOf(
+    ChangeSection(
+        "Changed",
+        listOf(
+            Change(Icons.Rounded.TextFields, IconTone.Peach, "Your preview matches the engraving",
+                "Engraving text now uses fixed fonts built into the app, the same ones Woodimension engraves with, and breaks onto two lines the same way. Your designs keep their style; the letters may look slightly different."),
+        ),
+    ),
+    ChangeSection(
+        "Fixed",
+        listOf(
+            Change(Icons.Rounded.Watch, IconTone.Teal, "Smooth tab changes on your watch",
+                "Woodimension for Wear OS 0.3.1: switching tabs no longer blanks the screen or shows two rings. The ring's highlight springs to the new tab while the content slides gently towards it."),
+            Change(Icons.Rounded.Watch, IconTone.Blue, "\"Updated\" stays current",
+                "On the watch, \"Updated … ago\" now keeps itself current while you look at it."),
+        ),
+    ),
+)
 
 private val Changes0140 = listOf(
     ChangeSection(
