@@ -7,6 +7,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.text.font.FontFamily
 import com.woodimension.app.data.model.DecorativePattern
 import com.woodimension.app.data.model.Design
@@ -193,6 +194,14 @@ fun patternMarks(design: Design, layout: DesignLayout, minStroke: Float = 0f): L
     val m = min(b.width, b.height)
     val stroke = max(minStroke, m * 0.012f)
     val marks = mutableListOf<PatternMark>()
+    // Where whole stars and dots may go: on the wood, not over the hole (nothing is cut off at the edge).
+    val wood = design.shape.outline(b).let { outline ->
+        layout.hole?.let { h -> Path.combine(PathOperation.Difference, outline, Path().apply { addOval(Rect(h, layout.holeRadius * 1.6f)) }) } ?: outline
+    }
+    fun fitsWhole(centre: Offset, radius: Float): Boolean {
+        val disc = Path().apply { addOval(Rect(centre, radius * 1.15f)) }
+        return Path.combine(PathOperation.Difference, disc, wood).isEmpty
+    }
     when (design.pattern) {
         DecorativePattern.None -> Unit
         DecorativePattern.Border -> {
@@ -206,7 +215,7 @@ fun patternMarks(design: Design, layout: DesignLayout, minStroke: Float = 0f): L
             while (y < b.bottom) {
                 var x = b.left + gap / 2
                 while (x < b.right) {
-                    if ((Offset(x, y) - layout.textCenter).getDistance() > m * 0.24f) {
+                    if ((Offset(x, y) - layout.textCenter).getDistance() > m * 0.24f && fitsWhole(Offset(x, y), m * 0.013f)) {
                         marks += PatternMark.Fill(Path().apply { addOval(Rect(Offset(x, y), m * 0.013f)) })
                     }
                     x += gap
@@ -215,11 +224,22 @@ fun patternMarks(design: Design, layout: DesignLayout, minStroke: Float = 0f): L
             }
         }
         DecorativePattern.Stars -> {
+            // As many stars as before (the first 16 tries that miss the text), but only whole ones: a star that
+            // would be cut off by the edge or the hole is skipped and the next try takes its place.
+            // The random numbers are read in the same order as before, so whole stars stay exactly where they were.
             val random = Random(design.shape.ordinal + 99)
-            repeat(16) {
+            val clearOfText = { p: Offset -> (p - layout.textCenter).getDistance() > m * 0.26f }
+            var wanted = 0
+            var placed = 0
+            for (attempt in 0 until 60) {
                 val p = Offset(b.left + random.nextFloat() * b.width, b.top + random.nextFloat() * b.height)
-                if ((p - layout.textCenter).getDistance() > m * 0.26f) {
-                    marks += PatternMark.Fill(starPath(p, m * (0.03f + random.nextFloat() * 0.025f)))
+                if (!clearOfText(p)) continue
+                val radius = m * (0.03f + random.nextFloat() * 0.025f)
+                if (attempt < 16) wanted++
+                if (attempt >= 16 && placed >= wanted) break
+                if (fitsWhole(p, radius) && placed < maxOf(wanted, 1)) {
+                    marks += PatternMark.Fill(starPath(p, radius))
+                    placed++
                 }
             }
         }
