@@ -73,7 +73,16 @@ class OrderTileService : TileService() {
                 // The order's stages as a segmented ring around the edge of the screen.
                 LayoutElementBuilders.Box.Builder().setWidth(expand()).setHeight(expand())
                     .addContent(content)
-                    .addContent(segmentedCircularProgressIndicator(segmentCount = order.steps.coerceAtLeast(1), staticProgress = order.step / order.steps.coerceAtLeast(1).toFloat(), startAngleDegrees = -150f, endAngleDegrees = 150f, strokeWidth = 5f))
+                    .addContent(segmentedCircularProgressIndicator(
+                        segmentCount = order.steps.coerceAtLeast(1), staticProgress = order.step / order.steps.coerceAtLeast(1).toFloat(),
+                        startAngleDegrees = -150f, endAngleDegrees = 150f, strokeWidth = 5f,
+                        // The default colours are for a ring on a coloured card; on the tile's black background they
+                        // vanished. Done steps in the accent colour, the rest a faint track.
+                        colors = androidx.wear.protolayout.material3.ProgressIndicatorColors(
+                            indicatorColor = colorScheme.primary,
+                            trackColor = colorScheme.surfaceContainerHigh,
+                        ),
+                    ))
                     .build()
             }
         }

@@ -97,6 +97,30 @@ internal class DemoOrderService(private val dir: File) : OrderService {
         RemoteResult.Success(orders)
     }
 
+    override suspend fun demoNextStep(reference: String): RemoteResult<Unit> = io {
+        val store = load()
+        for (i in 0 until store.length()) {
+            val row = store.optJSONObject(i) ?: continue
+            val order = WireFormat.orderFromJson(row.getJSONObject("order")) ?: continue
+            if (order.reference != reference) continue
+            if (order.issue?.ends == true) return@io RemoteResult.Rejected("This sample order has ended.")
+            val next = OrderStage.entries.getOrNull(order.stage.ordinal + 1)
+                ?: return@io RemoteResult.Rejected("This sample order is already collected.")
+            val now = Instant.now()
+            val moved = order.copy(
+                stage = next,
+                issue = null,
+                message = "Demo build: you moved this sample order on to show how tracking changes.",
+                events = order.events + ProductionEvent(next, null, now),
+                updatedAt = now,
+            )
+            row.put("order", WireFormat.orderToJson(moved))
+            save(store)
+            return@io RemoteResult.Success(Unit)
+        }
+        RemoteResult.Rejected("Couldn't find that sample order.")
+    }
+
     private suspend fun <T> io(block: suspend () -> RemoteResult<T>): RemoteResult<T> = withContext(Dispatchers.IO) {
         delay(700) // Like a network round trip, so loading states can be seen.
         lock.withLock { block() }

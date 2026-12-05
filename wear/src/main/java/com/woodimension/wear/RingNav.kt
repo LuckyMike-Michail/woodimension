@@ -92,10 +92,10 @@ fun RingNav(selected: RingDestination, visible: Boolean, onSelect: (RingDestinat
     val index = selected.ordinal
     val bubbleAngle by animateFloatAsState(
         RingGeometry.angleOf(index),
-        if (reduce) tween(0) else spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow),
+        if (reduce) tween(0) else watchSpring(0.62f, Spring.StiffnessMediumLow),
         label = "ringBubble",
     )
-    val shown by animateFloatAsState(if (visible) 1f else 0f, if (reduce) tween(0) else spring(stiffness = Spring.StiffnessMedium), label = "ringShown")
+    val shown by animateFloatAsState(if (visible) 1f else 0f, if (reduce) tween(0) else watchSpring(1f, Spring.StiffnessMedium), label = "ringShown")
     BoxWithConstraints(modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val sizePx = with(density) { minOf(maxWidth, maxHeight).toPx() }
@@ -121,7 +121,7 @@ fun RingNav(selected: RingDestination, visible: Boolean, onSelect: (RingDestinat
             RingDestination.entries.forEachIndexed { i, d ->
                 val p = at(RingGeometry.angleOf(i))
                 val isSelected = i == index
-                val scale by animateFloatAsState(if (isSelected) 1.08f else 0.92f, if (reduce) tween(0) else spring(dampingRatio = 0.5f), label = "ringIcon$i")
+                val scale by animateFloatAsState(if (isSelected) 1.08f else 0.92f, if (reduce) tween(0) else watchSpring(0.5f), label = "ringIcon$i")
                 Box(
                     Modifier
                         .offset { IntOffset((p.x - half).roundToInt(), (p.y - half).roundToInt()) }

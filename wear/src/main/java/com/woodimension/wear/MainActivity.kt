@@ -1,5 +1,6 @@
 package com.woodimension.wear
 
+import kotlinx.coroutines.launch
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -55,9 +56,14 @@ fun WoodimensionWatch(openPickup: Boolean, onPickupOpened: () -> Unit) {
             if (!state.paired) {
                 PairScreen(state)
             } else {
+                // Every time the app is opened or comes back: ask the phone for the latest copy, in case one was
+                // missed while the watch was asleep.
+                androidx.lifecycle.compose.LifecycleResumeEffect(state.pairedPhone) {
+                    val job = kotlinx.coroutines.MainScope().launch { PhoneLink.requestSync(context) }
+                    onPauseOrDispose { job.cancel() }
+                }
                 LaunchedEffect(state.pairedPhone) {
                     PhoneLink.refreshPhoneName(context)
-                    PhoneLink.requestSync(context)
                 }
                 val nav = rememberSwipeDismissableNavController()
                 // The tile's Pickup code button: straight to the code of the order that's ready.

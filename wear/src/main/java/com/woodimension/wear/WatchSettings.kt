@@ -59,6 +59,9 @@ data class EffectiveAppearance(
     val reduceMotion: Boolean,
     val haptics: Boolean,
     val fromPhone: Boolean,
+    /** The phone's animation strength (0 softest .. 11 roughest, 5 usual) and navigation bar style, for the watch's springs. */
+    val animationStrength: Int = 5,
+    val motionStyle: String = "Jelly",
 ) {
     companion object {
         fun of(settings: WatchSettings, phone: WatchAppearance?): EffectiveAppearance =
@@ -66,6 +69,7 @@ data class EffectiveAppearance(
                 EffectiveAppearance(
                     WatchTheme.from(phone.theme), phone.customMain, phone.customAccent, phone.textScale, phone.bold,
                     phone.highContrast, phone.reduceMotion, phone.haptics, fromPhone = true,
+                    animationStrength = phone.animationStrength, motionStyle = phone.motionStyle,
                 )
             } else {
                 EffectiveAppearance(

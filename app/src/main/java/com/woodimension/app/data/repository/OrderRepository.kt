@@ -123,6 +123,13 @@ class OrderRepository(
         }
     }
 
+    /** Demo build only: moves a sample order to its next stage, then fetches the orders again. */
+    suspend fun demoNextStep(order: Order): RemoteResult<Unit> {
+        val result = runCatching { service.demoNextStep(order.reference) }.getOrElse { RemoteResult.ServerError(it.javaClass.simpleName) }
+        if (result is RemoteResult.Success) refresh()
+        return result
+    }
+
     /** Withdraws a request that hasn't been approved yet, then fetches the order again so the screen shows what the server has. */
     suspend fun cancel(order: Order): RemoteResult<Unit> {
         if (!order.canCancel) return RemoteResult.Rejected("This request can't be cancelled any more.")

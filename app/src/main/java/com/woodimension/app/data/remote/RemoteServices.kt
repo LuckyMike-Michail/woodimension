@@ -76,6 +76,12 @@ interface OrderService {
 
     /** Withdraws one of this customer's own requests, until Woodimension has approved it. */
     suspend fun cancel(reference: String): RemoteResult<Unit> = RemoteResult.NotConfigured
+
+    /**
+     * Demo build only: moves one of the sample orders to its next stage, the way Woodimension would, so the tracking,
+     * the watch tile and the complication can be shown changing. Real services never do this.
+     */
+    suspend fun demoNextStep(reference: String): RemoteResult<Unit> = RemoteResult.NotConfigured
 }
 
 /** Community polls. Votes are anonymous; one per customer, enforced by the server. */

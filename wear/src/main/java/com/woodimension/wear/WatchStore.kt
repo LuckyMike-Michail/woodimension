@@ -36,6 +36,17 @@ class WatchStore private constructor(context: Context) {
     private val copyFile = AtomicFile(File(context.filesDir, "phone_copy.json"))
     private val random = SecureRandom()
     private val _state = MutableStateFlow(load())
+
+    /** Orders whose "ready to collect" card has been seen (by reference), so it only celebrates once. */
+    private val _readySeen = MutableStateFlow(prefs.getStringSet(KEY_READY_SEEN, emptySet()).orEmpty())
+    val readySeen: StateFlow<Set<String>> = _readySeen.asStateFlow()
+
+    fun markReadySeen(reference: String) {
+        // Only the last few are kept: references of orders long gone don't need remembering.
+        val next = (_readySeen.value + reference).toList().takeLast(30).toSet()
+        _readySeen.value = next
+        prefs.edit().putStringSet(KEY_READY_SEEN, next).apply()
+    }
     val state: StateFlow<WatchState> = _state.asStateFlow()
 
     private var wrongTries: Int
@@ -129,6 +140,7 @@ class WatchStore private constructor(context: Context) {
         private const val KEY_CODE_AT = "code_at"
         private const val KEY_WRONG = "wrong_tries"
         private const val KEY_RECEIVED = "received_at"
+        private const val KEY_READY_SEEN = "ready_seen"
 
         @Volatile private var instance: WatchStore? = null
         fun get(context: Context): WatchStore = instance ?: synchronized(this) {

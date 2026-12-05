@@ -101,6 +101,7 @@ fun WoodimensionWatchTheme(appearance: EffectiveAppearance, content: @Composable
             LocalReduceMotion provides reduce,
             LocalWatchReduceMotion provides reduce,
             LocalWatchHaptics provides appearance.haptics,
+            LocalWatchMotion provides if (appearance.fromPhone) WatchMotion.of(appearance.animationStrength, appearance.motionStyle) else WatchMotion.Default,
             *(if (appearance.haptics) emptyArray() else arrayOf(LocalHapticFeedback provides NoHaptics)),
         ) { content() }
     }

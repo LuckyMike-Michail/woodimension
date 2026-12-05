@@ -39,6 +39,7 @@ object WatchSnapshotBuilder {
             theme = if (p.colorTheme == com.woodimension.app.data.model.ColorTheme.Wallpaper) "WatchFace" else p.colorTheme.name,
             customMain = p.customMainColor, customAccent = p.customAccentColor, textScale = p.textScale.factor,
             bold = p.boldText, highContrast = p.highContrast, reduceMotion = p.reducedMotion, haptics = p.hapticsEnabled,
+            animationStrength = p.animationStrength, motionStyle = p.pillAnimation.name,
         )
 
     fun build(
@@ -64,6 +65,15 @@ object WatchSnapshotBuilder {
                 message = order.message,
                 pickupCode = if (CollectionCode.isShown(order)) CollectionCode.contents(order) else null,
                 updatedAt = order.updatedAt.toEpochMilli(),
+                timeline = order.events.sortedBy { it.at }.map { e ->
+                    com.woodimension.shared.watch.WatchEvent(
+                        label = e.issue?.label ?: e.stage?.label ?: "Update",
+                        at = e.at.toEpochMilli(),
+                        message = e.message,
+                    )
+                },
+                // Only what a preview needs; the design's own reference stays on the phone.
+                design = com.woodimension.app.data.model.DesignWire.toJson(order.design.copy(reference = "")).toString(),
             )
         }
             // Orders still going come first, so a long history never pushes them out of the copy.

@@ -230,8 +230,9 @@ tailrec fun Context.findActivity(): Activity? = when (this) {
 @Composable
 fun HeroIcon(icon: ImageVector, key: Any = Unit) {
     val reduce = LocalWatchReduceMotion.current
+    val motion = LocalWatchMotion.current
     val scale = remember(key) { Animatable(if (reduce) 1f else 0.4f) }
-    LaunchedEffect(key) { if (!reduce) scale.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 300f)) }
+    LaunchedEffect(key) { if (!reduce) scale.animateTo(1f, motion.spring(0.45f, 300f)) }
     Box(
         Modifier.size(54.dp).graphicsLayer { scaleX = scale.value; scaleY = scale.value }
             .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),

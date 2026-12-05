@@ -103,7 +103,14 @@ data class WatchOrder(
     /** What the pickup QR code holds (the order reference only), when it's ready to collect. */
     val pickupCode: String? = null,
     val updatedAt: Long = 0,
+    /** The order's history, oldest first (at most [WatchSnapshot.MAX_EVENTS]). */
+    val timeline: List<WatchEvent> = emptyList(),
+    /** The design, in the customer app's design JSON (DesignWire), so the watch can draw a small preview. */
+    val design: String? = null,
 )
+
+/** One step in an order's history: what happened ([label]), when, and any short message from Woodimension. */
+data class WatchEvent(val label: String, val at: Long, val message: String = "")
 
 data class WatchPiece(
     val name: String,
@@ -137,6 +144,13 @@ data class WatchAppearance(
     val highContrast: Boolean = false,
     val reduceMotion: Boolean = false,
     val haptics: Boolean = true,
+    /**
+     * How lively the phone's animations are, from 0 (softest) to 11 (roughest); 5 is the usual feel. The watch scales
+     * its own springs by it, gentler than the phone's.
+     */
+    val animationStrength: Int = 5,
+    /** The phone's navigation bar style (Calm, Bouncy, Jelly, Liquid, Hop, Magnet): the watch's ring follows its mood. */
+    val motionStyle: String = "Jelly",
 )
 
 /** Everything the watch shows, as the phone saw it at [sentAt]. */
@@ -165,6 +179,8 @@ data class WatchSnapshot(
         const val MAX_PIECES = 60
         const val MAX_NEWS = 8
         const val MAX_TEXT = 280
+        const val MAX_EVENTS = 12
+        const val MAX_DESIGN = 1200
     }
 }
 
@@ -178,6 +194,10 @@ object WatchSnapshotCodec {
             JSONObject().put("ref", o.reference).put("name", short(o.name)).put("status", short(o.status))
                 .put("step", o.step).put("steps", o.steps).put("group", o.group.name).put("message", short(o.message))
                 .put("pickup", o.pickupCode ?: JSONObject.NULL).put("updatedAt", o.updatedAt)
+                .put("timeline", JSONArray(o.timeline.takeLast(WatchSnapshot.MAX_EVENTS).map { e ->
+                    JSONObject().put("label", short(e.label)).put("at", e.at).put("message", short(e.message))
+                }))
+                .put("design", o.design?.takeIf { it.length <= WatchSnapshot.MAX_DESIGN } ?: JSONObject.NULL)
         }))
         put("pieces", JSONArray(s.pieces.take(WatchSnapshot.MAX_PIECES).map { p ->
             JSONObject().put("name", short(p.name)).put("kind", short(p.kind)).put("wood", short(p.wood)).put("serial", p.serial)
@@ -191,7 +211,8 @@ object WatchSnapshotCodec {
         s.appearance?.let { a ->
             put("appearance", JSONObject().put("theme", a.theme).put("customMain", a.customMain).put("customAccent", a.customAccent)
                 .put("textScale", a.textScale.toDouble()).put("bold", a.bold).put("highContrast", a.highContrast)
-                .put("reduceMotion", a.reduceMotion).put("haptics", a.haptics))
+                .put("reduceMotion", a.reduceMotion).put("haptics", a.haptics)
+                .put("animationStrength", a.animationStrength).put("motionStyle", a.motionStyle))
         }
     }.toString().toByteArray(Charsets.UTF_8)
 
@@ -209,6 +230,11 @@ object WatchSnapshotCodec {
                     step = j.optInt("step"), steps = j.optInt("steps"), group = group, message = j.optString("message"),
                     pickupCode = if (j.isNull("pickup")) null else j.optString("pickup").takeIf { it.isNotBlank() },
                     updatedAt = j.optLong("updatedAt"),
+                    timeline = j.optJSONArray("timeline").objects().mapNotNull { e ->
+                        val label = e.optString("label").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                        WatchEvent(label, e.optLong("at"), e.optString("message"))
+                    },
+                    design = if (j.isNull("design")) null else j.optString("design").takeIf { it.isNotBlank() },
                 )
             },
             pieces = o.optJSONArray("pieces").objects().mapNotNull { j ->
@@ -229,6 +255,7 @@ object WatchSnapshotCodec {
                     theme = a.optString("theme", "Woodimension"), customMain = a.optInt("customMain"), customAccent = a.optInt("customAccent"),
                     textScale = a.optDouble("textScale", 1.0).toFloat().coerceIn(0.8f, 1.5f), bold = a.optBoolean("bold"),
                     highContrast = a.optBoolean("highContrast"), reduceMotion = a.optBoolean("reduceMotion"), haptics = a.optBoolean("haptics", true),
+                    animationStrength = a.optInt("animationStrength", 5).coerceIn(0, 11), motionStyle = a.optString("motionStyle", "Jelly"),
                 )
             },
         )

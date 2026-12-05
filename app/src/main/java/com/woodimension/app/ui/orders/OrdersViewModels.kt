@@ -141,6 +141,15 @@ class OrderDetailViewModel(
         }
     }
 
+    /** Demo build only: moves this sample order on (see OrderService.demoNextStep). */
+    fun demoNextStep() {
+        viewModelScope.launch {
+            val order = orders.order(orderId).first() ?: return@launch
+            orders.demoNextStep(order)
+            orders.order(orderId).first()?.let { orders.markSeen(it) }
+        }
+    }
+
     fun dismissCancelProblem() {
         if (cancelState.value is CancelState.Failed) cancelState.value = CancelState.Idle
     }

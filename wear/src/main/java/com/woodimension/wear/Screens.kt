@@ -1,5 +1,10 @@
 package com.woodimension.wear
 
+import androidx.compose.ui.graphics.asComposePath
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.foundation.layout.height
 import android.text.format.DateUtils
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
@@ -131,13 +136,14 @@ fun PairScreen(state: WatchState) {
 @Composable
 private fun CodeDigit(ch: Char, index: Int, code: String) {
     val reduce = LocalWatchReduceMotion.current
+    val motion = LocalWatchMotion.current
     val y = remember(code) { Animatable(if (reduce) 0f else -18f) }
     val a = remember(code) { Animatable(if (reduce) 1f else 0f) }
     LaunchedEffect(code) {
         if (reduce) return@LaunchedEffect
         delay(index * 70L)
         launch { a.animateTo(1f, tween(220)) }
-        y.animateTo(0f, spring(dampingRatio = 0.5f, stiffness = 400f))
+        y.animateTo(0f, motion.spring(0.5f, 400f))
     }
     Text(
         ch.toString(), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
@@ -150,6 +156,8 @@ private fun CodeDigit(ch: Char, index: Int, code: String) {
 @Composable
 fun HomeScreen(state: WatchState, onOpen: (String) -> Unit, onRing: (RingDestination) -> Unit) {
     val context = LocalContext.current
+    val store = remember { WatchStore.get(context) }
+    val readySeen by store.readySeen.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val snapshot = state.snapshot
     var syncing by remember { mutableStateOf(false) }
@@ -160,8 +168,14 @@ fun HomeScreen(state: WatchState, onOpen: (String) -> Unit, onRing: (RingDestina
         if (snapshot == null) {
             item { Paragraph(spec, "Waiting for your phone. Open Woodimension on it, or tap Sync now.") }
         } else {
+            // Newly ready: a card that pops in with a buzz, once per order.
+            snapshot.orders.withIndex().firstOrNull { it.value.group == WatchOrderGroup.Ready && it.value.pickupCode != null && it.value.reference !in readySeen }?.let { (i, o) ->
+                item {
+                    ReadyCard(o, spec, onShowCode = { store.markReadySeen(o.reference); onOpen("qr/$i") }, onDismiss = { store.markReadySeen(o.reference) })
+                }
+            }
             // Something ready to collect: the pickup code is one tap away, and gently pulses.
-            snapshot.orders.withIndex().firstOrNull { it.value.group == WatchOrderGroup.Ready && it.value.pickupCode != null }?.let { (i, o) ->
+            snapshot.orders.withIndex().firstOrNull { it.value.group == WatchOrderGroup.Ready && it.value.pickupCode != null && it.value.reference in readySeen }?.let { (i, o) ->
                 item {
                     val pulse = pulseScale()
                     WatchButton(
@@ -206,6 +220,40 @@ fun HomeScreen(state: WatchState, onOpen: (String) -> Unit, onRing: (RingDestina
     }
 }
 
+/** "Your piece is ready!": pops in with a buzz the first time an order is ready to collect. */
+@Composable
+private fun androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope.ReadyCard(
+    order: WatchOrder,
+    spec: androidx.wear.compose.material3.lazy.TransformationSpec,
+    onShowCode: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val reduce = LocalWatchReduceMotion.current
+    val motion = LocalWatchMotion.current
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val pop = remember(order.reference) { androidx.compose.animation.core.Animatable(if (reduce) 1f else 0.6f) }
+    LaunchedEffect(order.reference) {
+        haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+        if (!reduce) pop.animateTo(1f, motion.spring(0.4f, 260f))
+    }
+    // One column in one list slot: the card, then its "Got it".
+    androidx.compose.foundation.layout.Column(
+        Modifier.fillMaxWidth().transformedHeight(this, spec).graphicsLayer { scaleX = pop.value; scaleY = pop.value },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Card(
+            onClick = onShowCode,
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
+        ) {
+            Text("Your piece is ready!", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimary)
+            Text(order.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimary)
+            Text("Tap for your pickup code", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f))
+        }
+        androidx.wear.compose.material3.TextButton(onClick = onDismiss) { Text("Got it") }
+    }
+}
+
 /** "Updated …", which briefly lights up with a tick whenever a fresh copy arrives. */
 @Composable
 private fun SyncBadge(receivedAt: Long, modifier: Modifier = Modifier) {
@@ -218,7 +266,7 @@ private fun SyncBadge(receivedAt: Long, modifier: Modifier = Modifier) {
         flash = false
     }
     val reduce = LocalWatchReduceMotion.current
-    val scale by animateFloatAsState(if (flash && !reduce) 1.12f else 1f, spring(dampingRatio = 0.4f), label = "syncFlash")
+    val scale by animateFloatAsState(if (flash && !reduce) 1.12f else 1f, watchSpring(0.4f), label = "syncFlash")
     val color = if (flash) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
     Row(modifier.fillMaxWidth().graphicsLayer { scaleX = scale; scaleY = scale }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         if (flash) {
@@ -282,6 +330,7 @@ fun OrderScreen(order: WatchOrder, onShowCode: () -> Unit) {
     ListScreen { spec ->
         item { Text(order.group.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.transformedHeight(this, spec)) }
         item { Text(order.name, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.transformedHeight(this, spec).semantics { heading() }) }
+        order.design?.let { json -> item { DesignPreview(json, Modifier.transformedHeight(this, spec)) } }
         item { StepBar(order.step, order.steps, stopped = order.group == WatchOrderGroup.Closed, modifier = Modifier.transformedHeight(this, spec).padding(horizontal = 14.dp)) }
         item { Paragraph(spec, "${order.status}\nStep ${order.step} of ${order.steps}", MaterialTheme.colorScheme.onSurface) }
         if (order.pickupCode != null) item {
@@ -295,7 +344,73 @@ fun OrderScreen(order: WatchOrder, onShowCode: () -> Unit) {
                 Text(order.message, style = MaterialTheme.typography.bodySmall)
             }
         }
+        if (order.timeline.isNotEmpty()) {
+            item { Text("History", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.transformedHeight(this, spec)) }
+            order.timeline.asReversed().forEach { event ->
+                item {
+                    Card(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+                        Text(event.label, style = MaterialTheme.typography.bodySmall)
+                        Text(historyDate(event.at), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (event.message.isNotBlank()) Text(event.message, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        }
         item { Paragraph(spec, order.reference) }
+    }
+}
+
+/** "5 Dec, 19:58" (today: "Today, 19:58"). */
+fun historyDate(at: Long): String {
+    if (at <= 0) return ""
+    val zone = java.time.ZoneId.systemDefault()
+    val time = java.time.Instant.ofEpochMilli(at).atZone(zone)
+    val today = java.time.LocalDate.now(zone)
+    val clock = time.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+    return when (time.toLocalDate()) {
+        today -> "Today, $clock"
+        today.minusDays(1) -> "Yesterday, $clock"
+        else -> time.format(java.time.format.DateTimeFormatter.ofPattern("d MMM, HH:mm", java.util.Locale.getDefault()))
+    }
+}
+
+/**
+ * The design, drawn small: the piece in birch with its hole, and the engraving, from the same shared design code as
+ * the phone's preview and Studio's laser files. The watch has no copy of the brand font, so "Rounded" uses the
+ * watch's own font here.
+ */
+@Composable
+fun DesignPreview(json: String, modifier: Modifier = Modifier) {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val resolver = androidx.compose.ui.platform.LocalFontFamilyResolver.current
+    val design = remember(json) { runCatching { com.woodimension.app.data.model.DesignWire.fromJson(org.json.JSONObject(json)) }.getOrNull() } ?: return
+    val art = remember(design) {
+        runCatching {
+            com.woodimension.designkit.EngravingFiles.art(
+                design, measurer, with(com.woodimension.app.ui.studio.EngravingFontsHolder) { design.font.family() }, resolver,
+            )
+        }.getOrNull()
+    } ?: return
+    val outline = remember(art) { art.cut.firstOrNull()?.asComposePath() }
+    val holes = remember(art) { art.cut.drop(1).map { it.asComposePath() } }
+    val engrave = remember(art) { art.engrave.map { it.asComposePath() } }
+    val background = MaterialTheme.colorScheme.background
+    androidx.compose.foundation.Canvas(
+        modifier
+            .fillMaxWidth()
+            .height(84.dp)
+            .semantics { contentDescription = "Your design: ${design.shape.displayName.lowercase()}" + if (design.text.isNotBlank()) ", engraved \"${design.text}\"" else "" },
+    ) {
+        val scale = minOf(size.width * 0.8f / art.widthMm, size.height / art.heightMm)
+        val dx = (size.width - art.widthMm * scale) / 2f
+        val dy = (size.height - art.heightMm * scale) / 2f
+        translate(dx, dy) {
+            scale(scale, scale, androidx.compose.ui.geometry.Offset.Zero) {
+                outline?.let { drawPath(it, androidx.compose.ui.graphics.Color(0xFFE8D2B0)) }
+                engrave.forEach { drawPath(it, androidx.compose.ui.graphics.Color(0xFF5C3A1E)) }
+                holes.forEach { drawPath(it, background) }
+            }
+        }
     }
 }
 
@@ -305,8 +420,9 @@ fun PickupCodeScreen(contents: String, reference: String) {
     KeepBrightAndAwake()
     val modules = remember(contents) { qrModules(contents) }
     val reduce = LocalWatchReduceMotion.current
+    val motion = LocalWatchMotion.current
     val appear = remember { Animatable(if (reduce) 1f else 0.85f) }
-    LaunchedEffect(Unit) { if (!reduce) appear.animateTo(1f, spring(dampingRatio = 0.55f)) }
+    LaunchedEffect(Unit) { if (!reduce) appear.animateTo(1f, motion.spring(0.55f, androidx.compose.animation.core.Spring.StiffnessMedium)) }
     Box(Modifier.fillMaxSize().background(Color.White), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Canvas(Modifier.size(146.dp).graphicsLayer { scaleX = appear.value; scaleY = appear.value }.semantics { contentDescription = "Pickup QR code for $reference" }) {
@@ -350,8 +466,9 @@ fun PieceScreen(piece: WatchPiece) {
         item {
             Box(Modifier.transformedHeight(this, spec), contentAlignment = Alignment.Center) {
                 val reduce = LocalWatchReduceMotion.current
+                val motion = LocalWatchMotion.current
                 val s = remember { Animatable(if (reduce) 1f else 0.3f) }
-                LaunchedEffect(Unit) { if (!reduce) s.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 300f)) }
+                LaunchedEffect(Unit) { if (!reduce) s.animateTo(1f, motion.spring(0.45f, 300f)) }
                 Box(Modifier.graphicsLayer { scaleX = s.value; scaleY = s.value }) { WoodSwatch(piece.wood, size = 40) }
             }
         }

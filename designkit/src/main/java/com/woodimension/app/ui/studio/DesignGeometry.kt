@@ -284,3 +284,8 @@ fun patternMarks(design: Design, layout: DesignLayout, minStroke: Float = 0f): L
     }
     return marks
 }
+
+/** For apps without the brand font (the watch): each engraving font's family, with "Rounded" as the default font. */
+object EngravingFontsHolder {
+    fun EngravingFont.family(): FontFamily = toFontFamily(FontFamily.Default)
+}

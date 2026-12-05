@@ -10,7 +10,7 @@ plugins {
 }
 
 /** Watch app version, used in the APK file name (Woodimension-Watch-<version>.apk). */
-val watchVersionName = "0.2.0"
+val watchVersionName = "0.3.0"
 
 // Same release key as the phone app (root keystore.properties or the WOODIMENSION_* variables).
 val keystoreProperties = Properties().apply {
@@ -54,7 +54,7 @@ android {
         // Wear OS 3 and later.
         minSdk = 30
         targetSdk = 36
-        versionCode = 3
+        versionCode = 4
         versionName = watchVersionName
     }
 
@@ -110,6 +110,8 @@ androidComponents {
 
 dependencies {
     implementation(project(":shared"))
+    // The design itself (shared with the phone app and Studio): the small engraving preview on an order.
+    implementation(project(":designkit"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

@@ -271,7 +271,7 @@ fun OrderDetailScreen(
                 actionLabel = "Go back", onAction = onBack,
                 modifier = Modifier.padding(padding).padding(top = 48.dp),
             )
-            else -> OrderDetailContent(order, state, onOpenDesign, viewModel::cancelRequest, viewModel::dismissCancelProblem, Modifier.fadingContent(fade).paddingExceptTop(padding), topInset = padding.calculateTopPadding())
+            else -> OrderDetailContent(order, state, onOpenDesign, viewModel::cancelRequest, viewModel::dismissCancelProblem, Modifier.fadingContent(fade).paddingExceptTop(padding), topInset = padding.calculateTopPadding(), onDemoNextStep = viewModel::demoNextStep)
         }
     }
 }
@@ -279,7 +279,7 @@ fun OrderDetailScreen(
 @Composable
 private fun OrderDetailContent(
     order: Order, state: OrderDetailUiState, onOpenDesign: (Long) -> Unit, onCancel: () -> Unit, onDismissCancelProblem: () -> Unit,
-    modifier: Modifier = Modifier, topInset: Dp = 0.dp,
+    modifier: Modifier = Modifier, topInset: Dp = 0.dp, onDemoNextStep: () -> Unit = {},
 ) {
     val now = Instant.now()
     var confirmingCancel by androidx.compose.runtime.remember(order.reference) { androidx.compose.runtime.mutableStateOf(false) }
@@ -295,7 +295,15 @@ private fun OrderDetailContent(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             if (com.woodimension.app.data.orders.CollectionCode.isShown(order)) CollectionCodeCard(order)
-            if (order.isSample) DemoNotice("Sample order from the demo build. It shows how tracking looks; it isn't a real order.")
+            if (order.isSample) {
+                DemoNotice("Sample order from the demo build. It shows how tracking looks; it isn't a real order.")
+                // Demo build only: move the sample order on, to show tracking (and a paired watch) changing.
+                if (com.woodimension.app.data.content.isDemoBuild && order.issue?.ends != true && order.stage != com.woodimension.app.data.model.OrderStage.Collected) {
+                    androidx.compose.material3.FilledTonalButton(onClick = onDemoNextStep, modifier = Modifier.fillMaxWidth()) {
+                        Text("Demo: move to the next step")
+                    }
+                }
+            }
             if (order.sentVia.isOffline) {
                 DemoNotice("${order.sentVia.label}. Tracking won't update by itself: only Woodimension's online service could move it on, and that isn't set up yet.")
             }
