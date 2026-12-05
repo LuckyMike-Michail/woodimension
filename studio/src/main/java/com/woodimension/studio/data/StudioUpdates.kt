@@ -120,6 +120,15 @@ data class StudioReleaseNotes(val version: String, val date: String, val summary
 
 val StudioReleaseHistory = listOf(
     StudioReleaseNotes(
+        "0.7.0", "2026-12-05", "Engraving files for approved orders: an SVG for LightBurn and a PDF job sheet.",
+        listOf(
+            StudioChange("Engraving files", "On an order's page, from Approved on (never before), Engraving files shows the piece as the laser sees it, at its real size."),
+            StudioChange("Laser file (SVG)", "Real size in millimetres, ready for LightBurn: red is the cut line (outline and hole), black is engraved. The text is already shapes, so no font is needed, and it breaks over lines exactly as the customer designed it."),
+            StudioChange("Job sheet (PDF)", "One A4 page with the order reference, the drawing at real size, shape, wood, size, text, font, depth, pattern and the customer's instructions."),
+            StudioChange("Share or save", "Share either file (Quick Share, Drive, email) to get it to your computer, or save it to the phone."),
+        ),
+    ),
+    StudioReleaseNotes(
         "0.6.1", "2026-12-04", "Find a piece by its serial, see every gift code, and pick serials for NFC tags.",
         listOf(
             StudioChange("Find a piece", "Passport & codes > Find a piece: type a serial (\"2026 bk 1\" works too) or tap one of the latest codes to see the product, wood, when its code was made, its batch, whether it's registered (a guest tag, never a name) and its gift history. Write NFC tag starts with that serial."),
