@@ -1,5 +1,6 @@
 package com.woodimension.app.ui.profile
 
+import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.rounded.ViewInAr
 import androidx.compose.material.icons.rounded.Lightbulb
@@ -117,6 +118,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("0.13.1", Changes0131),
         Release("0.13.0", Changes0130),
         Release("0.12.0", Changes0120),
         Release("0.11.0", Changes0110),
@@ -148,6 +150,16 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes0131 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.Email, IconTone.Teal, "Email Woodimension",
+                "Help & support has an Email us button, Send diagnostics can email a report you've reviewed, and order requests can be emailed with their PDF. Your own email app opens, and nothing goes until you press Send. An email shows Woodimension your address; in-app messages stay anonymous."),
+        ),
+    ),
+)
 
 private val Changes0130 = listOf(
     ChangeSection(

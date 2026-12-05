@@ -3,6 +3,25 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.13.1
+
+Email Woodimension.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Help & support: Email us, if you prefer email to in-app messages
+• Send diagnostics can now email a report you've reviewed
+• Order requests can be emailed with their PDF, as well as saved
+```
+
+### Added
+
+- **Email us** in Help & support: opens your own email app addressed to woodimension.support@gmail.com. Woodimension sees your email address with an email (in-app messages stay anonymous).
+- **Send diagnostics** is switched on: after you review the report, your email app opens addressed to woodimensionsupportdiagnostics@gmail.com.
+- **Order requests** can be emailed to woodimensionsupportorders@gmail.com with the PDF attached, as well as saved.
+- The Privacy page lists the three mailboxes. The app never sends email itself: nothing goes until you press Send in your email app.
+
 ## 0.13.0
 
 New animations, with a screen that shows them all.
