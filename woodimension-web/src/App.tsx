@@ -24,10 +24,11 @@ import { Orders } from './screens/Orders'
 import { Labs } from './screens/Labs'
 import { Support } from './screens/Support'
 import { WhatsNew } from './screens/WhatsNew'
+import { Animations } from './screens/Animations'
 import { Settings, type Performance, type Theme } from './screens/Settings'
 
-export type Route = 'home' | 'catalogue' | 'product' | 'studio' | 'collection' | 'piece' | 'badge' | 'request' | 'orders' | 'order' | 'labs' | 'settings' | 'whats-new' | 'support'
-const ROUTES: Route[] = ['home', 'catalogue', 'product', 'studio', 'collection', 'piece', 'badge', 'request', 'orders', 'order', 'labs', 'settings', 'whats-new', 'support']
+export type Route = 'home' | 'catalogue' | 'product' | 'studio' | 'collection' | 'piece' | 'badge' | 'request' | 'orders' | 'order' | 'labs' | 'settings' | 'whats-new' | 'support' | 'animations'
+const ROUTES: Route[] = ['home', 'catalogue', 'product', 'studio', 'collection', 'piece', 'badge', 'request', 'orders', 'order', 'labs', 'settings', 'whats-new', 'support', 'animations']
 
 /** Hash routes: #/studio/new/bookmark, #/studio/edit/<id>, #/collection/passports … */
 function parseHash(): { route: Route; params: string[]; visit: number } {
@@ -170,12 +171,12 @@ export function App() {
 
   // Settings and What's new are deeper screens: their round back button returns to the last tab.
   const lastTab = useRef<Route>('home')
-  const DEEP: Route[] = ['settings', 'whats-new', 'support', 'product', 'request', 'order', 'piece', 'badge']
+  const DEEP: Route[] = ['settings', 'whats-new', 'support', 'animations', 'product', 'request', 'order', 'piece', 'badge']
   if (!DEEP.includes(route)) lastTab.current = route
   // Deeper screens get the round back button and their title in the phone header.
   const deep = DEEP.includes(route)
-  const deepTitle = route === 'whats-new' ? 'What’s new' : route === 'support' ? 'Help & support' : route === 'product' ? (productById(params[0] ?? '')?.name ?? 'Product') : route === 'request' ? 'Review & request' : route === 'order' ? 'Order tracking' : route === 'piece' ? 'Passport' : route === 'badge' ? 'Badge' : 'Settings'
-  const deepBack = route === 'whats-new' || route === 'support' ? 'settings' : route === 'product' ? 'catalogue' : route === 'order' ? 'orders' : route === 'piece' ? 'collection/passports' : route === 'badge' ? 'collection/badges' : lastTab.current
+  const deepTitle = route === 'whats-new' ? 'What’s new' : route === 'animations' ? 'Animations' : route === 'support' ? 'Help & support' : route === 'product' ? (productById(params[0] ?? '')?.name ?? 'Product') : route === 'request' ? 'Review & request' : route === 'order' ? 'Order tracking' : route === 'piece' ? 'Passport' : route === 'badge' ? 'Badge' : 'Settings'
+  const deepBack = route === 'whats-new' || route === 'support' || route === 'animations' ? 'settings' : route === 'product' ? 'catalogue' : route === 'order' ? 'orders' : route === 'piece' ? 'collection/passports' : route === 'badge' ? 'collection/badges' : lastTab.current
   // A product page belongs to the catalogue tab; Review & request to the tab it was opened from.
   const navRoute: Route = route === 'product' ? 'catalogue' : route === 'order' ? 'orders' : route === 'piece' || route === 'badge' ? 'collection' : route === 'request' ? lastTab.current : route
 
@@ -222,7 +223,7 @@ export function App() {
         <Nav route={navRoute} navigate={navigate} />
         <div className="sidebar-foot">
           <span className="beta-pill">WEB BETA · {APP_VERSION}</span>
-          <button className={route === 'settings' || route === 'whats-new' || route === 'support' ? 'quiet active' : 'quiet'} onClick={() => navigate('settings')}>Settings</button>
+          <button className={route === 'settings' || route === 'whats-new' || route === 'support' || route === 'animations' ? 'quiet active' : 'quiet'} onClick={() => navigate('settings')}>Settings</button>
         </div>
       </aside>
       <div className="main">
@@ -250,6 +251,7 @@ export function App() {
           {route === 'badge' && <Badge key={params[0]} id={params[0]} data={data} navigate={navigate} />}
           {route === 'order' && <Order key={params[0]} reference={params[0]} data={data} navigate={navigate} />}
           {route === 'orders' && <Orders sent={params[0] === 'sent' ? params[1] : undefined} data={data} navigate={navigate} />}
+          {route === 'animations' && <Animations />}
           {route === 'labs' && <Labs navigate={navigate} />}
           {route === 'settings' && <Settings key={visit} installOpen={params[0] === 'install'} {...{ theme, setTheme, reducedMotion, setReducedMotion, performance, setPerformance, fadingBars, setFadingBars, persist }} onReplayTour={() => setTour('replay')} navigate={navigate} />}
           {route === 'whats-new' && <WhatsNew navigate={navigate} />}
@@ -284,10 +286,21 @@ const NAV: [Route, IconName, string, string][] = [
 
 function NavItems({ route, navigate, short = false }: { route: Route; navigate: Navigate; short?: boolean }) {
   const active = NAV.findIndex(([id]) => id === route)
+  // Replays the chosen navigation bar style's movement (Liquid, Hop, Jelly…) each time the tab changes.
+  const bubble = useRef<HTMLSpanElement>(null)
+  const lastActive = useRef(active)
+  useEffect(() => {
+    const el = bubble.current
+    if (!el || lastActive.current === active) return
+    lastActive.current = active
+    el.classList.remove('moving')
+    void el.offsetWidth
+    el.classList.add('moving')
+  }, [active])
   return (
     // The bubble behind the current tab slides between tabs (hidden on Settings).
     <div className="nav-list" style={{ '--i': Math.max(0, active) } as CSSProperties}>
-      <span className={active < 0 ? 'nav-bubble hidden' : 'nav-bubble'} aria-hidden="true" />
+      <span ref={bubble} className={active < 0 ? 'nav-bubble hidden' : 'nav-bubble'} aria-hidden="true" onAnimationEnd={(e) => e.currentTarget.classList.remove('moving')} />
       {NAV.map(([id, icon, label, shortLabel]) => (
         <button key={id} className={route === id ? 'nav-item active' : 'nav-item'} aria-current={route === id ? 'page' : undefined} onClick={() => navigate(id)} aria-label={short ? label : undefined}>
           <Icon name={icon} /><span className="nav-label">{short ? shortLabel : label}</span>

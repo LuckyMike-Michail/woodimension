@@ -3,6 +3,13 @@ import { DEPTHS, FONTS, SIZES, type Design, type FontId, type ShapeId } from '..
 import { pieceFor, useDesignData, type DesignData, type PieceData } from '../designkit/data'
 import { engravingFamily, loadEngravingFont, measurerFor } from '../designkit/fonts'
 import { layoutText } from '../designkit/textLayout'
+import { useAppearance } from '../appearance'
+
+/** "6.0 × 3.9 cm" or "2.4 × 1.5 in": the piece's approximate size (the app's own estimate). */
+function pieceSizeText(piece: PieceData, unit: 'cm' | 'in'): string {
+  const f = (mm: number) => (unit === 'in' ? (mm / 25.4).toFixed(1) : mm >= 100 ? (mm / 10).toFixed(0) : (mm / 10).toFixed(1))
+  return `${f(piece.widthMm)} × ${f(piece.heightMm)} ${unit}`
+}
 
 /** Drawing area is 340 × 260; shapes are centred around (170, 125). */
 const CX = 170
@@ -132,6 +139,7 @@ export function ProductPreview({ design, category, large = false, caption = true
   const pattern = design?.pattern ?? 'none'
   const text = (design?.text ?? '').trim() || (design ? 'YOUR IDEA' : '')
   const data = useDesignData()
+  const unit = useAppearance().unit
   const piece = data && shapeId ? pieceFor(data, cat, shapeId) : undefined
 
   let fontSize = 0
@@ -179,7 +187,7 @@ export function ProductPreview({ design, category, large = false, caption = true
           <Illustration category={cat} grain={grain} />
         )}
       </svg>
-      {caption && <span className="preview-note">Illustrated preview · not a manufacturing specification</span>}
+      {caption && <span className="preview-note">{piece && design ? `About ${pieceSizeText(piece, unit)} · ` : ''}Illustrated preview · not a manufacturing specification</span>}
     </div>
   )
 }

@@ -5,12 +5,13 @@ import { ChoiceGroup, PageHeader, Toggle } from '../components/ui'
 import { ANDROID_RELEASES_URL, isAndroid, isIOS, isStandalone } from '../platform'
 import type { PersistState } from '../storage'
 import { APP_VERSION } from '../version'
+import { APP_FONTS, COLOR_THEMES, PAGE_TRANSITIONS, PILL_STYLES, TEXT_SIZES, canVibrate, setAppearance, useAppearance, type AppFontId, type ColorThemeId, type TextSizeId } from '../appearance'
 import type { Navigate } from '../App'
 
 export type Theme = 'system' | 'light' | 'dark' | 'oled'
 export type Performance = 'quality' | 'default' | 'performance'
 
-const THEMES = [{ id: 'system', label: 'System' }, { id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }, { id: 'oled', label: 'OLED black' }] as const
+const THEMES = [{ id: 'system', label: 'System' }, { id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }, { id: 'oled', label: 'Pure black' }] as const
 const PERFORMANCE = [{ id: 'quality', label: 'Quality' }, { id: 'default', label: 'Balanced' }, { id: 'performance', label: 'Performance' }] as const
 
 const PERSIST_COPY: Record<PersistState, string> = {
@@ -33,19 +34,71 @@ export function Settings({ theme, setTheme, reducedMotion, setReducedMotion, per
     try { await navigator.clipboard.writeText(text); setDiagnostics({ text, copied: true }) } catch { setDiagnostics({ text, copied: false }) }
   }
 
+  const a = useAppearance()
   const [previews, setPreviewsState] = useState(() => readPref('featurePreviews', false))
   const setPreviews = (on: boolean) => { setPreviewsState(on); writePref('featurePreviews', on) }
   return (
     <div className="page settings-page">
       <PageHeader kicker="Settings" title="Make it feel comfortable" copy="These preferences are stored in this browser only. They aren’t account settings." />
       <section className="settings-card">
-        <h2>Appearance</h2>
-        <div className="setting-row"><div><strong>Colour theme</strong><small>System follows your device’s light or dark setting.</small></div>
-          <ChoiceGroup label="Colour theme" value={theme} onChange={setTheme} options={THEMES} /></div>
+        <h2>Theme and colours</h2>
+        <div className="setting-row"><div><strong>Theme</strong><small>System follows your device’s light or dark setting. Pure black is dark with true black backgrounds.</small></div>
+          <ChoiceGroup label="Theme" value={theme} onChange={setTheme} options={THEMES} /></div>
+        <div className="setting-row"><div><strong>Colour theme</strong><small>{a.colorTheme === 'woodimension' ? 'Woodimension: warm wood tones.' : a.colorTheme === 'custom' ? 'Custom: your own main and accent colours.' : 'A ready-made theme.'}</small></div>
+          <ChoiceGroup label="Colour theme" variant="chips" value={a.colorTheme} onChange={(v: ColorThemeId) => setAppearance({ colorTheme: v })} options={COLOR_THEMES.map(({ id, label }) => ({ id, label }))} /></div>
+        {a.colorTheme === 'custom' && (
+          <div className="setting-row"><div><strong>Custom colours</strong><small>A main colour for buttons and highlights, and an accent.</small></div>
+            <div className="color-pickers">
+              <label>Main <input type="color" value={a.customMain} onChange={(e) => setAppearance({ customMain: e.target.value })} /></label>
+              <label>Accent <input type="color" value={a.customAccent} onChange={(e) => setAppearance({ customAccent: e.target.value })} /></label>
+            </div></div>
+        )}
+        <div className="setting-row"><div><strong>Highlight strength</strong><small>{a.colorTheme === 'woodimension' && theme !== 'oled' ? 'For the other colour themes and Pure black: how much the main colour tints cards.' : 'How much the main colour tints cards and rows.'}</small></div>
+          <input className="range" type="range" min={0} max={4} step={1} value={a.highlight} disabled={a.colorTheme === 'woodimension' && theme !== 'oled'} onChange={(e) => setAppearance({ highlight: Number(e.target.value) })} aria-label="Highlight strength" /></div>
+      </section>
+
+      <section className="settings-card">
+        <h2>Text</h2>
+        <div className="setting-row"><div><strong>App font</strong><small>{APP_FONTS.find((f) => f.id === a.font)?.note}</small></div>
+          <ChoiceGroup label="App font" variant="chips" value={a.font} onChange={(v: AppFontId) => setAppearance({ font: v })} options={APP_FONTS.map(({ id, label }) => ({ id, label }))} /></div>
+        <div className="setting-row"><div><strong>Bold text</strong><small>Every text weight a step heavier.</small></div>
+          <Toggle checked={a.bold} onChange={(v) => setAppearance({ bold: v })} label="Bold text" /></div>
+        <div className="setting-row"><div><strong>Text size</strong><small>On top of your browser’s own size.</small></div>
+          <ChoiceGroup label="Text size" value={a.textSize} onChange={(v: TextSizeId) => setAppearance({ textSize: v })} options={TEXT_SIZES.map(({ id, label }) => ({ id, label }))} /></div>
+        <div className="setting-row"><div><strong>High contrast</strong><small>Stronger text and outlines.</small></div>
+          <Toggle checked={a.highContrast} onChange={(v) => setAppearance({ highContrast: v })} label="High contrast" /></div>
+        <div className="setting-row"><div><strong>Sizes</strong><small>In Creative Studio and on product pages.</small></div>
+          <ChoiceGroup label="Sizes" value={a.unit} onChange={(v: 'cm' | 'in') => setAppearance({ unit: v })} options={[{ id: 'cm', label: 'Centimetres' }, { id: 'in', label: 'Inches' }]} /></div>
+      </section>
+
+      <section className="settings-card">
+        <h2>Buttons and navigation</h2>
+        <div className="setting-row"><div><strong>Button borders</strong><small>Outline buttons, cards and the navigation bar.</small></div>
+          <Toggle checked={a.borders} onChange={(v) => setAppearance({ borders: v })} label="Button borders" /></div>
+        {a.borders && (
+          <div className="setting-row"><div><strong>Border thickness</strong><small>Thinner to thicker.</small></div>
+            <input className="range" type="range" min={0} max={4} step={1} value={a.borderWidth} onChange={(e) => setAppearance({ borderWidth: Number(e.target.value) })} aria-label="Border thickness" /></div>
+        )}
+        <div className="setting-row"><div><strong>Show tab names</strong><small>Names under the icons in the navigation bar, or icons only.</small></div>
+          <Toggle checked={a.navLabels} onChange={(v) => setAppearance({ navLabels: v })} label="Show tab names" /></div>
+      </section>
+
+      <section className="settings-card">
+        <h2>Motion and feedback</h2>
+        <button className="setting-row setting-link" onClick={() => navigate('animations')}>
+          <div><strong>Animations</strong><small>Page transitions: {PAGE_TRANSITIONS.find((t) => t.id === a.pageTransition)?.label} · Navigation bar: {PILL_STYLES.find((p) => p.id === a.pill)?.label}</small></div>
+          <span aria-hidden="true">›</span>
+        </button>
+        <div className="setting-row"><div><strong>Animation strength</strong><small>{a.strength === 5 ? 'The usual feel.' : a.strength < 5 ? 'Softer than usual: less bounce.' : 'Rougher than usual: more bounce.'}</small></div>
+          <input className="range" type="range" min={0} max={11} step={1} value={a.strength} onChange={(e) => setAppearance({ strength: Number(e.target.value) })} aria-label="Animation strength" /></div>
         <div className="setting-row"><div><strong>Reduce motion</strong><small>Your device’s reduce-motion setting is always respected too.</small></div>
           <Toggle checked={reducedMotion} onChange={setReducedMotion} label="Reduce motion" /></div>
-        <div className="setting-row"><div><strong>Animation</strong><small>Performance keeps movement to a minimum on older devices.</small></div>
-          <ChoiceGroup label="Animation" value={performance} onChange={setPerformance} options={PERFORMANCE} /></div>
+        <div className="setting-row"><div><strong>Performance</strong><small>Performance keeps movement to a minimum on older devices.</small></div>
+          <ChoiceGroup label="Performance" value={performance} onChange={setPerformance} options={PERFORMANCE} /></div>
+        {canVibrate && (
+          <div className="setting-row"><div><strong>Haptic feedback</strong><small>A short tick when you tap, where your browser allows it.</small></div>
+            <Toggle checked={a.haptics} onChange={(v) => setAppearance({ haptics: v })} label="Haptic feedback" /></div>
+        )}
       </section>
 
       <section className="settings-card">

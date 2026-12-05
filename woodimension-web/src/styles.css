@@ -700,3 +700,125 @@ main { view-transition-name: page; }
 .pickup-full-qr { width: min(80vw, 70vh, 480px); height: auto; }
 .pickup-full strong { font-family: ui-monospace, monospace; letter-spacing: .12em; font-size: 1.3rem; }
 
+
+/* ---------- Appearance (Settings › Appearance; appearance.ts) ---------- */
+/* App font. Google Sans Flex is self-hosted and only downloaded when chosen (appearance.ts loads it). */
+:root[data-font=rounded] { --font-body: 'Google Sans Flex', system-ui, sans-serif; font-variation-settings: 'ROND' 100; }
+:root[data-font=flex] { --font-body: 'Google Sans Flex', system-ui, sans-serif; }
+:root[data-font=system] { --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+:root[data-font=serif] { --font-body: 'Fraunces Variable', Georgia, 'Times New Roman', serif; }
+/* Bold text: every weight a step heavier. */
+:root.bold-text { font-weight: 550; }
+:root.bold-text :is(strong, b, h1, h2, h3, button, .nav-item, .kicker) { font-weight: 800; }
+/* Button borders: an outline around buttons, cards and the navigation bar. */
+:root.borders :is(button:not(.toggle), .settings-card, .mobile-nav, [class$="-card"], .preview) { outline: var(--button-border) solid color-mix(in srgb, var(--ink) 40%, transparent); outline-offset: calc(-1 * var(--button-border)); }
+/* Tab names hidden: icons only. */
+:root.nav-icons-only .nav-label { display: none; }
+:root.nav-icons-only .mobile-nav .nav-item { min-height: 46px; }
+
+/* Animation strength: softer (no overshoot) or rougher (more bounce) springs everywhere. */
+:root[data-strength=soft] {
+  --ease-page: cubic-bezier(.2, .8, .2, 1); --ease-pill: cubic-bezier(.2, .8, .2, 1); --ease-press: cubic-bezier(.2, .8, .2, 1);
+}
+:root[data-strength=rough] {
+  --ease-page: linear(0, 0.06, 0.2, 0.38, 0.56, 0.72, 0.85, 0.95, 1.02, 1.06, 1.07, 1.06, 1.04, 1.02, 1, 0.99, 0.985, 0.99, 1);
+  --ease-pill: linear(0, 0.08, 0.26, 0.47, 0.67, 0.84, 0.97, 1.06, 1.11, 1.12, 1.1, 1.06, 1.02, 0.99, 0.97, 0.97, 0.98, 1);
+}
+
+/* Navigation bar styles (the sliding highlight). */
+:is(:root[data-pill=calm] :is(nav, .mobile-nav), .pill-demo[data-pill=calm]) .nav-bubble { transition-timing-function: cubic-bezier(.2, .8, .2, 1); }
+:is(:root[data-pill=bouncy] :is(nav, .mobile-nav), .pill-demo[data-pill=bouncy]) .nav-bubble { transition-timing-function: linear(0, 0.08, 0.26, 0.47, 0.67, 0.84, 0.97, 1.06, 1.1, 1.1, 1.07, 1.03, 1, 0.98, 0.98, 0.99, 1); }
+:is(:root[data-pill=jelly] :is(nav, .mobile-nav), .pill-demo[data-pill=jelly]) .nav-bubble.moving { animation: pill-jelly .5s ease-out; }
+:is(:root[data-pill=liquid] :is(nav, .mobile-nav), .pill-demo[data-pill=liquid]) .nav-bubble { transition-duration: .55s; transition-timing-function: cubic-bezier(.3, 1.2, .4, 1); }
+:is(:root[data-pill=liquid] :is(nav, .mobile-nav), .pill-demo[data-pill=liquid]) .nav-bubble.moving { animation: pill-liquid .55s cubic-bezier(.3, 0, .2, 1); }
+:is(:root[data-pill=hop] :is(nav, .mobile-nav), .pill-demo[data-pill=hop]) .nav-bubble.moving { animation: pill-hop .5s cubic-bezier(.3, 0, .3, 1); }
+:is(:root[data-pill=magnet] :is(nav, .mobile-nav), .pill-demo[data-pill=magnet]) .nav-bubble { transition-timing-function: cubic-bezier(.12, .9, .2, 1.25); transition-duration: .42s; }
+:is(:root[data-pill=magnet] :is(nav, .mobile-nav), .pill-demo[data-pill=magnet]) .nav-item.active .icon { animation: pill-snap .3s ease-out .25s; }
+@keyframes pill-jelly { 30% { scale: 1.18 .86; } 60% { scale: .95 1.05; } }
+@keyframes pill-liquid { 0% { scale: 1 1; } 35% { scale: 1.9 .62; } 70% { scale: .92 1.08; } 100% { scale: 1 1; } }
+@keyframes pill-hop { 0% { translate: 0 0; scale: 1; } 45% { translate: 0 -14px; scale: .9; } 80% { translate: 0 0; scale: 1.18 .82; } 100% { scale: 1; } }
+@keyframes pill-snap { 50% { scale: 1.2; } }
+:root.reduce-motion .nav-bubble.moving, :root.reduce-motion .nav-item .icon { animation: none !important; }
+
+/* Page transitions beyond Slide (the default rules above). They follow the same direction rules: tabs forward or
+   back, deeper pages in and out. */
+:root[data-transition=fade]::view-transition-new(page) { animation: vt-fade-in .3s ease-out both; }
+:root[data-transition=fade]::view-transition-old(page) { animation: vt-fade-out .2s ease-out both; }
+:root[data-transition=zoom]::view-transition-new(page) { animation: vt-zoom-in .4s var(--ease-page) both, vt-fade-in .3s ease-out both; }
+:root[data-transition=zoom]::view-transition-old(page) { animation: vt-zoom-away .3s ease-out both, vt-fade-out .25s ease-out both; }
+/* Card swipe: the old card is on top and pulled off towards the new tab, tilting; the next card rises from below.
+   Deeper pages come in over it from the left and go back out that way. */
+:root[data-transition=cardswipe][data-nav=forward]::view-transition-old(page) { z-index: 2; animation: vt-card-right .5s cubic-bezier(.4, 0, .6, 1) both; transform-origin: 50% 140%; }
+:root[data-transition=cardswipe][data-nav=back]::view-transition-old(page) { z-index: 2; animation: vt-card-left .5s cubic-bezier(.4, 0, .6, 1) both; transform-origin: 50% 140%; }
+:root[data-transition=cardswipe]:is([data-nav=forward], [data-nav=back])::view-transition-new(page) { animation: vt-rise .5s var(--ease-page) both; }
+:root[data-transition=cardswipe][data-nav=deep-in]::view-transition-new(page) { z-index: 2; animation: vt-card-from-left .5s var(--ease-page) both; transform-origin: 50% 140%; }
+:root[data-transition=cardswipe][data-nav=deep-in]::view-transition-old(page) { animation: vt-sink .5s ease-out both; }
+:root[data-transition=cardswipe][data-nav=deep-out]::view-transition-old(page) { z-index: 2; animation: vt-card-left .45s cubic-bezier(.4, 0, .6, 1) both; transform-origin: 50% 140%; }
+:root[data-transition=cardswipe][data-nav=deep-out]::view-transition-new(page) { animation: vt-rise .45s var(--ease-page) both; }
+/* Depth stack: the new page slides over; the one below sinks back, smaller and dimmer. */
+:root[data-transition=depth]:is([data-nav=forward], [data-nav=deep-in])::view-transition-new(page) { z-index: 2; animation: vt-from-right-100 .45s var(--ease-page) both; }
+:root[data-transition=depth]:is([data-nav=forward], [data-nav=deep-in])::view-transition-old(page) { animation: vt-sink .45s ease-out both; }
+:root[data-transition=depth]:is([data-nav=back], [data-nav=deep-out])::view-transition-old(page) { z-index: 2; animation: vt-to-right-100 .45s var(--ease-page) both; }
+:root[data-transition=depth]:is([data-nav=back], [data-nav=deep-out])::view-transition-new(page) { animation: vt-rise .45s var(--ease-page) both; }
+/* Expand: the new page grows out of the spot you tapped; going back it shrinks into the middle. */
+:root[data-transition=expand]::view-transition-new(page) { animation: vt-expand .45s var(--ease-page) both; transform-origin: var(--tap-x, 50%) var(--tap-y, 50%); }
+:root[data-transition=expand]::view-transition-old(page) { animation: vt-sink .45s ease-out both; }
+:root[data-transition=expand]:is([data-nav=back], [data-nav=deep-out])::view-transition-old(page) { z-index: 2; animation: vt-shrink .35s ease-in both; }
+:root[data-transition=expand]:is([data-nav=back], [data-nav=deep-out])::view-transition-new(page) { animation: vt-rise .35s ease-out both; }
+/* Living: the new page drops in with a bounce. */
+:root[data-transition=living]::view-transition-new(page) { animation: vt-drop .6s linear(0, 0.08, 0.28, 0.55, 0.8, 0.98, 1.08, 1.1, 1.07, 1.02, 0.99, 0.98, 0.99, 1) both, vt-fade-in .25s ease-out both; }
+:root[data-transition=living]::view-transition-old(page) { animation: vt-fade-out .2s ease-out both; }
+@keyframes vt-zoom-in { from { transform: scale(.9); } }
+@keyframes vt-zoom-away { to { transform: scale(1.06); } }
+@keyframes vt-card-right { to { transform: translateX(120%) rotate(16deg); } }
+@keyframes vt-card-left { to { transform: translateX(-120%) rotate(-16deg); } }
+@keyframes vt-card-from-left { from { transform: translateX(-120%) rotate(-16deg); } }
+@keyframes vt-rise { from { transform: scale(.94); opacity: .6; } }
+@keyframes vt-sink { to { transform: scale(.92); opacity: .45; } }
+@keyframes vt-expand { from { transform: scale(.12); opacity: 0; border-radius: 40px; } 40% { opacity: 1; } }
+@keyframes vt-shrink { to { transform: scale(.12); opacity: 0; } }
+@keyframes vt-drop { from { transform: translateY(14%); } }
+/* Performance mode and reduce motion keep their own quicker, calmer motion, whatever is chosen. */
+:root[data-performance=performance]:not([data-transition=slide])::view-transition-new(page) { animation: vt-fade-in .15s linear both; }
+:root[data-performance=performance]:not([data-transition=slide])::view-transition-old(page) { animation: vt-fade-out .15s linear both; }
+:root.reduce-motion:not([data-transition=slide])::view-transition-new(page) { animation: vt-fade-in .15s linear both; }
+:root.reduce-motion:not([data-transition=slide])::view-transition-old(page) { animation: vt-fade-out .15s linear both; }
+
+/* ---------- Animations page (demos) ---------- */
+.anim-list { display: grid; gap: 12px; }
+.anim-option { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 20px; padding: 12px; font: inherit; cursor: pointer; }
+.anim-option.selected { border-color: var(--green); box-shadow: inset 0 0 0 2px var(--green); background: color-mix(in srgb, var(--surface) 88%, var(--green)); }
+.anim-option strong { display: block; } .anim-option small { color: var(--muted); }
+.anim-option .new { font-size: .7rem; font-weight: 800; color: var(--terracotta); margin-left: 6px; }
+.page-demo { position: relative; width: 74px; height: 128px; border-radius: 14px; overflow: hidden; background: var(--surface-2); border: 2px solid var(--line); }
+.page-demo i { position: absolute; inset: 0; border-radius: 10px; display: block; }
+.page-demo .a { background: linear-gradient(var(--surface) 0 18%, var(--surface-2) 18% 24%, var(--surface) 24% 44%, var(--tag-forest-bg) 44% 58%, var(--surface) 58%); }
+.page-demo .b { background: linear-gradient(var(--surface) 0 14%, var(--tag-terra-bg) 14% 52%, var(--surface) 52% 60%, var(--surface-2) 60% 64%, var(--surface) 64%); opacity: 0; }
+.page-demo[data-demo] .b { animation: 4s infinite both; }
+.page-demo[data-demo=slide] .b { animation-name: demo-slide; } .page-demo[data-demo=slide] .a { animation: demo-slide-under 4s infinite both; }
+.page-demo[data-demo=fade] .b { animation-name: demo-fade; }
+.page-demo[data-demo=zoom] .b { animation-name: demo-zoom; }
+.page-demo[data-demo=cardswipe] .b { animation-name: demo-under; } .page-demo[data-demo=cardswipe] .a { z-index: 1; transform-origin: 50% 140%; animation: demo-card 4s infinite both; }
+.page-demo[data-demo=depth] .b { animation-name: demo-slide; } .page-demo[data-demo=depth] .a { animation: demo-sink 4s infinite both; }
+.page-demo[data-demo=expand] .b { animation-name: demo-expand; transform-origin: 70% 50%; }
+.page-demo[data-demo=living] .b { animation-name: demo-drop; }
+@keyframes demo-slide { 0%, 20% { opacity: 1; transform: translateX(100%); } 40%, 80% { opacity: 1; transform: none; } 95%, 100% { opacity: 0; transform: none; } }
+@keyframes demo-slide-under { 0%, 20% { transform: none; } 40%, 80% { transform: translateX(-25%); } 100% { transform: none; } }
+@keyframes demo-fade { 0%, 20% { opacity: 0; } 40%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes demo-zoom { 0%, 20% { opacity: 0; transform: scale(.85); } 40%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes demo-under { 0%, 20% { opacity: 1; transform: scale(.94); } 40%, 80% { opacity: 1; transform: none; } 95%, 100% { opacity: 0; } }
+@keyframes demo-card { 0%, 20% { transform: none; } 42%, 84% { transform: translateX(130%) rotate(16deg); } 85%, 100% { transform: none; opacity: 0; } }
+@keyframes demo-sink { 0%, 20% { transform: none; opacity: 1; } 40%, 80% { transform: scale(.9); opacity: .5; } 100% { transform: none; opacity: 1; } }
+@keyframes demo-expand { 0%, 20% { opacity: 0; transform: scale(.12); } 26% { opacity: 1; } 40%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes demo-drop { 0%, 20% { opacity: 0; transform: translateY(18%); } 32% { opacity: 1; transform: translateY(-3%); } 38% { transform: translateY(1%); } 42%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.pill-demo { position: relative; width: 132px; padding: 4px; border-radius: 18px; background: var(--surface-2); }
+.pill-demo .nav-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+.pill-demo .nav-item { min-height: 34px; padding: 0; display: grid; place-items: center; border-radius: 14px; }
+.pill-demo .nav-bubble { top: 0; bottom: 0; right: auto; height: auto; width: calc((100% - 4px) / 3); border-radius: 14px; box-shadow: none; background: var(--tag-forest-bg); transform: translateX(calc(var(--i) * (100% + 2px))); }
+:root.reduce-motion .page-demo i { animation: none !important; }
+
+.range { width: min(240px, 100%); accent-color: var(--green); }
+.color-pickers { display: flex; gap: 14px; flex-wrap: wrap; }
+.color-pickers label { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.color-pickers input[type=color] { width: 44px; height: 32px; border: 1px solid var(--line); border-radius: 10px; background: none; padding: 2px; }
+.setting-link { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }

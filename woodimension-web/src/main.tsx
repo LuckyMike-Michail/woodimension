@@ -4,5 +4,8 @@ import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/fraunces'
 import './styles.css'
 import { App } from './App'
+import { startAppearance } from './appearance'
+
+startAppearance()
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)

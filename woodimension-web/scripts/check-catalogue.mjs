@@ -8,10 +8,12 @@ const web = JSON.parse(readFileSync(fileURLToPath(new URL('../src/data/catalogue
 const unescape = (s) => s.replace(/\\"/g, '"').replace(/\\\$/g, '$')
 
 const problems = []
-const catalogKt = read('data/model/Catalog.kt')
+// Product categories and woods live in the shared design module (designkit) since the engraving files came along.
+const designCatalogKt = readFileSync(fileURLToPath(new URL('../../designkit/src/main/java/com/woodimension/app/data/model/DesignCatalog.kt', import.meta.url)), 'utf8')
+const catalogKt = read('data/model/Catalog.kt') + designCatalogKt
 const androidCategories = [...catalogKt.matchAll(/^\s+\w+\("([a-z_]+)", "([A-Z]{2})", "[^"]*", "([^"]*)", (\d+), (\d+)(?:, priceSuffix = "([^"]*)")?\)/gm)]
   .map(([, id, codePrefix, shortName, min, max, suffix]) => ({ id, codePrefix, shortName, minPrice: +min, maxPrice: +max, priceSuffix: suffix ?? '' }))
-if (androidCategories.length === 0) problems.push('Could not read any categories from Catalog.kt; the parser needs updating.')
+if (androidCategories.length === 0) problems.push('Could not read any categories from Catalog.kt or DesignCatalog.kt; the parser needs updating.')
 for (const a of androidCategories) {
   const w = web.categories.find((c) => c.id === a.id)
   if (!w) { problems.push(`Category ${a.id} is missing on the web.`); continue }
