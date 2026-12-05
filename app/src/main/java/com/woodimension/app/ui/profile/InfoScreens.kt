@@ -253,6 +253,13 @@ fun PrivacyScreen(onBack: () -> Unit) {
                 },
         )
         InfoSection(
+            "Email",
+            "Woodimension has three mailboxes: ${com.woodimension.app.data.support.SupportEmail.ADDRESS} for help (Help & support › Email us), " +
+                "${DiagnosticsConfig.EMAIL_ADDRESS} for problem reports and ${com.woodimension.app.data.orders.OrdersConfig.EMAIL_ADDRESS} for order requests. " +
+                "The app never sends email itself: it opens your own email app, and nothing goes until you press Send there. " +
+                "An email shows Woodimension your email address and what you wrote; it's used only to answer you, and you can ask for it to be deleted. In-app messages don't include your email address.",
+        )
+        InfoSection(
             "Deleting your data",
             "Profile › Your data › Delete all my data removes everything from this phone and starts again with the welcome tour. Or use Profile › ${if (isDemoBuild) "Reset demo data" else "Reset app data"} to clear products, designs, the saved copy of orders, the shelf arrangement and achievements. " +
                 "Settings › Experimental features › Reset only turns experiments off. Clearing the app's storage in Android settings removes everything.",

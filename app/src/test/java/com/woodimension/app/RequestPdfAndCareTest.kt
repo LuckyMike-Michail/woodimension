@@ -37,10 +37,10 @@ class RequestPdfAndCareTest {
     }
 
     @Test
-    fun withoutAnOrdersAddressOnlySaveAsPdfIsOffered() {
-        // Left empty on purpose until Woodimension has an address (TODO(owner) in OrdersConfig).
-        assertEquals("", OrdersConfig.EMAIL_ADDRESS)
-        assertFalse(OrdersConfig.emailAvailable)
+    fun requestsCanBeEmailedToWoodimensionsOrdersMailbox() {
+        // Woodimension's own orders mailbox (never a personal address).
+        assertEquals("woodimensionsupportorders@gmail.com", OrdersConfig.EMAIL_ADDRESS)
+        assertTrue(OrdersConfig.emailAvailable)
     }
 
     @Test

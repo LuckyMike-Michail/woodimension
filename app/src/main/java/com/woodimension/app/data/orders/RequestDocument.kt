@@ -23,10 +23,10 @@ import java.time.format.FormatStyle
 /** Release builds' orders address. Fill in when Woodimension has one, like DiagnosticsConfig. */
 object OrdersConfig {
     /**
-     * Where emailed manufacturing requests go. TODO(owner): set the official orders address.
-     * While it's empty, the review screen offers "Save as PDF" only.
+     * Where emailed manufacturing requests go (Woodimension's own orders mailbox). While it's empty, the review
+     * screen offers "Save as PDF" only.
      */
-    const val EMAIL_ADDRESS: String = ""
+    const val EMAIL_ADDRESS: String = "woodimensionsupportorders@gmail.com"
 
     val emailAvailable: Boolean get() = EMAIL_ADDRESS.isNotBlank()
 }

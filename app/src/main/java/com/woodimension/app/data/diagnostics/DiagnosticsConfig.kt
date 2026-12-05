@@ -19,7 +19,7 @@ object DiagnosticsConfig {
      * Use a dedicated address or alias for this (not a personal inbox), so it can be filtered
      * separately and switched off or changed without touching anyone's main email.
      */
-    const val EMAIL_ADDRESS: String = ""
+    const val EMAIL_ADDRESS: String = "woodimensionsupportdiagnostics@gmail.com"
 
     /** True once [EMAIL_ADDRESS] holds something that looks like an email address. */
     val isEmailConfigured: Boolean

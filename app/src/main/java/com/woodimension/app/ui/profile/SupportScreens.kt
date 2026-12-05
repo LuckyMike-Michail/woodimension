@@ -1,5 +1,8 @@
 package com.woodimension.app.ui.profile
 
+import com.woodimension.app.data.support.SupportEmail
+import androidx.compose.material.icons.rounded.Email
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -235,6 +238,33 @@ private fun UnavailableNote(reason: String, padding: PaddingValues) {
         PolicyCard()
         Text(reason, style = MaterialTheme.typography.bodyLarge)
         Text("You can still use Profile › Send diagnostics to copy a problem report and send it yourself.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        EmailUs()
+    }
+}
+
+/**
+ * Email instead of in-app messages: opens the customer's own email app addressed to Woodimension. Unlike in-app
+ * messages, an email shows Woodimension the sender's email address, so the card says so.
+ */
+@Composable
+private fun EmailUs() {
+    val context = LocalContext.current
+    var noEmailApp by remember { mutableStateOf(false) }
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Prefer email?", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Write to ${SupportEmail.ADDRESS} from your own email app. Woodimension will see your email address and what you write, " +
+                    "and replies come by email. In-app messages above stay anonymous.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedButton(onClick = { noEmailApp = !SupportEmail.open(context) }) {
+                Icon(Icons.Rounded.Email, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                Text("Email us")
+            }
+            if (noEmailApp) Text("There's no email app on this phone. You can write to ${SupportEmail.ADDRESS} from any email account.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
     }
 }
 
@@ -249,6 +279,7 @@ private fun Inbox(state: SupportUiState, padding: PaddingValues, onNew: () -> Un
                 Text("Request a feature")
             }
         }
+        item { EmailUs() }
         state.sentNote?.let { item { Text(it, color = MaterialTheme.colorScheme.primary) } }
         state.problem?.let { item { Text(it, color = MaterialTheme.colorScheme.error); TextButton(onClick = onReload) { Text("Try again") } } }
         if (state.loading) item { Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
