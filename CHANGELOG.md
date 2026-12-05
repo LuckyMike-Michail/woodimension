@@ -3,6 +3,19 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.13.2
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Star and dot patterns in Creative Studio now use only whole shapes: nothing is cut off at the edge or the hole
+```
+
+### Changed
+
+- **Creative Studio patterns:** stars and dots are placed only where they fit whole on the piece, never cut off by the edge or over the hole. Whole stars in your existing designs stay where they were; cut-off ones are replaced by whole ones.
+- Behind the scenes: the design drawing now lives in a module shared with Woodimension Studio, so the engraving files Woodimension makes match your preview exactly.
+
 ## 0.13.1
 
 Email Woodimension.

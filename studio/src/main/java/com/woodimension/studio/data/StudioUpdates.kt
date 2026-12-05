@@ -120,6 +120,12 @@ data class StudioReleaseNotes(val version: String, val date: String, val summary
 
 val StudioReleaseHistory = listOf(
     StudioReleaseNotes(
+        "0.7.1", "2026-12-05", "Engraving files use only whole stars and dots, matching the customer app 0.13.2.",
+        listOf(
+            StudioChange("Whole stars and dots", "Star and dot patterns are placed only where they fit whole on the piece, never cut off by the edge or over the hole, exactly as the customer now sees them."),
+        ),
+    ),
+    StudioReleaseNotes(
         "0.7.0", "2026-12-05", "Engraving files for approved orders: an SVG for LightBurn and a PDF job sheet.",
         listOf(
             StudioChange("Engraving files", "On an order's page, from Approved on (never before), Engraving files shows the piece as the laser sees it, at its real size."),
