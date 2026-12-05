@@ -189,7 +189,7 @@ fun HomeScreen(state: WatchState, onOpen: (String) -> Unit, onRing: (RingDestina
             }
             snapshot.updates.forEach { note ->
                 item {
-                    Card(onClick = { onOpen("news") }, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec),
+                    Card(onClick = { onRing(RingDestination.News) }, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
                         Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
                     }

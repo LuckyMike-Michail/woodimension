@@ -162,3 +162,10 @@ fun rememberRingVisible(state: TransformingLazyColumnState): Boolean {
     }
     return visible
 }
+
+/** The main tabs' shared ring: a tab's list tells it when to slide away (while scrolling). */
+class RingHost {
+    var visible by mutableStateOf(true)
+}
+
+val LocalRingHost = androidx.compose.runtime.staticCompositionLocalOf<RingHost?> { null }

@@ -87,7 +87,13 @@ fun ListScreen(
                 rotaryScrollableBehavior = RotaryScrollableDefaults.behavior(state, hapticFeedbackEnabled = haptics),
             ) { content(spec) }
         }
-        if (ring != null) RingNav(ring, rememberRingVisible(state), onRing)
+        if (ring != null) {
+            val visible = rememberRingVisible(state)
+            val host = LocalRingHost.current
+            // Inside the main tabs one shared ring is drawn over every tab, so its bubble can travel between them;
+            // the list only says when it should step aside.
+            if (host == null) RingNav(ring, visible, onRing) else LaunchedEffect(visible) { host.visible = visible }
+        }
     }
 }
 
