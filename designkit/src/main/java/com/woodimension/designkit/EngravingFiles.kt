@@ -1,0 +1,299 @@
+package com.woodimension.designkit
+
+import android.graphics.Canvas
+import android.graphics.DashPathEffect
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Typeface
+import android.graphics.pdf.PdfDocument
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PathIterator
+import androidx.compose.ui.graphics.PathSegment
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.asComposePath
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.sp
+import com.woodimension.app.data.model.Design
+import com.woodimension.app.data.model.pieceSize
+import com.woodimension.app.ui.studio.PatternMark
+import com.woodimension.app.ui.studio.layoutFor
+import com.woodimension.app.ui.studio.outline
+import com.woodimension.app.ui.studio.patternMarks
+import java.io.OutputStream
+import java.util.Locale
+import kotlin.math.max
+
+/**
+ * A design ready for the laser, at real size in millimetres, laid out exactly as the customer's preview: the same
+ * outline, hole, pattern and text (same font, size, line breaks and position). [cut] is what the laser cuts through
+ * (the outline and the hole); [engrave] is what it engraves (text, already turned into shapes, and the pattern),
+ * every part a filled shape.
+ */
+class EngravingArt(val widthMm: Float, val heightMm: Float, val cut: List<Path>, val engrave: List<Path>)
+
+object EngravingFiles {
+    /** The layout canvas: any size works, everything scales with it. */
+    private const val CANVAS = 1000f
+
+    /**
+     * Builds the laser art for [design]. [fontFamily] is the engraving font as the customer app resolves it
+     * (EngravingFont.toFontFamily); [resolver] turns it into the real typeface for the letter shapes.
+     */
+    fun art(design: Design, measurer: TextMeasurer, fontFamily: FontFamily, resolver: FontFamily.Resolver): EngravingArt {
+        val layout = layoutFor(design, Size(CANVAS, CANVAS))
+        val bounds = layout.bounds
+        val size = design.pieceSize()
+        val mmPerUnit = size.widthMm / bounds.width
+        // From the layout canvas to millimetres, with the piece's top-left corner at 0, 0.
+        val toMm = Matrix().apply {
+            setTranslate(-bounds.left, -bounds.top)
+            postScale(mmPerUnit, mmPerUnit)
+        }
+        fun mm(path: Path): Path = Path(path).apply { transform(toMm) }
+
+        val outline = design.shape.outline(bounds).asAndroidPath()
+        val hole = layout.hole?.let { centre ->
+            Path().apply { addCircle(centre.x, centre.y, layout.holeRadius, Path.Direction.CW) }
+        }
+        // Like the preview: engraving only inside the outline, and never across the hole.
+        val area = Path(outline).apply { if (hole != null) op(hole, Path.Op.DIFFERENCE) }
+        fun clipped(path: Path): Path = Path(path).apply { op(area, Path.Op.INTERSECT) }
+
+        val engrave = mutableListOf<Path>()
+        patternMarks(design, layout).forEach { mark ->
+            val shape = when (mark) {
+                is PatternMark.Fill -> mark.path.asAndroidPath()
+                is PatternMark.Line -> Path().also { out ->
+                    // A line becomes the filled shape of the stroke (dashes included), so the laser engraves its width.
+                    Paint().apply {
+                        style = Paint.Style.STROKE
+                        strokeWidth = mark.width
+                        strokeCap = if (mark.round) Paint.Cap.ROUND else Paint.Cap.BUTT
+                        strokeJoin = Paint.Join.ROUND
+                        pathEffect = mark.dash?.let { DashPathEffect(it, 0f) }
+                    }.getFillPath(mark.path.asAndroidPath(), out)
+                }
+            }
+            engrave += mm(clipped(shape))
+        }
+        textShape(design, layout.fontPx, layout.maxTextWidth, layout.textCenter, layout.rotateText, measurer, fontFamily, resolver)
+            ?.let { engrave += mm(clipped(it)) }
+
+        val cut = listOfNotNull(mm(outline), hole?.let { mm(it) })
+        return EngravingArt(size.widthMm, size.heightMm, cut, engrave.filterNot { it.isEmpty })
+    }
+
+    /** The engraved text as letter shapes, laid out exactly as the preview lays it out. Null when there's no text. */
+    private fun textShape(
+        design: Design,
+        fontPx: Float,
+        maxWidth: Float,
+        centre: Offset,
+        rotate: Boolean,
+        measurer: TextMeasurer,
+        fontFamily: FontFamily,
+        resolver: FontFamily.Resolver,
+    ): Path? {
+        val text = design.text.trim()
+        if (text.isEmpty()) return null
+        val sizePx = fontPx * design.textSize.scale
+        // Density 1: a font size in sp is then the same number of canvas units.
+        val result = measurer.measure(
+            text = design.text,
+            style = TextStyle(fontFamily = fontFamily, fontWeight = FontWeight.SemiBold, fontSize = sizePx.sp, textAlign = TextAlign.Center),
+            overflow = TextOverflow.Ellipsis,
+            maxLines = 2,
+            constraints = Constraints(maxWidth = max(1, maxWidth.toInt())),
+            density = Density(1f),
+        )
+        val typeface = resolver.resolve(fontFamily, FontWeight.SemiBold).value as? Typeface ?: Typeface.DEFAULT
+        val paint = Paint().apply {
+            this.typeface = typeface
+            textSize = sizePx
+            isAntiAlias = true
+        }
+        val left = centre.x - result.size.width / 2f
+        val top = centre.y - result.size.height / 2f
+        val shape = Path()
+        for (line in 0 until result.lineCount) {
+            val start = result.getLineStart(line)
+            val end = result.getLineEnd(line, visibleEnd = true)
+            var chunk = design.text.substring(start, end).trimEnd()
+            if (result.isLineEllipsized(line)) chunk += "…"
+            if (chunk.isEmpty()) continue
+            val linePath = Path()
+            paint.getTextPath(chunk, 0, chunk.length, left + result.getLineLeft(line), top + result.getLineBaseline(line), linePath)
+            shape.addPath(linePath)
+        }
+        if (rotate) shape.transform(Matrix().apply { setRotate(-90f, centre.x, centre.y) })
+        return shape
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // SVG for LightBurn
+
+    /** LightBurn puts each colour on its own layer: red for cutting, black for engraving. */
+    const val CUT_COLOUR = "#FF0000"
+    const val ENGRAVE_COLOUR = "#000000"
+
+    /** The art as an SVG at real size (millimetres): a red cut layer and a black, filled engrave layer. */
+    fun svg(art: EngravingArt, title: String): String = buildString {
+        val w = num(art.widthMm)
+        val h = num(art.heightMm)
+        append("""<?xml version="1.0" encoding="UTF-8"?>""").append('\n')
+        append("""<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 $w $h">""").append('\n')
+        append("  <title>").append(escape(title)).append("</title>\n")
+        append("""  <g id="engrave" fill="$ENGRAVE_COLOUR" stroke="none" fill-rule="nonzero">""").append('\n')
+        art.engrave.forEach { append("""    <path d="""").append(pathData(it)).append("\"/>\n") }
+        append("  </g>\n")
+        append("""  <g id="cut" fill="none" stroke="$CUT_COLOUR" stroke-width="0.1">""").append('\n')
+        art.cut.forEach { append("""    <path d="""").append(pathData(it)).append("\"/>\n") }
+        append("  </g>\n")
+        append("</svg>\n")
+    }
+
+    /** An Android path as SVG path data (conics become quadratic curves). */
+    fun pathData(path: Path): String = buildString {
+        val iterator = path.asComposePath().iterator(PathIterator.ConicEvaluation.AsQuadratics, 0.01f)
+        val p = FloatArray(8)
+        while (iterator.hasNext()) {
+            val seg: PathSegment = iterator.next()
+            val pts = seg.points
+            for (i in pts.indices) p[i] = pts[i]
+            when (seg.type) {
+                PathSegment.Type.Move -> append('M').append(num(p[0])).append(' ').append(num(p[1]))
+                PathSegment.Type.Line -> append('L').append(num(p[2])).append(' ').append(num(p[3]))
+                PathSegment.Type.Quadratic -> append('Q').append(num(p[2])).append(' ').append(num(p[3])).append(' ')
+                    .append(num(p[4])).append(' ').append(num(p[5]))
+                PathSegment.Type.Cubic -> append('C').append(num(p[2])).append(' ').append(num(p[3])).append(' ')
+                    .append(num(p[4])).append(' ').append(num(p[5])).append(' ').append(num(p[6])).append(' ').append(num(p[7]))
+                PathSegment.Type.Close -> append('Z')
+                else -> Unit
+            }
+        }
+    }
+
+    private fun num(v: Float): String = String.format(Locale.ROOT, "%.3f", v).trimEnd('0').trimEnd('.').ifEmpty { "0" }
+
+    private fun escape(s: String): String = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // PDF job sheet
+
+    /** What the job sheet says about the order, besides the design itself. */
+    data class JobInfo(
+        val reference: String,
+        val title: String,
+        val details: List<Pair<String, String>>,
+        val instructions: String,
+        val footer: String,
+    )
+
+    private const val PT_PER_MM = 72f / 25.4f
+
+    /** An A4 job sheet: the reference, the art at real size (cut in red, engrave in black), the details and instructions. */
+    fun jobSheetPdf(art: EngravingArt, info: JobInfo, out: OutputStream) {
+        val pageW = 595
+        val pageH = 842
+        val document = PdfDocument()
+        val page = document.startPage(PdfDocument.PageInfo.Builder(pageW, pageH, 1).create())
+        val c = page.canvas
+        val margin = 15f * PT_PER_MM
+        val ink = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.BLACK }
+        val grey = TextPaint(ink).apply { color = android.graphics.Color.rgb(90, 90, 90) }
+
+        // Header.
+        var y = margin + 10f
+        c.drawText("Woodimension job sheet", margin, y, TextPaint(ink).apply { textSize = 11f })
+        y += 26f
+        c.drawText(info.reference, margin, y, TextPaint(ink).apply { textSize = 22f; typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD) })
+        y += 20f
+        c.drawText(info.title, margin, y, TextPaint(ink).apply { textSize = 14f; typeface = Typeface.DEFAULT_BOLD })
+        y += 18f
+
+        // The art at real size (scaled down only if it can't fit, and then it says so).
+        val boxW = pageW - margin * 2
+        val boxH = 165f * PT_PER_MM
+        val realW = art.widthMm * PT_PER_MM
+        val realH = art.heightMm * PT_PER_MM
+        val fit = minOf(1f, boxW / realW, boxH / realH)
+        val drawW = realW * fit
+        val drawH = realH * fit
+        // Tall, narrow pieces (bookmarks): the drawing on the left and the details beside it, so everything fits.
+        val beside = drawW < boxW * 0.4f && drawH > drawW * 1.6f
+        val ox = if (beside) margin else margin + (boxW - drawW) / 2f
+        val oy = y + 8f
+        c.save()
+        c.translate(ox, oy)
+        c.scale(PT_PER_MM * fit, PT_PER_MM * fit)
+        val engravePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.BLACK; style = Paint.Style.FILL }
+        val cutPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.RED; style = Paint.Style.STROKE; strokeWidth = 0.25f }
+        art.engrave.forEach { c.drawPath(it, engravePaint) }
+        art.cut.forEach { c.drawPath(it, cutPaint) }
+        c.restore()
+        val note = (if (fit < 1f) "Shown at ${(fit * 100).toInt()}% of real size. " else "Shown at real size. ") +
+            "${dim(art.widthMm)} × ${dim(art.heightMm)} mm. Red: cut. Black: engrave."
+        // Where the details go, and how wide they may be.
+        val left: Float
+        val width: Float
+        if (beside) {
+            left = margin + drawW + 24f
+            width = boxW - drawW - 24f
+            y = oy
+            y += drawWrapped(c, note, left, y, width, TextPaint(grey).apply { textSize = 9f }) + 14f
+        } else {
+            left = margin
+            width = boxW
+            y = oy + drawH + 16f
+            c.drawText(note, margin, y, TextPaint(grey).apply { textSize = 9f })
+            y += 22f
+        }
+
+        // Details, two columns.
+        val labelPaint = TextPaint(grey).apply { textSize = 10f }
+        val valuePaint = TextPaint(ink).apply { textSize = 11f }
+        info.details.forEach { (label, value) ->
+            // Label and value share a row; a long value wraps and pushes the next row down.
+            c.drawText(label, left, y + 10f, labelPaint)
+            y += max(drawWrapped(c, value, left + 100f, y, width - 100f, valuePaint), 14f) + 6f
+        }
+        if (info.instructions.isNotBlank()) {
+            y += 8f
+            c.drawText("Customer's instructions", left, y + 10f, TextPaint(ink).apply { textSize = 11f; typeface = Typeface.DEFAULT_BOLD })
+            y += 18f
+            y += drawWrapped(c, info.instructions, left, y, width, valuePaint)
+        }
+        c.drawText(info.footer, margin, pageH - margin, TextPaint(grey).apply { textSize = 8f })
+        document.finishPage(page)
+        document.writeTo(out)
+        document.close()
+    }
+
+    /** Draws wrapped text with its top at [top]; returns its height. */
+    private fun drawWrapped(c: Canvas, text: String, left: Float, top: Float, width: Float, paint: TextPaint): Float {
+        val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, width.toInt().coerceAtLeast(1))
+            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+            .setMaxLines(12)
+            .setEllipsize(android.text.TextUtils.TruncateAt.END)
+            .build()
+        c.save()
+        c.translate(left, top)
+        layout.draw(c)
+        c.restore()
+        return layout.height.toFloat()
+    }
+
+    private fun dim(mm: Float): String = if (mm >= 100f) String.format(Locale.ROOT, "%.0f", mm) else String.format(Locale.ROOT, "%.1f", mm)
+}

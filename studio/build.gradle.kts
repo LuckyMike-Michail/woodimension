@@ -107,6 +107,8 @@ android {
 
 dependencies {
     implementation(project(":shared"))
+    // The design itself (shared with the customer app): for the engraving files.
+    implementation(project(":designkit"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

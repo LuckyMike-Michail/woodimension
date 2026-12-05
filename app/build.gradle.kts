@@ -252,6 +252,7 @@ dependencies {
 
     // The online backend's shared rules and names, and (debug builds only) the Firebase SDKs.
     implementation(project(":shared"))
+    implementation(project(":designkit"))
     // Firebase goes to debug and release builds only (not `implementation`): demo builds must not contain it. The
     // baseline-profile build types add their configurations later, so these are declared as they appear.
 

@@ -68,13 +68,6 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
 
-fun EngravingFont.toFontFamily(brand: FontFamily): FontFamily = when (this) {
-    EngravingFont.Rounded -> brand
-    EngravingFont.Classic -> FontFamily.Serif
-    EngravingFont.Modern -> FontFamily.SansSerif
-    EngravingFont.Typewriter -> FontFamily.Monospace
-    EngravingFont.Script -> FontFamily.Cursive
-}
 
 private fun WoodType.colors(): Pair<Color, Color> = when (this) {
     WoodType.Birch -> WoodBrand.BirchWood to WoodBrand.BirchGrain
@@ -167,91 +160,11 @@ fun DesignPreview(
     }
 }
 
-private class DesignLayout(
-    val bounds: Rect,
-    val hole: Offset?,
-    val holeRadius: Float,
-    val ringCenter: Offset?,
-    val ringRadius: Float,
-    val textCenter: Offset,
-    val fontPx: Float,
-    val maxTextWidth: Float,
-    val rotateText: Boolean,
-)
 
 /** Where the text sits, as fractions of a square preview's width and height (for zooming in on it). */
-internal fun textCentreFraction(design: Design): Offset = layoutFor(design, Size(1000f, 1000f)).textCenter / 1000f
 
 /** How much of the preview's shorter side the piece's longest side takes up. */
-internal fun pieceFraction(category: ProductCategory): Float = when (category) {
-    ProductCategory.Keychain -> 0.7f
-    ProductCategory.Bookmark -> 0.84f
-    else -> 0.8f
-}
 
-private fun layoutFor(design: Design, size: Size): DesignLayout {
-    val s = min(size.width, size.height)
-    val keychain = design.category == ProductCategory.Keychain
-    val bookmark = design.category == ProductCategory.Bookmark
-    val tag = design.shape == DesignShape.Tag
-    val box = pieceFraction(design.category) * s
-    val aspect = design.shape.aspect
-    val w = if (aspect >= 1f) box else box * aspect
-    val h = if (aspect >= 1f) box / aspect else box
-    val center = when {
-        keychain && tag -> Offset(size.width * 0.56f, size.height * 0.5f)
-        keychain -> Offset(size.width * 0.5f, size.height * 0.57f)
-        bookmark -> Offset(size.width * 0.5f, size.height * 0.53f)
-        else -> Offset(size.width / 2f, size.height / 2f)
-    }
-    val bounds = Rect(center.x - w / 2f, center.y - h / 2f, center.x + w / 2f, center.y + h / 2f)
-
-    var hole: Offset? = null
-    var holeRadius = 0f
-    var ringCenter: Offset? = null
-    var ringRadius = 0f
-    var textBase = bounds.center
-    when {
-        keychain && tag -> {
-            holeRadius = h * 0.1f
-            hole = Offset(bounds.left + h * 0.28f, bounds.center.y)
-            ringRadius = holeRadius * 2.4f
-            ringCenter = Offset(hole.x - ringRadius * 0.8f, hole.y)
-            textBase = Offset(bounds.center.x + h * 0.16f, bounds.center.y)
-        }
-        keychain -> {
-            holeRadius = min(w, h) * 0.07f
-            hole = if (design.shape == DesignShape.Heart) {
-                Offset(bounds.left + w * 0.26f, bounds.top + h * 0.2f)
-            } else {
-                Offset(bounds.center.x, bounds.top + h * 0.2f)
-            }
-            ringRadius = holeRadius * 2.4f
-            ringCenter = Offset(hole.x, hole.y - ringRadius * 0.8f)
-            textBase = Offset(bounds.center.x, bounds.center.y + h * 0.07f)
-        }
-        bookmark -> {
-            holeRadius = w * 0.11f
-            hole = Offset(bounds.center.x, bounds.top + w * 0.5f)
-            textBase = Offset(bounds.center.x, bounds.center.y + w * 0.3f)
-        }
-    }
-    val textCenter = Offset(
-        textBase.x + design.textOffsetX * w,
-        textBase.y + design.textOffsetY * h,
-    )
-    val fontPx = when {
-        tag -> h * 0.3f
-        bookmark -> w * 0.4f
-        else -> min(w, h) * 0.19f
-    }
-    val maxTextWidth = when {
-        tag -> w * 0.62f
-        bookmark -> h * 0.66f
-        else -> w * 0.8f
-    }
-    return DesignLayout(bounds, hole, holeRadius, ringCenter, ringRadius, textCenter, fontPx, maxTextWidth, rotateText = bookmark)
-}
 
 /**
  * The design drawn on its own, square [sidePx] across, exactly as the preview draws it but without the key ring (for
@@ -296,50 +209,6 @@ internal fun pieceCutout(design: Design, size: Size): Pair<Rect, Path> {
     return layout.bounds to Path.combine(androidx.compose.ui.graphics.PathOperation.Difference, outline, holePath)
 }
 
-/** Product outline for a Creative Studio shape inside [bounds]. */
-fun DesignShape.outline(bounds: Rect): Path {
-    val l = bounds.left
-    val t = bounds.top
-    val w = bounds.width
-    val h = bounds.height
-    fun px(x: Float) = l + x * w
-    fun py(y: Float) = t + y * h
-    return when (this) {
-        DesignShape.Tag -> Path().apply { addRoundRect(RoundRect(bounds, CornerRadius(h * 0.3f))) }
-        DesignShape.Circle -> Path().apply { addOval(bounds) }
-        DesignShape.Hexagon -> OrganicShapes.Hexagon.toPath(bounds)
-        DesignShape.Flower -> OrganicShapes.Flower.toPath(bounds)
-        DesignShape.Square -> OrganicShapes.Squircle.toPath(bounds)
-        DesignShape.Bookmark -> Path().apply { addRoundRect(RoundRect(bounds, CornerRadius(w * 0.14f))) }
-        DesignShape.ArchBookmark -> Path().apply {
-            moveTo(l, t + h)
-            lineTo(l, t + w / 2f)
-            arcTo(Rect(l, t, l + w, t + w), 180f, 180f, false)
-            lineTo(l + w, t + h)
-            close()
-        }
-        DesignShape.Shield -> Path().apply {
-            moveTo(px(0.5f), py(0f))
-            cubicTo(px(0.66f), py(0.07f), px(0.84f), py(0.09f), px(1f), py(0.08f))
-            lineTo(px(1f), py(0.45f))
-            cubicTo(px(1f), py(0.72f), px(0.74f), py(0.9f), px(0.5f), py(1f))
-            cubicTo(px(0.26f), py(0.9f), px(0f), py(0.72f), px(0f), py(0.45f))
-            lineTo(px(0f), py(0.08f))
-            cubicTo(px(0.16f), py(0.09f), px(0.34f), py(0.07f), px(0.5f), py(0f))
-            close()
-        }
-        DesignShape.Heart -> Path().apply {
-            moveTo(px(0.5f), py(0.3f))
-            cubicTo(px(0.5f), py(0.12f), px(0.32f), py(0f), px(0.2f), py(0f))
-            cubicTo(px(0.07f), py(0f), px(0f), py(0.12f), px(0f), py(0.27f))
-            cubicTo(px(0f), py(0.55f), px(0.3f), py(0.75f), px(0.5f), py(1f))
-            cubicTo(px(0.7f), py(0.75f), px(1f), py(0.55f), px(1f), py(0.27f))
-            cubicTo(px(1f), py(0.12f), px(0.93f), py(0f), px(0.8f), py(0f))
-            cubicTo(px(0.68f), py(0f), px(0.5f), py(0.12f), px(0.5f), py(0.3f))
-            close()
-        }
-    }
-}
 
 /** The wood piece itself: drop shadow, bookmark cord, grain and vignette (the cached layer). */
 private fun DrawScope.drawWoodBody(
@@ -457,99 +326,7 @@ private fun DrawScope.drawEngravedText(
     if (layout.rotateText) rotate(-90f, pivot = layout.textCenter) { draw() } else draw()
 }
 
-private fun DrawScope.drawPattern(design: Design, layout: DesignLayout, color: Color) {
-    val b = layout.bounds
-    val m = min(b.width, b.height)
-    val stroke = max(1.dp.toPx(), m * 0.012f)
-    when (design.pattern) {
-        DecorativePattern.None -> Unit
-        DecorativePattern.Border -> {
-            val inset = m * 0.08f
-            val inner = Rect(b.left + inset, b.top + inset, b.right - inset, b.bottom - inset)
-            drawPath(
-                design.shape.outline(inner),
-                color,
-                style = Stroke(width = stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(m * 0.05f, m * 0.03f))),
-            )
-        }
-        DecorativePattern.Dots -> {
-            val gap = m * 0.1f
-            var y = b.top + gap / 2
-            while (y < b.bottom) {
-                var x = b.left + gap / 2
-                while (x < b.right) {
-                    if ((Offset(x, y) - layout.textCenter).getDistance() > m * 0.24f) {
-                        drawCircle(color, radius = m * 0.013f, center = Offset(x, y))
-                    }
-                    x += gap
-                }
-                y += gap
-            }
-        }
-        DecorativePattern.Stars -> {
-            val random = Random(design.shape.ordinal + 99)
-            repeat(16) {
-                val p = Offset(b.left + random.nextFloat() * b.width, b.top + random.nextFloat() * b.height)
-                if ((p - layout.textCenter).getDistance() > m * 0.26f) {
-                    drawPath(starPath(p, m * (0.03f + random.nextFloat() * 0.025f)), color)
-                }
-            }
-        }
-        DecorativePattern.Waves -> {
-            val rows = listOf(0.14f, 0.22f, 0.78f, 0.86f)
-            rows.forEach { fraction ->
-                val y0 = b.top + b.height * fraction
-                val path = Path()
-                var x = b.left
-                path.moveTo(x, y0)
-                while (x <= b.right) {
-                    path.lineTo(x, y0 + sin((x - b.left) / b.width * 4f * PI.toFloat()) * m * 0.025f)
-                    x += 3f
-                }
-                drawPath(path, color, style = Stroke(width = stroke, cap = StrokeCap.Round))
-            }
-        }
-        DecorativePattern.Leaves -> {
-            val vineY = b.bottom - b.height * 0.2f
-            val vine = Path()
-            var x = b.left
-            vine.moveTo(x, vineY)
-            while (x <= b.right) {
-                vine.lineTo(x, vineY + sin((x - b.left) / b.width * 3f * PI.toFloat()) * m * 0.03f)
-                x += 3f
-            }
-            drawPath(vine, color, style = Stroke(width = stroke, cap = StrokeCap.Round))
-            val leafCount = 7
-            for (i in 0 until leafCount) {
-                val lx = b.left + b.width * (i + 0.5f) / leafCount
-                val ly = vineY + sin((lx - b.left) / b.width * 3f * PI.toFloat()) * m * 0.03f
-                val up = i % 2 == 0
-                val leafW = m * 0.1f
-                val leafH = m * 0.045f
-                rotate(if (up) -35f else 35f, pivot = Offset(lx, ly)) {
-                    drawOval(
-                        color,
-                        topLeft = Offset(lx, if (up) ly - leafH else ly),
-                        size = Size(leafW, leafH),
-                    )
-                }
-            }
-        }
-    }
-}
 
-private fun starPath(center: Offset, radius: Float): Path {
-    val path = Path()
-    for (i in 0 until 10) {
-        val r = if (i % 2 == 0) radius else radius * 0.45f
-        val angle = -PI / 2 + i * PI / 5
-        val x = center.x + (r * kotlin.math.cos(angle)).toFloat()
-        val y = center.y + (r * kotlin.math.sin(angle)).toFloat()
-        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-    }
-    path.close()
-    return path
-}
 
 /**
  * Measures where the engraved text sits on the real piece (approximate sizes from
@@ -614,4 +391,22 @@ fun measureTextFit(design: Design, measurer: TextMeasurer, fontFamily: FontFamil
         nearHole = nearHole,
         wordSplit = wordSplit,
     )
+}
+
+/** Draws the decorative pattern ([patternMarks], shared with Studio's engraving files). */
+private fun DrawScope.drawPattern(design: Design, layout: DesignLayout, color: Color) {
+    patternMarks(design, layout, minStroke = 1.dp.toPx()).forEach { mark ->
+        when (mark) {
+            is PatternMark.Fill -> drawPath(mark.path, color)
+            is PatternMark.Line -> drawPath(
+                mark.path,
+                color,
+                style = Stroke(
+                    width = mark.width,
+                    cap = if (mark.round) StrokeCap.Round else StrokeCap.Butt,
+                    pathEffect = mark.dash?.let { PathEffect.dashPathEffect(it) },
+                ),
+            )
+        }
+    }
 }

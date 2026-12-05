@@ -38,10 +38,21 @@ const samples = [
   ["WDO-AAAA-0004", "approved"], ["WDO-AAAA-0005", "engraving"], ["WDO-AAAA-0006", "ready_for_collection"],
   ["WDO-AAAA-0007", "collected"],
 ];
-for (const [reference, status] of samples) {
+// Real designs, in the customer app's own wire format (DesignWire), so Studio's engraving files can be tried.
+const design = (product, shape, text, font, pattern, extra = {}) => ({
+  reference: "WDD-SAMP-LE00", name: `Sample ${product}`, product, wood: "birch", shape, pattern, complete: true,
+  engraving: { text, font, size: "m", depth: "medium", offsetX: 0, offsetY: 0, ...extra }, updatedAt: new Date().toISOString(),
+});
+const designs = [
+  ["keychain", design("keychain", "tag", "SAMPLE", "rounded", "none")],
+  ["bookmark", design("bookmark", "arch_bookmark", "Read more", "classic", "leaves")],
+  ["coaster", design("coaster", "hexagon", "Cheers", "script", "stars")],
+];
+for (const [i, [reference, status]] of samples.entries()) {
+  const [productId, d] = designs[i % designs.length];
   await db.collection("orders").doc(reference).set({
-    schemaVersion: 1, reference, ownerUid: customer, status, productId: "keychain", productName: "Personalised Keychain",
-    design: { name: "Sample design", text: "SAMPLE" }, instructions: "Sample order (emulator only)", sample: true,
+    schemaVersion: 1, reference, ownerUid: customer, status, productId, productName: `${productId[0].toUpperCase()}${productId.slice(1)}: ${d.name}`,
+    design: d, instructions: "Sample order (emulator only). Please sand the edges well.", sample: true,
     createdAt: Timestamp.now(), updatedAt: Timestamp.now(),
   });
 }

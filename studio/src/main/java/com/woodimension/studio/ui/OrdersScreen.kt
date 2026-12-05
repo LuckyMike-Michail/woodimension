@@ -178,6 +178,11 @@ private fun OrderDetail(vm: OrdersViewModel, order: StudioOrder) {
             if (order.isSample) Fact("Data", "Sample order (local test backend)")
         }
 
+        // Only once approved: before that the request may still change, and engraving the wrong one would waste a piece.
+        if (order.design != null && order.status?.let { it.ordinal >= OrderStatus.Approved.ordinal && it != OrderStatus.Declined && it != OrderStatus.Cancelled } == true) {
+            Section("Engraving files") { EngravingFilesSection(order, order.design) }
+        }
+
         Section("Quote and schedule") {
             Fact("Price", order.priceLabel ?: "Not set (set when approving)")
             Fact("Estimated collection", order.estimatedCollection?.let { OrdersRepository.showIrishDate(it) } ?: "Not set")

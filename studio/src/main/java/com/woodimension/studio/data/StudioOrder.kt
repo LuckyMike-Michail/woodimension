@@ -28,6 +28,8 @@ data class StudioOrder(
     /** When it was handed over in person (Handovers), and how: "code" or "checked_without_code". */
     val collectedAt: Instant? = null,
     val handoverMethod: String? = null,
+    /** The customer's design, read exactly as the customer app wrote it (null if the order has none). */
+    val design: com.woodimension.app.data.model.Design? = null,
 ) {
     val displayTitle: String get() = if (designName.isBlank() || productName.contains(designName)) productName else "$productName: $designName"
 
@@ -72,6 +74,9 @@ data class StudioOrder(
                 isSample = data["sample"] == true,
                 collectedAt = toInstant(data["collectedAt"]),
                 handoverMethod = data["handover"] as? String,
+                design = if (design.isEmpty()) null else runCatching {
+                    com.woodimension.app.data.model.DesignWire.fromJson(org.json.JSONObject(design))
+                }.getOrNull(),
             )
         }
     }

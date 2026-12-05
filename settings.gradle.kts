@@ -25,5 +25,6 @@ include(":app")
 // Records the baseline profile by driving the demo app on a connected phone (see its README).
 include(":baselineprofile")
 include(":shared")
+include(":designkit")
 include(":studio")
 include(":wear")
