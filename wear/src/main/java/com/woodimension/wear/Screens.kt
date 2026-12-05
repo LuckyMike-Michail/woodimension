@@ -204,7 +204,7 @@ fun HomeScreen(state: WatchState, onOpen: (String) -> Unit, onRing: (RingDestina
             val t = rememberInfiniteTransition(label = "sync")
             val turn by t.animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "syncTurn")
             WatchButton(
-                spec, "Sync now", syncNote ?: updatedText(state.receivedAt), colors = ButtonDefaults.outlinedButtonColors(),
+                spec, "Sync now", syncNote ?: rememberUpdatedText(state.receivedAt), colors = ButtonDefaults.outlinedButtonColors(),
                 iconContent = { Icon(Icons.Rounded.Sync, contentDescription = null, modifier = Modifier.graphicsLayer { rotationZ = if (syncing && !reduce) turn else 0f }) },
             ) {
                 syncing = true
@@ -273,7 +273,7 @@ private fun SyncBadge(receivedAt: Long, modifier: Modifier = Modifier) {
             Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(4.dp))
         }
-        Text(updatedText(receivedAt), style = MaterialTheme.typography.labelSmall, color = color)
+        Text(rememberUpdatedText(receivedAt), style = MaterialTheme.typography.labelSmall, color = color)
     }
 }
 
@@ -551,7 +551,7 @@ fun SettingsScreen(
         item { WatchButton(spec, "Take the tour", "What's where on your watch", Icons.Rounded.AutoAwesome) { onOpen("tour") } }
         item { WatchButton(spec, "Navigation guide", "Try the gestures", Icons.Rounded.Explore) { onOpen("guide") } }
         item { Header(spec, "Watch and phone") }
-        item { WatchButton(spec, state.phoneName.ifBlank { "Your phone" }, updatedText(state.receivedAt), Icons.Rounded.PhoneAndroid) { onOpen("phone") } }
+        item { WatchButton(spec, state.phoneName.ifBlank { "Your phone" }, rememberUpdatedText(state.receivedAt), Icons.Rounded.PhoneAndroid) { onOpen("phone") } }
         item { Paragraph(spec, "Woodimension for Wear OS ${versionName(LocalContext.current)}") }
     }
 }
@@ -625,7 +625,7 @@ fun PhoneScreen(state: WatchState, onForgotten: () -> Unit) {
     ListScreen { spec ->
         item { Header(spec, "Watch and phone") }
         item { Fact(spec, "Paired with", state.phoneName.ifBlank { "Your phone" }) }
-        item { Fact(spec, "Last copy", updatedText(state.receivedAt)) }
+        item { Fact(spec, "Last copy", rememberUpdatedText(state.receivedAt)) }
         item { Paragraph(spec, "This watch keeps a read-only copy from your phone. Nothing is sent to Woodimension.") }
         item {
             WatchButton(
@@ -648,8 +648,21 @@ fun versionName(context: android.content.Context): String =
 
 fun countText(n: Int, one: String, many: String) = if (n == 0) "None yet" else "$n ${if (n == 1) one else many}"
 
-fun updatedText(at: Long): String = when {
+/** "Updated …" that keeps itself current: it's worked out again every 20 seconds while it's on screen. */
+@Composable
+fun rememberUpdatedText(at: Long): String {
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(at) {
+        while (true) {
+            now = System.currentTimeMillis()
+            delay(20_000)
+        }
+    }
+    return remember(at, now) { updatedText(at, now) }
+}
+
+fun updatedText(at: Long, now: Long = System.currentTimeMillis()): String = when {
     at <= 0 -> "Not synced yet"
-    System.currentTimeMillis() - at < DateUtils.MINUTE_IN_MILLIS -> "Updated just now"
-    else -> "Updated " + DateUtils.getRelativeTimeSpanString(at, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString().replaceFirstChar { it.lowercase() }
+    now - at < DateUtils.MINUTE_IN_MILLIS -> "Updated just now"
+    else -> "Updated " + DateUtils.getRelativeTimeSpanString(at, now, DateUtils.MINUTE_IN_MILLIS).toString().replaceFirstChar { it.lowercase() }
 }
