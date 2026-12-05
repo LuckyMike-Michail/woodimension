@@ -118,6 +118,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("0.14.0", Changes0140),
         Release("0.13.2", Changes0132),
         Release("0.13.1", Changes0131),
         Release("0.13.0", Changes0130),
@@ -151,6 +152,25 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes0140 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.Watch, IconTone.Teal, "Woodimension for Wear OS 0.3.0",
+                "\"Your piece is ready!\" pops up on your watch with a buzz, with one tap to the pickup code. Each order shows its history and a small preview of your design."),
+            Change(Icons.Rounded.Animation, IconTone.Peach, "Your watch moves like your phone",
+                "The watch's animations follow your phone's animation strength and navigation bar style, a little gentler on the wrist."),
+        ),
+    ),
+    ChangeSection(
+        "Fixed",
+        listOf(
+            Change(Icons.Rounded.Watch, IconTone.Blue, "A clearer tile",
+                "The progress ring around the watch tile was nearly invisible; finished steps now show in colour."),
+        ),
+    ),
+)
 
 private val Changes0132 = listOf(
     ChangeSection(

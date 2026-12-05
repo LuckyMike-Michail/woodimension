@@ -3,6 +3,28 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 0.14.0
+
+With Woodimension for Wear OS 0.3.0.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Woodimension for Wear OS 0.3.0: "Your piece is ready!" with a buzz, each order's history and a small preview of your design
+• Your watch's animations follow your phone's animation settings
+• The tile's progress ring is now clearly visible
+```
+
+### Added
+
+- **Woodimension for Wear OS 0.3.0:** a "Your piece is ready!" card that pops in with a buzz the first time an order is ready (one tap to the pickup code); each order's history with dates and any message from Woodimension; a small preview of your design (the piece, its hole and the engraving); the watch's animations follow your phone's animation strength and navigation bar style (gentler on the wrist); the watch asks your phone for the latest whenever you open it.
+- The phone sends your watch each order's history and design, and your animation settings (still only phone to watch, never online).
+- Demo app: a "Demo: move to the next step" button on sample orders, to show tracking (and a paired watch) changing.
+
+### Fixed
+
+- The tile's progress ring was nearly invisible on the black background; done steps now show in the accent colour.
+
 ## 0.13.2
 
 ### Short release notes (fits a 500-character store limit)
