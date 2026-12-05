@@ -87,7 +87,7 @@ fun DesignPreview(
     onDragText: ((dx: Float, dy: Float) -> Unit)? = null,
 ) {
     val measurer = rememberTextMeasurer()
-    val fontFamily = design.font.toFontFamily(rememberBrandFontFamily())
+    val fontFamily = design.font.rememberFontFamily()
     val dragHandler by rememberUpdatedState(onDragText)
     val description = buildString {
         append("${design.shape.displayName} ${design.category.shortName.lowercase()} in ${design.wood.displayName}")

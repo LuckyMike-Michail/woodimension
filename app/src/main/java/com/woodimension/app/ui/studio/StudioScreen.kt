@@ -167,7 +167,6 @@ fun StudioScreen(
     var giftVersion by rememberSaveable { mutableStateOf(false) }
     val currentGiftVersion by rememberUpdatedState(giftVersion)
     val arMeasurer = rememberTextMeasurer()
-    val arBrandFont = rememberBrandFontFamily()
     val arDensity = LocalDensity.current
     // AR 1: flat pieces, on phones with Google Play Services for AR (or that can get it).
     val arReady = remember(context) { com.woodimension.app.ui.ar.arSupport(context) != com.woodimension.app.ui.ar.ArSupport.Unsupported }
@@ -176,7 +175,7 @@ fun StudioScreen(
             val design = state.design
             scope.launch {
                 try {
-                    val image = renderPieceImage(design, AR_IMAGE_PX, arMeasurer, design.font.toFontFamily(arBrandFont), arDensity)
+                    val image = renderPieceImage(design, AR_IMAGE_PX, arMeasurer, EngravingFonts.family(design.font, context.assets), arDensity)
                     com.woodimension.app.ui.ar.ArPieces.pending = com.woodimension.app.ui.ar.ArPieces.make(design, image)
                     onSeeInRoom()
                 } catch (e: CancellationException) {
@@ -633,7 +632,7 @@ private fun StudioControls(
                         haptics.tick()
                         viewModel.selectFont(font)
                     },
-                    label = { Text(font.displayName, fontFamily = font.toFontFamily(brandFamily)) },
+                    label = { Text(font.displayName, fontFamily = font.rememberFontFamily()) },
                 )
             }
         }

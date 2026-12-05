@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.woodimension.app.data.model.Design
 import com.woodimension.app.data.model.pieceSize
-import com.woodimension.app.ui.studio.toFontFamily
+import com.woodimension.app.ui.studio.EngravingFonts
 import com.woodimension.designkit.EngravingArt
 import com.woodimension.designkit.EngravingFiles
 import com.woodimension.studio.BuildConfig
@@ -65,10 +65,9 @@ fun EngravingFilesSection(order: StudioOrder, design: Design) {
     val context = LocalContext.current
     val measurer = rememberTextMeasurer()
     val resolver = LocalFontFamilyResolver.current
-    // The customer app's "Rounded" engraving font is Google Sans Flex with its rounded axis, the font Studio uses too.
-    val brand = rememberStudioFontFamily(StudioFont.Rounded)
-    val art = remember(design, brand) {
-        runCatching { EngravingFiles.art(design, measurer, design.font.toFontFamily(brand), resolver) }.getOrNull()
+    // The bundled engraving fonts: the very ones the customer's preview used.
+    val art = remember(design) {
+        runCatching { EngravingFiles.art(design, measurer, EngravingFonts.family(design.font, context.assets), resolver) }.getOrNull()
     }
     var problem by remember { mutableStateOf<String?>(null) }
     val base = order.reference

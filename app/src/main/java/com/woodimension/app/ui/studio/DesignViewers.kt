@@ -82,7 +82,7 @@ internal fun DesignCheckCard(design: Design, onCloseUp: () -> Unit, onRealSize: 
     val unit = LocalMeasurementUnit.current
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val fontFamily = design.font.toFontFamily(rememberBrandFontFamily())
+    val fontFamily = design.font.rememberFontFamily()
     val warnings = remember(design, fontFamily, density) {
         DesignChecks.warnings(design, measureTextFit(design, measurer, fontFamily, density))
     }

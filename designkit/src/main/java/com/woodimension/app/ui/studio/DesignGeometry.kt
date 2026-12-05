@@ -27,12 +27,32 @@ import kotlin.random.Random
  * engraving files. Everything is laid out on a canvas of any size: the piece fills a fixed share of it.
  */
 
-fun EngravingFont.toFontFamily(brand: FontFamily): FontFamily = when (this) {
-    EngravingFont.Rounded -> brand
-    EngravingFont.Classic -> FontFamily.Serif
-    EngravingFont.Modern -> FontFamily.SansSerif
-    EngravingFont.Typewriter -> FontFamily.Monospace
-    EngravingFont.Script -> FontFamily.Cursive
+/**
+ * The engraving fonts: one fixed open-licence font per style, bundled with this module (assets/fonts/engraving), the
+ * same in the phone app, Studio, the watch and the website, so the letters are engraved exactly as they were shown.
+ * Each is pinned to semi-bold, the weight engraving uses.
+ */
+object EngravingFonts {
+    private val cache = java.util.concurrent.ConcurrentHashMap<EngravingFont, FontFamily>()
+
+    fun file(font: EngravingFont): String = "fonts/engraving/" + when (font) {
+        EngravingFont.Rounded -> "Rounded.ttf"
+        EngravingFont.Classic -> "Classic.ttf"
+        EngravingFont.Modern -> "Modern.ttf"
+        EngravingFont.Typewriter -> "Typewriter.ttf"
+        EngravingFont.Script -> "Script.ttf"
+    }
+
+    fun family(font: EngravingFont, assets: android.content.res.AssetManager): FontFamily = cache.getOrPut(font) {
+        FontFamily(androidx.compose.ui.text.font.Font(file(font), assets, weight = androidx.compose.ui.text.font.FontWeight.SemiBold))
+    }
+}
+
+/** This engraving font's family, loaded from the bundled fonts. */
+@androidx.compose.runtime.Composable
+fun EngravingFont.rememberFontFamily(): FontFamily {
+    val assets = androidx.compose.ui.platform.LocalContext.current.applicationContext.assets
+    return androidx.compose.runtime.remember(this) { EngravingFonts.family(this, assets) }
 }
 
 fun textCentreFraction(design: Design): Offset = layoutFor(design, Size(1000f, 1000f)).textCenter / 1000f
@@ -283,9 +303,4 @@ fun patternMarks(design: Design, layout: DesignLayout, minStroke: Float = 0f): L
         }
     }
     return marks
-}
-
-/** For apps without the brand font (the watch): each engraving font's family, with "Rounded" as the default font. */
-object EngravingFontsHolder {
-    fun EngravingFont.family(): FontFamily = toFontFamily(FontFamily.Default)
 }

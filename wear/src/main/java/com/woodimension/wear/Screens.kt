@@ -376,18 +376,18 @@ fun historyDate(at: Long): String {
 
 /**
  * The design, drawn small: the piece in birch with its hole, and the engraving, from the same shared design code as
- * the phone's preview and Studio's laser files. The watch has no copy of the brand font, so "Rounded" uses the
- * watch's own font here.
+ * the phone's preview and Studio's laser files, in the same bundled engraving fonts.
  */
 @Composable
 fun DesignPreview(json: String, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val resolver = androidx.compose.ui.platform.LocalFontFamilyResolver.current
     val design = remember(json) { runCatching { com.woodimension.app.data.model.DesignWire.fromJson(org.json.JSONObject(json)) }.getOrNull() } ?: return
     val art = remember(design) {
         runCatching {
             com.woodimension.designkit.EngravingFiles.art(
-                design, measurer, with(com.woodimension.app.ui.studio.EngravingFontsHolder) { design.font.family() }, resolver,
+                design, measurer, com.woodimension.app.ui.studio.EngravingFonts.family(design.font, context.assets), resolver,
             )
         }.getOrNull()
     } ?: return
