@@ -14,6 +14,27 @@ interface Release { version: string; summary: string; sections: { title: 'Added'
 
 const RELEASES: Release[] = [
   {
+    version: '0.3.0',
+    summary: 'Previews drawn exactly as they’re engraved, every Appearance option from the app, and giving a piece as a gift.',
+    sections: [
+      {
+        title: 'Added',
+        changes: [
+          { icon: 'settings', tone: 'forest', title: 'Every Appearance option from the app', detail: 'Settings now has colour themes (Woodimension, Forest, Ocean, Lavender, Rose, Honey, Slate or your own colours), Pure black, high contrast, highlight strength, button borders, the app font, bold text, text size, centimetres or inches, tab names on or off, animation strength and haptic feedback where your browser allows it. All kept in this browser only.' },
+          { icon: 'sparkle', tone: 'terra', title: 'Animations', detail: 'Settings › Animations shows every page transition (Slide, Fade, Zoom, Card swipe, Depth stack, Expand, Living) and navigation bar style (Calm, Bouncy, Jelly, Liquid, Hop, Magnet), each playing by itself. Tap one to use it.' },
+          { icon: 'collection', tone: 'beige', title: 'Give a piece as a gift', detail: 'A piece Woodimension verified can now be given from its passport: make a one-time gift code, send it, and the piece moves to the new owner when they enter it. You can cancel until then.' },
+          { icon: 'orders', tone: 'forest', title: 'Email us', detail: 'Help & support has an Email us button that opens your own email app. Nothing is filled in about you. The privacy note lists Woodimension’s three mailboxes and what each is for.' },
+        ],
+      },
+      {
+        title: 'Changed',
+        changes: [
+          { icon: 'studio', tone: 'terra', title: 'Previews match the engraving', detail: 'Designs are drawn from the same shapes, patterns and fonts Woodimension uses to cut and engrave them, so text breaks and patterns sit exactly where they will on the wood. The five engraving fonts are now fixed and the same everywhere, so letterforms may look slightly different from before. Product pages show the piece’s approximate size.' },
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.21',
     summary: 'News, polls, Help & support and staff notices, with nothing collected about you.',
     sections: [

@@ -272,7 +272,8 @@ async function callFunction<T>(name: string, data: Record<string, unknown>): Pro
     if (res.ok && body.result !== undefined) return { ok: true, value: body.result }
     const status = body.error?.status
     if (status === 'RESOURCE_EXHAUSTED' || status === 'INVALID_ARGUMENT') return fail(body.error?.message ?? 'Woodimension couldn’t take that.')
-    if (status === 'NOT_FOUND') return fail('That conversation isn’t there any more.')
+    if (status === 'PERMISSION_DENIED') return fail(body.error?.message ?? 'Only the owner of a piece can do that.')
+    if (status === 'NOT_FOUND') return fail(name.includes('Gift') ? 'Woodimension has no record of that gift code.' : 'That conversation isn’t there any more.')
     return fail(OFFLINE)
   } catch {
     return fail(OFFLINE)
@@ -287,6 +288,23 @@ export function redeemCode(code: string): Promise<Result<import('./mapping').Cer
 /** Receives a gift: the giver's piece becomes this browser's, with a new private code. */
 export function receiveGift(giftCode: string): Promise<Result<import('./mapping').CertificateAnswer>> {
   return callFunction('receiveGift', { giftCode })
+}
+
+export type GiftState = 'waiting' | 'accepted' | 'cancelled' | 'expired'
+
+/** Makes a one-time gift code for a piece this browser registered. The private code is sent once to prove it's yours. */
+export function offerGift(code: string): Promise<Result<{ giftCode: string; expiresAt: string }>> {
+  return callFunction('offerGift', { code })
+}
+
+/** Has the gift been received yet? */
+export function giftStatus(giftCode: string): Promise<Result<{ status: GiftState }>> {
+  return callFunction('giftStatus', { giftCode })
+}
+
+/** Cancels a gift that hasn't been received; the piece stays yours. */
+export function cancelGift(giftCode: string): Promise<Result<{ status: GiftState }>> {
+  return callFunction('cancelGift', { giftCode })
 }
 
 /** Starts a conversation (no [ticketId], with a subject) or adds to one. Only the typed text is sent. */

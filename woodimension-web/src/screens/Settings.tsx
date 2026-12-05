@@ -5,6 +5,7 @@ import { ChoiceGroup, PageHeader, Toggle } from '../components/ui'
 import { ANDROID_RELEASES_URL, isAndroid, isIOS, isStandalone } from '../platform'
 import type { PersistState } from '../storage'
 import { APP_VERSION } from '../version'
+import { DIAGNOSTICS_EMAIL, ORDERS_EMAIL, SUPPORT_EMAIL } from '../data/mailboxes'
 import { APP_FONTS, COLOR_THEMES, PAGE_TRANSITIONS, PILL_STYLES, TEXT_SIZES, canVibrate, setAppearance, useAppearance, type AppFontId, type ColorThemeId, type TextSizeId } from '../appearance'
 import type { Navigate } from '../App'
 
@@ -169,6 +170,7 @@ export function Settings({ theme, setTheme, reducedMotion, setReducedMotion, per
         <div className="privacy-note">
           <strong>Privacy by design</strong>
           <p>No advertising, tracking scripts or automatic diagnostics. Designs, passport entries and preferences stay in this browser. Syncing will need a secure Woodimension service and account later.</p>
+          <p>Woodimension’s mailboxes, used only when you choose to write from your own email app: {SUPPORT_EMAIL} for help, {DIAGNOSTICS_EMAIL} for diagnostics you decide to share, and {ORDERS_EMAIL} for order requests.</p>
           <button className="button tonal" onClick={prepareDiagnostics}>Prepare diagnostics</button>
           {diagnostics && (
             <div role="status">

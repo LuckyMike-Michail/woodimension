@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { AppData, Navigate } from '../App'
 import { Icon } from '../components/Icons'
 import { ProductPreview } from '../components/ProductPreview'
+import { GiveGift } from '../components/GiveGift'
 import { Empty } from '../components/ui'
 import { careFor, DIMENSIONS_LABEL } from '../data/catalogue'
 import { editionFor } from '../data/collection'
@@ -29,6 +30,16 @@ export function Piece({ id, data, navigate }: { id?: string; data: AppData; navi
   const piece = data.passports.find((p) => p.localId === id)
   const [showCode, setShowCode] = useState(false)
   const [saved, setSaved] = useState('')
+  const [given, setGiven] = useState('')
+  if (given) {
+    return (
+      <div className="page">
+        <Empty title="Given to its new owner" copy={`${given} is now in their collection, with its passport. It has left yours, and your old registration code no longer works.`}>
+          <button className="button primary" onClick={() => navigate('collection/passports')}>Done</button>
+        </Empty>
+      </div>
+    )
+  }
   if (!piece) {
     return (
       <div className="page">
@@ -73,6 +84,7 @@ export function Piece({ id, data, navigate }: { id?: string; data: AppData; navi
             <button className="button tonal" onClick={() => data.toggleFavourite(piece.code)} aria-pressed={piece.favourite}>{piece.favourite ? '♥ Favourite' : '♡ Mark as favourite'}</button>
           </div>
           {saved && <div className="toast" role="status">✓ {saved}</div>}
+          {piece.status === VERIFIED && <GiveGift piece={piece} onGiven={() => { setGiven(piece.product); data.deletePassport(piece.code) }} />}
           <details className="card care-card">
             <summary><h2>Care, repair and end of life</h2></summary>
             <ul>{careFor(piece.categoryId).map((c) => <li key={c}>{c}</li>)}</ul>

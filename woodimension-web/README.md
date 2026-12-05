@@ -62,6 +62,14 @@ No advertising, analytics, tracking scripts or automatic diagnostics. "Prepare d
 
 Automated checks run in Chrome. Real-device checks on iPhone/iPad Safari, Huawei Browser, Samsung Internet and Android Chrome still need to be done and recorded before claiming compatibility.
 
+## Changes in 0.3.0
+
+- Design previews are drawn from the Android app's own geometry (`src/designkit`, generated from `:designkit` with `scripts/shrink-design-data.mjs`) and the fixed engraving fonts in `public/fonts/engraving`, so they match Studio's laser files. `npm run check:design` compares 180 samples with the app (0 differences expected).
+- Every Appearance option from the app (`src/appearance.ts`): colour themes built from main/accent seeds, Pure black, high contrast, highlight strength, button borders and thickness, app font (Google Sans Flex self-hosted in `public/fonts`, loaded only when picked), bold text, text size, cm/inches, tab names, navigation bar styles, page transitions, animation strength and haptics. Settings › Animations demonstrates them.
+- Give a piece as a gift from its passport (`offerGift`, `giftStatus`, `cancelGift`), for pieces Woodimension verified.
+- Help & support › Email us, and the three mailboxes in the privacy note (`src/data/mailboxes.ts`).
+- `check:catalogue` also reads `designkit/.../DesignCatalog.kt`.
+
 ## Changes in 0.2.21
 
 - Collects no data from visitors: no analytics, tracking or automatic reports. Only what you start yourself (a request, a vote, a message) reaches Woodimension, and nothing else is attached.

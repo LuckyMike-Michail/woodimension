@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Navigate } from '../App'
 import { PageHeader, radioGroupKeys } from '../components/ui'
+import { SUPPORT_EMAIL } from '../data/mailboxes'
 import { deleteSupport, ONLINE, sendSupport, supportMessages, supportTickets } from '../cloud/client'
 import { checkSupport, SUPPORT_KINDS, SUPPORT_SUBJECT_MAX, SUPPORT_TEXT_MAX, type SupportMessageView, type SupportTicketView } from '../cloud/mapping'
 
@@ -64,6 +65,12 @@ export function Support({ navigate, startFeature = false }: { navigate: Navigate
       <article className="card">
         <h2>Writing to us is optional</h2>
         <p>Woodimension receives only what you type and press Send on, plus the time and a random guest identity. Nothing else is attached: no device details, logs, location or contacts. Please don’t put personal details like addresses or phone numbers in a message. You can delete a conversation at any time, and closed conversations are deleted after 90 days. Opening this page sends nothing.</p>
+      </article>
+      <article className="card email-card">
+        <h2>Email us</h2>
+        <p>Prefer email? Write from your own email app. Nothing is filled in about you or your device.</p>
+        <a className="button tonal" href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Woodimension help')}`}>Email us</a>
+        <small className="muted-note">{SUPPORT_EMAIL}</small>
       </article>
 
       {!ONLINE ? <p className="demo-note">This version of the site isn’t connected to Woodimension, so nothing can be sent from here.</p> : (
