@@ -31,7 +31,7 @@ export function Home({ navigate }: { navigate: Navigate }) {
             <button className="button tonal" onClick={() => navigate('catalogue')}>Browse the catalogue</button>
           </div>
         </div>
-        <div className="hero-art"><ProductPreview design={{ category: 'keychain', shape: 'tag', text: 'woodimension', font: 'classic', pattern: 'leaves' }} large /></div>
+        <div className="hero-art"><ProductPreview design={{ category: 'keychain', shape: 'tag', text: 'Your ideas', font: 'classic', pattern: 'leaves' }} large /></div>
       </div>
 
       {notices.map((n) => (

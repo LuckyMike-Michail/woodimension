@@ -118,6 +118,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("1.0.0", Changes100),
         Release("0.14.1", Changes0141),
         Release("0.14.0", Changes0140),
         Release("0.13.2", Changes0132),
@@ -153,6 +154,25 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes100 = listOf(
+    ChangeSection(
+        "Woodimension 1.0",
+        listOf(
+            Change(Icons.Rounded.Verified, IconTone.Green, "No longer a beta",
+                "Thank you for trying Woodimension while it was being built. Designing, requesting and following orders, registering and gifting pieces, the watch app and the website now all work together, so this is version 1.0. Updates carry on as before."),
+            Change(Icons.Rounded.Verified, IconTone.Teal, "Still collects no data from you",
+                "No account, no ads, no analytics, no tracking. Only what you choose to send reaches Woodimension."),
+        ),
+    ),
+    ChangeSection(
+        "Fixed",
+        listOf(
+            Change(Icons.Rounded.Verified, IconTone.Blue, "No more out-of-date notice on Home",
+                "Home could still say that online registration and ordering weren't connected yet. They are, so the notice is gone (the demo app still explains that it uses sample data)."),
+        ),
+    ),
+)
 
 private val Changes0141 = listOf(
     ChangeSection(

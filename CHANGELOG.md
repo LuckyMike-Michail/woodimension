@@ -3,6 +3,25 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 1.0.0
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Woodimension 1.0: no longer a beta. Design, request and follow orders, register and gift pieces, the watch app and the website all work together.
+• Still collects no data from you.
+• Fixed: Home no longer says online features aren't connected yet.
+```
+
+### Changed
+
+- **Version 1.0.0:** the end of the beta. Updates carry on as before.
+- README rewritten with new screenshots of the phone app, the watch app and the website on a phone.
+
+### Fixed
+
+- The release app's Home could show an old "Offline-first beta… online registration, ordering and order updates aren't connected yet" notice. It now appears only in the demo app, with its own wording.
+
 ## 0.14.1
 
 With Woodimension for Wear OS 0.3.1.

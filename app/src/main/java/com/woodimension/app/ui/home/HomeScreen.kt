@@ -218,16 +218,12 @@ fun HomeScreen(
                 }
             }
 
-            // Which parts work offline and which wait for Woodimension's online service. Below
-            // Studio and the catalogue, and dismissible (remembered across restarts).
-            if (!state.serviceNoticeDismissed) {
+            // The demo app says that everything in it is sample data. Below Studio and the catalogue, and
+            // dismissible (remembered across restarts). The release app is fully connected, so it has no notice.
+            if (isDemoBuild && !state.serviceNoticeDismissed) {
                 item(key = "serviceStatus") {
                     ServiceNotice(
-                        text = if (isDemoBuild) {
-                            "Demo build: registration uses sample codes, and orders and polls use sample services on this phone. Nothing is sent to Woodimension."
-                        } else {
-                            "Offline-first beta: your designs, collection and settings stay on this phone. Online registration, ordering and order updates aren't connected yet."
-                        },
+                        text = "Demo build: registration uses sample codes, and orders and polls use sample services on this phone. Nothing is sent to Woodimension.",
                         onDismiss = {
                             haptics.click()
                             viewModel.dismissServiceNotice()
