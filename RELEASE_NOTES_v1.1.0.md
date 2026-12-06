@@ -1,6 +1,10 @@
-# Woodimension 1.1.0 and Woodimension for Wear OS 0.4.0
+# Woodimension 1.1.0 and Woodimension for Wear OS 0.4.1
 
 > **Woodimension still collects no data from you.** Everything your watch shows comes straight from your phone.
+
+## Woodimension for Wear OS 0.4.1 (update)
+
+- **Fixed:** a choice on the watch's settings pages (such as Navigation › Swipe between screens) now shows straight away, instead of only after opening the page again.
 
 ## Woodimension for Wear OS 0.4.0
 
@@ -21,4 +25,4 @@
 ## Installing
 
 - **Phone:** `Woodimension-1.1.0.apk` (or `-demo`), opened over the installed app, or Profile › Check for updates. Your data is kept.
-- **Watch:** `Woodimension-Watch-0.4.0.apk` (or `-demo`), installed with wireless debugging (see the README). It installs over 0.3.x and stays paired.
+- **Watch:** `Woodimension-Watch-0.4.1.apk` (or `-demo`), installed with wireless debugging (see the README). It installs over 0.3.x or 0.4.0 and stays paired.

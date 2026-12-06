@@ -3,6 +3,14 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## Woodimension for Wear OS 0.4.1
+
+Attached to the 1.1.0 release (the phone app is unchanged).
+
+### Fixed
+
+- A choice made on one of the watch's settings pages (for example Navigation › Swipe between screens) wasn't highlighted until the page was opened again, and the tabs didn't switch to swiping until then. Settings pages now update straight away.
+
 ## 1.1.0
 
 With Woodimension for Wear OS 0.4.0.
