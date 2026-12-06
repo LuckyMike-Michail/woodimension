@@ -18,7 +18,9 @@ class WatchSyncTest {
         news = listOf(WatchNews("Spruce is coming", "Woods", "A new wood, soon.")),
         updates = listOf("Woodimension 0.9.0 is out."),
         demo = true,
-        appearance = WatchAppearance("Custom", 0xFFB5651D.toInt(), 0xFF3D6B35.toInt(), 1.15f, bold = true, highContrast = false, reduceMotion = true, haptics = false),
+        appearance = WatchAppearance("Custom", 0xFFB5651D.toInt(), 0xFF3D6B35.toInt(), 1.15f, bold = true, highContrast = false, reduceMotion = true, haptics = false,
+            animationStrength = 8, motionStyle = "Liquid", pageTransition = "CardSwipe", font = "Serif", borders = true, borderLevel = 3,
+            highlight = 4, performance = "Performance"),
     )
 
     @Test
@@ -98,5 +100,16 @@ class WatchSyncTest {
     fun olderPhonesSendNoAppearance() {
         val back = WatchSnapshotCodec.decode(WatchSnapshotCodec.encode(snapshot.copy(appearance = null)))!!
         assertNull(back.appearance)
+    }
+
+    @Test
+    fun anAppearanceFromAnOlderPhoneGetsTheDefaults() {
+        val json = """{"v":1,"sentAt":1,"orders":[],"pieces":[],"news":[],"updates":[],"appearance":{"theme":"Forest","textScale":1.0}}"""
+        val a = WatchSnapshotCodec.decode(json.toByteArray())!!.appearance!!
+        assertEquals("Slide", a.pageTransition)
+        assertEquals("Rounded", a.font)
+        assertEquals(false, a.borders)
+        assertEquals(2, a.highlight)
+        assertEquals("Default", a.performance)
     }
 }

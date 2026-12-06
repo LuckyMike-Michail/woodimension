@@ -22,8 +22,8 @@ data class WatchMotion(
     companion object {
         val Default = WatchMotion()
 
-        /** [strength] 0..11 (5 = the usual feel); [style] the phone's navigation bar style name. */
-        fun of(strength: Int, style: String): WatchMotion {
+        /** [strength] 0..11 (5 = the usual feel); [style] the ring style's name; [performance] calms things down. */
+        fun of(strength: Int, style: String, performance: WatchPerformance = WatchPerformance.Default): WatchMotion {
             // Half the phone's own strength effect: softer below 5 (more damping, a little slower), livelier above.
             val s = strength.coerceIn(0, 11)
             val fromStrength = if (s <= 5) (5 - s) / 5f * 0.25f else -(s - 5) / 6f * 0.12f
@@ -35,7 +35,9 @@ data class WatchMotion(
                 "Bouncy", "Hop" -> -0.03f to 1f
                 else -> 0f to 1f // Jelly: the watch's own feel
             }
-            return WatchMotion((fromStrength + styleDamping).coerceIn(-0.15f, 0.45f), speedFromStrength * styleSpeed)
+            // Performance: quicker and settled (less work per change, easier on the battery).
+            val (perfDamping, perfSpeed) = if (performance == WatchPerformance.Performance) 0.3f to 1.35f else 0f to 1f
+            return WatchMotion((fromStrength + styleDamping + perfDamping).coerceIn(-0.15f, 0.6f), speedFromStrength * styleSpeed * perfSpeed)
         }
     }
 }

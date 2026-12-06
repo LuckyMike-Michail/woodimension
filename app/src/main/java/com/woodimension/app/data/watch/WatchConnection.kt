@@ -40,6 +40,8 @@ object WatchSnapshotBuilder {
             customMain = p.customMainColor, customAccent = p.customAccentColor, textScale = p.textScale.factor,
             bold = p.boldText, highContrast = p.highContrast, reduceMotion = p.reducedMotion, haptics = p.hapticsEnabled,
             animationStrength = p.animationStrength, motionStyle = p.pillAnimation.name,
+            pageTransition = p.pageTransition.name, font = p.appFont.name, borders = p.buttonBorders, borderLevel = p.buttonBorderLevel,
+            highlight = p.highlightLevel, performance = p.performanceMode.name,
         )
 
     fun build(

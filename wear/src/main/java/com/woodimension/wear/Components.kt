@@ -118,6 +118,7 @@ fun TransformingLazyColumnItemScope.WatchButton(
 ) {
     Button(
         onClick = onClick,
+        border = LocalWatchBorder.current,
         modifier = modifier.fillMaxWidth().transformedHeight(this, spec),
         transformation = SurfaceTransformation(spec),
         colors = colors,

@@ -149,8 +149,19 @@ data class WatchAppearance(
      * its own springs by it, gentler than the phone's.
      */
     val animationStrength: Int = 5,
-    /** The phone's navigation bar style (Calm, Bouncy, Jelly, Liquid, Hop, Magnet): the watch's ring follows its mood. */
+    /** The phone's navigation bar style (Calm, Bouncy, Jelly, Liquid, Hop, Magnet): the watch's ring moves the same way. */
     val motionStyle: String = "Jelly",
+    /** The phone's page transition (Slide, Fade, Zoom, CardSwipe, DepthStack, Expand, Living), for the watch's tab changes. */
+    val pageTransition: String = "Slide",
+    /** The phone's app font (Rounded, Flex, System, Serif). */
+    val font: String = "Rounded",
+    /** Outlines around buttons and cards, and their thickness step (0..4). */
+    val borders: Boolean = false,
+    val borderLevel: Int = 1,
+    /** How strongly cards are tinted with the theme's colour, 0 (subtle) to 4 (strong). */
+    val highlight: Int = 2,
+    /** HighQuality, Default (Balanced) or Performance. */
+    val performance: String = "Default",
 )
 
 /** Everything the watch shows, as the phone saw it at [sentAt]. */
@@ -212,7 +223,9 @@ object WatchSnapshotCodec {
             put("appearance", JSONObject().put("theme", a.theme).put("customMain", a.customMain).put("customAccent", a.customAccent)
                 .put("textScale", a.textScale.toDouble()).put("bold", a.bold).put("highContrast", a.highContrast)
                 .put("reduceMotion", a.reduceMotion).put("haptics", a.haptics)
-                .put("animationStrength", a.animationStrength).put("motionStyle", a.motionStyle))
+                .put("animationStrength", a.animationStrength).put("motionStyle", a.motionStyle)
+                .put("pageTransition", a.pageTransition).put("font", a.font).put("borders", a.borders).put("borderLevel", a.borderLevel)
+                .put("highlight", a.highlight).put("performance", a.performance))
         }
     }.toString().toByteArray(Charsets.UTF_8)
 
@@ -256,6 +269,9 @@ object WatchSnapshotCodec {
                     textScale = a.optDouble("textScale", 1.0).toFloat().coerceIn(0.8f, 1.5f), bold = a.optBoolean("bold"),
                     highContrast = a.optBoolean("highContrast"), reduceMotion = a.optBoolean("reduceMotion"), haptics = a.optBoolean("haptics", true),
                     animationStrength = a.optInt("animationStrength", 5).coerceIn(0, 11), motionStyle = a.optString("motionStyle", "Jelly"),
+                    pageTransition = a.optString("pageTransition", "Slide"), font = a.optString("font", "Rounded"),
+                    borders = a.optBoolean("borders"), borderLevel = a.optInt("borderLevel", 1).coerceIn(0, 4),
+                    highlight = a.optInt("highlight", 2).coerceIn(0, 4), performance = a.optString("performance", "Default"),
                 )
             },
         )

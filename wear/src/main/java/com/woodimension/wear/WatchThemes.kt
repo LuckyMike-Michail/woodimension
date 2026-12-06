@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.LocalReduceMotion
 import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.MaterialTheme
@@ -43,8 +44,12 @@ object WatchPalettes {
         }
     }
 
-    /** A dark Wear OS colour scheme from [seeds]; [highContrast] makes text and outlines stronger. */
-    fun scheme(seeds: ThemeSeeds, highContrast: Boolean): ColorScheme {
+    /**
+     * A dark Wear OS colour scheme from [seeds]; [highContrast] makes text and outlines stronger, and [highlight]
+     * (0..4, 2 = the usual) is how strongly cards are tinted with the theme's colour.
+     */
+    fun scheme(seeds: ThemeSeeds, highContrast: Boolean, highlight: Int = 2): ColorScheme {
+        val tint = (2 - highlight.coerceIn(0, 4)) * 0.022f
         val black = Color.Black
         fun container(c: Color) = lerp(c, black, if (highContrast) 0.78f else 0.70f)
         fun dim(c: Color) = lerp(c, black, 0.18f)
@@ -57,9 +62,9 @@ object WatchPalettes {
             onSecondary = lerp(seeds.secondary, black, 0.85f), onSecondaryContainer = lerp(seeds.secondary, Color.White, 0.55f),
             tertiary = seeds.tertiary, tertiaryDim = dim(seeds.tertiary), tertiaryContainer = container(seeds.tertiary),
             onTertiary = lerp(seeds.tertiary, black, 0.85f), onTertiaryContainer = lerp(seeds.tertiary, Color.White, 0.55f),
-            surfaceContainerLow = lerp(surfaceTint, black, if (highContrast) 0.95f else 0.92f),
-            surfaceContainer = lerp(surfaceTint, black, if (highContrast) 0.91f else 0.87f),
-            surfaceContainerHigh = lerp(surfaceTint, black, if (highContrast) 0.86f else 0.81f),
+            surfaceContainerLow = lerp(surfaceTint, black, ((if (highContrast) 0.95f else 0.92f) + tint).coerceIn(0.8f, 0.98f)),
+            surfaceContainer = lerp(surfaceTint, black, ((if (highContrast) 0.91f else 0.87f) + tint).coerceIn(0.74f, 0.96f)),
+            surfaceContainerHigh = lerp(surfaceTint, black, ((if (highContrast) 0.86f else 0.81f) + tint).coerceIn(0.68f, 0.93f)),
             onSurface = if (highContrast) Color.White else text,
             onSurfaceVariant = if (highContrast) Color.White else lerp(text, surfaceTint, 0.25f).copy(alpha = 0.85f).compositeOverBlack(),
             outline = if (highContrast) Color(0xFFE8E2DA) else lerp(surfaceTint, black, 0.45f),
@@ -82,6 +87,46 @@ val LocalWatchReduceMotion = staticCompositionLocalOf { false }
 /** Whether haptic clicks are on (the crown and bezel use it for their scroll ticks). */
 val LocalWatchHaptics = staticCompositionLocalOf { true }
 
+/** The outline around buttons and cards (Button borders), or null. */
+val LocalWatchBorder = staticCompositionLocalOf<androidx.compose.foundation.BorderStroke?> { null }
+
+/** Quality, Balanced or Performance. */
+val LocalWatchPerformance = staticCompositionLocalOf { WatchPerformance.Default }
+
+/** How the ring's bubble moves, and how tabs change. */
+val LocalRingStyle = staticCompositionLocalOf { RingStyle.Jelly }
+val LocalWatchTransition = staticCompositionLocalOf { WatchTransition.Slide }
+
+/** Button border thickness for each step, as on the phone. */
+val BorderWidths = listOf(1f, 1.5f, 2f, 3f, 4f)
+
+/** The bundled, trimmed Google Sans Flex (weight 300–900 and the rounded axis), at its usual weights. */
+internal fun googleSansFlex(context: Context, rounded: Boolean): androidx.compose.ui.text.font.FontFamily =
+    androidx.compose.ui.text.font.FontFamily(
+        (300..900 step 100).map { w ->
+            androidx.compose.ui.text.font.Font(
+                "fonts/GoogleSansFlex.ttf", context.assets, weight = FontWeight(w),
+                variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(
+                    androidx.compose.ui.text.font.FontVariation.weight(w),
+                    androidx.compose.ui.text.font.FontVariation.Setting("ROND", if (rounded) 100f else 0f),
+                ),
+            )
+        },
+    )
+
+private fun Typography.withFamily(family: androidx.compose.ui.text.font.FontFamily): Typography {
+    fun TextStyle.f() = copy(fontFamily = family)
+    return copy(
+        displayLarge = displayLarge.f(), displayMedium = displayMedium.f(), displaySmall = displaySmall.f(),
+        titleLarge = titleLarge.f(), titleMedium = titleMedium.f(), titleSmall = titleSmall.f(),
+        labelLarge = labelLarge.f(), labelMedium = labelMedium.f(), labelSmall = labelSmall.f(),
+        bodyLarge = bodyLarge.f(), bodyMedium = bodyMedium.f(), bodySmall = bodySmall.f(), bodyExtraSmall = bodyExtraSmall.f(),
+        numeralExtraLarge = numeralExtraLarge.f(), numeralLarge = numeralLarge.f(), numeralMedium = numeralMedium.f(),
+        numeralSmall = numeralSmall.f(), numeralExtraSmall = numeralExtraSmall.f(),
+        arcLarge = arcLarge.copy(fontFamily = family), arcMedium = arcMedium.copy(fontFamily = family), arcSmall = arcSmall.copy(fontFamily = family),
+    )
+}
+
 /** The whole app's look: theme colours, text size, bold text, high contrast, reduced motion and haptics. */
 @Composable
 fun WoodimensionWatchTheme(appearance: EffectiveAppearance, content: @Composable () -> Unit) {
@@ -90,10 +135,25 @@ fun WoodimensionWatchTheme(appearance: EffectiveAppearance, content: @Composable
     val reduce = appearance.reduceMotion || systemReduced
     val scheme = remember(appearance) {
         val watchFace = if (appearance.theme == WatchTheme.WatchFace) dynamicColorScheme(context) else null
-        watchFace ?: WatchPalettes.scheme(WatchPalettes.seeds(appearance.theme, appearance.customMain, appearance.customAccent), appearance.highContrast)
+        watchFace ?: WatchPalettes.scheme(WatchPalettes.seeds(appearance.theme, appearance.customMain, appearance.customAccent), appearance.highContrast, appearance.highlight)
     }
     val base = MaterialTheme.typography
-    val typography = remember(appearance.bold, base) { if (appearance.bold) base.bolder() else base }
+    val typography = remember(appearance.bold, appearance.font, base) {
+        val family = when (appearance.font) {
+            WatchFont.Rounded -> googleSansFlex(context, rounded = true)
+            WatchFont.Flex -> googleSansFlex(context, rounded = false)
+            WatchFont.Serif -> androidx.compose.ui.text.font.FontFamily.Serif
+            WatchFont.System -> null
+        }
+        val withFont = if (family != null) base.withFamily(family) else base
+        if (appearance.bold) withFont.bolder() else withFont
+    }
+    val border = if (appearance.borders) {
+        androidx.compose.foundation.BorderStroke(
+            BorderWidths[appearance.borderLevel.coerceIn(0, 4)].dp,
+            if (appearance.highContrast) scheme.onSurface else scheme.outline,
+        )
+    } else null
     val density = LocalDensity.current
     MaterialTheme(colorScheme = scheme, typography = typography) {
         CompositionLocalProvider(
@@ -101,7 +161,11 @@ fun WoodimensionWatchTheme(appearance: EffectiveAppearance, content: @Composable
             LocalReduceMotion provides reduce,
             LocalWatchReduceMotion provides reduce,
             LocalWatchHaptics provides appearance.haptics,
-            LocalWatchMotion provides if (appearance.fromPhone) WatchMotion.of(appearance.animationStrength, appearance.motionStyle) else WatchMotion.Default,
+            LocalWatchMotion provides WatchMotion.of(appearance.animationStrength, appearance.ringStyle.name, appearance.performance),
+            LocalWatchBorder provides border,
+            LocalWatchPerformance provides appearance.performance,
+            LocalRingStyle provides appearance.ringStyle,
+            LocalWatchTransition provides appearance.transition,
             *(if (appearance.haptics) emptyArray() else arrayOf(LocalHapticFeedback provides NoHaptics)),
         ) { content() }
     }

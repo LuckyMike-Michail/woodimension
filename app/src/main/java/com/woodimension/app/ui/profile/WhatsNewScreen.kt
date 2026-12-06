@@ -118,6 +118,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("1.0.1", Changes101),
         Release("1.0.0", Changes100),
         Release("0.14.1", Changes0141),
         Release("0.14.0", Changes0140),
@@ -154,6 +155,20 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes101 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.Watch, IconTone.Teal, "Woodimension for Wear OS 0.4.0",
+                "Your watch gets the phone's animations: the ring's bubble moves in your navigation bar style (Calm, Bouncy, Jelly, Liquid, Hop or Magnet, which you can drag), and tabs change with your page transition. An Animations screen on the watch shows them all."),
+            Change(Icons.Rounded.Watch, IconTone.Peach, "More of Appearance on your watch",
+                "Font, button borders, highlight strength, animation strength and performance, all following your phone with Match my phone, or chosen on the watch."),
+            Change(Icons.Rounded.Watch, IconTone.Blue, "Where am I?",
+                "For a moment after you open a screen, its name shows at the top of the watch in the clock's place, then melts back into the clock. You can turn it off in the watch's Settings."),
+        ),
+    ),
+)
 
 private val Changes100 = listOf(
     ChangeSection(

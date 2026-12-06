@@ -29,6 +29,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FontDownload
+import androidx.compose.material.icons.rounded.BorderStyle
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Title
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Explore
@@ -189,7 +193,7 @@ fun HomeScreen(state: WatchState, onOpen: (String) -> Unit, onRing: (RingDestina
             }
             snapshot.updates.forEach { note ->
                 item {
-                    Card(onClick = { onRing(RingDestination.News) }, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec),
+                    Card(border = LocalWatchBorder.current, onClick = { onRing(RingDestination.News) }, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
                         Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
                     }
@@ -241,7 +245,7 @@ private fun androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScop
         Modifier.fillMaxWidth().transformedHeight(this, spec).graphicsLayer { scaleX = pop.value; scaleY = pop.value },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Card(
+        Card(border = LocalWatchBorder.current, 
             onClick = onShowCode,
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
@@ -282,7 +286,7 @@ private fun androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScop
     val reduce = LocalWatchReduceMotion.current
     val progress = remember { Animatable(if (reduce) order.step / order.steps.coerceAtLeast(1).toFloat() else 0f) }
     LaunchedEffect(order.step) { progress.animateTo(order.step / order.steps.coerceAtLeast(1).toFloat(), if (reduce) tween(0) else tween(900)) }
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+    Card(border = LocalWatchBorder.current, onClick = onClick, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(progress = { progress.value }, strokeWidth = 4.dp, modifier = Modifier.fillMaxSize())
@@ -339,7 +343,7 @@ fun OrderScreen(order: WatchOrder, onShowCode: () -> Unit) {
                 modifier = Modifier.graphicsLayer { scaleX = pulse; scaleY = pulse }) { onShowCode() }
         }
         if (order.message.isNotBlank()) item {
-            Card(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+            Card(border = LocalWatchBorder.current, onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
                 Text("From Woodimension", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                 Text(order.message, style = MaterialTheme.typography.bodySmall)
             }
@@ -348,7 +352,7 @@ fun OrderScreen(order: WatchOrder, onShowCode: () -> Unit) {
             item { Text("History", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.transformedHeight(this, spec)) }
             order.timeline.asReversed().forEach { event ->
                 item {
-                    Card(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+                    Card(border = LocalWatchBorder.current, onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
                         Text(event.label, style = MaterialTheme.typography.bodySmall)
                         Text(historyDate(event.at), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (event.message.isNotBlank()) Text(event.message, style = MaterialTheme.typography.labelSmall)
@@ -493,7 +497,7 @@ fun NewsScreen(snapshot: WatchSnapshot?, onRing: (RingDestination) -> Unit) {
         item { Header(spec, "News") }
         snapshot?.updates?.forEach { note ->
             item {
-                Card(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec),
+                Card(border = LocalWatchBorder.current, onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
                     Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
                 }
@@ -503,7 +507,7 @@ fun NewsScreen(snapshot: WatchSnapshot?, onRing: (RingDestination) -> Unit) {
         if (news.isEmpty() && snapshot?.updates.isNullOrEmpty()) item { Paragraph(spec, "Nothing new from Woodimension.") }
         news.forEachIndexed { i, n ->
             item {
-                Card(onClick = { open = if (open == i) null else i }, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+                Card(border = LocalWatchBorder.current, onClick = { open = if (open == i) null else i }, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
                     Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         if (n.tag.isNotBlank()) TagChip(n.tag)
                         Text(n.title, style = MaterialTheme.typography.titleSmall)
@@ -537,7 +541,9 @@ fun SettingsScreen(
         if (appearance.fromPhone) {
             item {
                 Paragraph(spec, "Following your phone: ${appearance.theme.label}, ${WatchTextSize.closest(appearance.textSize).label.lowercase()} text" +
-                    (if (appearance.bold) ", bold" else "") + (if (appearance.reduceMotion) ", reduced motion" else "") + ". Turn off Match my phone to choose here.")
+                    (if (appearance.bold) ", bold" else "") + ", ${appearance.font.label}, ${appearance.ringStyle.label} ring, ${appearance.transition.label.lowercase()} tab changes" +
+                    (if (appearance.borders) ", button borders" else "") + (if (appearance.reduceMotion) ", reduced motion" else "") +
+                    ". Turn off Match my phone to choose here.")
             }
         } else {
             item { WatchButton(spec, "Colour theme", settings.theme.label, Icons.Rounded.Palette) { onOpen("theme") } }
@@ -546,7 +552,25 @@ fun SettingsScreen(
             item { Toggle(spec, "High contrast", settings.highContrast, Icons.Rounded.Contrast) { v -> store.update { it.copy(highContrast = v) } } }
             item { Toggle(spec, "Reduce motion", settings.reduceMotion, Icons.Rounded.Animation) { v -> store.update { it.copy(reduceMotion = v) } } }
             item { Toggle(spec, "Haptic feedback", settings.haptics, Icons.Rounded.Vibration) { v -> store.update { it.copy(haptics = v) } } }
+            item { WatchButton(spec, "Font", settings.font.label, Icons.Rounded.FontDownload) { onOpen("font") } }
+            item { WatchButton(spec, "Animations", "${settings.ringStyle.label} ring · ${settings.transition.label}", Icons.Rounded.Animation) { onOpen("animations") } }
+            item {
+                StepSlider(spec, "Animation strength", when {
+                    settings.strength == 5 -> "The usual feel"
+                    settings.strength < 5 -> "Softer: less bounce"
+                    else -> "Rougher: more bounce"
+                }, settings.strength, 0..11) { v -> store.update { it.copy(strength = v) } }
+            }
+            item { Toggle(spec, "Button borders", settings.borders, Icons.Rounded.BorderStyle) { v -> store.update { it.copy(borders = v) } } }
+            if (settings.borders) {
+                item { StepSlider(spec, "Border thickness", "Thinner to thicker", settings.borderLevel, 0..4) { v -> store.update { it.copy(borderLevel = v) } } }
+            }
+            item { StepSlider(spec, "Highlight strength", "How much cards take the theme's colour", settings.highlight, 0..4) { v -> store.update { it.copy(highlight = v) } } }
+            item { WatchButton(spec, "Performance", settings.performance.label, Icons.Rounded.Speed) { onOpen("performance") } }
         }
+        item { Header(spec, "On this watch") }
+        item { Toggle(spec, "Screen name", settings.screenName, Icons.Rounded.Title) { v -> store.update { it.copy(screenName = v) } } }
+        item { Paragraph(spec, "Shows the screen's name in the clock's place for a moment when you open it.") }
         item { Header(spec, "Help") }
         item { WatchButton(spec, "Take the tour", "What's where on your watch", Icons.Rounded.AutoAwesome) { onOpen("tour") } }
         item { WatchButton(spec, "Navigation guide", "Try the gestures", Icons.Rounded.Explore) { onOpen("guide") } }

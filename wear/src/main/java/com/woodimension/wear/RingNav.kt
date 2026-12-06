@@ -1,6 +1,14 @@
 package com.woodimension.wear
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -51,6 +59,8 @@ import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -62,6 +72,9 @@ enum class RingDestination(val route: String, val label: String, val icon: Image
     Collection("pieces", "Collection", Icons.Rounded.Inventory2),
     News("news", "News", Icons.Rounded.Newspaper),
     Settings("settings", "Settings", Icons.Rounded.Settings);
+
+    /** The name shown at the top of the watch on this screen. */
+    val screenTitle: String get() = when (this) { Orders -> "My orders"; Collection -> "My collection"; else -> label }
 
     companion object {
         fun of(route: String?): RingDestination? = entries.firstOrNull { it.route == route }
@@ -81,47 +94,77 @@ object RingGeometry {
 
 /**
  * A compact half ring floating along the bottom edge of the round screen, with one button per main screen. The
- * selected one sits in a bubble that springs along the ring. It slides away while a list scrolls, and comes back
- * once it stops.
+ * selected one sits in a bubble that moves along the ring in the chosen [RingStyle] (the phone's navigation bar
+ * styles). It slides away while a list scrolls, and comes back once it stops. With Magnet, a finger can drag the
+ * bubble along the ring and flick it into a tab.
  */
 @Composable
 fun RingNav(selected: RingDestination, visible: Boolean, onSelect: (RingDestination) -> Unit, modifier: Modifier = Modifier) {
     val reduce = LocalWatchReduceMotion.current
     val haptics = LocalHapticFeedback.current
     val colors = MaterialTheme.colorScheme
+    val motion = LocalWatchMotion.current
+    val performance = LocalWatchPerformance.current
+    val border = LocalWatchBorder.current
+    // Performance keeps the ring simple: a calm glide.
+    val style = if (performance == WatchPerformance.Performance) RingStyle.Calm else LocalRingStyle.current
     val index = selected.ordinal
-    val bubbleAngle by animateFloatAsState(
-        RingGeometry.angleOf(index),
-        if (reduce) tween(0) else watchSpring(0.62f, Spring.StiffnessMediumLow),
-        label = "ringBubble",
-    )
+    val count = RingDestination.entries.size
+    val step = RingGeometry.SWEEP / count
+    val bubble = remember { RingBubbleState(RingGeometry.angleOf(index)) }
+    val scope = rememberCoroutineScope()
+    val job = remember { arrayOfNulls<Job>(1) }
+    var pendingVelocity by remember { mutableFloatStateOf(Float.NaN) }
+    fun go(target: Float, velocity: Float = Float.NaN) {
+        job[0]?.cancel()
+        if (reduce) { bubble.angle = target; bubble.arrivals++; return }
+        job[0] = scope.launch {
+            bubble.travelTo(target, style, motion, step, velocity) { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick) }
+        }
+    }
+    LaunchedEffect(index) {
+        if (!bubble.dragging) go(RingGeometry.angleOf(index), pendingVelocity)
+        pendingVelocity = Float.NaN
+    }
     val shown by animateFloatAsState(if (visible) 1f else 0f, if (reduce) tween(0) else watchSpring(1f, Spring.StiffnessMedium), label = "ringShown")
+    val painters = RingDestination.entries.map { rememberVectorPainter(it.icon) }
     BoxWithConstraints(modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val sizePx = with(density) { minOf(maxWidth, maxHeight).toPx() }
         val band = with(density) { 40.dp.toPx() }
         val edge = with(density) { 3.dp.toPx() }
+        val iconPx = with(density) { 20.dp.toPx() }
         val centreRadius = sizePx / 2 - edge - band / 2
         val c = Offset(constraints.maxWidth / 2f, constraints.maxHeight / 2f)
         fun at(angle: Float) = Offset(c.x + centreRadius * cos(Math.toRadians(angle.toDouble())).toFloat(), c.y + centreRadius * sin(Math.toRadians(angle.toDouble())).toFloat())
         val slide = with(density) { 56.dp.toPx() } * (1f - shown)
+        val outlineWidth = border?.let { with(density) { it.width.toPx() } } ?: 1.5f
         Box(Modifier.fillMaxSize().graphicsLayer { translationY = slide; alpha = shown }) {
-            // The ring itself: a soft band with a thin edge.
+            // The ring itself: a soft band with a thin edge (thicker with Button borders).
             Canvas(Modifier.fillMaxSize()) {
                 val topLeft = Offset(c.x - centreRadius, c.y - centreRadius)
                 val arcSize = Size(centreRadius * 2, centreRadius * 2)
                 val start = 90f - RingGeometry.SWEEP / 2
-                drawArc(colors.outlineVariant, start, RingGeometry.SWEEP, false, topLeft, arcSize, style = Stroke(band + 3f, cap = StrokeCap.Round))
+                drawArc(border?.let { colors.outline } ?: colors.outlineVariant, start, RingGeometry.SWEEP, false, topLeft, arcSize, style = Stroke(band + outlineWidth * 2, cap = StrokeCap.Round))
                 drawArc(colors.surfaceContainerHigh, start, RingGeometry.SWEEP, false, topLeft, arcSize, style = Stroke(band, cap = StrokeCap.Round))
                 // The bubble behind the selected button.
-                drawCircle(colors.primary, radius = band * 0.46f, center = at(bubbleAngle))
+                drawRingBubble(bubble, style, c, centreRadius, band * 0.92f, colors.primary, painters[index], iconPx, colors.onPrimary)
             }
             val buttonSize = 36.dp
             val half = with(density) { (buttonSize / 2).toPx() }
             RingDestination.entries.forEachIndexed { i, d ->
                 val p = at(RingGeometry.angleOf(i))
                 val isSelected = i == index
-                val scale by animateFloatAsState(if (isSelected) 1.08f else 0.92f, if (reduce) tween(0) else watchSpring(0.5f), label = "ringIcon$i")
+                val pop = remember { Animatable(if (isSelected) 1.08f else 0.92f) }
+                LaunchedEffect(isSelected, bubble.arrivals) {
+                    val target = if (isSelected) 1.08f else 0.92f
+                    when {
+                        reduce -> pop.snapTo(target)
+                        // Jelly: the icon pops as it's picked.
+                        isSelected && style == RingStyle.Jelly && pop.value < 1f -> { pop.snapTo(0.68f); pop.animateTo(target, motion.spring(0.36f, 520f)) }
+                        else -> pop.animateTo(target, motion.spring(0.5f, Spring.StiffnessMedium))
+                    }
+                }
                 Box(
                     Modifier
                         .offset { IntOffset((p.x - half).roundToInt(), (p.y - half).roundToInt()) }
@@ -133,6 +176,47 @@ fun RingNav(selected: RingDestination, visible: Boolean, onSelect: (RingDestinat
                                 onSelect(d)
                             }
                         }
+                        .then(
+                            if (style == RingStyle.Magnet && !reduce) Modifier.pointerInput(visible) {
+                                if (!visible) return@pointerInput
+                                // Drag along the ring: the bubble follows the finger, then the magnet takes over.
+                                var velocity = 0f
+                                var lastAngle = 0f
+                                var lastTime = 0L
+                                val first = RingGeometry.angleOf(0)
+                                val last = RingGeometry.angleOf(count - 1)
+                                fun angleAt(pos: Offset): Float {
+                                    val x = p.x - half + pos.x - c.x
+                                    val y = p.y - half + pos.y - c.y
+                                    return Math.toDegrees(atan2(y.toDouble(), x.toDouble())).toFloat().coerceIn(last, first)
+                                }
+                                detectDragGestures(
+                                    onDragStart = { pos ->
+                                        job[0]?.cancel()
+                                        bubble.dragging = true
+                                        lastAngle = angleAt(pos)
+                                        lastTime = System.nanoTime()
+                                        velocity = 0f
+                                    },
+                                    onDragEnd = {
+                                        bubble.dragging = false
+                                        val nearest = (0 until count).minBy { abs(RingGeometry.angleOf(it) - bubble.angle) }
+                                        if (nearest == index) go(RingGeometry.angleOf(nearest), velocity)
+                                        else { pendingVelocity = velocity; onSelect(RingDestination.entries[nearest]) }
+                                    },
+                                    onDragCancel = { bubble.dragging = false; go(RingGeometry.angleOf(index)) },
+                                ) { change, _ ->
+                                    change.consume()
+                                    val a = angleAt(change.position)
+                                    val now = System.nanoTime()
+                                    val dt = ((now - lastTime) / 1e9f).coerceAtLeast(0.001f)
+                                    velocity = velocity * 0.6f + (a - lastAngle) / dt * 0.4f
+                                    lastAngle = a
+                                    lastTime = now
+                                    bubble.angle = a
+                                }
+                            } else Modifier,
+                        )
                         .semantics {
                             role = Role.Tab
                             this.selected = isSelected
@@ -143,7 +227,11 @@ fun RingNav(selected: RingDestination, visible: Boolean, onSelect: (RingDestinat
                     Icon(
                         d.icon, contentDescription = null,
                         tint = if (isSelected) colors.onPrimary else colors.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp).graphicsLayer { scaleX = scale; scaleY = scale },
+                        modifier = Modifier.size(20.dp).graphicsLayer {
+                            scaleX = pop.value; scaleY = pop.value
+                            // Hop: the ball carries the new tab's icon while it flies.
+                            alpha = if (isSelected && style == RingStyle.Hop && bubble.flying > 0f) 0f else 1f
+                        },
                     )
                 }
             }

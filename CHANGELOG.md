@@ -3,6 +3,23 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 1.0.1
+
+With Woodimension for Wear OS 0.4.0.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Watch: the ring moves in your navigation bar style (Calm, Bouncy, Jelly, Liquid, Hop, Magnet) and tabs change with your page transition
+• Watch: font, button borders, highlight and animation strength, performance
+• Watch: the screen's name shows at the top for a moment
+```
+
+### Added
+
+- **Woodimension for Wear OS 0.4.0:** the ring's bubble moves in the phone's navigation bar styles (Magnet can be dragged along the ring); tab changes use the phone's page transitions (Slide, Fade, Zoom, Card swipe, Depth stack, Expand, Living); an Animations screen with live demos; font (Google Sans Flex Rounded or standard, watch font, serif), button borders and thickness, highlight strength, animation strength and performance; a bubble with the screen's name in the clock's place for about two seconds when a screen opens (Settings › Screen name). With Match my phone, all of these follow the phone.
+- The phone sends the watch its page transition, font, borders, highlight and performance settings too (still only phone to watch).
+
 ## 1.0.0
 
 ### Short release notes (fits a 500-character store limit)

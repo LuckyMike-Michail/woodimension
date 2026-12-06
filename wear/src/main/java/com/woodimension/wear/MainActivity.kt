@@ -5,7 +5,9 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.togetherWith
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,7 +56,7 @@ fun WoodimensionWatch(openPickup: Boolean, onPickupOpened: () -> Unit) {
     val settings by settingsStore.settings.collectAsStateWithLifecycle()
     val appearance = EffectiveAppearance.of(settings, state.snapshot?.appearance)
     WoodimensionWatchTheme(appearance) {
-        AppScaffold {
+        AppScaffold(timeText = { ClockOrScreenName(enabled = settings.screenName && state.paired) }) {
             if (!state.paired) {
                 PairScreen(state)
             } else {
@@ -103,14 +105,15 @@ private fun WatchNavHost(nav: NavHostController, state: WatchState, settings: Wa
             }
         }
         composable("order/{i}") { e ->
+            ScreenName("Order")
             val i = index(e.arguments?.getString("i"))
             snapshot?.orders?.getOrNull(i)?.let { OrderScreen(it) { nav.navigate("qr/$i") } }
         }
-        composable("qr/{i}") { e -> snapshot?.orders?.getOrNull(index(e.arguments?.getString("i")))?.let { o -> o.pickupCode?.let { PickupCodeScreen(it, o.reference) } } }
-        composable("piece/{i}") { e -> snapshot?.pieces?.getOrNull(index(e.arguments?.getString("i")))?.let { PieceScreen(it) } }
-        composable("theme") { ThemeScreen(settings, settingsStore) }
-        composable("textsize") { TextSizeScreen(settings, settingsStore) }
-        composable("phone") { PhoneScreen(state) { nav.popBackStack("home", inclusive = false) } }
+        composable("qr/{i}") { e -> ScreenName("Pickup code"); snapshot?.orders?.getOrNull(index(e.arguments?.getString("i")))?.let { o -> o.pickupCode?.let { PickupCodeScreen(it, o.reference) } } }
+        composable("piece/{i}") { e -> ScreenName("Piece"); snapshot?.pieces?.getOrNull(index(e.arguments?.getString("i")))?.let { PieceScreen(it) } }
+        composable("theme") { ScreenName("Colour theme"); ThemeScreen(settings, settingsStore) }
+        composable("textsize") { ScreenName("Text size"); TextSizeScreen(settings, settingsStore) }
+        composable("phone") { ScreenName("Your phone"); PhoneScreen(state) { nav.popBackStack("home", inclusive = false) } }
         composable("tour") {
             TourScreen(
                 onDone = { guide ->
@@ -120,7 +123,10 @@ private fun WatchNavHost(nav: NavHostController, state: WatchState, settings: Wa
                 },
             )
         }
-        composable("guide") { GuideScreen(onFinished = { nav.popBackStack() }) }
+        composable("animations") { ScreenName("Animations"); AnimationsScreen(settings, settingsStore) }
+        composable("font") { ScreenName("Font"); FontScreen(settings, settingsStore) }
+        composable("performance") { ScreenName("Performance"); PerformanceScreen(settings, settingsStore) }
+        composable("guide") { ScreenName("Navigation guide"); GuideScreen(onFinished = { nav.popBackStack() }) }
     }
 }
 
@@ -137,41 +143,74 @@ private fun MainTabs(content: @Composable (RingDestination, (RingDestination) ->
     val host = remember { RingHost() }
     val reduce = LocalWatchReduceMotion.current
     val motion = LocalWatchMotion.current
-    val select: (RingDestination) -> Unit = { d -> if (d != tab) { instant = false; host.visible = true; tab = d } }
+    // Which tab we came from, for the direction pages move in.
+    var previous by remember { mutableStateOf(RingDestination.Home) }
+    val style = LocalWatchTransition.current
+    val simple = reduce || LocalWatchPerformance.current == WatchPerformance.Performance
+    val select: (RingDestination) -> Unit = { d -> if (d != tab) { instant = false; host.visible = true; previous = tab; tab = d } }
     androidx.activity.compose.BackHandler(enabled = tab != RingDestination.Home) { select(RingDestination.Home) }
     val swipe = androidx.wear.compose.foundation.rememberSwipeToDismissBoxState()
     androidx.compose.runtime.CompositionLocalProvider(LocalRingHost provides host) {
         androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
             androidx.wear.compose.foundation.BasicSwipeToDismissBox(
                 state = swipe,
-                onDismissed = { instant = true; host.visible = true; tab = RingDestination.Home },
+                onDismissed = { instant = true; host.visible = true; previous = tab; tab = RingDestination.Home },
                 userSwipeEnabled = tab != RingDestination.Home,
             ) { isBackground ->
                 if (isBackground) {
-                    content(RingDestination.Home) {}
+                    androidx.compose.runtime.CompositionLocalProvider(LocalAnnounceScreen provides false) { content(RingDestination.Home) {} }
                 } else {
+                    var z by remember { mutableStateOf(0f) }
                     androidx.compose.animation.AnimatedContent(
                         targetState = tab,
                         transitionSpec = {
-                            val direction = if (targetState.ordinal > initialState.ordinal) 1 else -1
-                            when {
-                                instant -> androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
-                                reduce -> androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)) togetherWith
-                                    androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
-                                else -> (
-                                    androidx.compose.animation.slideInHorizontally(motion.spring(0.85f, androidx.compose.animation.core.Spring.StiffnessMediumLow)) { w -> direction * w / 3 } +
-                                        androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, delayMillis = 60))
-                                    ) togetherWith (
-                                    androidx.compose.animation.slideOutHorizontally(motion.spring(0.85f, androidx.compose.animation.core.Spring.StiffnessMediumLow)) { w -> -direction * w / 4 } +
-                                        androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140))
-                                    )
-                            }.using(androidx.compose.animation.SizeTransform(clip = false))
+                            // The pages move themselves (pageLook); this only keeps the old one until they're done,
+                            // and decides which is on top.
+                            z += if (style.newPageBelow() && !instant) -1f else 1f
+                            (androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.KeepUntilTransitionsFinished)
+                                .apply { targetContentZIndex = z }
+                                .using(androidx.compose.animation.SizeTransform(clip = false))
                         },
                         label = "watchTabs",
-                    ) { shown -> content(shown, select) }
+                    ) { shown ->
+                        val e by transition.animateFloat(
+                            transitionSpec = {
+                                val entering = targetState == androidx.compose.animation.EnterExitState.Visible
+                                when {
+                                    instant -> androidx.compose.animation.core.snap()
+                                    simple -> QuickFade
+                                    else -> pageSpec(style, motion, entering)
+                                }
+                            },
+                            label = "page",
+                        ) { state ->
+                            when (state) {
+                                androidx.compose.animation.EnterExitState.PreEnter -> -1f
+                                androidx.compose.animation.EnterExitState.Visible -> 0f
+                                androidx.compose.animation.EnterExitState.PostExit -> 1f
+                            }
+                        }
+                        androidx.compose.foundation.layout.Box(
+                            androidx.compose.ui.Modifier.fillMaxSize().graphicsLayer {
+                                pageLook(if (simple) WatchTransition.Fade else style, e, directionOf(previous, tab), originOf(tab))
+                            },
+                        ) {
+                            if (shown == tab) ScreenName(shown.screenTitle)
+                            content(shown, select)
+                        }
+                    }
                 }
             }
             RingNav(tab, host.visible, select)
         }
     }
+}
+
+/** 1 when [to] is to the right of [from] on the ring. */
+private fun directionOf(from: RingDestination, to: RingDestination) = if (to.ordinal >= from.ordinal) 1 else -1
+
+/** Where a tab's button sits on the screen (for Expand), as a fraction of the screen. */
+private fun originOf(tab: RingDestination): androidx.compose.ui.graphics.TransformOrigin {
+    val a = Math.toRadians(RingGeometry.angleOf(tab.ordinal).toDouble())
+    return androidx.compose.ui.graphics.TransformOrigin(0.5f + 0.42f * kotlin.math.cos(a).toFloat(), 0.5f + 0.42f * kotlin.math.sin(a).toFloat())
 }

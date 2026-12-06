@@ -34,6 +34,54 @@ enum class WatchTextSize(val label: String, val factor: Float) {
     }
 }
 
+/** How the ring's bubble moves between tabs: the phone's navigation bar styles, on the ring. */
+enum class RingStyle(val label: String, val description: String) {
+    Calm("Calm", "Glides to the new tab with no bounce."),
+    Bouncy("Bouncy", "A small bounce as it arrives."),
+    Jelly("Jelly", "Stretches along the ring as it moves, and the icon pops."),
+    Liquid("Liquid", "Flows like a drop: the front races ahead, the back follows."),
+    Hop("Hop", "Hops over the ring to the new tab and lands with a squash."),
+    Magnet("Magnet", "Glides and snaps into place. Drag along the ring to flick it.");
+
+    companion object {
+        fun from(name: String?): RingStyle = entries.firstOrNull { it.name == name } ?: Jelly
+    }
+}
+
+/** How the content changes when you switch tabs (the phone's page transitions). */
+enum class WatchTransition(val label: String, val description: String) {
+    Slide("Slide", "Slides a little towards the new tab."),
+    Fade("Fade", "Fades from one to the next."),
+    Zoom("Zoom", "Grows in from slightly smaller."),
+    CardSwipe("Card swipe", "The old page is pulled off like a card."),
+    DepthStack("Depth stack", "Slides over while the old one sinks back."),
+    Expand("Expand", "Grows out of the tab you tapped."),
+    Living("Living", "Drops in with a bounce.");
+
+    companion object {
+        fun from(name: String?): WatchTransition = entries.firstOrNull { it.name == name } ?: Slide
+    }
+}
+
+enum class WatchFont(val label: String) {
+    Rounded("Google Sans Flex Rounded"), Flex("Google Sans Flex"), System("Watch font"), Serif("Serif");
+
+    companion object {
+        fun from(name: String?): WatchFont = entries.firstOrNull { it.name == name } ?: Rounded
+    }
+}
+
+/** Names match the phone's PerformanceMode. */
+enum class WatchPerformance(val label: String, val description: String) {
+    HighQuality("Quality", "Every effect."),
+    Default("Balanced", "Lively motion with less work."),
+    Performance("Performance", "Quick and light: simple motion, easiest on the battery.");
+
+    companion object {
+        fun from(name: String?): WatchPerformance = entries.firstOrNull { it.name == name } ?: Default
+    }
+}
+
 /** The watch's own appearance choices, and what the watch has shown the person already. */
 data class WatchSettings(
     /** Follow the phone's appearance when it sends one. */
@@ -46,6 +94,19 @@ data class WatchSettings(
     val haptics: Boolean = true,
     /** The welcome tour has been seen (it's offered once, after the first pairing). */
     val tourSeen: Boolean = false,
+    val ringStyle: RingStyle = RingStyle.Jelly,
+    val transition: WatchTransition = WatchTransition.Slide,
+    /** 0 (softer) to 11 (rougher); 5 is the usual feel. */
+    val strength: Int = 5,
+    val font: WatchFont = WatchFont.Rounded,
+    val borders: Boolean = false,
+    /** 0..4 */
+    val borderLevel: Int = 1,
+    /** 0..4 */
+    val highlight: Int = 2,
+    val performance: WatchPerformance = WatchPerformance.Default,
+    /** Watch only (not from the phone): a bubble with the screen's name shows in the clock's place for a moment. */
+    val screenName: Boolean = true,
 )
 
 /** What's actually shown: the phone's appearance (Match my phone) or the watch's own. */
@@ -59,9 +120,15 @@ data class EffectiveAppearance(
     val reduceMotion: Boolean,
     val haptics: Boolean,
     val fromPhone: Boolean,
-    /** The phone's animation strength (0 softest .. 11 roughest, 5 usual) and navigation bar style, for the watch's springs. */
+    /** Animation strength (0 softest .. 11 roughest, 5 usual), for the watch's springs. */
     val animationStrength: Int = 5,
-    val motionStyle: String = "Jelly",
+    val ringStyle: RingStyle = RingStyle.Jelly,
+    val transition: WatchTransition = WatchTransition.Slide,
+    val font: WatchFont = WatchFont.Rounded,
+    val borders: Boolean = false,
+    val borderLevel: Int = 1,
+    val highlight: Int = 2,
+    val performance: WatchPerformance = WatchPerformance.Default,
 ) {
     companion object {
         fun of(settings: WatchSettings, phone: WatchAppearance?): EffectiveAppearance =
@@ -69,12 +136,18 @@ data class EffectiveAppearance(
                 EffectiveAppearance(
                     WatchTheme.from(phone.theme), phone.customMain, phone.customAccent, phone.textScale, phone.bold,
                     phone.highContrast, phone.reduceMotion, phone.haptics, fromPhone = true,
-                    animationStrength = phone.animationStrength, motionStyle = phone.motionStyle,
+                    animationStrength = phone.animationStrength, ringStyle = RingStyle.from(phone.motionStyle),
+                    transition = WatchTransition.from(phone.pageTransition), font = WatchFont.from(phone.font),
+                    borders = phone.borders, borderLevel = phone.borderLevel, highlight = phone.highlight,
+                    performance = WatchPerformance.from(phone.performance),
                 )
             } else {
                 EffectiveAppearance(
                     settings.theme.takeIf { it != WatchTheme.Custom } ?: WatchTheme.Woodimension, 0, 0, settings.textSize.factor,
                     settings.bold, settings.highContrast, settings.reduceMotion, settings.haptics, fromPhone = false,
+                    animationStrength = settings.strength, ringStyle = settings.ringStyle, transition = settings.transition,
+                    font = settings.font, borders = settings.borders, borderLevel = settings.borderLevel, highlight = settings.highlight,
+                    performance = settings.performance,
                 )
             }
     }
@@ -93,6 +166,9 @@ class WatchSettingsStore private constructor(private val context: Context) {
             .putBoolean("match_phone", next.matchPhone).putString("theme", next.theme.name).putString("text_size", next.textSize.name)
             .putBoolean("bold", next.bold).putBoolean("high_contrast", next.highContrast).putBoolean("reduce_motion", next.reduceMotion)
             .putBoolean("haptics", next.haptics).putBoolean("tour_seen", next.tourSeen)
+            .putString("ring_style", next.ringStyle.name).putString("transition", next.transition.name).putInt("strength", next.strength)
+            .putString("font", next.font.name).putBoolean("borders", next.borders).putInt("border_level", next.borderLevel)
+            .putInt("highlight", next.highlight).putString("performance", next.performance.name).putBoolean("screen_name", next.screenName)
             .apply()
         // The tile is drawn in the app's colours too.
         refreshTile(context)
@@ -110,6 +186,15 @@ class WatchSettingsStore private constructor(private val context: Context) {
         reduceMotion = prefs.getBoolean("reduce_motion", false),
         haptics = prefs.getBoolean("haptics", true),
         tourSeen = prefs.getBoolean("tour_seen", false),
+        ringStyle = RingStyle.from(prefs.getString("ring_style", null)),
+        transition = WatchTransition.from(prefs.getString("transition", null)),
+        strength = prefs.getInt("strength", 5).coerceIn(0, 11),
+        font = WatchFont.from(prefs.getString("font", null)),
+        borders = prefs.getBoolean("borders", false),
+        borderLevel = prefs.getInt("border_level", 1).coerceIn(0, 4),
+        highlight = prefs.getInt("highlight", 2).coerceIn(0, 4),
+        performance = WatchPerformance.from(prefs.getString("performance", null)),
+        screenName = prefs.getBoolean("screen_name", true),
     )
 
     companion object {
