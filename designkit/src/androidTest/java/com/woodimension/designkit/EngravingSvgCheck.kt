@@ -32,5 +32,25 @@ class EngravingSvgCheck {
                 File(dir, "${shape.id}_${size.id}.svg").writeText(EngravingFiles.svg(art, "${shape.displayName}, ${size.label}"))
             }
         }
+        // Personalised backs: the logo on each side, with text or a picture opposite.
+        val backs = listOf(
+            Triple(com.woodimension.app.data.model.LogoSide.Left, com.woodimension.app.data.model.BackContent.Text, "Mum"),
+            Triple(com.woodimension.app.data.model.LogoSide.Top, com.woodimension.app.data.model.BackContent.Picture, "paw"),
+            Triple(com.woodimension.app.data.model.LogoSide.Right, com.woodimension.app.data.model.BackContent.Picture, "heart"),
+            Triple(com.woodimension.app.data.model.LogoSide.Bottom, com.woodimension.app.data.model.BackContent.Text, "Love you"),
+        )
+        File(dir, "backs").mkdirs()
+        DesignShape.forCategory(com.woodimension.app.data.model.ProductCategory.Keychain).forEach { shape ->
+            listOf(com.woodimension.app.data.model.KeychainSize.Small, com.woodimension.app.data.model.KeychainSize.Large).forEach { size ->
+                backs.forEach { (side, content, value) ->
+                    val design = Design(
+                        shape = shape, size = size, text = "Front", backCustom = true, backLogoSide = side, backContent = content,
+                        backText = if (content == com.woodimension.app.data.model.BackContent.Text) value else "", backPicture = value,
+                    )
+                    val art = EngravingFiles.art(design, measurer, EngravingFonts.family(EngravingFont.Rounded, assets), resolver)
+                    File(dir, "backs/${shape.id}_${size.id}_${side.id}.svg").writeText(EngravingFiles.svg(art, "back"))
+                }
+            }
+        }
     }
 }

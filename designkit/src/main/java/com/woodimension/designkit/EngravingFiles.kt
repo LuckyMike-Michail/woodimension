@@ -41,7 +41,17 @@ import kotlin.math.max
  * (the outline and the hole); [engrave] is what it engraves (text, already turned into shapes, and the pattern),
  * every part a filled shape.
  */
-class EngravingArt(val widthMm: Float, val heightMm: Float, val cut: List<Path>, val engrave: List<Path>)
+class EngravingArt(
+    val widthMm: Float,
+    val heightMm: Float,
+    val cut: List<Path>,
+    val engrave: List<Path>,
+    /**
+     * Keychains: the back (the logo badge, or a personalised back), as seen after flipping the piece over left to
+     * right. Every shape is the same both ways round, so it lines up with the cut outline after flipping.
+     */
+    val back: List<Path> = emptyList(),
+)
 
 object EngravingFiles {
     /** The layout canvas: any size works, everything scales with it. */
@@ -51,7 +61,14 @@ object EngravingFiles {
      * Builds the laser art for [design]. [fontFamily] is the engraving font as the customer app resolves it
      * (EngravingFont.toFontFamily); [resolver] turns it into the real typeface for the letter shapes.
      */
-    fun art(design: Design, measurer: TextMeasurer, fontFamily: FontFamily, resolver: FontFamily.Resolver): EngravingArt {
+    fun art(
+        design: Design,
+        measurer: TextMeasurer,
+        fontFamily: FontFamily,
+        resolver: FontFamily.Resolver,
+        /** The back's text font, when it differs from the front's. */
+        backFontFamily: FontFamily = fontFamily,
+    ): EngravingArt {
         val layout = layoutFor(design, Size(CANVAS, CANVAS))
         val bounds = layout.bounds
         val size = design.pieceSize()
@@ -92,7 +109,43 @@ object EngravingFiles {
             ?.let { engrave += mm(clipped(it)) }
 
         val cut = listOfNotNull(mm(outline), hole?.let { mm(it) })
-        return EngravingArt(size.widthMm, size.heightMm, cut, engrave.filterNot { it.isEmpty })
+        return EngravingArt(size.widthMm, size.heightMm, cut, engrave.filterNot { it.isEmpty }, backArt(design, measurer, backFontFamily, resolver))
+    }
+
+    /** The back's engraving in millimetres (as seen after flipping the piece left to right), clipped to the piece. */
+    fun backArt(design: Design, measurer: TextMeasurer, fontFamily: FontFamily, resolver: FontFamily.Resolver): List<Path> {
+        val back = com.woodimension.app.ui.studio.backLayout(design) ?: return emptyList()
+        val area = Path(back.outline).apply {
+            back.hole?.let { h -> op(Path().apply { addCircle(h.cx, h.cy, h.r, Path.Direction.CW) }, Path.Op.DIFFERENCE) }
+        }
+        val parts = mutableListOf<Path>()
+        parts += com.woodimension.app.ui.studio.logoShapes(back.logo)
+        back.divider?.let { parts += com.woodimension.app.ui.studio.dividerShape(it) }
+        back.content?.takeIf { it.width > 3f && it.height > 3f }?.let { box ->
+            when (design.backContent) {
+                com.woodimension.app.data.model.BackContent.Picture -> parts += com.woodimension.app.ui.studio.pictureShape(design.backPicture, box)
+                com.woodimension.app.data.model.BackContent.Text -> {
+                    // Always one line, as big as fits the space; the chosen text size makes it smaller, never bigger.
+                    val text = design.backText.trim()
+                    if (text.isNotEmpty()) {
+                        val typeface = resolver.resolve(fontFamily, FontWeight.SemiBold).value as? Typeface ?: Typeface.DEFAULT
+                        val paint = Paint().apply { this.typeface = typeface; textSize = 100f; isAntiAlias = true }
+                        val wide = paint.measureText(text).coerceAtLeast(1f)
+                        val size = minOf(box.height * 0.62f, 100f * box.width * 0.96f / wide) * minOf(1f, design.backTextSize.scale)
+                        // Drawn 20 times larger, then scaled down: at a few units tall Android rounds the letter
+                        // spacing to whole units and the letters run together.
+                        val up = 20f
+                        paint.textSize = size * up
+                        val fm = paint.fontMetrics
+                        val line = Path()
+                        paint.getTextPath(text, 0, text.length, box.center.x * up - paint.measureText(text) / 2f, box.center.y * up - (fm.ascent + fm.descent) / 2f, line)
+                        line.transform(Matrix().apply { setScale(1f / up, 1f / up) })
+                        parts += line
+                    }
+                }
+            }
+        }
+        return parts.map { Path(it).apply { op(area, Path.Op.INTERSECT) } }.filterNot { it.isEmpty }
     }
 
     /** The engraved text as letter shapes, laid out exactly as the preview lays it out. Null when there's no text. */
@@ -147,8 +200,10 @@ object EngravingFiles {
     /** LightBurn puts each colour on its own layer: red for cutting, black for engraving. */
     const val CUT_COLOUR = "#FF0000"
     const val ENGRAVE_COLOUR = "#000000"
+    /** The back of a keychain: blue, its own LightBurn layer. */
+    const val BACK_COLOUR = "#0000FF"
 
-    /** The art as an SVG at real size (millimetres): a red cut layer and a black, filled engrave layer. */
+    /** The art as an SVG at real size (millimetres): a red cut layer, a black engrave layer and (keychains) a blue back layer. */
     fun svg(art: EngravingArt, title: String): String = buildString {
         val w = num(art.widthMm)
         val h = num(art.heightMm)
@@ -158,6 +213,12 @@ object EngravingFiles {
         append("""  <g id="engrave" fill="$ENGRAVE_COLOUR" stroke="none" fill-rule="nonzero">""").append('\n')
         art.engrave.forEach { append("""    <path d="""").append(pathData(it)).append("\"/>\n") }
         append("  </g>\n")
+        if (art.back.isNotEmpty()) {
+            // The back, on its own layer: engrave it after flipping the piece over left to right in the same place.
+            append("""  <g id="back" fill="$BACK_COLOUR" stroke="none" fill-rule="nonzero">""").append('\n')
+            art.back.forEach { append("""    <path d="""").append(pathData(it)).append("\"/>\n") }
+            append("  </g>\n")
+        }
         append("""  <g id="cut" fill="none" stroke="$CUT_COLOUR" stroke-width="0.1">""").append('\n')
         art.cut.forEach { append("""    <path d="""").append(pathData(it)).append("\"/>\n") }
         append("  </g>\n")

@@ -88,6 +88,17 @@ data class Design(
     val textOffsetY: Float = 0f,
     /** Keychains only: Small, Medium or Large (see [KeychainSizes]). */
     val size: KeychainSize = KeychainSize.Default,
+    /**
+     * Keychains: a personalised back (+€2): the logo on [backLogoSide], a short divider, and opposite it [backText]
+     * or [backPicture]. Without it the back has just the small logo badge in its top-right corner.
+     */
+    val backCustom: Boolean = false,
+    val backLogoSide: LogoSide = LogoSide.Left,
+    val backContent: BackContent = BackContent.Text,
+    val backText: String = "",
+    val backFont: EngravingFont = EngravingFont.Rounded,
+    val backTextSize: TextSize = TextSize.Medium,
+    val backPicture: String = "heart",
     val isComplete: Boolean = false,
     val createdAt: Instant = Instant.now(),
     val updatedAt: Instant = Instant.now(),
