@@ -839,3 +839,8 @@ main { view-transition-name: page; }
 /* The tab coming in, drawn where the page would be at the top of the window. Card swipe draws it under the old page. */
 .swipe-layer { position: fixed; top: 0; bottom: 0; z-index: 6; overflow: hidden; background: var(--cream); pointer-events: none; will-change: transform, opacity; }
 .swipe-layer.under { z-index: 4; }
+
+/* ---------- Keychain backs (BackPreview.tsx) ---------- */
+.back-controls { display: grid; gap: 12px; padding-top: 8px; border-top: 1px solid var(--line); margin-top: 8px; }
+.back-controls h3 { margin: 0; }
+.back-preview { width: 100%; max-height: 220px; background: var(--surface-2); border-radius: 18px; padding: 12px; box-sizing: border-box; }

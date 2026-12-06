@@ -40,7 +40,7 @@ export function Request({ designId, data, navigate }: { designId?: string; data:
     ['Material', 'Birch wood'],
     ['Dimensions', product?.dimensions ?? DIMENSIONS_LABEL],
     design.category === 'keychain'
-      ? ['Price', `${euros(keychainPrice(design.pieceSize, design.shape))} (${PIECE_SIZES.find((s) => s.id === design.pieceSize)?.label ?? ''} ${design.shape === 'tag' ? 'tag' : 'keychain'}, paid when you collect)`]
+      ? ['Price', `${euros(keychainPrice(design.pieceSize, design.shape, design.backCustom))} (${PIECE_SIZES.find((s) => s.id === design.pieceSize)?.label ?? ''} ${design.shape === 'tag' ? 'tag' : 'keychain'}${design.backCustom ? ', personalised back' : ''}, paid when you collect)`]
       : ['Estimated price', (product ? productPriceLabel(product, category) : undefined) ? `${productPriceLabel(product!, category)} (catalogue range; Woodimension confirms the final price)` : 'Confirmed by Woodimension'],
     ...customisationRows(design),
   ]

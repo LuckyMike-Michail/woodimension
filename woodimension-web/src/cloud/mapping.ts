@@ -62,6 +62,9 @@ export function designToWire(d: Design): Record<string, unknown> {
     wood: d.wood,
     shape: d.shape,
     ...(d.category === 'keychain' ? { pieceSize: d.pieceSize } : {}),
+    ...(d.category === 'keychain' && d.backCustom
+      ? { back: { logoSide: d.backLogoSide, content: d.backContent, text: d.backText, font: d.backFont, size: d.backTextSize, picture: d.backPicture } }
+      : {}),
     pattern: d.pattern,
     engraving: { text: d.text, font: d.font, size: d.size, depth: d.depth, offsetX: 0, offsetY: 0 },
     complete: d.text.trim().length > 0,
@@ -78,6 +81,10 @@ export function designFromWireRaw(wire: unknown, id: string): Fields | null {
   const engraving = isMap(wire.engraving) ? wire.engraving : {}
   return {
     id, reference: wire.reference, name: wire.name, category: wire.product, wood: wire.wood, shape: wire.shape, pieceSize: wire.pieceSize,
+    ...(isMap(wire.back) ? {
+      backCustom: true, backLogoSide: wire.back.logoSide, backContent: wire.back.content, backText: wire.back.text,
+      backFont: wire.back.font, backTextSize: wire.back.size, backPicture: wire.back.picture,
+    } : {}),
     pattern: wire.pattern, text: engraving.text, font: engraving.font, size: engraving.size, depth: engraving.depth,
     updated: wire.updatedAt,
   }

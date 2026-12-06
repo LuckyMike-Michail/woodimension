@@ -3,6 +3,39 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 1.2.0
+
+With Woodimension for Wear OS 0.4.2 and Woodimension Studio 0.8.0.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Real keychain sizes: Small, Medium and Large, 3 mm birch
+• Real prices: from €5, paid when you collect
+• The back of your keychain: the Woodimension logo, or personalise it with text or a picture (+€2)
+• AR pieces sit flat on the table instead of floating
+```
+
+### Added
+
+- **Keychain sizes:** Small 61 × 34 mm, Medium 82.5 × 46 mm, Large 104 × 58 mm (Rounded Tag corner radius 10, 13 and 17 mm); the other shapes fit inside the same box; the punch hole is 7.74 mm, centred 10.84 mm from the edge, on every shape and size. All measurements in designkit's `KeychainSizes.kt`. New designs start on Medium; designs saved before are Small.
+- **Prices** from `designkit/src/main/resources/pricing.json` (the app, Studio and the website read it): Small €5, Medium €7, Large €10; Shield, Heart and Flower +€1; personalised back +€2.
+- **Keychain backs:** every back gets the Woodimension logo badge (1 cm, top-right where it fits). A personalised back puts the logo on a chosen side with a short divider, and text (any engraving font and size) or one of 12 built-in pictures opposite. Creative Studio's Back section shows it as you'll see it turned over.
+- Saved designs: database version 7 (sizes in 6, backs in 7), with tests; backups and requests carry both.
+
+### Fixed
+
+- AR: pieces floated above (or sank into) the table because the phone mapped a surface that wasn't there, very close to the camera. Readings closer than 20 cm, and surfaces less than 18 cm below the phone, are ignored; the hint asks to lift the phone.
+- Engraving files: rounded corners are written as single curves; the hexagon and flower fill their size exactly; text sits beside or below the hole.
+
+### Woodimension for Wear OS 0.4.2
+
+- Design previews on the watch use the real keychain sizes.
+
+### Woodimension Studio 0.8.0
+
+- Engraving files for keychains at their real size, with the back on a blue layer (flip the piece left to right, then engrave it); the job sheet shows the size and the back. All 6 shapes × 3 sizes checked: mm units, corners, hole, stroke-only cut lines, text as paths.
+
 ## Woodimension for Wear OS 0.4.1
 
 Attached to the 1.1.0 release (the phone app is unchanged).

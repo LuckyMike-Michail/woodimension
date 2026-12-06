@@ -14,6 +14,20 @@ interface Release { version: string; summary: string; sections: { title: 'Added'
 
 const RELEASES: Release[] = [
   {
+    version: '0.4.0',
+    summary: 'Real keychain sizes and prices, and the back of your keychain.',
+    sections: [
+      {
+        title: 'Added',
+        changes: [
+          { icon: 'studio', tone: 'forest', title: 'Real keychain sizes', detail: 'Keychains come in Small (6.1 × 3.4 cm), Medium (8.3 × 4.6 cm) and Large (10.4 × 5.8 cm), 3 mm birch. Choose one in Creative Studio; the preview and Woodimension’s laser files use the real measurements.' },
+          { icon: 'shop', tone: 'terra', title: 'Real prices', detail: 'Small €5, Medium €7, Large €10; Shield, Heart and Flower €1 more. Paid when you collect.' },
+          { icon: 'sparkle', tone: 'beige', title: 'The back of your keychain', detail: 'Every keychain has the Woodimension logo on its back. For €2 more, personalise it: the logo on one side, a short line, and your text or a picture opposite. See it in Creative Studio’s Back section.' },
+        ],
+      },
+    ],
+  },
+  {
     version: '0.3.0',
     summary: 'Previews drawn exactly as they’re engraved, every Appearance option from the app, and giving a piece as a gift.',
     sections: [

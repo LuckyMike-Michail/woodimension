@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { AppData, Navigate } from '../App'
 import { ProductPreview } from '../components/ProductPreview'
+import { BackControls } from '../components/BackPreview'
 import { PIECE_SIZES, euros, keychainPrice, type PieceSizeId } from '../data/pricing'
 import { ChoiceGroup, PageHeader, TextField } from '../components/ui'
 import { STUDIO_CATEGORIES, categoryById, isStudioCategory, type StudioCategory } from '../data/catalogue'
@@ -176,7 +177,7 @@ export function Studio({ params, data, navigate, storageReady }: { params: strin
           <ChoiceGroup label="Shape" variant="chips" value={design.shape} onChange={(v) => update('shape', v)} options={shapes} />
           {design.category === 'keychain' && (
             <ChoiceGroup label="Size" variant="chips" value={design.pieceSize} onChange={(v: PieceSizeId) => update('pieceSize', v)}
-              options={PIECE_SIZES.map(({ id, label }) => ({ id, label: `${label} · ${euros(keychainPrice(id, design.shape))}` }))} />
+              options={PIECE_SIZES.map(({ id, label }) => ({ id, label: `${label} · ${euros(keychainPrice(id, design.shape, design.backCustom))}` }))} />
           )}
           <TextField label="Engraving text" value={design.text} maxLength={MAX_TEXT} placeholder={`Up to ${MAX_TEXT} characters`}
             hint={`${design.text.length}/${MAX_TEXT}`} onChange={(e) => update('text', e.target.value)} />
@@ -184,6 +185,7 @@ export function Studio({ params, data, navigate, storageReady }: { params: strin
           <ChoiceGroup label="Pattern" variant="chips" value={design.pattern} onChange={(v) => update('pattern', v)} options={PATTERNS} />
           <ChoiceGroup label="Text size" value={design.size} onChange={(v) => update('size', v)} options={SIZES} />
           <ChoiceGroup label="Engraving depth" value={design.depth} onChange={(v) => update('depth', v)} options={DEPTHS} />
+          {design.category === 'keychain' && <BackControls design={design} update={update} />}
         </section>
       </div>
       <section className="studio-note">

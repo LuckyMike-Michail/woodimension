@@ -101,7 +101,8 @@ class WebDesignDataGenerator {
                                 .put("fontMm", (layout.fontPx * mm).toDouble()).put("maxWidthMm", (layout.maxTextWidth * mm).toDouble())
                                 .put("rotate", layout.rotateText),
                         )
-                        .put("patterns", patterns),
+                        .put("patterns", patterns)
+                        .put("back", backJson(base)),
                 )
             }
         }
@@ -139,6 +140,9 @@ class WebDesignDataGenerator {
             .put("note", "Made by designkit's WebDesignDataGenerator from the app's own design code. Don't edit by hand.")
             .put("textSizes", JSONObject(TextSize.entries.associate { it.id to it.scale.toDouble() }))
             .put("maxText", Design.MAX_TEXT_LENGTH)
+            // The back: the logo (the W, in a box ASPECT wide and 1 high) and the built-in pictures (24 x 24).
+            .put("logo", JSONObject().put("path", com.woodimension.app.data.model.WoodimensionLogo.PATH).put("aspect", com.woodimension.app.data.model.WoodimensionLogo.ASPECT.toDouble()))
+            .put("pictures", JSONArray(com.woodimension.app.data.model.BackPictures.all.map { JSONObject().put("id", it.id).put("label", it.label).put("d", it.pathData) }))
             .put("pieces", pieces).put("fonts", fonts).put("samples", samples)
         File(InstrumentationRegistry.getInstrumentation().context.filesDir, "designData.json").writeText(out.toString())
     }
@@ -153,4 +157,25 @@ class WebDesignDataGenerator {
         maxLines = 2,
         constraints = Constraints(maxWidth = max(1, maxWidth.toInt())),
     )
+
+    /**
+     * A keychain's back for the website, in millimetres as seen turned over: the hole, the plain badge, and for each
+     * logo side of a personalised back, the logo, the divider and the space for the text or picture. Null otherwise.
+     */
+    private fun backJson(base: Design): Any {
+        val plain = com.woodimension.app.ui.studio.backLayout(base) ?: return JSONObject.NULL
+        fun circle(c: com.woodimension.app.ui.studio.MmCircle) = JSONArray(listOf(c.cx.toDouble(), c.cy.toDouble(), c.r.toDouble()))
+        val custom = JSONObject()
+        com.woodimension.app.data.model.LogoSide.entries.forEach { side ->
+            val b = com.woodimension.app.ui.studio.backLayout(base.copy(backCustom = true, backLogoSide = side)) ?: return@forEach
+            custom.put(side.id, JSONObject()
+                .put("logo", circle(b.logo))
+                .put("divider", b.divider?.let { (a, z) -> JSONArray(listOf(a.x.toDouble(), a.y.toDouble(), z.x.toDouble(), z.y.toDouble())) } ?: JSONObject.NULL)
+                .put("content", b.content?.let { r -> JSONArray(listOf(r.left.toDouble(), r.top.toDouble(), r.right.toDouble(), r.bottom.toDouble())) } ?: JSONObject.NULL))
+        }
+        return JSONObject()
+            .put("hole", plain.hole?.let { circle(it) } ?: JSONObject.NULL)
+            .put("badge", circle(plain.logo))
+            .put("custom", custom)
+    }
 }

@@ -106,9 +106,6 @@ private fun RoomScene(piece: ArPiece) {
     var showTips by remember { mutableStateOf(false) }
     // Everything under the circle is closer than ARCore can be trusted: ask for the phone to be lifted.
     var tooClose by remember { mutableStateOf(false) }
-    // Demo builds only: what AR measures, to find why a piece sits above or below the table.
-    var measure by remember { mutableStateOf("") }
-    var lastMeasure by remember { mutableStateOf(0L) }
 
     fun place(newAnchor: Anchor, grounded: Boolean) {
         anchor?.detach()
@@ -145,11 +142,6 @@ private fun RoomScene(piece: ArPiece) {
                     }.getOrNull() ?: light
                 }
                 val placed = anchor
-                if (com.woodimension.app.data.content.isDemoBuild && now - lastMeasure > 1_000_000_000L && viewSize.width > 0) {
-                    lastMeasure = now
-                    measure = arMeasurements(session, frame, placed, onSurface, viewSize.width / 2f, viewSize.height / 2f)
-                    android.util.Log.i("WoodimensionAR", measure.lines().joinToString(" | "))
-                }
                 if (placed != null) {
                     if (placed.trackingState == TrackingState.TRACKING) {
                         val p = steadier.update(placed.pose.translation)
@@ -203,13 +195,6 @@ private fun RoomScene(piece: ArPiece) {
             }
         }
 
-        if (measure.isNotEmpty()) {
-            Text(
-                measure, color = Color.White, style = MaterialTheme.typography.labelSmall,
-                modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 64.dp, top = 12.dp)
-                    .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(8.dp)).padding(8.dp),
-            )
-        }
         Column(
             Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp),
             horizontalAlignment = Alignment.End,
@@ -416,27 +401,3 @@ private fun Message(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier.padding(32.dp), textAlign = TextAlign.Center)
 }
 
-/**
- * Demo builds only: the heights AR is working with, in centimetres. "piece" is where the piece's bottom is; "table"
- * the nearest mapped level surface under it; "aim" what the centre of the screen hits (plane or depth reading).
- */
-private fun arMeasurements(session: Session, frame: com.google.ar.core.Frame, placed: Anchor?, onSurface: Boolean, cx: Float, cy: Float): String {
-    fun cm(m: Float) = String.format(java.util.Locale.ROOT, "%+.1f", m * 100f)
-    val camY = frame.camera.pose.ty()
-    val planes = session.getAllTrackables(Plane::class.java)
-        .filter { it.trackingState == TrackingState.TRACKING && it.type == Plane.Type.HORIZONTAL_UPWARD_FACING && it.subsumedBy == null }
-    val lines = mutableListOf<String>()
-    lines += "planes: " + planes.sortedByDescending { it.centerPose.ty() }.take(3).joinToString { cm(it.centerPose.ty() - camY) } + " (below camera)"
-    frame.hitTest(cx, cy).take(3).forEach { h ->
-        val kind = when (val t = h.trackable) { is Plane -> "plane"; is com.google.ar.core.DepthPoint -> "depth"; is com.google.ar.core.Point -> "point"; else -> t.javaClass.simpleName }
-        lines += "aim $kind: ${cm(h.hitPose.ty() - camY)} at ${String.format(java.util.Locale.ROOT, "%.2f", h.distance)} m"
-    }
-    if (placed != null) {
-        val p = placed.pose
-        val under = planes.filter { it.isPoseInPolygon(Pose.makeTranslation(p.tx(), it.centerPose.ty(), p.tz())) }
-            .minByOrNull { kotlin.math.abs(it.centerPose.ty() - p.ty()) }
-        lines += "piece: ${cm(p.ty() - camY)}, " + (if (onSurface) "on a mapped surface" else "on a depth reading") +
-            (under?.let { ", ${cm(p.ty() - it.centerPose.ty())} vs the surface under it" } ?: ", no mapped surface under it")
-    }
-    return lines.joinToString(separator = System.lineSeparator())
-}

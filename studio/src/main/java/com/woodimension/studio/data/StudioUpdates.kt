@@ -120,6 +120,14 @@ data class StudioReleaseNotes(val version: String, val date: String, val summary
 
 val StudioReleaseHistory = listOf(
     StudioReleaseNotes(
+        "0.8.0", "2026-12-06", "Keychain engraving files at their real sizes, with the back on its own blue layer.",
+        listOf(
+            StudioChange("Real keychain sizes", "Small 61 × 34 mm, Medium 82.5 × 46 mm and Large 104 × 58 mm, with the right corners and the 7.74 mm hole on every shape."),
+            StudioChange("The back of the keychain", "A blue layer for the back: the logo badge, or the customer's personalised back. Flip the piece left to right, then engrave it. The job sheet describes it."),
+            StudioChange("Checked for LightBurn", "Every shape and size: real millimetres, all corners rounded, stroke-only cut lines, text as paths."),
+        ),
+    ),
+    StudioReleaseNotes(
         "0.7.2", "2026-12-05", "Engraving files use the same fixed fonts as the customer app 0.14.1 and the website.",
         listOf(
             StudioChange("Fixed engraving fonts", "The SVG and the PDF job sheet draw text with the bundled engraving fonts and the same line breaks the customer sees, instead of this phone's own fonts."),

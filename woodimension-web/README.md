@@ -62,6 +62,12 @@ No advertising, analytics, tracking scripts or automatic diagnostics. "Prepare d
 
 Automated checks run in Chrome. Real-device checks on iPhone/iPad Safari, Huawei Browser, Samsung Internet and Android Chrome still need to be done and recorded before claiming compatibility.
 
+## Changes in 0.4.0
+
+- Keychain sizes (Small, Medium, Large) and real prices from `designkit/src/main/resources/pricing.json`.
+- Keychain backs: the logo badge, or a personalised back (logo side, divider, text or one of 12 pictures), drawn from the app's own back layouts (exported into `designData.json`).
+- Requests carry `pieceSize` and `back` like the Android app.
+
 ## Changes in 0.3.0
 
 - Design previews are drawn from the Android app's own geometry (`src/designkit`, generated from `:designkit` with `scripts/shrink-design-data.mjs`) and the fixed engraving fonts in `public/fonts/engraving`, so they match Studio's laser files. `npm run check:design` compares 180 samples with the app (0 differences expected).

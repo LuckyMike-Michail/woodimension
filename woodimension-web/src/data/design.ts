@@ -1,4 +1,11 @@
 import { PIECE_SIZES, type PieceSizeId } from './pricing'
+
+export const LOGO_SIDES = [
+  { id: 'left', label: 'Left' }, { id: 'top', label: 'Top' }, { id: 'right', label: 'Right' }, { id: 'bottom', label: 'Bottom' },
+] as const
+export type LogoSideId = (typeof LOGO_SIDES)[number]['id']
+/** A plain back: just the small logo badge. */
+const PLAIN_BACK = { backCustom: false, backLogoSide: 'left', backContent: 'text', backText: '', backFont: 'rounded', backTextSize: 'm', backPicture: 'heart' } as const
 import { isStudioCategory, type StudioCategory } from './catalogue'
 
 /** Option lists mirror app/src/main/java/com/woodimension/app/data/model/Design.kt. */
@@ -61,6 +68,14 @@ export interface Design {
   size: SizeId
   /** Keychains: Small, Medium or Large (designs from before sizes are Small). */
   pieceSize: PieceSizeId
+  /** Keychains: a personalised back (+€2): the logo on one side, a divider, and text or a picture opposite. */
+  backCustom: boolean
+  backLogoSide: LogoSideId
+  backContent: 'text' | 'picture'
+  backText: string
+  backFont: FontId
+  backTextSize: SizeId
+  backPicture: string
   depth: DepthId
   /** ISO timestamp of the last save. */
   updated: string
@@ -71,7 +86,7 @@ export const defaultShape = (category: StudioCategory): ShapeId => shapesFor(cat
 
 export function newDesign(category: StudioCategory = 'keychain'): Design {
   const label = { keychain: 'keychain', bookmark: 'bookmark', coaster: 'coaster' }[category]
-  return { id: '', reference: '', name: `My ${label}`, category, wood: 'birch', shape: defaultShape(category), text: '', font: 'rounded', pattern: 'none', size: 'm', pieceSize: 'medium', depth: 'medium', updated: '' }
+  return { id: '', reference: '', name: `My ${label}`, category, wood: 'birch', shape: defaultShape(category), text: '', font: 'rounded', pattern: 'none', size: 'm', pieceSize: 'medium', depth: 'medium', updated: '', ...PLAIN_BACK }
 }
 
 function randomPart(length: number) {
@@ -113,6 +128,13 @@ export function normalizeDesign(raw: unknown): Design | null {
     pattern: pick(PATTERNS, r.pattern) ?? 'none',
     size: pick(SIZES, r.size) ?? 'm',
     pieceSize: pick(PIECE_SIZES, r.pieceSize) ?? 'small',
+    backCustom: r.backCustom === true,
+    backLogoSide: pick(LOGO_SIDES, r.backLogoSide) ?? 'left',
+    backContent: r.backContent === 'picture' ? 'picture' : 'text',
+    backText: typeof r.backText === 'string' ? r.backText.slice(0, MAX_TEXT) : '',
+    backFont: pick(FONTS, r.backFont) ?? 'rounded',
+    backTextSize: pick(SIZES, r.backTextSize) ?? 'm',
+    backPicture: typeof r.backPicture === 'string' && r.backPicture ? r.backPicture : 'heart',
     depth: pick(DEPTHS, r.depth) ?? 'medium',
     updated,
   }

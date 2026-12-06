@@ -14,6 +14,12 @@ for (const p of data.pieces) {
   p.holes = p.holes.map(shortPath)
   for (const k of ['widthMm', 'heightMm']) p[k] = round(p[k], 3)
   for (const k of ['x', 'y', 'fontMm', 'maxWidthMm']) p.text[k] = round(p.text[k], 4)
+  if (p.back) {
+    const r = (a) => a && a.map((v) => round(v, 3))
+    p.back.hole = r(p.back.hole)
+    p.back.badge = r(p.back.badge)
+    for (const side of Object.values(p.back.custom)) { side.logo = r(side.logo); side.divider = r(side.divider); side.content = r(side.content) }
+  }
   for (const pattern of Object.values(p.patterns)) {
     pattern.dots = pattern.dots.map((c) => c.map((v) => round(v, 3)))
     pattern.fills = pattern.fills.map(shortPath)

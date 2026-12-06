@@ -119,6 +119,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("1.2.0", Changes120),
         Release("1.1.0", Changes110),
         Release("1.0.0", Changes100),
         Release("0.14.1", Changes0141),
@@ -156,6 +157,27 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes120 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.Straighten, IconTone.Green, "Real keychain sizes",
+                "Keychains now come in Small (6.1 × 3.4 cm), Medium (8.3 × 4.6 cm) and Large (10.4 × 5.8 cm), 3 mm birch. Pick one in Creative Studio, next to the shape. Every shape fits its size, and the preview, AR and Woodimension's laser files all use the real measurements."),
+            Change(Icons.Rounded.Euro, IconTone.Peach, "Real prices",
+                "Keychains show their price instead of an estimate: Small €5, Medium €7, Large €10, Shield, Heart and Flower €1 more. Paid when you collect."),
+            Change(Icons.Rounded.Verified, IconTone.Teal, "The back of your keychain",
+                "Every keychain has the Woodimension logo on its back. For €2 more you can personalise the back: the logo on one side, a short line, and your text or a picture opposite. See it in Creative Studio's new Back section."),
+        ),
+    ),
+    ChangeSection(
+        "Fixed",
+        listOf(
+            Change(Icons.Rounded.ViewInAr, IconTone.Blue, "AR pieces sit on the table",
+                "In See it in your room, a piece could float above the table, or sink into it. The phone sometimes thought there was a surface right in front of it; those are now ignored, so the piece rests flat on the real table. Hold the phone at least 20 cm away."),
+        ),
+    ),
+)
 
 private val Changes110 = listOf(
     ChangeSection(

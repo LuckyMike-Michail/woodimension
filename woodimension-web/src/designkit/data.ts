@@ -22,12 +22,24 @@ export interface PieceData {
   holes: string[]
   text: { x: number; y: number; fontMm: number; maxWidthMm: number; rotate: boolean }
   patterns: Record<string, PatternParts>
+  /**
+   * Keychains: the back as seen turned over (mm). [hole] and circles are [cx, cy, r]; for each logo side of a
+   * personalised back, the logo, the divider [x1, y1, x2, y2] and the space for the text or picture [l, t, r, b].
+   */
+  back?: {
+    hole: [number, number, number] | null
+    badge: [number, number, number]
+    custom: Record<string, { logo: [number, number, number]; divider: [number, number, number, number] | null; content: [number, number, number, number] | null }>
+  } | null
 }
 export interface DesignData {
   textSizes: Record<string, number>
   maxText: number
   pieces: PieceData[]
   fonts: Record<string, { lineHeight: number; baseline: number }>
+  /** The Woodimension W (box [aspect] wide, 1 high) and the built-in back pictures (24 x 24). */
+  logo: { path: string; aspect: number }
+  pictures: { id: string; label: string; d: string }[]
 }
 
 let cached: DesignData | null = null
