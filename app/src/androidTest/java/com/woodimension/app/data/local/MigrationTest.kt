@@ -103,16 +103,36 @@ class MigrationTest {
             close()
         }
         val db = helper.runMigrationsAndValidate(dbName, 6, true, WoodimensionMigrations.MIGRATION_5_6)
-        db.query("SELECT name, text, reference, piece_size_id, back_custom, back_logo_side, back_text FROM designs").use {
+        db.query("SELECT name, text, reference, piece_size_id FROM designs").use {
             assertTrue(it.moveToFirst())
             assertEquals("Mum", it.getString(0))
             assertEquals("Mum", it.getString(1))
             assertEquals("WDD-AAAA-BBBB", it.getString(2))
             assertEquals("small", it.getString(3))
+        }
+    }
+
+    @Test
+    fun version6To7KeepsDesignsWithAPlainBack() {
+        helper.createDatabase(dbName, 6).apply {
+            execSQL(
+                "INSERT INTO designs (id, name, category_id, wood_type_id, shape_id, text, font_id, pattern_id, depth_id, " +
+                    "text_size_id, text_offset_x, text_offset_y, is_complete, created_at, updated_at, reference, piece_size_id) VALUES " +
+                    "(1, 'Mum', 'keychain', 'birch', 'heart', 'Mum', 'rounded', 'none', 'medium', 'medium', 0, 0, 1, 1000, 2000, 'WDD-AAAA-BBBB', 'large')",
+            )
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(dbName, 7, true, WoodimensionMigrations.MIGRATION_6_7)
+        db.query("SELECT name, piece_size_id, back_custom, back_logo_side, back_content, back_text, back_picture FROM designs").use {
+            assertTrue(it.moveToFirst())
+            assertEquals("Mum", it.getString(0))
+            assertEquals("large", it.getString(1))
             // A plain back: just the logo badge.
-            assertEquals(0, it.getInt(4))
-            assertEquals("left", it.getString(5))
-            assertEquals("", it.getString(6))
+            assertEquals(0, it.getInt(2))
+            assertEquals("left", it.getString(3))
+            assertEquals("text", it.getString(4))
+            assertEquals("", it.getString(5))
+            assertEquals("heart", it.getString(6))
         }
     }
 }

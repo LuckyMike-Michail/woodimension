@@ -97,7 +97,15 @@ object WoodimensionMigrations {
     val MIGRATION_5_6 = object : Migration(5, 6) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("ALTER TABLE designs ADD COLUMN piece_size_id TEXT NOT NULL DEFAULT 'small'")
-            // Keychain backs: every design starts with a plain back (just the logo badge).
+        }
+    }
+
+    /**
+     * Version 7 (app 1.2.0): keychain backs. Every design starts with a plain back (just the logo badge). Kept apart
+     * from version 6 because test builds already ran with version 6.
+     */
+    val MIGRATION_6_7 = object : Migration(6, 7) {
+        override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("ALTER TABLE designs ADD COLUMN back_custom INTEGER NOT NULL DEFAULT 0")
             db.execSQL("ALTER TABLE designs ADD COLUMN back_logo_side TEXT NOT NULL DEFAULT 'left'")
             db.execSQL("ALTER TABLE designs ADD COLUMN back_content TEXT NOT NULL DEFAULT 'text'")
@@ -114,5 +122,6 @@ object WoodimensionMigrations {
         MIGRATION_3_4,
         MIGRATION_4_5,
         MIGRATION_5_6,
+        MIGRATION_6_7,
     )
 }

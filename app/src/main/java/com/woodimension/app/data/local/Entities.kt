@@ -118,7 +118,7 @@ data class DesignEntity(
     @ColumnInfo(name = "reference") val reference: String,
     /** Keychain size, small/medium/large (added in version 6; older designs are small). */
     @ColumnInfo(name = "piece_size_id", defaultValue = "small") val pieceSizeId: String = "small",
-    /** Keychain backs (version 6): a personalised back, and what's on it. */
+    /** Keychain backs (version 7): a personalised back, and what's on it. */
     @ColumnInfo(name = "back_custom", defaultValue = "0") val backCustom: Boolean = false,
     @ColumnInfo(name = "back_logo_side", defaultValue = "left") val backLogoSide: String = "left",
     @ColumnInfo(name = "back_content", defaultValue = "text") val backContent: String = "text",

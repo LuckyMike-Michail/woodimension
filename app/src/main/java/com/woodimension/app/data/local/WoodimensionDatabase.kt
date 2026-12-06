@@ -13,7 +13,7 @@ import androidx.room.RoomDatabase
         OrderEntity::class,
         ProductionEventEntity::class,
     ],
-    version = 6,
+    version = 7,
     // Each version's schema is exported to app/schemas (see room.schemaLocation in
     // app/build.gradle.kts). Commit those files; see WoodimensionMigrations before changing this.
     exportSchema = true,
