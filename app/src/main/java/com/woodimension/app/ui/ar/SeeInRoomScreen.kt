@@ -266,16 +266,25 @@ private class Spot(private val hit: HitResult, private val session: Session) {
     }
 }
 
-/** A mapped, level surface right under [pose] (within a few centimetres of its height), and the spot on it. */
+/**
+ * A mapped, level surface right under [pose], and the spot on it. Depth readings on a table tend to come out a few
+ * centimetres too high (nearer the camera), which left the piece floating, so a surface up to [GROUND_SNAP_BELOW_M]
+ * below the reading counts, and one just above it ([GROUND_SNAP_ABOVE_M]) too. The nearest one wins, preferring the
+ * one below.
+ */
 private fun surfaceUnder(session: Session, pose: Pose): Pair<Plane, Pose>? =
     session.getAllTrackables(Plane::class.java)
         .filter { it.trackingState == TrackingState.TRACKING && it.type == Plane.Type.HORIZONTAL_UPWARD_FACING && it.subsumedBy == null }
         .map { it to Pose.makeTranslation(pose.tx(), it.centerPose.ty(), pose.tz()) }
-        .filter { (plane, onPlane) -> kotlin.math.abs(onPlane.ty() - pose.ty()) <= GROUND_SNAP_M && plane.isPoseInPolygon(onPlane) }
-        .minByOrNull { (_, onPlane) -> kotlin.math.abs(onPlane.ty() - pose.ty()) }
+        .filter { (plane, onPlane) ->
+            val dy = onPlane.ty() - pose.ty()
+            dy in -GROUND_SNAP_BELOW_M..GROUND_SNAP_ABOVE_M && plane.isPoseInPolygon(onPlane)
+        }
+        .minByOrNull { (_, onPlane) -> (onPlane.ty() - pose.ty()).let { if (it > 0f) it * 2f else -it } }
 
-/** A depth reading within this height of a mapped surface is on that surface. */
-private const val GROUND_SNAP_M = 0.05f
+/** How far below or above a depth reading a mapped surface can be and still be the surface it's on. */
+private const val GROUND_SNAP_BELOW_M = 0.12f
+private const val GROUND_SNAP_ABOVE_M = 0.03f
 
 @Composable
 private fun LightChip(level: LightLevel) {
@@ -347,7 +356,9 @@ private const val LAYER_STEP = 0.0006f
 
 internal fun sizeWords(piece: ArPiece): String {
     fun cm(mm: Float) = if (mm >= 100f) "%.0f".format(mm / 10f) else "%.1f".format(mm / 10f)
-    return "about ${cm(piece.size.widthMm)} × ${cm(piece.size.heightMm)} cm"
+    // Keychains have real sizes; the other products are still estimates.
+    val about = if (piece.design.category == com.woodimension.app.data.model.ProductCategory.Keychain) "" else "about "
+    return "$about${cm(piece.size.widthMm)} × ${cm(piece.size.heightMm)} cm"
 }
 
 @Composable
