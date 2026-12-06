@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.RotateRight
@@ -103,6 +104,11 @@ private fun RoomScene(piece: ArPiece) {
     var light by remember { mutableStateOf<LightLevel?>(null) }
     var lastLightCheck by remember { mutableStateOf(0L) }
     var showTips by remember { mutableStateOf(false) }
+    // Everything under the circle is closer than ARCore can be trusted: ask for the phone to be lifted.
+    var tooClose by remember { mutableStateOf(false) }
+    // Demo builds only: what AR measures, to find why a piece sits above or below the table.
+    var measure by remember { mutableStateOf("") }
+    var lastMeasure by remember { mutableStateOf(0L) }
 
     fun place(newAnchor: Anchor, grounded: Boolean) {
         anchor?.detach()
@@ -139,6 +145,11 @@ private fun RoomScene(piece: ArPiece) {
                     }.getOrNull() ?: light
                 }
                 val placed = anchor
+                if (com.woodimension.app.data.content.isDemoBuild && now - lastMeasure > 1_000_000_000L && viewSize.width > 0) {
+                    lastMeasure = now
+                    measure = arMeasurements(session, frame, placed, onSurface, viewSize.width / 2f, viewSize.height / 2f)
+                    android.util.Log.i("WoodimensionAR", measure.lines().joinToString(" | "))
+                }
                 if (placed != null) {
                     if (placed.trackingState == TrackingState.TRACKING) {
                         val p = steadier.update(placed.pose.translation)
@@ -149,13 +160,20 @@ private fun RoomScene(piece: ArPiece) {
                     // that surface. Plane anchors hold still and sit exactly on the wood.
                     if (!onSurface && now - lastGroundCheck > 500_000_000L) {
                         lastGroundCheck = now
-                        surfaceUnder(session, placed.pose)?.let { (plane, pose) -> place(plane.createAnchor(pose), grounded = true) }
+                        surfaceUnder(session, placed.pose, frame.camera.pose.ty())?.let { (plane, pose) -> place(plane.createAnchor(pose), grounded = true) }
                     }
                 }
                 if (anchor == null && viewSize.width > 0) {
                     val cx = viewSize.width / 2f
                     val cy = viewSize.height / 2f
-                    val hits = frame.hitTest(cx, cy)
+                    val camY = frame.camera.pose.ty()
+                    // Not too near the camera, and (for mapped surfaces) far enough below it to be the real table.
+                    val allHits = frame.hitTest(cx, cy)
+                    val hits = allHits.filter { h ->
+                        h.distance >= SpotPicker.MIN_DISTANCE_M &&
+                            ((h.trackable as? Plane)?.let { camY - h.hitPose.ty() >= SpotPicker.MIN_DROP_M } ?: true)
+                    }
+                    tooClose = hits.isEmpty() && allHits.isNotEmpty()
                     // The nearest real point a little around the circle, to measure the surface's slope.
                     fun around(x: Float, y: Float): FloatArray? = frame.hitTest(x, y)
                         .firstOrNull { it.distance >= SpotPicker.MIN_DISTANCE_M && it.toSurfaceHit().kind.let { k -> k == SurfaceKind.Depth || k == SurfaceKind.Tabletop } }
@@ -164,7 +182,7 @@ private fun RoomScene(piece: ArPiece) {
                     val corners = listOf(around(cx - d, cy), around(cx + d, cy), around(cx, cy - d), around(cx, cy + d))
                     val fitted = if (corners.all { it != null }) levelness(corners[0]!!, corners[1]!!, corners[2]!!, corners[3]!!) else null
                     when (val pick = SpotPicker.pick(hits.map { it.toSurfaceHit() }, fitted)) {
-                        is SpotPicker.Pick.At -> { aimed = Spot(hits[pick.index], session); blocked = false }
+                        is SpotPicker.Pick.At -> { aimed = Spot(hits[pick.index], session, camY); blocked = false }
                         SpotPicker.Pick.Wall -> { aimed = null; blocked = true }
                         SpotPicker.Pick.Nothing -> { aimed = null; blocked = false }
                     }
@@ -185,6 +203,13 @@ private fun RoomScene(piece: ArPiece) {
             }
         }
 
+        if (measure.isNotEmpty()) {
+            Text(
+                measure, color = Color.White, style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 64.dp, top = 12.dp)
+                    .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(8.dp)).padding(8.dp),
+            )
+        }
         Column(
             Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp),
             horizontalAlignment = Alignment.End,
@@ -208,6 +233,7 @@ private fun RoomScene(piece: ArPiece) {
                 trouble == TrackingFailureReason.INSUFFICIENT_LIGHT || light == LightLevel.TooDark ->
                     "It's too dark to see the surface. Turn on a light or open the curtains."
                 trouble == TrackingFailureReason.EXCESSIVE_MOTION -> "Move the phone more slowly."
+                anchor == null && tooClose -> "Lift the phone a little: hold it at least 20 cm from the table."
                 trouble == TrackingFailureReason.INSUFFICIENT_FEATURES -> "Point at a surface with some texture, like wood or a cloth."
                 anchor != null -> "${piece.design.name.ifBlank { "Your design" }} at real size: ${sizeWords(piece)}."
                 blocked -> "That's a wall or the side of something. Aim at the top of a table."
@@ -250,7 +276,7 @@ private fun RoomScene(piece: ArPiece) {
  * Where the circle is: the hit's position, laid flat with gravity (ARCore's world Y is straight up), so the piece
  * lies level even where the depth reading's tilt is rough.
  */
-private class Spot(private val hit: HitResult, private val session: Session) {
+private class Spot(private val hit: HitResult, private val session: Session, private val cameraY: Float) {
     private val level = Pose.makeTranslation(hit.hitPose.tx(), hit.hitPose.ty(), hit.hitPose.tz())
     val position = Position(level.tx(), level.ty(), level.tz())
     /**
@@ -261,7 +287,7 @@ private class Spot(private val hit: HitResult, private val session: Session) {
     fun anchor(): Pair<Anchor, Boolean> {
         val plane = hit.trackable as? Plane
         if (plane != null) return plane.createAnchor(level) to true
-        surfaceUnder(session, level)?.let { (p, pose) -> return p.createAnchor(pose) to true }
+        surfaceUnder(session, level, cameraY)?.let { (p, pose) -> return p.createAnchor(pose) to true }
         return session.createAnchor(level) to false
     }
 }
@@ -272,9 +298,11 @@ private class Spot(private val hit: HitResult, private val session: Session) {
  * below the reading counts, and one just above it ([GROUND_SNAP_ABOVE_M]) too. The nearest one wins, preferring the
  * one below.
  */
-private fun surfaceUnder(session: Session, pose: Pose): Pair<Plane, Pose>? =
+private fun surfaceUnder(session: Session, pose: Pose, cameraY: Float): Pair<Plane, Pose>? =
     session.getAllTrackables(Plane::class.java)
         .filter { it.trackingState == TrackingState.TRACKING && it.type == Plane.Type.HORIZONTAL_UPWARD_FACING && it.subsumedBy == null }
+        // A "surface" just under the phone is ARCore guessing at close range, not the table.
+        .filter { cameraY - it.centerPose.ty() >= SpotPicker.MIN_DROP_M }
         .map { it to Pose.makeTranslation(pose.tx(), it.centerPose.ty(), pose.tz()) }
         .filter { (plane, onPlane) ->
             val dy = onPlane.ty() - pose.ty()
@@ -386,4 +414,29 @@ private fun CameraExplainer(asked: Boolean, onAllow: () -> Unit, modifier: Modif
 @Composable
 private fun Message(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier.padding(32.dp), textAlign = TextAlign.Center)
+}
+
+/**
+ * Demo builds only: the heights AR is working with, in centimetres. "piece" is where the piece's bottom is; "table"
+ * the nearest mapped level surface under it; "aim" what the centre of the screen hits (plane or depth reading).
+ */
+private fun arMeasurements(session: Session, frame: com.google.ar.core.Frame, placed: Anchor?, onSurface: Boolean, cx: Float, cy: Float): String {
+    fun cm(m: Float) = String.format(java.util.Locale.ROOT, "%+.1f", m * 100f)
+    val camY = frame.camera.pose.ty()
+    val planes = session.getAllTrackables(Plane::class.java)
+        .filter { it.trackingState == TrackingState.TRACKING && it.type == Plane.Type.HORIZONTAL_UPWARD_FACING && it.subsumedBy == null }
+    val lines = mutableListOf<String>()
+    lines += "planes: " + planes.sortedByDescending { it.centerPose.ty() }.take(3).joinToString { cm(it.centerPose.ty() - camY) } + " (below camera)"
+    frame.hitTest(cx, cy).take(3).forEach { h ->
+        val kind = when (val t = h.trackable) { is Plane -> "plane"; is com.google.ar.core.DepthPoint -> "depth"; is com.google.ar.core.Point -> "point"; else -> t.javaClass.simpleName }
+        lines += "aim $kind: ${cm(h.hitPose.ty() - camY)} at ${String.format(java.util.Locale.ROOT, "%.2f", h.distance)} m"
+    }
+    if (placed != null) {
+        val p = placed.pose
+        val under = planes.filter { it.isPoseInPolygon(Pose.makeTranslation(p.tx(), it.centerPose.ty(), p.tz())) }
+            .minByOrNull { kotlin.math.abs(it.centerPose.ty() - p.ty()) }
+        lines += "piece: ${cm(p.ty() - camY)}, " + (if (onSurface) "on a mapped surface" else "on a depth reading") +
+            (under?.let { ", ${cm(p.ty() - it.centerPose.ty())} vs the surface under it" } ?: ", no mapped surface under it")
+    }
+    return lines.joinToString(separator = System.lineSeparator())
 }

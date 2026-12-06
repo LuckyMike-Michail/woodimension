@@ -52,8 +52,13 @@ object SpotPicker {
     const val SAME_SURFACE_M = 0.08f
     /** Readings within this height of a level surface lie on it. */
     const val SAME_HEIGHT_M = 0.04f
-    /** Closer than this, readings aren't reliable yet. */
-    const val MIN_DISTANCE_M = 0.15f
+    /**
+     * Closer than this, readings aren't reliable: very near the camera ARCore can map a surface that isn't there (seen
+     * on a real desk: a "table" 12 cm above it). People hold the phone further away than this to look at a table.
+     */
+    const val MIN_DISTANCE_M = 0.2f
+    /** A level surface less than this far below the camera isn't trusted as the table (see [MIN_DISTANCE_M]). */
+    const val MIN_DROP_M = 0.18f
     /** A single reading this level (within about 30°) is a surface on its own. */
     const val DEPTH_UP = 0.85f
     /** A slope measured across the circle at least this level (within about 35°) is a surface. */
