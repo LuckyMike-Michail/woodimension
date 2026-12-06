@@ -3,21 +3,24 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
-## 1.0.1
+## 1.1.0
 
 With Woodimension for Wear OS 0.4.0.
 
 ### Short release notes (fits a 500-character store limit)
 
 ```
-• Watch: the ring moves in your navigation bar style (Calm, Bouncy, Jelly, Liquid, Hop, Magnet) and tabs change with your page transition
-• Watch: font, button borders, highlight and animation strength, performance
-• Watch: the screen's name shows at the top for a moment
+• Swipe between tabs: the page follows your finger and only changes when you let go
+• Watch: the ring moves in your navigation bar style, tabs change with your page transition, or swipe between screens instead
+• Watch: font, borders, highlight, animation strength, performance; the screen's name shows at the top for a moment
 ```
 
 ### Added
 
 - **Woodimension for Wear OS 0.4.0:** the ring's bubble moves in the phone's navigation bar styles (Magnet can be dragged along the ring); tab changes use the phone's page transitions (Slide, Fade, Zoom, Card swipe, Depth stack, Expand, Living); an Animations screen with live demos; font (Google Sans Flex Rounded or standard, watch font, serif), button borders and thickness, highlight strength, animation strength and performance; a bubble with the screen's name in the clock's place for about two seconds when a screen opens (Settings › Screen name). With Match my phone, all of these follow the phone.
+- **Swipe between tabs** (Appearance › Navigation bar, off by default): swipe sideways on a tab's screen to move to the next tab in your page transition. The page follows the finger and only finishes when you let go (past halfway or with a flick), otherwise it springs back; the bar and title stay on your tab until then. Rows that scroll sideways and dragging text in Creative Studio keep their own swipes.
+- **Watch: Ring or Swipe between screens** (Settings › Navigation, watch only): without the ring, the main screens sit side by side with page dots, and the page transition follows the finger in the same way.
+- Watch Settings grouped into Appearance, Motion and haptics, and Navigation. Magnet can only be dragged from the bubble itself, so the touch bezel keeps scrolling.
 - The phone sends the watch its page transition, font, borders, highlight and performance settings too (still only phone to watch).
 
 ## 1.0.0

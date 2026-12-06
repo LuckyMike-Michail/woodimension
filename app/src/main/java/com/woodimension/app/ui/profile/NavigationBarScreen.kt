@@ -58,6 +58,7 @@ import androidx.compose.animation.AnimatedVisibility
 import com.woodimension.app.data.model.NavBarStyle
 import com.woodimension.app.data.model.PillAnimation
 import androidx.compose.material.icons.rounded.Animation
+import androidx.compose.material.icons.rounded.Swipe
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -146,6 +147,16 @@ fun NavigationBarScreen(
                             },
                             checked = prefs.navLabels,
                             onCheckedChange = viewModel::setNavLabels,
+                        )
+                    }
+                    tile {
+                        SettingSwitch(
+                            icon = Icons.Rounded.Swipe,
+                            tone = IconTone.Teal,
+                            title = "Swipe between tabs",
+                            subtitle = "Swipe sideways on a tab to move to the next one. The page follows your finger and only changes when you let go.",
+                            checked = prefs.swipeTabs,
+                            onCheckedChange = viewModel::setSwipeTabs,
                         )
                     }
                 }

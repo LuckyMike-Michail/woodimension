@@ -48,6 +48,7 @@ import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Swipe
 import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Favorite
@@ -118,7 +119,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
-        Release("1.0.1", Changes101),
+        Release("1.1.0", Changes110),
         Release("1.0.0", Changes100),
         Release("0.14.1", Changes0141),
         Release("0.14.0", Changes0140),
@@ -156,14 +157,18 @@ private val Releases: List<Release> by lazy {
     )
 }
 
-private val Changes101 = listOf(
+private val Changes110 = listOf(
     ChangeSection(
         "Added",
         listOf(
+            Change(Icons.Rounded.Swipe, IconTone.Green, "Swipe between tabs",
+                "Swipe sideways on a tab to move to the next one, in your page transition. The page follows your finger: halfway is half the animation, and it only changes when you let go. Turn it on in Appearance › Navigation bar."),
             Change(Icons.Rounded.Watch, IconTone.Teal, "Woodimension for Wear OS 0.4.0",
                 "Your watch gets the phone's animations: the ring's bubble moves in your navigation bar style (Calm, Bouncy, Jelly, Liquid, Hop or Magnet, which you can drag), and tabs change with your page transition. An Animations screen on the watch shows them all."),
             Change(Icons.Rounded.Watch, IconTone.Peach, "More of Appearance on your watch",
-                "Font, button borders, highlight strength, animation strength and performance, all following your phone with Match my phone, or chosen on the watch."),
+                "Font, button borders, highlight strength, animation strength and performance, all following your phone with Match my phone, or chosen on the watch. Its Settings are now grouped into Appearance, Motion and haptics, and Navigation."),
+            Change(Icons.Rounded.Watch, IconTone.Green, "Ring or swipe on your watch",
+                "Prefer swiping? Choose Swipe between screens in the watch's Settings › Navigation: the ring goes, page dots appear, and the page follows your finger until you let go."),
             Change(Icons.Rounded.Watch, IconTone.Blue, "Where am I?",
                 "For a moment after you open a screen, its name shows at the top of the watch in the clock's place, then melts back into the clock. You can turn it off in the watch's Settings."),
         ),

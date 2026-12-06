@@ -534,25 +534,64 @@ fun SettingsScreen(
                 checked = settings.matchPhone, onCheckedChange = { on -> store.update { it.copy(matchPhone = on) } },
                 modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec),
                 icon = { Icon(Icons.Rounded.PhoneAndroid, contentDescription = null) },
-                secondaryLabel = { Text(if (phoneSent) "Theme and text from your phone" else "Waiting for your phone's settings", maxLines = 2) },
+                secondaryLabel = { Text(if (phoneSent) "Look and motion from your phone" else "Waiting for your phone's settings", maxLines = 2) },
                 label = { Text("Match my phone") },
             )
         }
+        item { WatchButton(spec, "Appearance", "${appearance.theme.label} · ${appearance.font.label}", Icons.Rounded.Palette) { onOpen("appearance") } }
+        item { WatchButton(spec, "Motion and haptics", "${appearance.ringStyle.label} ring · ${appearance.transition.label}", Icons.Rounded.Animation) { onOpen("motion") } }
+        item {
+            WatchButton(spec, "Navigation", settings.navStyle.label + if (settings.screenName) " · screen names" else "", Icons.Rounded.Explore) { onOpen("navigation") }
+        }
+        item { Header(spec, "Help") }
+        item { WatchButton(spec, "Take the tour", "What's where on your watch", Icons.Rounded.AutoAwesome) { onOpen("tour") } }
+        item { WatchButton(spec, "Navigation guide", "Try the gestures", Icons.Rounded.Explore) { onOpen("guide") } }
+        item { Header(spec, "Watch and phone") }
+        item { WatchButton(spec, state.phoneName.ifBlank { "Your phone" }, rememberUpdatedText(state.receivedAt), Icons.Rounded.PhoneAndroid) { onOpen("phone") } }
+        item { Paragraph(spec, "Woodimension for Wear OS ${versionName(LocalContext.current)}") }
+    }
+}
+
+/** Settings › Appearance: colours, text, font, borders and highlight. Read-only while matching the phone. */
+@Composable
+fun AppearanceSettingsScreen(settings: WatchSettings, appearance: EffectiveAppearance, store: WatchSettingsStore, onOpen: (String) -> Unit) {
+    ListScreen { spec ->
+        item { Header(spec, "Appearance") }
         if (appearance.fromPhone) {
             item {
-                Paragraph(spec, "Following your phone: ${appearance.theme.label}, ${WatchTextSize.closest(appearance.textSize).label.lowercase()} text" +
-                    (if (appearance.bold) ", bold" else "") + ", ${appearance.font.label}, ${appearance.ringStyle.label} ring, ${appearance.transition.label.lowercase()} tab changes" +
-                    (if (appearance.borders) ", button borders" else "") + (if (appearance.reduceMotion) ", reduced motion" else "") +
-                    ". Turn off Match my phone to choose here.")
+                Paragraph(spec, "Following your phone: ${appearance.theme.label}, ${appearance.font.label}, " +
+                    "${WatchTextSize.closest(appearance.textSize).label.lowercase()} text" + (if (appearance.bold) ", bold" else "") +
+                    (if (appearance.highContrast) ", high contrast" else "") + (if (appearance.borders) ", button borders" else "") +
+                    ". Turn off Match my phone in Settings to choose here.")
             }
         } else {
             item { WatchButton(spec, "Colour theme", settings.theme.label, Icons.Rounded.Palette) { onOpen("theme") } }
+            item { WatchButton(spec, "Font", settings.font.label, Icons.Rounded.FontDownload) { onOpen("font") } }
             item { WatchButton(spec, "Text size", settings.textSize.label, Icons.Rounded.TextFields) { onOpen("textsize") } }
             item { Toggle(spec, "Bold text", settings.bold, Icons.Rounded.FormatBold) { v -> store.update { it.copy(bold = v) } } }
             item { Toggle(spec, "High contrast", settings.highContrast, Icons.Rounded.Contrast) { v -> store.update { it.copy(highContrast = v) } } }
-            item { Toggle(spec, "Reduce motion", settings.reduceMotion, Icons.Rounded.Animation) { v -> store.update { it.copy(reduceMotion = v) } } }
-            item { Toggle(spec, "Haptic feedback", settings.haptics, Icons.Rounded.Vibration) { v -> store.update { it.copy(haptics = v) } } }
-            item { WatchButton(spec, "Font", settings.font.label, Icons.Rounded.FontDownload) { onOpen("font") } }
+            item { StepSlider(spec, "Highlight strength", "How much cards take the theme's colour", settings.highlight, 0..4) { v -> store.update { it.copy(highlight = v) } } }
+            item { Toggle(spec, "Button borders", settings.borders, Icons.Rounded.BorderStyle) { v -> store.update { it.copy(borders = v) } } }
+            if (settings.borders) {
+                item { StepSlider(spec, "Border thickness", "Thinner to thicker", settings.borderLevel, 0..4) { v -> store.update { it.copy(borderLevel = v) } } }
+            }
+        }
+    }
+}
+
+/** Settings › Motion and haptics: animations, their strength, reduce motion, performance and haptics. */
+@Composable
+fun MotionSettingsScreen(settings: WatchSettings, appearance: EffectiveAppearance, store: WatchSettingsStore, onOpen: (String) -> Unit) {
+    ListScreen { spec ->
+        item { Header(spec, "Motion and haptics") }
+        if (appearance.fromPhone) {
+            item {
+                Paragraph(spec, "Following your phone: ${appearance.ringStyle.label} ring, ${appearance.transition.label.lowercase()} tab changes, " +
+                    "${appearance.performance.label.lowercase()} performance" + (if (appearance.reduceMotion) ", reduced motion" else "") +
+                    (if (!appearance.haptics) ", no haptics" else "") + ". Turn off Match my phone in Settings to choose here.")
+            }
+            item { WatchButton(spec, "See the animations", "Each one plays by itself", Icons.Rounded.Animation) { onOpen("animations") } }
+        } else {
             item { WatchButton(spec, "Animations", "${settings.ringStyle.label} ring · ${settings.transition.label}", Icons.Rounded.Animation) { onOpen("animations") } }
             item {
                 StepSlider(spec, "Animation strength", when {
@@ -561,22 +600,30 @@ fun SettingsScreen(
                     else -> "Rougher: more bounce"
                 }, settings.strength, 0..11) { v -> store.update { it.copy(strength = v) } }
             }
-            item { Toggle(spec, "Button borders", settings.borders, Icons.Rounded.BorderStyle) { v -> store.update { it.copy(borders = v) } } }
-            if (settings.borders) {
-                item { StepSlider(spec, "Border thickness", "Thinner to thicker", settings.borderLevel, 0..4) { v -> store.update { it.copy(borderLevel = v) } } }
-            }
-            item { StepSlider(spec, "Highlight strength", "How much cards take the theme's colour", settings.highlight, 0..4) { v -> store.update { it.copy(highlight = v) } } }
+            item { Toggle(spec, "Reduce motion", settings.reduceMotion, Icons.Rounded.Animation) { v -> store.update { it.copy(reduceMotion = v) } } }
             item { WatchButton(spec, "Performance", settings.performance.label, Icons.Rounded.Speed) { onOpen("performance") } }
+            item { Toggle(spec, "Haptic feedback", settings.haptics, Icons.Rounded.Vibration) { v -> store.update { it.copy(haptics = v) } } }
         }
-        item { Header(spec, "On this watch") }
+    }
+}
+
+/** Settings › Navigation (watch only): the ring or swiping, and the screen-name bubble. */
+@Composable
+fun NavigationSettingsScreen(settings: WatchSettings, store: WatchSettingsStore) {
+    ListScreen { spec ->
+        item { Header(spec, "Navigation") }
+        WatchNavStyle.entries.forEach { n ->
+            item {
+                RadioButton(
+                    selected = settings.navStyle == n, onSelect = { store.update { it.copy(navStyle = n) } },
+                    modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec),
+                    secondaryLabel = { Text(n.description, maxLines = 3) },
+                    label = { Text(n.label) },
+                )
+            }
+        }
         item { Toggle(spec, "Screen name", settings.screenName, Icons.Rounded.Title) { v -> store.update { it.copy(screenName = v) } } }
         item { Paragraph(spec, "Shows the screen's name in the clock's place for a moment when you open it.") }
-        item { Header(spec, "Help") }
-        item { WatchButton(spec, "Take the tour", "What's where on your watch", Icons.Rounded.AutoAwesome) { onOpen("tour") } }
-        item { WatchButton(spec, "Navigation guide", "Try the gestures", Icons.Rounded.Explore) { onOpen("guide") } }
-        item { Header(spec, "Watch and phone") }
-        item { WatchButton(spec, state.phoneName.ifBlank { "Your phone" }, rememberUpdatedText(state.receivedAt), Icons.Rounded.PhoneAndroid) { onOpen("phone") } }
-        item { Paragraph(spec, "Woodimension for Wear OS ${versionName(LocalContext.current)}") }
     }
 }
 

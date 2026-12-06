@@ -183,7 +183,7 @@ private fun NavScope.tabExit(performance: Boolean, rtl: Boolean, pageSlide: Spri
  * stays still (and crossfades) while the pages slide underneath it.
  */
 @Composable
-fun WoodimensionNavHost(navController: NavHostController, modifier: Modifier = Modifier, fadingBars: Boolean = false) {
+fun WoodimensionNavHost(navController: NavHostController, modifier: Modifier = Modifier, fadingBars: Boolean = false, swipeTabs: Boolean = false) {
     val titleBar = remember { TabTitleBarState() }
     // Experimental fading bar: the pages are recorded so the title bar can blur what's under it.
     val recorded = rememberGraphicsLayer()
@@ -195,10 +195,17 @@ fun WoodimensionNavHost(navController: NavHostController, modifier: Modifier = M
             LocalTabTitleBar provides titleBar,
             LocalTopBarInset provides TabTitleBarHeight,
         ) {
-            WoodimensionNavGraph(navController, Modifier.fillMaxSize().recordPages(pages))
+            val swipeStyle = when {
+                LocalReducedMotion.current -> PageTransition.Fade
+                isPerformanceMode -> PageTransition.Slide
+                else -> LocalPageTransition.current
+            }
+            com.woodimension.app.ui.motion.TabSwipeHost(navController, swipeTabs, swipeStyle) { swipe ->
+                WoodimensionNavGraph(navController, Modifier.fillMaxSize().then(swipe).recordPages(pages))
+            }
         }
         TabTitleBar(
-            currentRoute = backStackEntry?.destination?.baseRoute,
+            currentRoute = (com.woodimension.app.ui.motion.TabSwipe.held ?: backStackEntry?.destination)?.baseRoute,
             state = titleBar,
             modifier = Modifier.align(Alignment.TopCenter),
             pages = pages,
@@ -233,8 +240,10 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
     // The physics styles (Book flip, Depth stack, Expand, Living) move each screen themselves (PhysicsPage):
     // the nav host only records which way the change goes.
     val physics = !reducedMotion && transition.isPhysics
-    val enter: NavScope.() -> EnterTransition = {
+    val instant = { com.woodimension.app.ui.motion.TabSwipe.instant }
+    val enter: NavScope.() -> EnterTransition = enter@{
         PageMotionState.pop = false
+        if (instant()) return@enter EnterTransition.None
         PageMotionState.tab = isTabSwitch
         PageMotionState.tabForward = tabForward
         when {
@@ -247,7 +256,8 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
             else -> slideIntoContainer(start, slide) + deepFadeIn(0.4f)
         }
     }
-    val exit: NavScope.() -> ExitTransition = {
+    val exit: NavScope.() -> ExitTransition = exit@{
+        if (instant()) return@exit ExitTransition.None
         when {
             reducedMotion -> fadeOut(NavMotion.reducedFade)
             physics -> ExitTransition.None
@@ -258,9 +268,10 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
             else -> slideOutOfContainer(start, slide, targetOffset = { it / 4 }) + deepFadeOut(0.6f)
         }
     }
-    val popEnter: NavScope.() -> EnterTransition = {
+    val popEnter: NavScope.() -> EnterTransition = popEnter@{
         PageMotionState.pop = true
         PageMotionState.tab = false
+        if (instant()) return@popEnter EnterTransition.None
         when {
             reducedMotion -> fadeIn(NavMotion.reducedFade)
             physics -> EnterTransition.None
@@ -271,8 +282,9 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
             else -> slideIntoContainer(end, slide, initialOffset = { it / 4 }) + deepFadeIn(0.6f)
         }
     }
-    val popExit: NavScope.() -> ExitTransition = {
+    val popExit: NavScope.() -> ExitTransition = popExit@{
         PageMotionState.pop = true
+        if (instant()) return@popExit ExitTransition.None
         when {
             reducedMotion -> fadeOut(NavMotion.reducedFade)
             physics -> ExitTransition.None

@@ -175,6 +175,7 @@ class MainActivity : ComponentActivity() {
                                 landscapeNavPosition = prefs.landscapeNavPosition,
                                 sidePillEnd = prefs.sidePillEnd,
                                 showLabels = prefs.navLabels,
+                                swipeTabs = prefs.swipeTabs,
                                 fadingBars = prefs.experimental.fadingBarsOn,
                             )
                         }

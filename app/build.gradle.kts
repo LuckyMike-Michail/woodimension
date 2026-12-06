@@ -9,7 +9,7 @@ plugins {
 }
 
 /** App version shown to users; also used in the APK file names (Woodimension-<version>.apk). */
-val appVersionName = "1.0.1"
+val appVersionName = "1.1.0"
 
 // ---- Release signing ----------------------------------------------------------------------
 // Read from keystore.properties in the project root (git-ignored). Any value that's missing

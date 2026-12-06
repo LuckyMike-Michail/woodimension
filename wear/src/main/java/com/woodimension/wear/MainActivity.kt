@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -94,7 +95,7 @@ private fun WatchNavHost(nav: NavHostController, state: WatchState, settings: Wa
         // The five main screens are one page with one ring: only the content changes, and the bubble springs along
         // the ring to the new tab. Details (an order, a piece, settings pages) open on top as before.
         composable("home") {
-            MainTabs { tab, onRing ->
+            val tabs: @Composable (RingDestination, (RingDestination) -> Unit) -> Unit = { tab, onRing ->
                 when (tab) {
                     RingDestination.Home -> HomeScreen(state, onOpen = { nav.navigate(it) }, onRing = onRing)
                     RingDestination.Orders -> OrdersScreen(snapshot?.orders.orEmpty(), onOpen = { nav.navigate("order/$it") }, onRing = onRing)
@@ -103,6 +104,7 @@ private fun WatchNavHost(nav: NavHostController, state: WatchState, settings: Wa
                     RingDestination.Settings -> SettingsScreen(state, settings, appearance, settingsStore, onOpen = { nav.navigate(it) }, onRing = onRing)
                 }
             }
+            if (settings.navStyle == WatchNavStyle.Swipe) SwipeTabs(tabs) else MainTabs(tabs)
         }
         composable("order/{i}") { e ->
             ScreenName("Order")
@@ -123,6 +125,9 @@ private fun WatchNavHost(nav: NavHostController, state: WatchState, settings: Wa
                 },
             )
         }
+        composable("appearance") { ScreenName("Appearance"); AppearanceSettingsScreen(settings, appearance, settingsStore) { nav.navigate(it) } }
+        composable("motion") { ScreenName("Motion"); MotionSettingsScreen(settings, appearance, settingsStore) { nav.navigate(it) } }
+        composable("navigation") { ScreenName("Navigation"); NavigationSettingsScreen(settings, settingsStore) }
         composable("animations") { ScreenName("Animations"); AnimationsScreen(settings, settingsStore) }
         composable("font") { ScreenName("Font"); FontScreen(settings, settingsStore) }
         composable("performance") { ScreenName("Performance"); PerformanceScreen(settings, settingsStore) }
@@ -213,4 +218,66 @@ private fun directionOf(from: RingDestination, to: RingDestination) = if (to.ord
 private fun originOf(tab: RingDestination): androidx.compose.ui.graphics.TransformOrigin {
     val a = Math.toRadians(RingGeometry.angleOf(tab.ordinal).toDouble())
     return androidx.compose.ui.graphics.TransformOrigin(0.5f + 0.42f * kotlin.math.cos(a).toFloat(), 0.5f + 0.42f * kotlin.math.sin(a).toFloat())
+}
+
+/**
+ * Swipe between screens: the five main screens side by side, with page dots. The chosen tab change follows the
+ * finger: half a swipe is half the animation, and it only finishes (past halfway, or with a flick) when you let go;
+ * otherwise it springs back.
+ */
+@Composable
+private fun SwipeTabs(content: @Composable (RingDestination, (RingDestination) -> Unit) -> Unit) {
+    val count = RingDestination.entries.size
+    val pager = androidx.wear.compose.foundation.pager.rememberPagerState { count }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val reduce = LocalWatchReduceMotion.current
+    val style = LocalWatchTransition.current
+    val simple = reduce || LocalWatchPerformance.current == WatchPerformance.Performance
+    val select: (RingDestination) -> Unit = { d ->
+        scope.launch {
+            val target = d.ordinal
+            if (simple) pager.scrollToPage(target)
+            else {
+                // A long jump goes straight to the neighbouring page first, so only one page change is seen.
+                val from = pager.currentPage
+                if (kotlin.math.abs(target - from) > 1) pager.scrollToPage(target - kotlin.math.sign((target - from).toFloat()).toInt())
+                pager.animateScrollToPage(target)
+            }
+        }
+    }
+    androidx.activity.compose.BackHandler(enabled = pager.currentPage != 0) { select(RingDestination.Home) }
+    // The screen-name bubble: once a page has settled, and again when coming back to it.
+    val settled = RingDestination.entries[pager.settledPage]
+    androidx.lifecycle.compose.LifecycleResumeEffect(settled) {
+        ScreenNames.enter(settled.screenTitle)
+        onPauseOrDispose { }
+    }
+    androidx.compose.runtime.CompositionLocalProvider(LocalSwipeTabs provides true, LocalAnnounceScreen provides false) {
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+            androidx.wear.compose.foundation.pager.HorizontalPager(
+                state = pager, modifier = androidx.compose.ui.Modifier.fillMaxSize(), beyondViewportPageCount = 1,
+            ) { page ->
+                val leaving = page == pager.settledPage
+                // Card swipe pulls the old page off the top; otherwise the new page comes in over it.
+                val onTop = if (style.newPageBelow()) leaving else !leaving
+                androidx.compose.foundation.layout.Box(
+                    androidx.compose.ui.Modifier
+                        .fillMaxSize()
+                        .zIndex(if (onTop) 1f else 0f)
+                        .graphicsLayer {
+                            // How far this page is from the middle: 0 = showing, ±1 = a whole page away.
+                            val d = (pager.currentPage - page) + pager.currentPageOffsetFraction
+                            if (kotlin.math.abs(d) >= 1f) { alpha = 0f; return@graphicsLayer }
+                            val sign = if (d >= 0f) 1 else -1
+                            // Card swipe: the old card goes with the finger (with the ring it goes towards the new tab).
+                            if (leaving) pageLook(if (simple) WatchTransition.Fade else style, kotlin.math.abs(d), if (style == WatchTransition.CardSwipe) -sign else sign)
+                            else pageLook(if (simple) WatchTransition.Fade else style, -kotlin.math.abs(d), -sign)
+                            // The pager has moved the page aside by d pages; the look decides where it really is.
+                            translationX += d * size.width
+                        },
+                ) { content(RingDestination.entries[page], select) }
+            }
+            androidx.wear.compose.material3.HorizontalPageIndicator(pager, androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
+        }
+    }
 }

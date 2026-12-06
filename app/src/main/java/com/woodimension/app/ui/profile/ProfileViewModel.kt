@@ -85,6 +85,7 @@ class ProfileViewModel(
     fun setOledBlack(enabled: Boolean) = runAsync { preferences.setOledBlack(enabled) }
     fun setMeasurementUnit(unit: com.woodimension.app.data.model.MeasurementUnit) = runAsync { preferences.setMeasurementUnit(unit) }
     fun setNavLabels(enabled: Boolean) = runAsync { preferences.setNavLabels(enabled) }
+    fun setSwipeTabs(enabled: Boolean) = runAsync { preferences.setSwipeTabs(enabled) }
     fun setButtonBorders(enabled: Boolean) = runAsync { preferences.setButtonBorders(enabled) }
     fun setHighlightLevel(level: Int) = runAsync { preferences.setHighlightLevel(level) }
     fun setButtonBorderLevel(level: Int) = runAsync { preferences.setButtonBorderLevel(level) }

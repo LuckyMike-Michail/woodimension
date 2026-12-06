@@ -73,6 +73,7 @@ class UserPreferencesRepository(context: Context) {
         val LandscapeNavPosition = stringPreferencesKey("landscape_nav_position")
         val SidePillEnd = stringPreferencesKey("side_pill_end")
         val NavLabels = booleanPreferencesKey("nav_labels")
+        val SwipeTabs = booleanPreferencesKey("swipe_tabs")
         val LastDiagnosticsSentAt = longPreferencesKey("last_diagnostics_sent_at")
         val ExploredWoods = stringSetPreferencesKey("explored_woods")
         val CareSteps = stringSetPreferencesKey("care_steps")
@@ -121,6 +122,7 @@ class UserPreferencesRepository(context: Context) {
                     ?: PerformanceMode.Default,
                 oledBlack = p[Keys.OledBlack] ?: false,
                 navLabels = p[Keys.NavLabels] ?: true,
+                swipeTabs = p[Keys.SwipeTabs] ?: false,
                 buttonBorders = p[Keys.ButtonBorders] ?: false,
                 highlightLevel = (p[Keys.HighlightLevel] ?: 2).coerceIn(0, MAX_HIGHLIGHT_LEVEL),
                 buttonBorderLevel = (p[Keys.ButtonBorderLevel] ?: 1).coerceIn(0, MAX_BORDER_LEVEL),
@@ -203,6 +205,7 @@ class UserPreferencesRepository(context: Context) {
     suspend fun setMeasurementUnit(unit: com.woodimension.app.data.model.MeasurementUnit) { store.edit { it[Keys.MeasurementUnit] = unit.name } }
     suspend fun setOledBlack(enabled: Boolean) { store.edit { it[Keys.OledBlack] = enabled } }
     suspend fun setNavLabels(enabled: Boolean) { store.edit { it[Keys.NavLabels] = enabled } }
+    suspend fun setSwipeTabs(enabled: Boolean) { store.edit { it[Keys.SwipeTabs] = enabled } }
     suspend fun setButtonBorders(enabled: Boolean) { store.edit { it[Keys.ButtonBorders] = enabled } }
     suspend fun setHighlightLevel(level: Int) {
         store.edit { it[Keys.HighlightLevel] = level.coerceIn(0, MAX_HIGHLIGHT_LEVEL) }

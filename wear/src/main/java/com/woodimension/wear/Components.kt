@@ -79,7 +79,7 @@ fun ListScreen(
     Box(Modifier.fillMaxSize()) {
         ScreenScaffold(
             scrollState = state,
-            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = if (ring != null) 78.dp else 40.dp),
+            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = if (ring != null && !LocalSwipeTabs.current) 78.dp else 40.dp),
         ) { padding ->
             TransformingLazyColumn(
                 state = state,
@@ -87,7 +87,7 @@ fun ListScreen(
                 rotaryScrollableBehavior = RotaryScrollableDefaults.behavior(state, hapticFeedbackEnabled = haptics),
             ) { content(spec) }
         }
-        if (ring != null) {
+        if (ring != null && !LocalSwipeTabs.current) {
             val visible = rememberRingVisible(state)
             val host = LocalRingHost.current
             // Inside the main tabs one shared ring is drawn over every tab, so its bubble can travel between them;

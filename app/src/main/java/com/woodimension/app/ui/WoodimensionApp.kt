@@ -112,13 +112,16 @@ fun WoodimensionApp(
     landscapeNavPosition: LandscapeNavPosition = LandscapeNavPosition.Bottom,
     sidePillEnd: SidePillEnd = SidePillEnd.Top,
     showLabels: Boolean = true,
+    /** Swipe sideways between tabs (Appearance › Navigation bar). */
+    swipeTabs: Boolean = false,
     /** Experimental: content blurs and fades into the tab title bar. */
     fadingBars: Boolean = false,
 ) {
     val floatingNavBar = navBarStyle == NavBarStyle.Pill
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
-    val currentDestination = backStackEntry?.destination
+    // During a swipe between tabs the bar stays on the tab you started from until you let go.
+    val currentDestination = com.woodimension.app.ui.motion.TabSwipe.held ?: backStackEntry?.destination
     LaunchedEffect(openRoute) {
         val route = openRoute ?: return@LaunchedEffect
         // On a cold start (a tapped tag or notification opening the app) the screens aren't set up yet:
@@ -251,7 +254,7 @@ fun WoodimensionApp(
                     SideBarInset(start = if (sideOnRight) 0.dp else sideInset, end = if (sideOnRight) sideInset else 0.dp)
                 } else SideBarInset()
                 CompositionLocalProvider(LocalFadingBars provides fadingBars, LocalSideBarInset provides sideBarInset) {
-                    WoodimensionNavHost(navController, Modifier.fillMaxSize().then(contentPadding), fadingBars = fadingBars)
+                    WoodimensionNavHost(navController, Modifier.fillMaxSize().then(contentPadding), fadingBars = fadingBars, swipeTabs = swipeTabs)
                 }
             }
 

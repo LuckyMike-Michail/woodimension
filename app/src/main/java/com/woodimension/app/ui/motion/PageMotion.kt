@@ -239,7 +239,11 @@ fun AnimatedVisibilityScope.PhysicsPage(style: PageTransition, key: String, cont
         }
     }
     val grewFrom = remember(key) { PageMotionState.touch.also { PageMotionState.grewFrom[key] = it } }
-    val v by transition.animateFloat(transitionSpec = { pageSpring(style) }, label = "page") { if (it == EnterExitState.Visible) 1f else 0f }
+    // Opened by a swipe between tabs: the swipe moves the page, so no animation of its own.
+    val instant = remember(entering) { TabSwipe.instant }
+    val v by transition.animateFloat(
+        transitionSpec = { if (instant) androidx.compose.animation.core.snap() else pageSpring(style) }, label = "page",
+    ) { if (it == EnterExitState.Visible) 1f else 0f }
 
     // Living: the page leans a little with fast scrolling, then settles.
     val lean = remember { Animatable(0f) }

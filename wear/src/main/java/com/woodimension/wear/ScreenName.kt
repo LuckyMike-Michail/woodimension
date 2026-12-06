@@ -40,6 +40,9 @@ object ScreenNames {
     }
 }
 
+/** True inside Swipe between screens: no ring, and room at the bottom for the page dots. */
+val LocalSwipeTabs = staticCompositionLocalOf { false }
+
 /** False where a screen is only drawn behind another (Home under a swipe back), so it doesn't announce itself. */
 val LocalAnnounceScreen = staticCompositionLocalOf { true }
 

@@ -177,7 +177,9 @@ fun RingNav(selected: RingDestination, visible: Boolean, onSelect: (RingDestinat
                             }
                         }
                         .then(
-                            if (style == RingStyle.Magnet && !reduce) Modifier.pointerInput(visible) {
+                            // Only the bubble itself can be dragged: slides starting on the other icons are left to the
+                            // watch's touch bezel, which scrolls when you slide around the edge of the screen.
+                            if (style == RingStyle.Magnet && !reduce && isSelected) Modifier.pointerInput(visible, index) {
                                 if (!visible) return@pointerInput
                                 // Drag along the ring: the bubble follows the finger, then the magnet takes over.
                                 var velocity = 0f

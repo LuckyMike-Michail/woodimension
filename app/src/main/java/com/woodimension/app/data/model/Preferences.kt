@@ -174,6 +174,8 @@ data class UserPreferences(
     val navBarStyle: NavBarStyle = NavBarStyle.Classic,
     /** Show tab names: under the icons (classic bar, rail) or in the selected capsule (pill). */
     val navLabels: Boolean = true,
+    /** Swipe sideways on a tab's screen to move to the next tab, the page following your finger. */
+    val swipeTabs: Boolean = false,
     /** Landscape on phones only; tablets always use the side rail. */
     val landscapeNavPosition: LandscapeNavPosition = LandscapeNavPosition.Bottom,
     /** With [LandscapeNavPosition.Side]: next to the camera (Top) or at the other end (Bottom). */

@@ -71,6 +71,16 @@ enum class WatchFont(val label: String) {
     }
 }
 
+/** How you move between the five main screens. Watch only: the phone has no ring. */
+enum class WatchNavStyle(val label: String, val description: String) {
+    Ring("Ring", "Tap the half ring at the bottom of the screen."),
+    Swipe("Swipe between screens", "Swipe left and right between the screens. The page follows your finger.");
+
+    companion object {
+        fun from(name: String?): WatchNavStyle = entries.firstOrNull { it.name == name } ?: Ring
+    }
+}
+
 /** Names match the phone's PerformanceMode. */
 enum class WatchPerformance(val label: String, val description: String) {
     HighQuality("Quality", "Every effect."),
@@ -107,6 +117,8 @@ data class WatchSettings(
     val performance: WatchPerformance = WatchPerformance.Default,
     /** Watch only (not from the phone): a bubble with the screen's name shows in the clock's place for a moment. */
     val screenName: Boolean = true,
+    /** Watch only: the ring, or swiping between screens. */
+    val navStyle: WatchNavStyle = WatchNavStyle.Ring,
 )
 
 /** What's actually shown: the phone's appearance (Match my phone) or the watch's own. */
@@ -169,6 +181,7 @@ class WatchSettingsStore private constructor(private val context: Context) {
             .putString("ring_style", next.ringStyle.name).putString("transition", next.transition.name).putInt("strength", next.strength)
             .putString("font", next.font.name).putBoolean("borders", next.borders).putInt("border_level", next.borderLevel)
             .putInt("highlight", next.highlight).putString("performance", next.performance.name).putBoolean("screen_name", next.screenName)
+            .putString("nav_style", next.navStyle.name)
             .apply()
         // The tile is drawn in the app's colours too.
         refreshTile(context)
@@ -195,6 +208,7 @@ class WatchSettingsStore private constructor(private val context: Context) {
         highlight = prefs.getInt("highlight", 2).coerceIn(0, 4),
         performance = WatchPerformance.from(prefs.getString("performance", null)),
         screenName = prefs.getBoolean("screen_name", true),
+        navStyle = WatchNavStyle.from(prefs.getString("nav_style", null)),
     )
 
     companion object {
