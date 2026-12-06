@@ -89,12 +89,22 @@ fun WoodimensionWatch(openPickup: Boolean, onPickupOpened: () -> Unit) {
 private fun WatchNavHost(nav: NavHostController, state: WatchState, settings: WatchSettings, settingsStore: WatchSettingsStore, appearance: EffectiveAppearance) {
     val snapshot = state.snapshot
     fun index(arg: String?) = arg?.toIntOrNull() ?: -1
+    // Pages opened on top keep their first copy of anything passed in, so each reads the settings and the phone's
+    // copy live (a choice made on the page shows straight away).
+    val store = WatchStore.get(androidx.compose.ui.platform.LocalContext.current)
+    @Composable fun liveSettings(): WatchSettings = settingsStore.settings.collectAsStateWithLifecycle().value
+    @Composable fun liveState(): WatchState = store.state.collectAsStateWithLifecycle().value
+    @Composable fun liveAppearance(): EffectiveAppearance = EffectiveAppearance.of(liveSettings(), liveState().snapshot?.appearance)
     // After the first pairing, the tour comes first (once).
     val start = remember { if (settings.tourSeen) "home" else "tour" }
     SwipeDismissableNavHost(navController = nav, startDestination = start) {
         // The five main screens are one page with one ring: only the content changes, and the bubble springs along
         // the ring to the new tab. Details (an order, a piece, settings pages) open on top as before.
         composable("home") {
+            val settings = liveSettings()
+            val state = liveState()
+            val snapshot = state.snapshot
+            val appearance = liveAppearance()
             val tabs: @Composable (RingDestination, (RingDestination) -> Unit) -> Unit = { tab, onRing ->
                 when (tab) {
                     RingDestination.Home -> HomeScreen(state, onOpen = { nav.navigate(it) }, onRing = onRing)
@@ -109,13 +119,13 @@ private fun WatchNavHost(nav: NavHostController, state: WatchState, settings: Wa
         composable("order/{i}") { e ->
             ScreenName("Order")
             val i = index(e.arguments?.getString("i"))
-            snapshot?.orders?.getOrNull(i)?.let { OrderScreen(it) { nav.navigate("qr/$i") } }
+            liveState().snapshot?.orders?.getOrNull(i)?.let { OrderScreen(it) { nav.navigate("qr/$i") } }
         }
-        composable("qr/{i}") { e -> ScreenName("Pickup code"); snapshot?.orders?.getOrNull(index(e.arguments?.getString("i")))?.let { o -> o.pickupCode?.let { PickupCodeScreen(it, o.reference) } } }
-        composable("piece/{i}") { e -> ScreenName("Piece"); snapshot?.pieces?.getOrNull(index(e.arguments?.getString("i")))?.let { PieceScreen(it) } }
-        composable("theme") { ScreenName("Colour theme"); ThemeScreen(settings, settingsStore) }
-        composable("textsize") { ScreenName("Text size"); TextSizeScreen(settings, settingsStore) }
-        composable("phone") { ScreenName("Your phone"); PhoneScreen(state) { nav.popBackStack("home", inclusive = false) } }
+        composable("qr/{i}") { e -> ScreenName("Pickup code"); liveState().snapshot?.orders?.getOrNull(index(e.arguments?.getString("i")))?.let { o -> o.pickupCode?.let { PickupCodeScreen(it, o.reference) } } }
+        composable("piece/{i}") { e -> ScreenName("Piece"); liveState().snapshot?.pieces?.getOrNull(index(e.arguments?.getString("i")))?.let { PieceScreen(it) } }
+        composable("theme") { ScreenName("Colour theme"); ThemeScreen(liveSettings(), settingsStore) }
+        composable("textsize") { ScreenName("Text size"); TextSizeScreen(liveSettings(), settingsStore) }
+        composable("phone") { ScreenName("Your phone"); PhoneScreen(liveState()) { nav.popBackStack("home", inclusive = false) } }
         composable("tour") {
             TourScreen(
                 onDone = { guide ->
@@ -125,12 +135,12 @@ private fun WatchNavHost(nav: NavHostController, state: WatchState, settings: Wa
                 },
             )
         }
-        composable("appearance") { ScreenName("Appearance"); AppearanceSettingsScreen(settings, appearance, settingsStore) { nav.navigate(it) } }
-        composable("motion") { ScreenName("Motion"); MotionSettingsScreen(settings, appearance, settingsStore) { nav.navigate(it) } }
-        composable("navigation") { ScreenName("Navigation"); NavigationSettingsScreen(settings, settingsStore) }
-        composable("animations") { ScreenName("Animations"); AnimationsScreen(settings, settingsStore) }
-        composable("font") { ScreenName("Font"); FontScreen(settings, settingsStore) }
-        composable("performance") { ScreenName("Performance"); PerformanceScreen(settings, settingsStore) }
+        composable("appearance") { ScreenName("Appearance"); AppearanceSettingsScreen(liveSettings(), liveAppearance(), settingsStore) { nav.navigate(it) } }
+        composable("motion") { ScreenName("Motion"); MotionSettingsScreen(liveSettings(), liveAppearance(), settingsStore) { nav.navigate(it) } }
+        composable("navigation") { ScreenName("Navigation"); NavigationSettingsScreen(liveSettings(), settingsStore) }
+        composable("animations") { ScreenName("Animations"); AnimationsScreen(liveSettings(), settingsStore) }
+        composable("font") { ScreenName("Font"); FontScreen(liveSettings(), settingsStore) }
+        composable("performance") { ScreenName("Performance"); PerformanceScreen(liveSettings(), settingsStore) }
         composable("guide") { ScreenName("Navigation guide"); GuideScreen(onFinished = { nav.popBackStack() }) }
     }
 }
