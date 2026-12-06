@@ -726,6 +726,15 @@ private fun StudioControls(
        }
       }
 
+      if (design.category == com.woodimension.app.data.model.ProductCategory.Keychain) {
+        revealItem(reveal, "back") {
+         Column {
+          ControlHeader("Back")
+          BackSection(design, onChange = viewModel::changeBack, onBackText = viewModel::setBackText, onTick = { haptics.tick() })
+         }
+        }
+      }
+
       revealItem(reveal, "summary") {
         DesignSummaryCard(design, state.hasUnsavedChanges, Modifier.padding(top = 24.dp))
       }

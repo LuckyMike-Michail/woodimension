@@ -16,6 +16,20 @@ object DesignWire {
         put("shape", d.shape.id)
         // Keychains only: Small, Medium or Large. Missing (designs from before sizes) reads as Small.
         if (d.category == ProductCategory.Keychain) put("pieceSize", d.size.id)
+        // Keychains with a personalised back (+€2). Plain backs (just the logo badge) send nothing.
+        if (d.category == ProductCategory.Keychain && d.backCustom) {
+            put(
+                "back",
+                JSONObject().apply {
+                    put("logoSide", d.backLogoSide.id)
+                    put("content", d.backContent.id)
+                    put("text", d.backText)
+                    put("font", d.backFont.id)
+                    put("size", d.backTextSize.id)
+                    put("picture", d.backPicture)
+                },
+            )
+        }
         put("pattern", d.pattern.id)
         put(
             "engraving",
@@ -42,6 +56,13 @@ object DesignWire {
             wood = WoodType.fromId(o.optString("wood")),
             shape = DesignShape.fromId(o.optString("shape")),
             size = KeychainSize.fromId(o.optString("pieceSize")),
+            backCustom = o.optJSONObject("back") != null,
+            backLogoSide = LogoSide.fromId(o.optJSONObject("back")?.optString("logoSide")),
+            backContent = BackContent.fromId(o.optJSONObject("back")?.optString("content")),
+            backText = o.optJSONObject("back")?.optString("text").orEmpty(),
+            backFont = EngravingFont.fromId(o.optJSONObject("back")?.optString("font").orEmpty()),
+            backTextSize = TextSize.fromId(o.optJSONObject("back")?.optString("size").orEmpty()),
+            backPicture = o.optJSONObject("back")?.optString("picture")?.ifEmpty { null } ?: "heart",
             pattern = DecorativePattern.fromId(o.optString("pattern")),
             text = engraving.optString("text"),
             font = EngravingFont.fromId(engraving.optString("font")),

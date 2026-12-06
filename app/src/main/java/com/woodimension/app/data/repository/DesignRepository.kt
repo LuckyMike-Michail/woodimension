@@ -116,6 +116,13 @@ private fun Design.toEntity() = DesignEntity(
     updatedAt = updatedAt.toEpochMilli(),
     reference = reference,
     pieceSizeId = size.id,
+    backCustom = backCustom,
+    backLogoSide = backLogoSide.id,
+    backContent = backContent.id,
+    backText = backText,
+    backFontId = backFont.id,
+    backTextSizeId = backTextSize.id,
+    backPicture = backPicture,
 )
 
 private fun DesignEntity.toDomain() = Design(
@@ -136,4 +143,11 @@ private fun DesignEntity.toDomain() = Design(
     updatedAt = Instant.ofEpochMilli(updatedAt),
     reference = reference,
     size = KeychainSize.fromId(pieceSizeId),
+    backCustom = backCustom,
+    backLogoSide = com.woodimension.app.data.model.LogoSide.fromId(backLogoSide),
+    backContent = com.woodimension.app.data.model.BackContent.fromId(backContent),
+    backText = backText,
+    backFont = EngravingFont.fromId(backFontId),
+    backTextSize = TextSize.fromId(backTextSizeId),
+    backPicture = backPicture,
 )

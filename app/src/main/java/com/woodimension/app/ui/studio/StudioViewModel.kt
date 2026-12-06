@@ -237,6 +237,9 @@ class StudioViewModel(
     fun setText(text: String) = edit(UndoHistory.Group.Text) { it.copy(text = text.take(Design.MAX_TEXT_LENGTH)) }
     fun setName(name: String) = edit(UndoHistory.Group.Name) { it.copy(name = name.take(Design.MAX_NAME_LENGTH)) }
     fun selectFont(font: EngravingFont) = edit { it.copy(font = font) }
+    /** The back of a keychain (logo side, text or picture, its font and size). */
+    fun changeBack(change: Design.() -> Design) = edit { it.change() }
+    fun setBackText(text: String) = edit(UndoHistory.Group.Text) { it.copy(backText = text.take(Design.MAX_TEXT_LENGTH)) }
     fun selectPattern(pattern: DecorativePattern) = edit { it.copy(pattern = pattern) }
     fun selectDepth(depth: EngravingDepth) = edit { it.copy(depth = depth) }
     fun selectTextSize(size: TextSize) = edit { it.copy(textSize = size) }

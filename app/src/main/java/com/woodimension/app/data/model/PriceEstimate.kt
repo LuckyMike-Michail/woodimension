@@ -32,7 +32,7 @@ object PriceEstimator {
         // Keychains have real prices (pricing.json).
         if (category == ProductCategory.Keychain) {
             val (min, max) = Pricing.keychainRangeCents()
-            return PriceEstimate(Pricing.keychainCents(design.size, design.shape), min, max, category.priceSuffix, exact = true)
+            return PriceEstimate(Pricing.keychainCents(design.size, design.shape, bothSides = design.backCustom), min, max, category.priceSuffix, exact = true)
         }
         val min = category.minPrice * 100
         val max = category.maxPrice * 100

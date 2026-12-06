@@ -106,6 +106,8 @@ object BackupFormat {
         put("text", d.text); put("font", d.fontId); put("pattern", d.patternId); put("depth", d.depthId); put("textSize", d.textSizeId)
         put("textOffsetX", d.textOffsetX.toDouble()); put("textOffsetY", d.textOffsetY.toDouble()); put("complete", d.isComplete)
         put("createdAt", d.createdAt); put("updatedAt", d.updatedAt); put("reference", d.reference); put("pieceSize", d.pieceSizeId)
+        put("backCustom", d.backCustom); put("backLogoSide", d.backLogoSide); put("backContent", d.backContent); put("backText", d.backText)
+        put("backFont", d.backFontId); put("backTextSize", d.backTextSizeId); put("backPicture", d.backPicture)
     }
 
     private fun productJson(p: RegisteredProductEntity, includeCode: Boolean) = JSONObject().apply {
@@ -201,6 +203,10 @@ object BackupFormat {
         updatedAt = o.getLong("updatedAt"), reference = o.optString("reference"),
         // Backups from before keychain sizes: Small, like the database upgrade.
         pieceSizeId = o.optString("pieceSize").ifEmpty { "small" },
+        backCustom = o.optBoolean("backCustom", false), backLogoSide = o.optString("backLogoSide").ifEmpty { "left" },
+        backContent = o.optString("backContent").ifEmpty { "text" }, backText = o.optString("backText"),
+        backFontId = o.optString("backFont").ifEmpty { "rounded" }, backTextSizeId = o.optString("backTextSize").ifEmpty { "medium" },
+        backPicture = o.optString("backPicture").ifEmpty { "heart" },
     )
 
     private fun readProduct(o: JSONObject) = RegisteredProductEntity(

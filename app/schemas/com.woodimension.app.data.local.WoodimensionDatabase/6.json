@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 6,
-    "identityHash": "36c640615168e2af6efaafebbd4ed2e5",
+    "identityHash": "4248e7499af79d50f2b15adcf8b29fde",
     "entities": [
       {
         "tableName": "registered_products",
@@ -127,7 +127,7 @@
       },
       {
         "tableName": "designs",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `category_id` TEXT NOT NULL, `wood_type_id` TEXT NOT NULL, `shape_id` TEXT NOT NULL, `text` TEXT NOT NULL, `font_id` TEXT NOT NULL, `pattern_id` TEXT NOT NULL, `depth_id` TEXT NOT NULL, `text_size_id` TEXT NOT NULL, `text_offset_x` REAL NOT NULL, `text_offset_y` REAL NOT NULL, `is_complete` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `reference` TEXT NOT NULL, `piece_size_id` TEXT NOT NULL DEFAULT 'small')",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `category_id` TEXT NOT NULL, `wood_type_id` TEXT NOT NULL, `shape_id` TEXT NOT NULL, `text` TEXT NOT NULL, `font_id` TEXT NOT NULL, `pattern_id` TEXT NOT NULL, `depth_id` TEXT NOT NULL, `text_size_id` TEXT NOT NULL, `text_offset_x` REAL NOT NULL, `text_offset_y` REAL NOT NULL, `is_complete` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `reference` TEXT NOT NULL, `piece_size_id` TEXT NOT NULL DEFAULT 'small', `back_custom` INTEGER NOT NULL DEFAULT 0, `back_logo_side` TEXT NOT NULL DEFAULT 'left', `back_content` TEXT NOT NULL DEFAULT 'text', `back_text` TEXT NOT NULL DEFAULT '', `back_font_id` TEXT NOT NULL DEFAULT 'rounded', `back_text_size_id` TEXT NOT NULL DEFAULT 'medium', `back_picture` TEXT NOT NULL DEFAULT 'heart')",
         "fields": [
           {
             "fieldPath": "id",
@@ -231,6 +231,55 @@
             "affinity": "TEXT",
             "notNull": true,
             "defaultValue": "'small'"
+          },
+          {
+            "fieldPath": "backCustom",
+            "columnName": "back_custom",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "backLogoSide",
+            "columnName": "back_logo_side",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'left'"
+          },
+          {
+            "fieldPath": "backContent",
+            "columnName": "back_content",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'text'"
+          },
+          {
+            "fieldPath": "backText",
+            "columnName": "back_text",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "backFontId",
+            "columnName": "back_font_id",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'rounded'"
+          },
+          {
+            "fieldPath": "backTextSizeId",
+            "columnName": "back_text_size_id",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'medium'"
+          },
+          {
+            "fieldPath": "backPicture",
+            "columnName": "back_picture",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'heart'"
           }
         ],
         "primaryKey": {
@@ -484,7 +533,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '36c640615168e2af6efaafebbd4ed2e5')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4248e7499af79d50f2b15adcf8b29fde')"
     ]
   }
 }

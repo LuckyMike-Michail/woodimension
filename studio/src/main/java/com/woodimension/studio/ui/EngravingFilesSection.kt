@@ -67,7 +67,12 @@ fun EngravingFilesSection(order: StudioOrder, design: Design) {
     val resolver = LocalFontFamilyResolver.current
     // The bundled engraving fonts: the very ones the customer's preview used.
     val art = remember(design) {
-        runCatching { EngravingFiles.art(design, measurer, EngravingFonts.family(design.font, context.assets), resolver) }.getOrNull()
+        runCatching {
+            EngravingFiles.art(
+                design, measurer, EngravingFonts.family(design.font, context.assets), resolver,
+                backFontFamily = EngravingFonts.family(design.backFont, context.assets),
+            )
+        }.getOrNull()
     }
     var problem by remember { mutableStateOf<String?>(null) }
     val base = order.reference
@@ -166,12 +171,18 @@ private fun jobInfo(order: StudioOrder, design: Design): EngravingFiles.JobInfo 
             "Font" to "${design.font.displayName}, size ${design.textSize.label}",
             "Engraving depth" to design.depth.displayName,
             "Pattern" to design.pattern.displayName,
+            if (design.category == com.woodimension.app.data.model.ProductCategory.Keychain) {
+                "Back (blue layer)" to if (!design.backCustom) "Logo badge, top right" else when (design.backContent) {
+                    com.woodimension.app.data.model.BackContent.Text -> "Logo ${design.backLogoSide.label.lowercase()}, text \"${design.backText.ifBlank { "none" }}\" (${design.backFont.displayName}, size ${design.backTextSize.label})"
+                    com.woodimension.app.data.model.BackContent.Picture -> "Logo ${design.backLogoSide.label.lowercase()}, picture: ${com.woodimension.app.data.model.BackPictures.byId(design.backPicture).label}"
+                }
+            } else null,
             "Customer" to "Guest ····${order.customerTag}",
             order.createdAt?.let { "Received" to HandoverFormat.time(it) },
             order.estimatedCollection?.let { "Ready by" to it },
         ),
         instructions = order.instructions,
-        footer = "Woodimension Studio ${BuildConfig.VERSION_NAME} · made ${HandoverFormat.time(Instant.now())} · red: cut, black: engrave",
+        footer = "Woodimension Studio ${BuildConfig.VERSION_NAME} · made ${HandoverFormat.time(Instant.now())} · red: cut, black: engrave" + if (design.category == com.woodimension.app.data.model.ProductCategory.Keychain) ", blue: back (flip the piece left to right, then engrave)" else "",
     )
 }
 

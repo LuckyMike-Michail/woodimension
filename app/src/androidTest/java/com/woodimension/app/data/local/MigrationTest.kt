@@ -103,12 +103,16 @@ class MigrationTest {
             close()
         }
         val db = helper.runMigrationsAndValidate(dbName, 6, true, WoodimensionMigrations.MIGRATION_5_6)
-        db.query("SELECT name, text, reference, piece_size_id FROM designs").use {
+        db.query("SELECT name, text, reference, piece_size_id, back_custom, back_logo_side, back_text FROM designs").use {
             assertTrue(it.moveToFirst())
             assertEquals("Mum", it.getString(0))
             assertEquals("Mum", it.getString(1))
             assertEquals("WDD-AAAA-BBBB", it.getString(2))
             assertEquals("small", it.getString(3))
+            // A plain back: just the logo badge.
+            assertEquals(0, it.getInt(4))
+            assertEquals("left", it.getString(5))
+            assertEquals("", it.getString(6))
         }
     }
 }
