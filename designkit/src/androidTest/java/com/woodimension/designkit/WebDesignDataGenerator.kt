@@ -52,8 +52,13 @@ class WebDesignDataGenerator {
     fun write() {
         val pieces = JSONArray()
         DesignShape.entries.forEach { shape ->
-            shape.categories.forEach { category ->
-                val base = Design(category = category, shape = shape, text = "")
+            shape.categories.flatMap { category ->
+                // Keychains come in three sizes; the other products have one.
+                if (category == com.woodimension.app.data.model.ProductCategory.Keychain) {
+                    com.woodimension.app.data.model.KeychainSize.entries.map { category to it }
+                } else listOf(category to null)
+            }.forEach { (category, pieceSize) ->
+                val base = Design(category = category, shape = shape, text = "").let { if (pieceSize != null) it.copy(size = pieceSize) else it }
                 val art = EngravingFiles.art(base, measurer, EngravingFonts.family(EngravingFont.Rounded, assets), resolver)
                 val layout = layoutFor(base, Size(1000f, 1000f))
                 val mm = base.pieceSize().widthMm / layout.bounds.width
@@ -84,6 +89,7 @@ class WebDesignDataGenerator {
                 pieces.put(
                     JSONObject()
                         .put("category", category.id).put("shape", shape.id)
+                        .put("size", pieceSize?.id ?: JSONObject.NULL)
                         .put("widthMm", art.widthMm.toDouble()).put("heightMm", art.heightMm.toDouble())
                         .put("thicknessMm", base.pieceSize().thicknessMm.toDouble())
                         .put("outline", EngravingFiles.pathData(art.cut[0]))

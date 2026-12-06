@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import type { AppData, Navigate } from '../App'
 import { Icon } from '../components/Icons'
 import { ProductPreview } from '../components/ProductPreview'
+import { PIECE_SIZES, euros, keychainPrice } from '../data/pricing'
 import { Empty } from '../components/ui'
 import { categoryById, DIMENSIONS_LABEL, productPriceLabel } from '../data/catalogue'
 import { newId, newOrderReference } from '../data/design'
@@ -38,7 +39,9 @@ export function Request({ designId, data, navigate }: { designId?: string; data:
     ['Design reference', design.reference],
     ['Material', 'Birch wood'],
     ['Dimensions', product?.dimensions ?? DIMENSIONS_LABEL],
-    ['Estimated price', (product ? productPriceLabel(product, category) : undefined) ? `${productPriceLabel(product!, category)} (catalogue range; Woodimension confirms the final price)` : 'Confirmed by Woodimension'],
+    design.category === 'keychain'
+      ? ['Price', `${euros(keychainPrice(design.pieceSize, design.shape))} (${PIECE_SIZES.find((s) => s.id === design.pieceSize)?.label ?? ''} ${design.shape === 'tag' ? 'tag' : 'keychain'}, paid when you collect)`]
+      : ['Estimated price', (product ? productPriceLabel(product, category) : undefined) ? `${productPriceLabel(product!, category)} (catalogue range; Woodimension confirms the final price)` : 'Confirmed by Woodimension'],
     ...customisationRows(design),
   ]
   const send = async () => {

@@ -14,7 +14,7 @@ const at = new Date('2026-12-01T10:00:00Z')
 const toDate = (v) => (v instanceof Date ? v : undefined)
 // A stand-in for the web's normalizeDesign: passes a readable design through.
 const normalize = (raw) => (raw && raw.name ? { id: raw.id, reference: raw.reference ?? '', name: raw.name, category: raw.category, wood: 'birch', shape: raw.shape, text: raw.text ?? '', font: raw.font, pattern: raw.pattern, size: raw.size, depth: raw.depth, updated: raw.updated ?? '' } : null)
-const design = { id: 'd1', reference: 'WDD-AAAA-BBBB', name: 'My tag', category: 'keychain', wood: 'birch', shape: 'tag', text: 'MIKE', font: 'classic', pattern: 'none', size: 'm', depth: 'medium', updated: '2026-12-01T09:00:00Z' }
+const design = { id: 'd1', reference: 'WDD-AAAA-BBBB', name: 'My tag', category: 'keychain', wood: 'birch', shape: 'tag', text: 'MIKE', font: 'classic', pattern: 'none', size: 'm', depth: 'medium', updated: '2026-12-01T09:00:00Z', pieceSize: 'medium' }
 const wireDesign = designToWire(design)
 const data = (status, extra = {}) => ({ reference: 'WDO-AB12-CD34', status, productName: 'Keychain: My tag', design: wireDesign, instructions: 'Centre it.', createdAt: at, updatedAt: new Date(at.getTime() + 60_000), ...extra })
 
@@ -26,7 +26,7 @@ test('every status the backend knows is understood by the web', () => {
 
 test('a request is written the way the Android app writes it', () => {
   assert.deepEqual(wireDesign, {
-    reference: 'WDD-AAAA-BBBB', name: 'My tag', product: 'keychain', wood: 'birch', shape: 'tag', pattern: 'none',
+    reference: 'WDD-AAAA-BBBB', name: 'My tag', product: 'keychain', wood: 'birch', shape: 'tag', pieceSize: 'medium', pattern: 'none',
     engraving: { text: 'MIKE', font: 'classic', size: 'm', depth: 'medium', offsetX: 0, offsetY: 0 },
     complete: true, updatedAt: '2026-12-01T09:00:00Z',
   })

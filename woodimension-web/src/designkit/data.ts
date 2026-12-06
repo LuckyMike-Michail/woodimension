@@ -13,6 +13,8 @@ export interface PatternParts {
 export interface PieceData {
   category: string
   shape: string
+  /** Keychains: small, medium or large; null for products with one size. */
+  size?: string | null
   widthMm: number
   heightMm: number
   thicknessMm: number
@@ -44,5 +46,5 @@ export function useDesignData(): DesignData | null {
   return data
 }
 
-export const pieceFor = (data: DesignData, category: string, shape: string) =>
-  data.pieces.find((p) => p.category === category && p.shape === shape)
+export const pieceFor = (data: DesignData, category: string, shape: string, size = 'medium') =>
+  data.pieces.find((p) => p.category === category && p.shape === shape && (!p.size || p.size === size))

@@ -1,3 +1,4 @@
+import { PIECE_SIZES, type PieceSizeId } from './pricing'
 import { isStudioCategory, type StudioCategory } from './catalogue'
 
 /** Option lists mirror app/src/main/java/com/woodimension/app/data/model/Design.kt. */
@@ -58,6 +59,8 @@ export interface Design {
   font: FontId
   pattern: PatternId
   size: SizeId
+  /** Keychains: Small, Medium or Large (designs from before sizes are Small). */
+  pieceSize: PieceSizeId
   depth: DepthId
   /** ISO timestamp of the last save. */
   updated: string
@@ -68,7 +71,7 @@ export const defaultShape = (category: StudioCategory): ShapeId => shapesFor(cat
 
 export function newDesign(category: StudioCategory = 'keychain'): Design {
   const label = { keychain: 'keychain', bookmark: 'bookmark', coaster: 'coaster' }[category]
-  return { id: '', reference: '', name: `My ${label}`, category, wood: 'birch', shape: defaultShape(category), text: '', font: 'rounded', pattern: 'none', size: 'm', depth: 'medium', updated: '' }
+  return { id: '', reference: '', name: `My ${label}`, category, wood: 'birch', shape: defaultShape(category), text: '', font: 'rounded', pattern: 'none', size: 'm', pieceSize: 'medium', depth: 'medium', updated: '' }
 }
 
 function randomPart(length: number) {
@@ -109,6 +112,7 @@ export function normalizeDesign(raw: unknown): Design | null {
     font: pick(FONTS, r.font, { 'classic serif': 'classic', 'modern sans': 'modern' } as Record<string, FontId>) ?? 'rounded',
     pattern: pick(PATTERNS, r.pattern) ?? 'none',
     size: pick(SIZES, r.size) ?? 'm',
+    pieceSize: pick(PIECE_SIZES, r.pieceSize) ?? 'small',
     depth: pick(DEPTHS, r.depth) ?? 'medium',
     updated,
   }

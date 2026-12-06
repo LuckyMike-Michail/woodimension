@@ -140,7 +140,7 @@ export function ProductPreview({ design, category, large = false, caption = true
   const text = (design?.text ?? '').trim() || (design ? 'YOUR IDEA' : '')
   const data = useDesignData()
   const unit = useAppearance().unit
-  const piece = data && shapeId ? pieceFor(data, cat, shapeId) : undefined
+  const piece = data && shapeId ? pieceFor(data, cat, shapeId, design?.pieceSize ?? 'medium') : undefined
 
   let fontSize = 0
   if (geometry && text) {
@@ -187,7 +187,7 @@ export function ProductPreview({ design, category, large = false, caption = true
           <Illustration category={cat} grain={grain} />
         )}
       </svg>
-      {caption && <span className="preview-note">{piece && design ? `About ${pieceSizeText(piece, unit)} · ` : ''}Illustrated preview · not a manufacturing specification</span>}
+      {caption && <span className="preview-note">{piece && design ? `${piece.size ? '' : 'About '}${pieceSizeText(piece, unit)} · ` : ''}Illustrated preview · not a manufacturing specification</span>}
     </div>
   )
 }

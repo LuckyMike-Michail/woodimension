@@ -61,6 +61,7 @@ export function designToWire(d: Design): Record<string, unknown> {
     product: d.category,
     wood: d.wood,
     shape: d.shape,
+    ...(d.category === 'keychain' ? { pieceSize: d.pieceSize } : {}),
     pattern: d.pattern,
     engraving: { text: d.text, font: d.font, size: d.size, depth: d.depth, offsetX: 0, offsetY: 0 },
     complete: d.text.trim().length > 0,
@@ -76,7 +77,7 @@ export function designFromWireRaw(wire: unknown, id: string): Fields | null {
   if (!isMap(wire)) return null
   const engraving = isMap(wire.engraving) ? wire.engraving : {}
   return {
-    id, reference: wire.reference, name: wire.name, category: wire.product, wood: wire.wood, shape: wire.shape,
+    id, reference: wire.reference, name: wire.name, category: wire.product, wood: wire.wood, shape: wire.shape, pieceSize: wire.pieceSize,
     pattern: wire.pattern, text: engraving.text, font: engraving.font, size: engraving.size, depth: engraving.depth,
     updated: wire.updatedAt,
   }
