@@ -35,9 +35,10 @@ reaches Woodimension, with a random guest identity and nothing else attached.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/watch-home.png" width="180" alt="Watch home"><br><sub>Home</sub></td>
-    <td align="center"><img src="docs/screenshots/watch-order.png" width="180" alt="An order on the watch"><br><sub>An order</sub></td>
-    <td align="center"><img src="docs/screenshots/watch-collection.png" width="180" alt="Collection on the watch"><br><sub>My collection</sub></td>
+    <td align="center"><img src="docs/screenshots/watch-home.png" width="160" alt="Watch home, with the screen name at the top"><br><sub>Home</sub></td>
+    <td align="center"><img src="docs/screenshots/watch-order.png" width="160" alt="An order on the watch"><br><sub>An order</sub></td>
+    <td align="center"><img src="docs/screenshots/watch-collection.png" width="160" alt="Collection on the watch"><br><sub>My collection</sub></td>
+    <td align="center"><img src="docs/screenshots/watch-animations.png" width="160" alt="Animations on the watch"><br><sub>Animations</sub></td>
   </tr>
 </table>
 
