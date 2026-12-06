@@ -84,6 +84,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.woodimension.app.data.model.DecorativePattern
 import com.woodimension.app.data.model.Design
 import com.woodimension.app.data.model.DesignShape
+import com.woodimension.app.data.model.Measurements
+import com.woodimension.app.data.model.pieceSize
 import com.woodimension.app.data.model.EngravingDepth
 import com.woodimension.app.data.model.EngravingFont
 import com.woodimension.app.data.model.TextSize
@@ -601,6 +603,24 @@ private fun StudioControls(
                     label = { Text(shape.displayName) },
                     leadingIcon = { ShapeGlyph(shape) },
                 )
+            }
+        }
+        // Keychains come in three real sizes; the shape fits inside each size's box.
+        if (design.category == com.woodimension.app.data.model.ProductCategory.Keychain) {
+            ControlHeader("Size")
+            val unit = com.woodimension.app.designsystem.LocalMeasurementUnit.current
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                com.woodimension.app.data.model.KeychainSize.entries.forEach { size ->
+                    val piece = design.copy(size = size).pieceSize()
+                    FilterChip(
+                        selected = design.size == size,
+                        onClick = {
+                            haptics.tick()
+                            viewModel.selectSize(size)
+                        },
+                        label = { Text("${size.label} · ${Measurements.size(piece, unit)}") },
+                    )
+                }
             }
         }
        }

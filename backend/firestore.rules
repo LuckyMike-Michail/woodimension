@@ -223,10 +223,10 @@ service cloud.firestore {
     }
     function validDesign(d) {
       return d is map
-        && d.keys().hasOnly(['reference', 'name', 'product', 'wood', 'shape', 'pattern', 'engraving', 'complete', 'updatedAt'])
+        && d.keys().hasOnly(['reference', 'name', 'product', 'wood', 'shape', 'pieceSize', 'pattern', 'engraving', 'complete', 'updatedAt'])
         && d.name is string && d.name.size() <= 60
         && optStr(d, 'reference', 40) && optStr(d, 'product', 40) && optStr(d, 'wood', 40)
-        && optStr(d, 'shape', 40) && optStr(d, 'pattern', 40) && optStr(d, 'updatedAt', 40)
+        && optStr(d, 'shape', 40) && optStr(d, 'pieceSize', 20) && optStr(d, 'pattern', 40) && optStr(d, 'updatedAt', 40)
         && (!('complete' in d) || d.complete is bool)
         && (!('engraving' in d) || validEngraving(d.engraving));
     }

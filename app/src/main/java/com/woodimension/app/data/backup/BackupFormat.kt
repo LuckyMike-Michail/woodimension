@@ -105,7 +105,7 @@ object BackupFormat {
         put("id", d.id); put("name", d.name); put("category", d.categoryId); put("wood", d.woodTypeId); put("shape", d.shapeId)
         put("text", d.text); put("font", d.fontId); put("pattern", d.patternId); put("depth", d.depthId); put("textSize", d.textSizeId)
         put("textOffsetX", d.textOffsetX.toDouble()); put("textOffsetY", d.textOffsetY.toDouble()); put("complete", d.isComplete)
-        put("createdAt", d.createdAt); put("updatedAt", d.updatedAt); put("reference", d.reference)
+        put("createdAt", d.createdAt); put("updatedAt", d.updatedAt); put("reference", d.reference); put("pieceSize", d.pieceSizeId)
     }
 
     private fun productJson(p: RegisteredProductEntity, includeCode: Boolean) = JSONObject().apply {
@@ -199,6 +199,8 @@ object BackupFormat {
         depthId = o.getString("depth"), textSizeId = o.getString("textSize"), textOffsetX = o.getDouble("textOffsetX").toFloat(),
         textOffsetY = o.getDouble("textOffsetY").toFloat(), isComplete = o.getBoolean("complete"), createdAt = o.getLong("createdAt"),
         updatedAt = o.getLong("updatedAt"), reference = o.optString("reference"),
+        // Backups from before keychain sizes: Small, like the database upgrade.
+        pieceSizeId = o.optString("pieceSize").ifEmpty { "small" },
     )
 
     private fun readProduct(o: JSONObject) = RegisteredProductEntity(

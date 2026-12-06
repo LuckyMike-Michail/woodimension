@@ -94,15 +94,16 @@ internal fun DesignCheckCard(design: Design, onCloseUp: () -> Unit, onRealSize: 
                 Column(Modifier.weight(1f)) {
                     Text(estimate.label, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
                     Text(
-                        "Estimate in the ${estimate.rangeLabel} range",
+                        if (estimate.exact) "Paid when you collect" else "Estimate in the ${estimate.rangeLabel} range",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                     // The unit stays on the same line as its number.
-                    Text("About ${Measurements.size(design.pieceSize(), unit).replace(" cm", " cm").replace(" in", " in")}", style = MaterialTheme.typography.titleSmall, textAlign = androidx.compose.ui.text.style.TextAlign.End)
-                    Text("Approximate size", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val realSize = design.category == com.woodimension.app.data.model.ProductCategory.Keychain
+                    Text((if (realSize) "" else "About ") + "${Measurements.size(design.pieceSize(), unit).replace(" cm", " cm").replace(" in", " in")}", style = MaterialTheme.typography.titleSmall, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                    Text(if (realSize) "${design.size.label} · 3 mm birch" else "Approximate size", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             warnings.forEach { warning ->

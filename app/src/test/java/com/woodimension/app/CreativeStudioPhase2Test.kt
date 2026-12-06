@@ -2,6 +2,8 @@ package com.woodimension.app
 
 import com.woodimension.app.data.model.DecorativePattern
 import com.woodimension.app.data.model.Design
+import com.woodimension.app.data.model.Pricing
+import com.woodimension.app.data.model.KeychainSize
 import com.woodimension.app.data.model.DesignChecks
 import com.woodimension.app.data.model.DesignShape
 import com.woodimension.app.data.model.DesignWarning
@@ -26,14 +28,22 @@ class CreativeStudioPhase2Test {
     // ---- Live price estimate -------------------------------------------------------------
 
     @Test
-    fun price_plainDesignIsTheBottomOfTheRange_andTheBusiestIsTheTop() {
-        val plain = Design(category = ProductCategory.Keychain, shape = DesignShape.Tag, depth = EngravingDepth.Light)
-        assertEquals(300, PriceEstimator.estimate(plain).cents)
-        val busiest = plain.copy(
-            shape = DesignShape.Heart, text = "x".repeat(Design.MAX_TEXT_LENGTH), pattern = DecorativePattern.Leaves,
-            depth = EngravingDepth.Deep, wood = WoodType.Spruce,
-        )
-        assertEquals(800, PriceEstimator.estimate(busiest).cents)
+    fun price_keychainsUseWoodimensionsRealPrices() {
+        // pricing.json: Small €5, Medium €7, Large €10; Shield, Heart and Flower +€1.
+        val tag = Design(category = ProductCategory.Keychain, shape = DesignShape.Tag)
+        assertEquals(500, PriceEstimator.estimate(tag.copy(size = KeychainSize.Small)).cents)
+        assertEquals(700, PriceEstimator.estimate(tag.copy(size = KeychainSize.Medium)).cents)
+        assertEquals(1000, PriceEstimator.estimate(tag.copy(size = KeychainSize.Large)).cents)
+        assertEquals(1100, PriceEstimator.estimate(tag.copy(size = KeychainSize.Large, shape = DesignShape.Heart)).cents)
+        assertEquals(600, PriceEstimator.estimate(tag.copy(size = KeychainSize.Small, shape = DesignShape.Shield)).cents)
+        assertEquals(500, PriceEstimator.estimate(tag.copy(size = KeychainSize.Small, shape = DesignShape.Circle)).cents)
+        // Text, pattern, depth and wood don't change a keychain's price.
+        val busy = tag.copy(size = KeychainSize.Medium, text = "Ann", pattern = DecorativePattern.Leaves, depth = EngravingDepth.Deep)
+        assertEquals(700, PriceEstimator.estimate(busy).cents)
+        assertEquals("€7", PriceEstimator.estimate(busy).label)
+        // Engraving both sides adds €2.
+        assertEquals(900, Pricing.keychainCents(KeychainSize.Medium, DesignShape.Tag, bothSides = true))
+        assertEquals(500 to 1300, Pricing.keychainRangeCents())
     }
 
     @Test
@@ -41,6 +51,7 @@ class CreativeStudioPhase2Test {
         for (category in Design.studioCategories) for (shape in DesignShape.forCategory(category)) for (depth in EngravingDepth.entries)
             for (pattern in DecorativePattern.entries) for (text in listOf("", "Ann", "x".repeat(18))) {
                 val estimate = PriceEstimator.estimate(Design(category = category, shape = shape, depth = depth, pattern = pattern, text = text))
+                assertTrue(estimate.cents in estimate.minCents..estimate.maxCents)
                 assertTrue(estimate.cents in category.minPrice * 100..category.maxPrice * 100)
                 assertEquals(0, estimate.cents % 50)
             }
@@ -66,9 +77,16 @@ class CreativeStudioPhase2Test {
 
     @Test
     fun sizes_followTheShapeAspect() {
+        // Keychains have real sizes; a new design starts on Medium (82.5 × 46 mm).
         val tag = Design(shape = DesignShape.Tag).pieceSize()
-        assertEquals(60f, tag.widthMm, 0.01f)
-        assertEquals(60f / 1.55f, tag.heightMm, 0.01f)
+        assertEquals(82.5f, tag.widthMm, 0.01f)
+        assertEquals(46f, tag.heightMm, 0.01f)
+        val smallCircle = Design(shape = DesignShape.Circle, size = KeychainSize.Small).pieceSize()
+        assertEquals(34f, smallCircle.widthMm, 0.01f)
+        assertEquals(34f, smallCircle.heightMm, 0.01f)
+        val largeShield = Design(shape = DesignShape.Shield, size = KeychainSize.Large).pieceSize()
+        assertEquals(58f, largeShield.heightMm, 0.01f)
+        assertTrue(largeShield.widthMm <= 104f)
         val bookmark = Design(category = ProductCategory.Bookmark, shape = DesignShape.Bookmark).pieceSize()
         assertEquals(150f, bookmark.heightMm, 0.01f)
         assertEquals(45f, bookmark.widthMm, 0.01f)

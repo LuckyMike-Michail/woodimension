@@ -63,7 +63,7 @@ object EngravingFiles {
         }
         fun mm(path: Path): Path = Path(path).apply { transform(toMm) }
 
-        val outline = design.shape.outline(bounds).asAndroidPath()
+        val outline = design.outline(bounds).asAndroidPath()
         val hole = layout.hole?.let { centre ->
             Path().apply { addCircle(centre.x, centre.y, layout.holeRadius, Path.Direction.CW) }
         }
@@ -164,9 +164,12 @@ object EngravingFiles {
         append("</svg>\n")
     }
 
-    /** An Android path as SVG path data (conics become quadratic curves). */
+    /**
+     * An Android path as SVG path data. Curves are written as cubic Béziers, the form laser software reads most
+     * reliably: a rounded corner (a conic, as Android stores it) becomes one smooth cubic, not dozens of tiny pieces.
+     */
     fun pathData(path: Path): String = buildString {
-        val iterator = path.asComposePath().iterator(PathIterator.ConicEvaluation.AsQuadratics, 0.01f)
+        val iterator = path.asComposePath().iterator(PathIterator.ConicEvaluation.AsConic, 0.01f)
         val p = FloatArray(8)
         while (iterator.hasNext()) {
             val seg: PathSegment = iterator.next()
@@ -175,14 +178,29 @@ object EngravingFiles {
             when (seg.type) {
                 PathSegment.Type.Move -> append('M').append(num(p[0])).append(' ').append(num(p[1]))
                 PathSegment.Type.Line -> append('L').append(num(p[2])).append(' ').append(num(p[3]))
-                PathSegment.Type.Quadratic -> append('Q').append(num(p[2])).append(' ').append(num(p[3])).append(' ')
-                    .append(num(p[4])).append(' ').append(num(p[5]))
-                PathSegment.Type.Cubic -> append('C').append(num(p[2])).append(' ').append(num(p[3])).append(' ')
-                    .append(num(p[4])).append(' ').append(num(p[5])).append(' ').append(num(p[6])).append(' ').append(num(p[7]))
+                PathSegment.Type.Quadratic -> {
+                    // A quadratic is exactly a cubic with its controls two thirds of the way to the quadratic's.
+                    val c1x = p[0] + 2f / 3f * (p[2] - p[0]); val c1y = p[1] + 2f / 3f * (p[3] - p[1])
+                    val c2x = p[4] + 2f / 3f * (p[2] - p[4]); val c2y = p[5] + 2f / 3f * (p[3] - p[5])
+                    cubic(c1x, c1y, c2x, c2y, p[4], p[5])
+                }
+                PathSegment.Type.Conic -> {
+                    // A conic (a circular arc, for rounded corners and holes) as one cubic: the standard
+                    // approximation, within 0.03 % of the true arc for a quarter circle.
+                    val w = seg.weight
+                    val k = 4f * w / (3f * (1f + w))
+                    cubic(p[0] + k * (p[2] - p[0]), p[1] + k * (p[3] - p[1]), p[4] + k * (p[2] - p[4]), p[5] + k * (p[3] - p[5]), p[4], p[5])
+                }
+                PathSegment.Type.Cubic -> cubic(p[2], p[3], p[4], p[5], p[6], p[7])
                 PathSegment.Type.Close -> append('Z')
                 else -> Unit
             }
         }
+    }
+
+    private fun StringBuilder.cubic(x1: Float, y1: Float, x2: Float, y2: Float, x: Float, y: Float) {
+        append('C').append(num(x1)).append(' ').append(num(y1)).append(' ').append(num(x2)).append(' ').append(num(y2))
+            .append(' ').append(num(x)).append(' ').append(num(y))
     }
 
     private fun num(v: Float): String = String.format(Locale.ROOT, "%.3f", v).trimEnd('0').trimEnd('.').ifEmpty { "0" }

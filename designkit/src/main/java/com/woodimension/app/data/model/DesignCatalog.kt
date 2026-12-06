@@ -15,7 +15,7 @@ enum class ProductCategory(
     val maxPrice: Int,
     val priceSuffix: String = "",
 ) {
-    Keychain("keychain", "KC", "Personalised wooden keychains", "Keychain", 3, 8),
+    Keychain("keychain", "KC", "Personalised wooden keychains", "Keychain", 5, 13),
     Bookmark("bookmark", "BK", "Engraved wooden bookmarks", "Bookmark", 3, 6),
     GamingDecor("gaming_decor", "GD", "Gaming desk decorations", "Gaming decor", 8, 18),
     PhoneStand("phone_stand", "PS", "Wooden phone stands", "Phone stand", 7, 12),

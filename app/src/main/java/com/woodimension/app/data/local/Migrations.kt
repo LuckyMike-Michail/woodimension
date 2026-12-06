@@ -90,10 +90,21 @@ object WoodimensionMigrations {
         }
     }
 
+    /**
+     * Version 6 (app 1.2.0): keychains get a real size. Designs saved before are Small, the size closest to what they
+     * were drawn at (about 60 mm), so nothing about them changes.
+     */
+    val MIGRATION_5_6 = object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE designs ADD COLUMN piece_size_id TEXT NOT NULL DEFAULT 'small'")
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2,
         MIGRATION_2_3,
         MIGRATION_3_4,
         MIGRATION_4_5,
+        MIGRATION_5_6,
     )
 }

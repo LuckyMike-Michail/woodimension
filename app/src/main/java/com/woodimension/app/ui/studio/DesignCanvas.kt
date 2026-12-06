@@ -114,13 +114,13 @@ fun DesignPreview(
     val shape = design.shape
     val category = design.category
     val wood = design.wood
-    val woodLayer = remember(shape, category, wood) {
+    val woodLayer = remember(shape, category, wood, design.size) {
         Modifier
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithCache {
                 val layout = layoutFor(design, size) // only the bounds and hole are used here
                 val grain = cachedWoodGrain(layout.bounds, seed = shape.ordinal * 13 + category.ordinal + 5)
-                val outline = shape.outline(layout.bounds)
+                val outline = design.outline(layout.bounds)
                 val (base, grainColor) = wood.colors()
                 onDrawBehind { drawWoodBody(category, layout, grain, outline, base, grainColor) }
             }
@@ -138,7 +138,7 @@ fun DesignPreview(
                 .fillMaxSize()
                 .drawWithCache {
                     val layout = layoutFor(design, size)
-                    val outline = design.shape.outline(layout.bounds)
+                    val outline = design.outline(layout.bounds)
                     val text = design.text.ifBlank { "Your text" }
                     val textLayout = measurer.measure(
                         text = text,
@@ -174,7 +174,7 @@ internal fun renderPieceImage(design: Design, sidePx: Int, measurer: TextMeasure
     val size = Size(sidePx.toFloat(), sidePx.toFloat())
     val image = ImageBitmap(sidePx, sidePx)
     val layout = layoutFor(design, size)
-    val outline = design.shape.outline(layout.bounds)
+    val outline = design.outline(layout.bounds)
     val (base, grainColor) = design.wood.colors()
     val grain = cachedWoodGrain(layout.bounds, seed = design.shape.ordinal * 13 + design.category.ordinal + 5)
     val textLayout = measurer.measure(
@@ -203,7 +203,7 @@ internal fun renderPieceImage(design: Design, sidePx: Int, measurer: TextMeasure
  */
 internal fun pieceCutout(design: Design, size: Size): Pair<Rect, Path> {
     val layout = layoutFor(design, size)
-    val outline = design.shape.outline(layout.bounds)
+    val outline = design.outline(layout.bounds)
     val hole = layout.hole ?: return layout.bounds to outline
     val holePath = Path().apply { addOval(Rect(hole, layout.holeRadius)) }
     return layout.bounds to Path.combine(androidx.compose.ui.graphics.PathOperation.Difference, outline, holePath)
@@ -375,7 +375,7 @@ fun measureTextFit(design: Design, measurer: TextMeasurer, fontFamily: FontFamil
     val b = layout.bounds
     val inner = Rect(b.left + margin, b.top + margin, b.right - margin, b.bottom - margin)
     val region = android.graphics.Region().apply {
-        setPath(design.shape.outline(inner).asAndroidPath(), android.graphics.Region(0, 0, canvas.toInt(), canvas.toInt()))
+        setPath(design.outline(inner).asAndroidPath(), android.graphics.Region(0, 0, canvas.toInt(), canvas.toInt()))
     }
     val nearEdge = points.any { !region.contains(it.x.toInt(), it.y.toInt()) }
     val hole = layout.hole

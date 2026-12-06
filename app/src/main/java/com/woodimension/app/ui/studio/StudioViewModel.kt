@@ -233,6 +233,7 @@ class StudioViewModel(
     }
 
     fun selectShape(shape: DesignShape) = edit { it.copy(shape = shape) }
+    fun selectSize(size: com.woodimension.app.data.model.KeychainSize) = edit { it.copy(size = size) }
     fun setText(text: String) = edit(UndoHistory.Group.Text) { it.copy(text = text.take(Design.MAX_TEXT_LENGTH)) }
     fun setName(name: String) = edit(UndoHistory.Group.Name) { it.copy(name = name.take(Design.MAX_NAME_LENGTH)) }
     fun selectFont(font: EngravingFont) = edit { it.copy(font = font) }

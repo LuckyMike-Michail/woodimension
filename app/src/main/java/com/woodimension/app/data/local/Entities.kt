@@ -116,6 +116,8 @@ data class DesignEntity(
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
     /** Local design reference (added in database version 2; see WoodimensionMigrations). */
     @ColumnInfo(name = "reference") val reference: String,
+    /** Keychain size, small/medium/large (added in version 6; older designs are small). */
+    @ColumnInfo(name = "piece_size_id", defaultValue = "small") val pieceSizeId: String = "small",
 )
 
 @Entity(tableName = "achievement_progress")

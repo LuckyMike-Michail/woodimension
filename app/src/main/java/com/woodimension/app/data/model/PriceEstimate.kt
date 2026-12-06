@@ -3,10 +3,10 @@ package com.woodimension.app.data.model
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/** An approximate price for a design, inside its product's catalogue range. */
-data class PriceEstimate(val cents: Int, val minCents: Int, val maxCents: Int, val suffix: String) {
-    /** "About €5.50" or "About €4 each". */
-    val label: String get() = "About ${euros(cents)}$suffix"
+/** A design's price: Woodimension's real price where it has one (keychains), otherwise an estimate in its range. */
+data class PriceEstimate(val cents: Int, val minCents: Int, val maxCents: Int, val suffix: String, val exact: Boolean = false) {
+    /** "€7", or "About €5.50" / "About €4 each" for an estimate. */
+    val label: String get() = if (exact) "${euros(cents)}$suffix" else "About ${euros(cents)}$suffix"
 
     /** "€3 – €8", the catalogue range the estimate sits in. */
     val rangeLabel: String get() = "${euros(minCents)} – ${euros(maxCents)}$suffix"
@@ -29,6 +29,11 @@ object PriceEstimator {
 
     fun estimate(design: Design): PriceEstimate {
         val category = design.category
+        // Keychains have real prices (pricing.json).
+        if (category == ProductCategory.Keychain) {
+            val (min, max) = Pricing.keychainRangeCents()
+            return PriceEstimate(Pricing.keychainCents(design.size, design.shape), min, max, category.priceSuffix, exact = true)
+        }
         val min = category.minPrice * 100
         val max = category.maxPrice * 100
         val points = shapePoints(design.shape) + textPoints(design.text) + patternPoints(design.pattern) +

@@ -14,6 +14,8 @@ object DesignWire {
         put("product", d.category.id)
         put("wood", d.wood.id)
         put("shape", d.shape.id)
+        // Keychains only: Small, Medium or Large. Missing (designs from before sizes) reads as Small.
+        if (d.category == ProductCategory.Keychain) put("pieceSize", d.size.id)
         put("pattern", d.pattern.id)
         put(
             "engraving",
@@ -39,6 +41,7 @@ object DesignWire {
             category = ProductCategory.fromId(o.optString("product")) ?: ProductCategory.Keychain,
             wood = WoodType.fromId(o.optString("wood")),
             shape = DesignShape.fromId(o.optString("shape")),
+            size = KeychainSize.fromId(o.optString("pieceSize")),
             pattern = DecorativePattern.fromId(o.optString("pattern")),
             text = engraving.optString("text"),
             font = EngravingFont.fromId(engraving.optString("font")),

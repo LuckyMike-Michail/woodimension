@@ -7,6 +7,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.text.font.FontFamily
 import com.woodimension.app.data.model.DecorativePattern
@@ -14,6 +15,9 @@ import com.woodimension.app.data.model.Design
 import com.woodimension.app.data.model.DesignShape
 import com.woodimension.app.data.model.EngravingFont
 import com.woodimension.app.data.model.ProductCategory
+import com.woodimension.app.data.model.KeychainSizes
+import com.woodimension.app.data.model.ProductSizeGuesses
+import com.woodimension.app.data.model.pieceSize
 import com.woodimension.app.designsystem.shapes.DesignPolygons
 import com.woodimension.app.designsystem.shapes.toPath
 import kotlin.math.PI
@@ -92,7 +96,8 @@ fun layoutFor(design: Design, size: Size): DesignLayout {
     val bookmark = design.category == ProductCategory.Bookmark
     val tag = design.shape == DesignShape.Tag
     val box = pieceFraction(design.category) * s
-    val aspect = design.shape.aspect
+    val piece = design.pieceSize()
+    val aspect = piece.widthMm / piece.heightMm
     val w = if (aspect >= 1f) box else box * aspect
     val h = if (aspect >= 1f) box / aspect else box
     val center = when {
@@ -108,24 +113,36 @@ fun layoutFor(design: Design, size: Size): DesignLayout {
     var ringCenter: Offset? = null
     var ringRadius = 0f
     var textBase = bounds.center
+    var keychainTextSpace = Float.NaN
+    // Keychain holes are real sizes: the same diameter and distance from the edge on every shape and size.
+    val unitsPerMm = w / piece.widthMm
+    val holeEdge = KeychainSizes.HOLE_EDGE_MM * unitsPerMm
     when {
         keychain && tag -> {
-            holeRadius = h * 0.1f
-            hole = Offset(bounds.left + h * 0.28f, bounds.center.y)
+            holeRadius = KeychainSizes.HOLE_DIAMETER_MM / 2f * unitsPerMm
+            hole = Offset(bounds.left + holeEdge, bounds.center.y)
             ringRadius = holeRadius * 2.4f
             ringCenter = Offset(hole.x - ringRadius * 0.8f, hole.y)
-            textBase = Offset(bounds.center.x + h * 0.16f, bounds.center.y)
+            // The text sits in the space right of the hole.
+            textBase = Offset((hole.x + holeRadius + bounds.right) / 2f, bounds.center.y)
         }
         keychain -> {
-            holeRadius = min(w, h) * 0.07f
+            holeRadius = KeychainSizes.HOLE_DIAMETER_MM / 2f * unitsPerMm
             hole = if (design.shape == DesignShape.Heart) {
-                Offset(bounds.left + w * 0.26f, bounds.top + h * 0.2f)
+                Offset(bounds.left + w * 0.26f, bounds.top + holeEdge)
             } else {
-                Offset(bounds.center.x, bounds.top + h * 0.2f)
+                Offset(bounds.center.x, bounds.top + holeEdge)
             }
             ringRadius = holeRadius * 2.4f
             ringCenter = Offset(hole.x, hole.y - ringRadius * 0.8f)
-            textBase = Offset(bounds.center.x, bounds.center.y + h * 0.07f)
+            // The text sits in the space below the hole (above the heart's narrowing point).
+            val margin = ProductSizeGuesses.EDGE_MARGIN_MM * unitsPerMm
+            // The heart's hole is in its left lobe: its text starts just below the hole, above the narrowing point.
+            val heart = design.shape == DesignShape.Heart
+            val textTop = if (heart) maxOf(bounds.top + h * 0.3f, hole.y + holeRadius + margin * 0.5f) else maxOf(hole.y, bounds.top + holeEdge) + holeRadius + margin
+            val textBottom = bounds.bottom - if (heart) h * 0.28f else margin * 1.6f
+            textBase = Offset(bounds.center.x, (textTop + textBottom) / 2f)
+            keychainTextSpace = textBottom - textTop
         }
         bookmark -> {
             holeRadius = w * 0.11f
@@ -140,14 +157,58 @@ fun layoutFor(design: Design, size: Size): DesignLayout {
     val fontPx = when {
         tag -> h * 0.3f
         bookmark -> w * 0.4f
+        // Two lines must fit in the space below the hole.
+        !keychainTextSpace.isNaN() -> minOf(min(w, h) * 0.19f, keychainTextSpace * 0.44f)
         else -> min(w, h) * 0.19f
     }
     val maxTextWidth = when {
-        tag -> w * 0.62f
+        tag && hole != null -> (bounds.right - (hole.x + holeRadius)) - 2f * ProductSizeGuesses.EDGE_MARGIN_MM * unitsPerMm
         bookmark -> h * 0.66f
+        keychain && design.shape == DesignShape.Heart -> w * 0.62f
+        keychain && design.shape == DesignShape.Shield -> w * 0.74f
+        keychain && design.shape == DesignShape.Hexagon -> w * 0.72f
         else -> w * 0.8f
     }
     return DesignLayout(bounds, hole, holeRadius, ringCenter, ringRadius, textCenter, fontPx, maxTextWidth, rotateText = bookmark)
+}
+
+/** This design's outline inside [bounds]: a keychain's Rounded Tag gets its size's real corner radius. */
+fun Design.outline(bounds: Rect): Path {
+    if (category == ProductCategory.Keychain && shape == DesignShape.Tag) {
+        val radius = KeychainSizes.box(size).cornerRadiusMm * bounds.width / pieceSize().widthMm
+        return Path().apply { addRoundRect(RoundRect(bounds, CornerRadius(radius))) }
+    }
+    return shape.outline(bounds)
+}
+
+/**
+ * Stretches a shape so its actual edges touch [bounds]. Polygons are drawn to fit a circle, so a hexagon or flower
+ * otherwise stops short of its box (its rounded points never reach it), making the real piece smaller than its size.
+ */
+private fun Path.fillTo(bounds: Rect): Path {
+    // The drawn edge's real extent (walking along it), not the curves' control points, which lie further out.
+    var minX = Float.MAX_VALUE; var minY = Float.MAX_VALUE; var maxX = -Float.MAX_VALUE; var maxY = -Float.MAX_VALUE
+    val measure = android.graphics.PathMeasure(asAndroidPath(), true)
+    val pos = FloatArray(2)
+    do {
+        val length = measure.length
+        val steps = 400
+        for (i in 0..steps) {
+            measure.getPosTan(length * i / steps, pos, null)
+            minX = minOf(minX, pos[0]); maxX = maxOf(maxX, pos[0]); minY = minOf(minY, pos[1]); maxY = maxOf(maxY, pos[1])
+        }
+    } while (measure.nextContour())
+    val from = Rect(minX, minY, maxX, maxY)
+    if (from.width <= 0f || from.height <= 0f) return this
+    val m = android.graphics.Matrix().apply {
+        setRectToRect(
+            android.graphics.RectF(from.left, from.top, from.right, from.bottom),
+            android.graphics.RectF(bounds.left, bounds.top, bounds.right, bounds.bottom),
+            android.graphics.Matrix.ScaleToFit.FILL,
+        )
+    }
+    asAndroidPath().transform(m)
+    return this
 }
 
 /** Product outline for a Creative Studio shape inside [bounds]. */
@@ -161,8 +222,8 @@ fun DesignShape.outline(bounds: Rect): Path {
     return when (this) {
         DesignShape.Tag -> Path().apply { addRoundRect(RoundRect(bounds, CornerRadius(h * 0.3f))) }
         DesignShape.Circle -> Path().apply { addOval(bounds) }
-        DesignShape.Hexagon -> DesignPolygons.Hexagon.toPath(bounds)
-        DesignShape.Flower -> DesignPolygons.Flower.toPath(bounds)
+        DesignShape.Hexagon -> DesignPolygons.Hexagon.toPath(bounds).fillTo(bounds)
+        DesignShape.Flower -> DesignPolygons.Flower.toPath(bounds).fillTo(bounds)
         DesignShape.Square -> DesignPolygons.Squircle.toPath(bounds)
         DesignShape.Bookmark -> Path().apply { addRoundRect(RoundRect(bounds, CornerRadius(w * 0.14f))) }
         DesignShape.ArchBookmark -> Path().apply {
@@ -226,7 +287,7 @@ fun patternMarks(design: Design, layout: DesignLayout, minStroke: Float = 0f): L
     val stroke = max(minStroke, m * 0.012f)
     val marks = mutableListOf<PatternMark>()
     // Where whole stars and dots may go: on the wood, not over the hole (nothing is cut off at the edge).
-    val wood = design.shape.outline(b).let { outline ->
+    val wood = design.outline(b).let { outline ->
         layout.hole?.let { h -> Path.combine(PathOperation.Difference, outline, Path().apply { addOval(Rect(h, layout.holeRadius * 1.6f)) }) } ?: outline
     }
     fun fitsWhole(centre: Offset, radius: Float): Boolean {
@@ -238,7 +299,7 @@ fun patternMarks(design: Design, layout: DesignLayout, minStroke: Float = 0f): L
         DecorativePattern.Border -> {
             val inset = m * 0.08f
             val inner = Rect(b.left + inset, b.top + inset, b.right - inset, b.bottom - inset)
-            marks += PatternMark.Line(design.shape.outline(inner), stroke, dash = floatArrayOf(m * 0.05f, m * 0.03f))
+            marks += PatternMark.Line(design.outline(inner), stroke, dash = floatArrayOf(m * 0.05f, m * 0.03f))
         }
         DecorativePattern.Dots -> {
             val gap = m * 0.1f

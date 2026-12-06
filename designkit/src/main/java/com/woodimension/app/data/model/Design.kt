@@ -86,6 +86,8 @@ data class Design(
     val textSize: TextSize = TextSize.Medium,
     val textOffsetX: Float = 0f,
     val textOffsetY: Float = 0f,
+    /** Keychains only: Small, Medium or Large (see [KeychainSizes]). */
+    val size: KeychainSize = KeychainSize.Default,
     val isComplete: Boolean = false,
     val createdAt: Instant = Instant.now(),
     val updatedAt: Instant = Instant.now(),

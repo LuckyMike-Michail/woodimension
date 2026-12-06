@@ -91,4 +91,24 @@ class MigrationTest {
             assertTrue(it.isNull(2))
         }
     }
+
+    @Test
+    fun version5To6KeepsDesignsAndMakesThemSmall() {
+        helper.createDatabase(dbName, 5).apply {
+            execSQL(
+                "INSERT INTO designs (id, name, category_id, wood_type_id, shape_id, text, font_id, pattern_id, depth_id, " +
+                    "text_size_id, text_offset_x, text_offset_y, is_complete, created_at, updated_at, reference) VALUES " +
+                    "(1, 'Mum', 'keychain', 'birch', 'tag', 'Mum', 'rounded', 'none', 'medium', 'medium', 0, 0, 1, 1000, 2000, 'WDD-AAAA-BBBB')",
+            )
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(dbName, 6, true, WoodimensionMigrations.MIGRATION_5_6)
+        db.query("SELECT name, text, reference, piece_size_id FROM designs").use {
+            assertTrue(it.moveToFirst())
+            assertEquals("Mum", it.getString(0))
+            assertEquals("Mum", it.getString(1))
+            assertEquals("WDD-AAAA-BBBB", it.getString(2))
+            assertEquals("small", it.getString(3))
+        }
+    }
 }

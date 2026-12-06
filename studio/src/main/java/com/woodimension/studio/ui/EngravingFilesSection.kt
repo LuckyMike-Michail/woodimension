@@ -158,7 +158,11 @@ private fun jobInfo(order: StudioOrder, design: Design): EngravingFiles.JobInfo 
             "Engraving text" to design.text.ifBlank { "None" },
             "Shape" to design.shape.displayName,
             "Wood" to design.wood.displayName,
-            "Size" to "${mm(size.widthMm)} × ${mm(size.heightMm)} × ${mm(size.thicknessMm)} mm (approximate)",
+            "Size" to if (design.category == com.woodimension.app.data.model.ProductCategory.Keychain) {
+                "${design.size.label}: ${mm(size.widthMm)} × ${mm(size.heightMm)} × ${mm(size.thicknessMm)} mm"
+            } else {
+                "${mm(size.widthMm)} × ${mm(size.heightMm)} × ${mm(size.thicknessMm)} mm (approximate)"
+            },
             "Font" to "${design.font.displayName}, size ${design.textSize.label}",
             "Engraving depth" to design.depth.displayName,
             "Pattern" to design.pattern.displayName,

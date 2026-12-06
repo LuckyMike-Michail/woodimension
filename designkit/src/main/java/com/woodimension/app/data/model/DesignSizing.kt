@@ -48,8 +48,12 @@ object ProductSizeGuesses {
 /** A piece's approximate size, in millimetres. */
 data class PieceSize(val widthMm: Float, val heightMm: Float, val thicknessMm: Float)
 
-/** Approximate size of this design's piece (see [ProductSizeGuesses]). */
+/** This design's piece size: real for keychains ([KeychainSizes]), approximate for the rest ([ProductSizeGuesses]). */
 fun Design.pieceSize(): PieceSize {
+    if (category == ProductCategory.Keychain) {
+        val (w, h) = KeychainSizes.fit(shape, size)
+        return PieceSize(w, h, KeychainSizes.THICKNESS_MM)
+    }
     val longest = ProductSizeGuesses.longestSideMm(shape, category)
     val aspect = shape.aspect
     val width = if (aspect >= 1f) longest else longest * aspect

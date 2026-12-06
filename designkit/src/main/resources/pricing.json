@@ -1,0 +1,8 @@
+{
+  "note": "Woodimension's prices, in euro. Change a number here and the app, Woodimension Studio and the website all use it (after the next release / deploy). In-person sales, collection only, no delivery.",
+  "keychain": {
+    "sizes": { "small": 5, "medium": 7, "large": 10 },
+    "shapeExtra": { "shield": 1, "heart": 1, "flower": 1 },
+    "bothSidesExtra": 2
+  }
+}

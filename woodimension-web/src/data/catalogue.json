@@ -1,7 +1,7 @@
 {
   "_source": "Mirrors app/src/main/java/com/woodimension/app/data/content/SampleCatalog.kt and data/model/Catalog.kt. Run `npm run check:catalogue` after editing either side.",
   "categories": [
-    { "id": "keychain", "codePrefix": "KC", "shortName": "Keychain", "minPrice": 3, "maxPrice": 8 },
+    { "id": "keychain", "codePrefix": "KC", "shortName": "Keychain", "minPrice": 5, "maxPrice": 13 },
     { "id": "bookmark", "codePrefix": "BK", "shortName": "Bookmark", "minPrice": 3, "maxPrice": 6 },
     { "id": "gaming_decor", "codePrefix": "GD", "shortName": "Gaming decor", "minPrice": 8, "maxPrice": 18 },
     { "id": "phone_stand", "codePrefix": "PS", "shortName": "Phone stand", "minPrice": 7, "maxPrice": 12 },

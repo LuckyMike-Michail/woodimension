@@ -9,6 +9,7 @@ import com.woodimension.app.data.model.DesignReference
 import com.woodimension.app.data.model.DesignShape
 import com.woodimension.app.data.model.EngravingDepth
 import com.woodimension.app.data.model.EngravingFont
+import com.woodimension.app.data.model.KeychainSize
 import com.woodimension.app.data.model.ProductCategory
 import com.woodimension.app.data.model.TextSize
 import com.woodimension.app.data.model.WoodType
@@ -114,6 +115,7 @@ private fun Design.toEntity() = DesignEntity(
     createdAt = createdAt.toEpochMilli(),
     updatedAt = updatedAt.toEpochMilli(),
     reference = reference,
+    pieceSizeId = size.id,
 )
 
 private fun DesignEntity.toDomain() = Design(
@@ -133,4 +135,5 @@ private fun DesignEntity.toDomain() = Design(
     createdAt = Instant.ofEpochMilli(createdAt),
     updatedAt = Instant.ofEpochMilli(updatedAt),
     reference = reference,
+    size = KeychainSize.fromId(pieceSizeId),
 )
