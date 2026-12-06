@@ -830,3 +830,12 @@ main { view-transition-name: page; }
 .gift-message { color: var(--green); font-weight: 600; margin: 0; }
 .email-card { display: grid; gap: 10px; justify-items: start; margin: 16px 0; }
 .privacy-note p { overflow-wrap: anywhere; }
+
+/* ---------- Swipe between tabs (swipeTabs.ts) ---------- */
+/* The browser keeps vertical scrolling; sideways swipes are ours. */
+:root.swipe-tabs main { touch-action: pan-y; }
+:root.swipe-tabs body { overflow-x: clip; }
+:root.swiping main { position: relative; z-index: 5; }
+/* The tab coming in, drawn where the page would be at the top of the window. Card swipe draws it under the old page. */
+.swipe-layer { position: fixed; top: 0; bottom: 0; z-index: 6; overflow: hidden; background: var(--cream); pointer-events: none; will-change: transform, opacity; }
+.swipe-layer.under { z-index: 4; }

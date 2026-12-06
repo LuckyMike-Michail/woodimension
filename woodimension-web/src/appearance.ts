@@ -27,6 +27,8 @@ export interface Appearance {
   textSize: TextSizeId
   unit: 'cm' | 'in'
   navLabels: boolean
+  /** Swipe sideways on a tab to move to the next one, the page following the finger. */
+  swipeTabs: boolean
   pill: PillStyle
   pageTransition: PageTransitionId
   /** 0 (softer) to 11 (rougher); 5 is the usual feel. */
@@ -38,7 +40,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   colorTheme: 'woodimension', customMain: '#b5651d', customAccent: '#3d6b35',
   highContrast: false, highlight: 2, borders: false, borderWidth: 1,
   font: 'website', bold: false, textSize: 'default', unit: 'cm',
-  navLabels: true, pill: 'jelly', pageTransition: 'slide', strength: 5, haptics: true,
+  navLabels: true, swipeTabs: false, pill: 'jelly', pageTransition: 'slide', strength: 5, haptics: true,
 }
 
 export const COLOR_THEMES: { id: ColorThemeId; label: string; seeds?: [string, string] }[] = [
@@ -215,6 +217,7 @@ export function applyAppearance() {
   root.classList.toggle('bold-text', a.bold)
   root.style.fontSize = `${(TEXT_SIZES.find((t) => t.id === a.textSize)?.scale ?? 1) * 100}%`
   root.classList.toggle('nav-icons-only', !a.navLabels)
+  root.classList.toggle('swipe-tabs', a.swipeTabs)
   root.dataset.pill = a.pill
   root.dataset.transition = a.pageTransition
   root.dataset.strength = a.strength <= 2 ? 'soft' : a.strength >= 8 ? 'rough' : 'usual'

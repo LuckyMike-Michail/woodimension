@@ -80,6 +80,8 @@ export function Settings({ theme, setTheme, reducedMotion, setReducedMotion, per
           <div className="setting-row"><div><strong>Border thickness</strong><small>Thinner to thicker.</small></div>
             <input className="range" type="range" min={0} max={4} step={1} value={a.borderWidth} onChange={(e) => setAppearance({ borderWidth: Number(e.target.value) })} aria-label="Border thickness" /></div>
         )}
+        <div className="setting-row"><div><strong>Swipe between tabs</strong><small>On touch screens: swipe sideways on a tab to move to the next one. The page follows your finger and only changes when you let go.</small></div>
+          <Toggle checked={a.swipeTabs} onChange={(v) => setAppearance({ swipeTabs: v })} label="Swipe between tabs" /></div>
         <div className="setting-row"><div><strong>Show tab names</strong><small>Names under the icons in the navigation bar, or icons only.</small></div>
           <Toggle checked={a.navLabels} onChange={(v) => setAppearance({ navLabels: v })} label="Show tab names" /></div>
       </section>

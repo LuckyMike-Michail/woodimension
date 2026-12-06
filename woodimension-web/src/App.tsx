@@ -4,6 +4,8 @@ import { RoundBack } from './components/ui'
 import { Icon, type IconName } from './components/Icons'
 import { Tour } from './components/Tour'
 import { navKind, revealOnScroll, transitionPage } from './motion'
+import { getAppearance, useAppearance, type PageTransitionId } from './appearance'
+import { applyLook, ownsSideways, springTo, swipeLook } from './swipeTabs'
 import { normalizeDesign, type Design } from './data/design'
 import { normalizePassport, type Passport } from './data/passport'
 import { normalizeRequest, type SampleRequest } from './data/request'
@@ -116,10 +118,22 @@ export function App() {
     }
   }, [])
   const mainRef = useRef<HTMLElement>(null)
+  const swipeLayerRef = useRef<HTMLDivElement>(null)
+  const [swipe, setSwipe] = useState<{ to: Route; style: PageTransitionId } | null>(null)
+  /** Set when a swipe between tabs finishes: the page is already in place, so the route change isn't animated. */
+  const swipedRef = useRef(false)
+  const appearance = useAppearance()
 
   useEffect(() => {
     const onHash = () => {
       const next = parseHash()
+      if (swipedRef.current) {
+        swipedRef.current = false
+        flushSync(() => { setLocation(next); setSwipe(null) })
+        applyLook(mainRef.current, null)
+        window.scrollTo({ top: 0 })
+        return
+      }
       transitionPage(navKind(routeRef.current, next.route), () => {
         flushSync(() => setLocation(next))
         window.scrollTo({ top: 0 })
@@ -128,6 +142,92 @@ export function App() {
     addEventListener('hashchange', onHash)
     return () => removeEventListener('hashchange', onHash)
   }, [])
+
+  // Swipe between tabs (Settings › Buttons and navigation): touch only; the tab bar stays put until you let go.
+  useEffect(() => {
+    const main = mainRef.current
+    if (!appearance.swipeTabs || !main) return
+    const order = NAV.map(([id]) => id)
+    let start: { x: number; y: number; id: number } | null = null
+    let started = false
+    let busy = false
+    let dir = 1
+    let to: Route | null = null
+    let progress = 0
+    let style: PageTransitionId = 'slide'
+    let samples: { x: number; t: number }[] = []
+    // The middle of the window, in each page's own pixels (measured when the swipe starts).
+    let mainCy = 0
+    let layerCy = 0
+    const paint = (x: number) => {
+      progress = x
+      applyLook(main, swipeLook(style, x, dir, mainCy))
+      applyLook(swipeLayerRef.current, swipeLook(style, x - 1, dir, layerCy))
+    }
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' || busy || !order.includes(routeRef.current)) return
+      if (ownsSideways(e.target, main)) return
+      start = { x: e.clientX, y: e.clientY, id: e.pointerId }
+      started = false
+      samples = []
+    }
+    const onMove = (e: PointerEvent) => {
+      if (!start || e.pointerId !== start.id) return
+      const dx = e.clientX - start.x
+      const dy = e.clientY - start.y
+      if (!started) {
+        if (Math.abs(dy) > 12) { start = null; return }
+        if (Math.abs(dx) < 16 || Math.abs(dx) < Math.abs(dy) * 2) return
+        const i = order.indexOf(routeRef.current)
+        const target = order[i + (dx < 0 ? 1 : -1)]
+        if (!target) { start = null; return }
+        dir = dx < 0 ? 1 : -1
+        to = target
+        const root = document.documentElement
+        style = root.classList.contains('reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'fade'
+          : root.dataset.performance === 'performance' ? 'slide' : getAppearance().pageTransition
+        started = true
+        document.documentElement.classList.add('swiping')
+        flushSync(() => setSwipe({ to: target, style }))
+        // The incoming tab sits where the page would be at the top of the window.
+        const layer = swipeLayerRef.current
+        const box = main.getBoundingClientRect()
+        mainCy = innerHeight / 2 - box.top
+        layerCy = innerHeight / 2 - main.offsetTop
+        if (layer) { layer.style.left = `${box.left}px`; layer.style.width = `${box.width}px`; layer.style.top = `${main.offsetTop}px` }
+      }
+      e.preventDefault()
+      samples.push({ x: e.clientX, t: e.timeStamp })
+      if (samples.length > 5) samples.shift()
+      paint(Math.min(1, Math.max(0, (-dx * dir) / main.clientWidth)))
+    }
+    const onUp = (e: PointerEvent) => {
+      if (!start || e.pointerId !== start.id) return
+      start = null
+      if (!started) return
+      const a = samples[0]
+      const b = samples[samples.length - 1]
+      const velocity = a && b && b.t > a.t ? ((b.x - a.x) / (b.t - a.t)) * 1000 : 0
+      const finish = progress > 0.5 || (-velocity * dir > 500 && progress > 0.08)
+      busy = true
+      springTo(progress, finish ? 1 : 0, 0, paint).then(() => {
+        busy = false
+        document.documentElement.classList.remove('swiping')
+        if (finish && to) { swipedRef.current = true; location.hash = `/${to}` }
+        else { setSwipe(null); applyLook(main, null) }
+      })
+    }
+    main.addEventListener('pointerdown', onDown)
+    addEventListener('pointermove', onMove, { passive: false })
+    addEventListener('pointerup', onUp)
+    addEventListener('pointercancel', onUp)
+    return () => {
+      main.removeEventListener('pointerdown', onDown)
+      removeEventListener('pointermove', onMove)
+      removeEventListener('pointerup', onUp)
+      removeEventListener('pointercancel', onUp)
+    }
+  }, [appearance.swipeTabs])
 
   // Content below the fold fades in as it scrolls into view (waits a frame for the scroll reset).
   useEffect(() => {
@@ -214,6 +314,27 @@ export function App() {
     cloud,
   }
 
+  // One page, for the main area and for the tab coming in during a swipe between tabs.
+  const page = (r: Route, ps: string[]) => (
+    <>
+      {r === 'home' && <Home navigate={navigate} />}
+      {r === 'catalogue' && <Catalogue navigate={navigate} />}
+      {r === 'product' && <Product key={ps[0]} id={ps[0]} navigate={navigate} />}
+      {r === 'studio' && <Studio key={visit} params={ps} data={data} navigate={navigate} storageReady={storageReady} />}
+      {r === 'collection' && <Collection tab={ps[0]} data={data} navigate={navigate} />}
+      {r === 'request' && <Request key={ps[0]} designId={ps[0]} data={data} navigate={navigate} />}
+      {r === 'piece' && <Piece key={ps[0]} id={ps[0]} data={data} navigate={navigate} />}
+      {r === 'badge' && <Badge key={ps[0]} id={ps[0]} data={data} navigate={navigate} />}
+      {r === 'order' && <Order key={ps[0]} reference={ps[0]} data={data} navigate={navigate} />}
+      {r === 'orders' && <Orders sent={ps[0] === 'sent' ? ps[1] : undefined} data={data} navigate={navigate} />}
+      {r === 'animations' && <Animations />}
+      {r === 'labs' && <Labs navigate={navigate} />}
+      {r === 'settings' && <Settings key={visit} installOpen={ps[0] === 'install'} {...{ theme, setTheme, reducedMotion, setReducedMotion, performance, setPerformance, fadingBars, setFadingBars, persist }} onReplayTour={() => setTour('replay')} navigate={navigate} />}
+      {r === 'whats-new' && <WhatsNew navigate={navigate} />}
+      {r === 'support' && <Support navigate={navigate} startFeature={ps[0] === 'feature'} />}
+    </>
+  )
+
   return (
     <>
     <div className="app-shell" inert={tourOpen}>
@@ -241,22 +362,9 @@ export function App() {
           )}
         </header>
         <main id="main" tabIndex={-1} ref={mainRef}>
-          {route === 'home' && <Home navigate={navigate} />}
-          {route === 'catalogue' && <Catalogue navigate={navigate} />}
-          {route === 'product' && <Product key={params[0]} id={params[0]} navigate={navigate} />}
-          {route === 'studio' && <Studio key={visit} params={params} data={data} navigate={navigate} storageReady={storageReady} />}
-          {route === 'collection' && <Collection tab={params[0]} data={data} navigate={navigate} />}
-          {route === 'request' && <Request key={params[0]} designId={params[0]} data={data} navigate={navigate} />}
-          {route === 'piece' && <Piece key={params[0]} id={params[0]} data={data} navigate={navigate} />}
-          {route === 'badge' && <Badge key={params[0]} id={params[0]} data={data} navigate={navigate} />}
-          {route === 'order' && <Order key={params[0]} reference={params[0]} data={data} navigate={navigate} />}
-          {route === 'orders' && <Orders sent={params[0] === 'sent' ? params[1] : undefined} data={data} navigate={navigate} />}
-          {route === 'animations' && <Animations />}
-          {route === 'labs' && <Labs navigate={navigate} />}
-          {route === 'settings' && <Settings key={visit} installOpen={params[0] === 'install'} {...{ theme, setTheme, reducedMotion, setReducedMotion, performance, setPerformance, fadingBars, setFadingBars, persist }} onReplayTour={() => setTour('replay')} navigate={navigate} />}
-          {route === 'whats-new' && <WhatsNew navigate={navigate} />}
-          {route === 'support' && <Support navigate={navigate} startFeature={params[0] === 'feature'} />}
+          {page(route, params)}
         </main>
+        {swipe && <div className={swipe.style === 'cardswipe' ? 'swipe-layer under' : 'swipe-layer'} ref={swipeLayerRef} aria-hidden="true">{page(swipe.to, [])}</div>}
       </div>
       <nav className="mobile-nav" aria-label="Main"><NavItems route={navRoute} navigate={navigate} short /></nav>
     </div>
