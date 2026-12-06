@@ -45,6 +45,7 @@ reaches Woodimension, with a random guest identity and nothing else attached.
 
 <table>
   <tr>
+    <td align="center"><img src="docs/screenshots/web-home.jpg" width="200" alt="Woodimension Web home"><br><sub>Home</sub></td>
     <td align="center"><img src="docs/screenshots/web-studio.jpg" width="200" alt="Woodimension Web Creative Studio"><br><sub>Creative Studio</sub></td>
     <td align="center"><img src="docs/screenshots/web-settings.jpg" width="200" alt="Woodimension Web settings"><br><sub>Settings</sub></td>
   </tr>
