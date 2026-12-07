@@ -45,20 +45,52 @@ export const availabilityOf = (p: Product) => p.soldOut
       ? { label: 'Seasonal', description: 'Made for a particular time of year.' }
       : { label: 'Made to order', description: 'Each piece is cut and engraved after it’s ordered.' }
 
-/** How to look after a piece (CareContent.instructionsFor in the app, for birch). */
+const KEYCHAIN_CARE = [
+  'Keep it dry. If it gets wet in the rain or a wet pocket, pat it dry and let it air-dry before putting it back with your keys.',
+  'Take it off before swimming, and never put it through the washing machine in a pocket.',
+  'Keys and coins rub against the face: clip it on the outside of a bag, or keep it in a separate pocket from sharp keys.',
+  'Use a split ring or clasp that fits loosely. A tight or heavy ring strains the thin wood around the hole.',
+  'Don’t leave it in a hot car or on a sunny dashboard for long.',
+  'Every few months, rub in a tiny amount of beeswax or wood balm to help it resist dirt and moisture.',
+]
+const BOOKMARK_CARE = [
+  'Don’t bend it. Wooden bookmarks are rigid: bending it, or sitting on a book with it inside, can crack it.',
+  'Before first use, wipe it with a dry cloth to remove dust from the engraving, so nothing rubs onto the paper.',
+  'Store books flat or upright on a shelf, not stuffed into a full bag where the bookmark can be pressed or twisted.',
+  'Keep it away from damp: not in a book in a damp room, a steamy bathroom or a bag that’s been in the rain.',
+  'Avoid windowsills: long hours in direct sun fade the engraving and yellow the birch.',
+  'Clean it with a soft brush and a dry cloth only. Bookmarks rarely need anything more.',
+]
+const COASTER_CARE = [
+  'Dry it after use: wipe off any drips, then stand it on its edge so air reaches both sides.',
+  'Don’t leave a wet glass on it for hours: constant moisture leads to rings, stains and warping.',
+  'Hot drinks are fine; hot pans are not. Don’t use it as a trivet for pots, pans or dishes straight from the oven.',
+  'Never soak it or put it in the dishwasher: hot water and detergent swell the layers and can split the plywood.',
+  'Store coasters flat, in a stack or holder, in a dry place.',
+  'If one warps slightly, let it dry fully, then leave it flat under a few heavy books for a day or two.',
+  'Clean it with a barely damp cloth and dry it straight away. For sticky spills, add a drop of mild washing-up liquid.',
+]
+
+/**
+ * How to look after a piece (CareContent.instructionsFor in the app, for birch): the quick care card from
+ * Woodimension's Birch Wood Care Guide, then what matters most for this product.
+ */
 export function careFor(categoryId: string): string[] {
-  const specific: Record<string, string> = {
-    keychain: 'Dry it promptly if it gets wet in a pocket or bag.',
-    coaster: 'Wipe dry after use. Avoid very hot pans.',
-    wall_art: 'Dust the layers with a soft brush. Hang away from humid rooms.',
-    model_kit: 'Handle joints gently. Store away from heavy objects.',
-    christmas_ornament: 'Wrap in tissue paper when storing after the season.',
-    phone_stand: 'Remove dust from the slot before inserting your phone.',
+  const specific: Record<string, string[]> = {
+    keychain: KEYCHAIN_CARE,
+    bookmark: BOOKMARK_CARE,
+    coaster: COASTER_CARE,
+    wall_art: ['Dust the layers with a soft brush. Hang away from humid rooms.'],
+    model_kit: ['Handle joints gently. Store away from heavy objects.'],
+    christmas_ornament: ['Wrap in tissue paper when storing after the season.'],
+    phone_stand: ['Remove dust from the slot before inserting your phone.'],
   }
   return [
-    'Dust with a soft, dry cloth.',
-    'Keep away from water, radiators and direct sunlight.',
-    'Do not soak or put in the dishwasher.',
-    specific[categoryId] ?? 'Clean engraved areas with a soft, dry brush.',
+    'Wipe with a soft, dry or barely damp cloth, and dry it straight away if it gets wet.',
+    'Brush dust out of the engraving with a soft, dry brush.',
+    'Keep it out of strong, direct sun and away from heat: no windowsills or hot car dashboards.',
+    'Never soak it, rinse it under the tap or put it in the dishwasher.',
+    'Don’t use bleach, alcohol, sprays or harsh cleaners.',
+    ...(specific[categoryId] ?? []),
   ]
 }

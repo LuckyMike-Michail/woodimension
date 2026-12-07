@@ -76,14 +76,13 @@ object WoodLibrary {
 object CareContent {
     val guides: List<CareGuide> = listOf(
         CareGuide(
-            id = "everyday", title = "Everyday care", minutes = 5,
-            summary = "Simple habits that keep any wooden piece looking good.",
+            id = "cleaning", title = "General cleaning", minutes = 5,
+            summary = "Keep any birch piece clean without harming it.",
             steps = listOf(
-                "Dust with a soft, dry cloth.",
-                "Wipe spills straight away with a barely damp cloth, then dry.",
-                "Keep it away from radiators, stoves and direct sunlight.",
-                "Never soak wood or put it in the dishwasher.",
-                "Store it somewhere dry with steady temperature.",
+                "Brush dust out of the engraving with a soft, dry brush, such as a clean toothbrush or make-up brush.",
+                "Wipe the surface with a soft, dry cloth.",
+                "For marks, use a cloth that is only slightly damp, with a drop of mild washing-up liquid if needed.",
+                "Dry the piece straight away with a clean towel, and let it air-dry standing on its edge.",
             ),
         ),
         CareGuide(
@@ -97,15 +96,19 @@ object CareContent {
             ),
         ),
         CareGuide(
-            id = "coasters", title = "Refreshing coasters", minutes = 20,
-            summary = "Bring tired coasters back to life.",
-            steps = listOf(
-                "Wipe the coasters and let them dry completely for a day.",
-                "If the surface feels rough, sand very lightly along the grain with fine sandpaper.",
-                "Remove dust with a dry cloth.",
-                "Apply a thin coat of a wood wax or oil suitable for the job, following its label.",
-                "Buff off the excess and let it cure as the label recommends.",
-            ),
+            id = "keychains", title = "Caring for keychains", minutes = 5,
+            summary = "Handled every day, so expect gentle wear: the edges soften and the wood darkens a little. That patina is part of the look.",
+            steps = KEYCHAIN_CARE,
+        ),
+        CareGuide(
+            id = "bookmarks", title = "Caring for bookmarks", minutes = 5,
+            summary = "Thin and long, so the main risks are snapping and marking your book's pages.",
+            steps = BOOKMARK_CARE,
+        ),
+        CareGuide(
+            id = "coasters-care", title = "Caring for coasters", minutes = 5,
+            summary = "Coasters meet the most water, from spills and dripping glasses, so they need the most care.",
+            steps = COASTER_CARE,
         ),
         CareGuide(
             id = "ornaments", title = "Storing ornaments", minutes = 10,
@@ -121,22 +124,56 @@ object CareContent {
 
     fun guide(id: String): CareGuide? = guides.firstOrNull { it.id == id }
 
+    /** The quick care card (Woodimension's Birch Wood Care Guide), then what matters most for this product. */
     fun instructionsFor(category: ProductCategory, wood: WoodType): List<String> {
         val base = listOf(
-            "Dust with a soft, dry cloth.",
-            "Keep away from water, radiators and direct sunlight.",
-            "Do not soak or put in the dishwasher.",
+            "Wipe with a soft, dry or barely damp cloth, and dry it straight away if it gets wet.",
+            "Brush dust out of the engraving with a soft, dry brush.",
+            "Keep it out of strong, direct sun and away from heat: no windowsills or hot car dashboards.",
+            "Never soak it, rinse it under the tap or put it in the dishwasher.",
+            "Don't use bleach, alcohol, sprays or harsh cleaners.",
         )
         val specific = when (category) {
-            ProductCategory.Keychain -> "Dry it promptly if it gets wet in a pocket or bag."
-            ProductCategory.Coaster -> "Wipe dry after use. Avoid very hot pans."
-            ProductCategory.WallArt -> "Dust the layers with a soft brush. Hang away from humid rooms."
-            ProductCategory.ModelKit -> "Handle joints gently. Store away from heavy objects."
-            ProductCategory.ChristmasOrnament -> "Wrap in tissue paper when storing after the season."
-            ProductCategory.PhoneStand -> "Remove dust from the slot before inserting your phone."
-            else -> "Clean engraved areas with a soft, dry brush."
+            ProductCategory.Keychain -> KEYCHAIN_CARE
+            ProductCategory.Bookmark -> BOOKMARK_CARE
+            ProductCategory.Coaster -> COASTER_CARE
+            ProductCategory.WallArt -> listOf("Dust the layers with a soft brush. Hang away from humid rooms.")
+            ProductCategory.ModelKit -> listOf("Handle joints gently. Store away from heavy objects.")
+            ProductCategory.ChristmasOrnament -> listOf("Wrap in tissue paper when storing after the season.")
+            ProductCategory.PhoneStand -> listOf("Remove dust from the slot before inserting your phone.")
+            else -> emptyList()
         }
         val woodNote = if (wood == WoodType.Spruce) "Spruce is soft: avoid pressing sharp objects into it." else null
         return base + specific + listOfNotNull(woodNote)
     }
 }
+
+// Woodimension's Birch Wood Care Guide (7 Dec 2026), per product.
+
+private val KEYCHAIN_CARE = listOf(
+    "Keep it dry. If it gets wet in the rain or a wet pocket, pat it dry and let it air-dry before putting it back with your keys.",
+    "Take it off before swimming, and never put it through the washing machine in a pocket.",
+    "Keys and coins rub against the face: clip it on the outside of a bag, or keep it in a separate pocket from sharp keys.",
+    "Use a split ring or clasp that fits loosely. A tight or heavy ring strains the thin wood around the hole.",
+    "Don't leave it in a hot car or on a sunny dashboard for long.",
+    "Every few months, rub in a tiny amount of beeswax or wood balm to help it resist dirt and moisture.",
+)
+
+private val BOOKMARK_CARE = listOf(
+    "Don't bend it. Wooden bookmarks are rigid: bending it, or sitting on a book with it inside, can crack it.",
+    "Before first use, wipe it with a dry cloth to remove dust from the engraving, so nothing rubs onto the paper.",
+    "Store books flat or upright on a shelf, not stuffed into a full bag where the bookmark can be pressed or twisted.",
+    "Keep it away from damp: not in a book in a damp room, a steamy bathroom or a bag that's been in the rain.",
+    "Avoid windowsills: long hours in direct sun fade the engraving and yellow the birch.",
+    "Clean it with a soft brush and a dry cloth only. Bookmarks rarely need anything more.",
+)
+
+private val COASTER_CARE = listOf(
+    "Dry it after use: wipe off any drips, then stand it on its edge so air reaches both sides.",
+    "Don't leave a wet glass on it for hours: constant moisture leads to rings, stains and warping.",
+    "Hot drinks are fine; hot pans are not. Don't use it as a trivet for pots, pans or dishes straight from the oven.",
+    "Never soak it or put it in the dishwasher: hot water and detergent swell the layers and can split the plywood.",
+    "Store coasters flat, in a stack or holder, in a dry place.",
+    "If one warps slightly, let it dry fully, then leave it flat under a few heavy books for a day or two.",
+    "Clean it with a barely damp cloth and dry it straight away. For sticky spills, add a drop of mild washing-up liquid.",
+)
