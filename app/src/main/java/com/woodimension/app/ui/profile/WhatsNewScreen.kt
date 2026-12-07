@@ -119,6 +119,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("1.3.0", Changes130),
         Release("1.2.0", Changes120),
         Release("1.1.0", Changes110),
         Release("1.0.0", Changes100),
@@ -157,6 +158,20 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes130 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.ViewInAr, IconTone.Green, "Real wood",
+                "The Rounded tag keychain now shows real birch, photographed from Woodimension's own pieces, in all three sizes: in the Creative Studio preview, on the back, and in See it in your room. In AR, its edge looks like a real laser-cut edge: three dark plies with lighter glue lines between them. Other shapes follow soon."),
+            Change(Icons.Rounded.Spa, IconTone.Teal, "Woodimension's care guide",
+                "Caring for birch, and the care on every product page and piece passport, now come from Woodimension's own Birch Wood Care Guide, with advice for keychains, bookmarks and coasters. Discover has new care guides for each."),
+            Change(Icons.Rounded.Notifications, IconTone.Peach, "Care reminders that fit the piece",
+                "Keychains and coasters are reminded every month, with a wax or a fresh coat of finish every third time. Bookmarks are reminded every three months."),
+        ),
+    ),
+)
 
 private val Changes120 = listOf(
     ChangeSection(

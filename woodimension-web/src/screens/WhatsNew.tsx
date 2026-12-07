@@ -14,6 +14,18 @@ interface Release { version: string; summary: string; sections: { title: 'Added'
 
 const RELEASES: Release[] = [
   {
+    version: '0.4.1',
+    summary: 'Woodimension’s own care guide.',
+    sections: [
+      {
+        title: 'Changed',
+        changes: [
+          { icon: 'sparkle', tone: 'forest', title: 'Woodimension’s care guide', detail: 'The care on every product and piece page now comes from Woodimension’s own Birch Wood Care Guide, with advice for keychains, bookmarks and coasters.' },
+        ],
+      },
+    ],
+  },
+  {
     version: '0.4.0',
     summary: 'Real keychain sizes and prices, and the back of your keychain.',
     sections: [

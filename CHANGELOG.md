@@ -3,6 +3,26 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 1.3.0
+
+With Woodimension for Wear OS 0.4.2 (unchanged) and Woodimension Studio 0.8.1.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Real wood: the Rounded tag keychain is shown in real birch, in the preview and in AR
+• AR edges look like real laser-cut plywood
+• Woodimension's own care guide for keychains, bookmarks and coasters
+• Care reminders per piece: monthly for keychains and coasters, every 3 months for bookmarks
+```
+
+### Added
+
+- **Real wood:** photos of real Rounded tags (Small, Medium, Large) in `res/drawable-nodpi/wood_tag_*.webp`, 12 px per mm, straightened to the exact outline, lighting evened out and everything outside the wood (desk, hole) filled with the piece's own grain. Used as the wood in Creative Studio's preview, the back preview (mirrored) and AR (`WoodPhotos.kt`). Other shapes keep the drawn wood until they're photographed.
+- **AR edge:** 12 layers through the 3 mm, coloured from photos of real edges: three burnt plies with lighter glue lines.
+- **Care guide:** Woodimension's Birch Wood Care Guide in `WoodCare.kt` (birch guide) and `CareContent` (quick care card plus keychain, bookmark and coaster care on product pages and passports; Discover guides General cleaning, Caring for keychains, Caring for bookmarks and Caring for coasters, replacing Everyday care and Refreshing coasters). The website shows the same care.
+- **Care reminders per product** (`WoodCare.planFor`): keychains and coasters every 30 days, with the deeper care (wax, a fresh coat of finish) every third reminder; bookmarks every 90 days; other products follow their wood's guide.
+
 ## 1.2.0
 
 With Woodimension for Wear OS 0.4.2 and Woodimension Studio 0.8.0.
