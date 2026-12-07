@@ -147,6 +147,8 @@ data class ExperimentalSettings(
 
 data class UserPreferences(
     val displayName: String = "",
+    /** Home's widgets, in order (Customise Home). */
+    val homeLayout: List<HomeWidget> = HomeWidget.defaults,
     val themeMode: ThemeMode = ThemeMode.System,
     /** Colour theme; Wallpaper replaces the old "Material You colours" switch. */
     val colorTheme: ColorTheme = ColorTheme.Woodimension,

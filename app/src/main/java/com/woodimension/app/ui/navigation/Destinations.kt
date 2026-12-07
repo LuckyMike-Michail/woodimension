@@ -5,12 +5,12 @@ import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.rounded.CollectionsBookmark
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavDestination
 
@@ -24,7 +24,8 @@ enum class TopLevelDestination(
     Collection(Routes.COLLECTION, "Collection", Icons.Rounded.CollectionsBookmark, Icons.Outlined.CollectionsBookmark),
     Studio(Routes.STUDIO, "Studio", Icons.Rounded.Palette, Icons.Outlined.Palette),
     Discover(Routes.DISCOVER, "Discover", Icons.Rounded.Explore, Icons.Outlined.Explore),
-    Profile(Routes.PROFILE, "Profile", Icons.Rounded.Person, Icons.Outlined.Person),
+    /** Every product, made now or on its way, with a filter. Profile opens from the avatar on Home. */
+    Shop(Routes.CATALOGUE, "Shop", Icons.Rounded.Storefront, Icons.Outlined.Storefront),
 }
 
 object Routes {

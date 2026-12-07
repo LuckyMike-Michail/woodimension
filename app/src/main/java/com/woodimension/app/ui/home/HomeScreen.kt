@@ -1,5 +1,11 @@
 package com.woodimension.app.ui.home
 
+import androidx.compose.animation.core.snap
+import androidx.compose.runtime.key
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Edit
 import com.woodimension.app.ui.sideBarBleed
 import com.woodimension.app.ui.sideBarContentPadding
 import com.woodimension.app.ui.sideBarPadding
@@ -124,6 +130,9 @@ fun HomeScreen(
     onOpenCatalogue: () -> Unit,
     onOpenLabs: () -> Unit,
     onOpenUpdates: () -> Unit = {},
+    onOpenOrders: () -> Unit = {},
+    onEditDesign: (Long) -> Unit = {},
+    onNewDesign: (com.woodimension.app.data.model.ProductCategory?) -> Unit = { onOpenStudio() },
     viewModel: HomeViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -135,6 +144,10 @@ fun HomeScreen(
     val reduced = LocalReducedMotion.current
     // Items fade in quickly as they scroll into view (RevealMotion in Motion.kt).
     val reveal = rememberRevealOnScrollState()
+    // Customise Home: the pen button in the title bar.
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(enabled = editing) { editing = false }
 
     // Each time you arrive on Home the title greets you, then crossfades to the app name.
     // (Not saveable on purpose: coming back to Home greets you again.)
@@ -145,11 +158,38 @@ fun HomeScreen(
     }
     TabTitle(
         destination = TopLevelDestination.Home,
-        title = if (showAppName) "Woodimension" else rememberGreeting(state.displayName),
+        title = if (editing) "Customise Home" else if (showAppName) "Woodimension" else rememberGreeting(state.displayName),
+        // My orders on the left, so the title keeps room in the middle.
+        leading = {
+            if (!editing) {
+                androidx.compose.material3.BadgedBox(
+                    badge = { if (state.activeOrders > 0) androidx.compose.material3.Badge { Text(state.activeOrders.toString()) } },
+                    modifier = Modifier.padding(start = 4.dp),
+                ) {
+                    IconButton(onClick = { haptics.click(); onOpenOrders() }) {
+                        Icon(
+                            Icons.AutoMirrored.Rounded.ReceiptLong,
+                            contentDescription = if (state.activeOrders > 0) "My orders, ${state.activeOrders} in progress" else "My orders",
+                        )
+                    }
+                }
+            }
+        },
         actions = {
-            ProfileAvatarButton(state.displayName) {
-                haptics.click()
-                onOpenProfile()
+            if (editing) {
+                androidx.compose.material3.FilledTonalButton(onClick = { haptics.click(); editing = false }, modifier = Modifier.padding(end = 4.dp)) {
+                    Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Done")
+                }
+            } else {
+                IconButton(onClick = { haptics.click(); editing = true }) {
+                    Icon(Icons.Rounded.Edit, contentDescription = "Customise Home")
+                }
+                ProfileAvatarButton(state.displayName) {
+                    haptics.click()
+                    onOpenProfile()
+                }
             }
         },
     )
@@ -175,100 +215,43 @@ fun HomeScreen(
             else -> null
         }
     }
+    val openShop: (Set<com.woodimension.app.data.model.ProductCategory>) -> Unit = { categories ->
+        com.woodimension.app.ui.catalog.ShopLink.pending = com.woodimension.app.data.model.ShopFilter(categories = categories)
+        onOpenCatalogue()
+    }
+    val today = remember { java.time.LocalDate.now() }
+    val banner = remember(today) { com.woodimension.app.data.model.Seasons.forDate(today) }
+    val lastDesign = state.recentDesigns.firstOrNull()
 
     Scaffold(
         contentWindowInsets = tabScreenInsets(),
         snackbarHost = { SnackbarHost(snackbar) },
-                floatingActionButton = {
+        floatingActionButton = {
+            // Back to the design you were last working on.
+            if (lastDesign != null && !editing) {
                 ExtendedFloatingActionButton(
                     onClick = {
                         haptics.click()
-                        onOpenStudio()
+                        onEditDesign(lastDesign.id)
                     },
                     expanded = fabExpanded,
-                    icon = { Icon(Icons.Rounded.Brush, contentDescription = null) },
-                    text = { Text("Open Creative Studio") },
+                    icon = {
+                        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHighest, modifier = Modifier.size(32.dp)) {
+                            com.woodimension.app.ui.studio.DesignPreview(lastDesign, Modifier.size(32.dp), holeColor = MaterialTheme.colorScheme.surfaceContainerHighest)
+                        }
+                    },
+                    text = { Text("Resume ${lastDesign.category.shortName.lowercase()}") },
                     shape = RoundedCornerShape(26.dp),
                     modifier = Modifier.sideBarPadding(),
                 )
+            }
         },
     ) { padding ->
         LazyColumn(
             state = listState,
             contentPadding = sideBarContentPadding(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 104.dp),
         ) {
-            revealItem(reveal, "hero") { HomeHero() }
-
-            // 1. Creative Studio, the heart of the app.
-            revealItem(reveal, "studio") { StudioQuickAccessCard(state.designCount, onOpenStudio) }
-
-            // 2. The catalogue.
-            revealItem(reveal, "featuredHeader") {
-                SectionHeader("Featured products", actionLabel = "Browse all", onAction = onOpenCatalogue)
-            }
-            revealItem(reveal, "featured") {
-                LazyRow(
-                    modifier = Modifier.sideBarBleed(),
-                    contentPadding = sideBarContentPadding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(state.featuredProducts, key = { it.id }) { product ->
-                        CatalogProductCard(product, onClick = { onOpenCatalogProduct(product.id) }, modifier = Modifier.width(196.dp))
-                    }
-                }
-            }
-
-            // The demo app says that everything in it is sample data. Below Studio and the catalogue, and
-            // dismissible (remembered across restarts). The release app is fully connected, so it has no notice.
-            if (isDemoBuild && !state.serviceNoticeDismissed) {
-                item(key = "serviceStatus") {
-                    ServiceNotice(
-                        text = "Demo build: registration uses sample codes, and orders and polls use sample services on this phone. Nothing is sent to Woodimension.",
-                        onDismiss = {
-                            haptics.click()
-                            viewModel.dismissServiceNotice()
-                        },
-                        modifier = Modifier
-                            .animateItem(fadeOutSpec = if (reduced) null else tween(180))
-                            .padding(start = 16.dp, end = 16.dp, top = 16.dp),
-                    )
-                }
-            }
-
-            revealItem(reveal, "stats") {
-                BoxWithConstraints(
-                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 24.dp),
-                ) {
-                    val compact = maxWidth < 380.dp
-                    FlowRow(
-                        maxItemsInEachRow = if (compact) 2 else 3,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                    StatTile(
-                        value = state.registeredCount.toString(), label = "Products",
-                        icon = Icons.Rounded.CollectionsBookmark, modifier = Modifier.weight(1f),
-                        onClick = onOpenCollection,
-                    )
-                    StatTile(
-                        value = state.designCount.toString(), label = "Designs",
-                        icon = Icons.Rounded.Palette, modifier = Modifier.weight(1f),
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                        onClick = onOpenStudio,
-                    )
-                    StatTile(
-                        value = "${state.unlockedCount}/${state.totalAchievements}", label = "Badges",
-                        icon = Icons.Rounded.EmojiEvents, modifier = Modifier.weight(1f),
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        onClick = onOpenProfile,
-                    )
-                    }
-                }
-            }
-
-            // Cards from Woodimension: maintenance, a notice, or a newer version.
+            // Cards from Woodimension come first and can't be removed: maintenance, a notice, or a newer version.
             items(state.notices, key = { "notice-" + it.key }) { notice ->
                 val (container, content) = when (notice) {
                     is com.woodimension.app.data.model.HomeNotice.UpdateAvailable -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
@@ -320,98 +303,213 @@ fun HomeScreen(
                 }
             }
 
-            // 3. Workshop news: compact cards you can expand or dismiss.
-            revealItem(reveal, "newsHeader") {
-                SectionHeader(
-                    "News from the workshop",
-                    actionLabel = if (state.dismissedCount > 0) "Dismissed (${state.dismissedCount})" else null,
-                    onAction = onOpenLabs,
-                )
-            }
-            if (state.announcements.isEmpty()) {
-                item(key = "newsEmpty") {
-                    Text(
-                        "You're all caught up. Dismissed news stays in Discover › Woodimension Labs.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+            // The demo app says that everything in it is sample data (dismissible, remembered across restarts).
+            if (isDemoBuild && !state.serviceNoticeDismissed) {
+                item(key = "serviceStatus") {
+                    ServiceNotice(
+                        text = "Demo build: registration uses sample codes, and orders and polls use sample services on this phone. Nothing is sent to Woodimension.",
+                        onDismiss = {
+                            haptics.click()
+                            viewModel.dismissServiceNotice()
+                        },
                         modifier = Modifier
-                            .animateItem()
-                            .padding(horizontal = 20.dp),
+                            .animateItem(fadeOutSpec = if (reduced) null else tween(180))
+                            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
                     )
                 }
             }
-            items(state.announcements, key = { "news-" + it.id }) { announcement ->
-                CompactAnnouncementCard(
-                    announcement = announcement,
-                    action = actionFor(announcement),
-                    onDismiss = { dismiss(announcement) },
-                    modifier = Modifier
-                        // Dismissing fades the card out and the cards below slide up into place.
-                        .animateItem(
-                            fadeInSpec = if (reduced) null else tween(220),
-                            placementSpec = if (reduced) null else spring(dampingRatio = 0.8f, stiffness = 380f),
-                            fadeOutSpec = if (reduced) null else tween(180),
-                        )
-                        .revealOnScroll(reveal, "news-${announcement.id}")
-                        .padding(horizontal = 16.dp, vertical = 5.dp),
-                )
+
+            if (state.layout.isEmpty()) {
+                item(key = "emptyHome") {
+                    Text(
+                        if (editing) "Home is empty. Tap + below to add a widget." else "Home is empty. Tap the pen button at the top to add widgets.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.animateItem().padding(20.dp),
+                    )
+                }
             }
 
-            revealItem(reveal, "recentHeader") {
-                SectionHeader(
-                    "Recently registered",
-                    actionLabel = if (state.recentProducts.isNotEmpty()) "See all" else null,
-                    onAction = onOpenCollection,
-                )
-            }
-            revealItem(reveal, "recent") {
-                if (state.recentProducts.isEmpty()) {
-                    RegisterPromptCard(onRegisterProduct)
-                } else {
-                    LazyRow(
-                        modifier = Modifier.sideBarBleed(),
-                        contentPadding = sideBarContentPadding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            // Home's widgets, in the order you chose (Customise Home).
+            state.layout.forEachIndexed { index, widget ->
+                fun move(by: Int) {
+                    val list = state.layout.toMutableList()
+                    val other = index + by
+                    if (other !in list.indices) return
+                    list[index] = list[other].also { list[other] = list[index] }
+                    haptics.tick()
+                    viewModel.setLayout(list)
+                }
+                item(key = "widget-" + widget.id) {
+                    EditableHomeWidget(
+                        editing = editing, widget = widget,
+                        canMoveUp = index > 0, canMoveDown = index < state.layout.lastIndex,
+                        onMoveUp = { move(-1) }, onMoveDown = { move(1) },
+                        onRemove = { haptics.click(); viewModel.setLayout(state.layout - widget) },
+                        // Moving, adding or removing a widget slides the others into place.
                     ) {
-                        items(state.recentProducts, key = { it.id }) { product ->
-                            OwnedProductCard(product, onClick = { onOpenOwnedProduct(product.id) }, modifier = Modifier.width(176.dp))
+                        Column(
+                            Modifier
+                                .revealOnScroll(reveal, "widget-" + widget.id)
+                                .padding(bottom = if (widget == com.woodimension.app.data.model.HomeWidget.Seasonal) 8.dp else 0.dp),
+                        ) {
+                            HomeWidgetContent(
+                                widget = widget, state = state, banner = banner,
+                                onSeasonAction = {
+                                    when (val action = banner.action) {
+                                        is com.woodimension.app.data.model.SeasonAction.Shop -> openShop(action.categories)
+                                        is com.woodimension.app.data.model.SeasonAction.Design -> onNewDesign(action.category)
+                                    }
+                                },
+                                onEditDesign = onEditDesign, onNewDesign = { onNewDesign(null) }, onOpenStudio = onOpenStudio,
+                                onOpenShop = openShop, onOpenCatalogue = onOpenCatalogue, onOpenCatalogProduct = onOpenCatalogProduct,
+                                announcementAction = actionFor, onDismissAnnouncement = dismiss, onOpenLabs = onOpenLabs,
+                                onRegisterProduct = onRegisterProduct, onOpenOwnedProduct = onOpenOwnedProduct,
+                                onOpenCollection = onOpenCollection, onOpenProfile = onOpenProfile,
+                            )
                         }
                     }
                 }
             }
 
-            revealItem(reveal, "achievementsHeader") {
-                SectionHeader("Recent achievements", actionLabel = "All badges", onAction = onOpenProfile)
+            // While customising: add a widget, or go back to the standard Home.
+            if (editing) {
+                item(key = "addWidget") {
+                    Box(Modifier.animateItem().fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                        androidx.compose.material3.FilledTonalButton(onClick = { haptics.click(); adding = true }) {
+                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Add a widget")
+                        }
+                    }
+                }
             }
-            revealItem(reveal, "achievements") {
-                if (state.recentAchievements.isEmpty()) {
-                    Text(
-                        "Badges unlock as you register products, design, learn and explore. No streaks, no pressure.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 20.dp),
-                    )
-                } else {
-                    LazyRow(
-                        modifier = Modifier.sideBarBleed(),
-                        contentPadding = sideBarContentPadding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        items(state.recentAchievements, key = { it.definition.id.key }) { achievement ->
-                            Column(
-                                Modifier.width(88.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                AchievementBadge(achievement.definition, unlocked = true, size = 72.dp)
-                                Spacer(Modifier.height(6.dp))
-                                Text(
-                                    achievement.definition.title,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
+        }
+    }
+    if (adding) {
+        AddHomeWidgetDialog(
+            hidden = com.woodimension.app.data.model.HomeWidget.entries.filter { it !in state.layout },
+            // Added widgets go to the end of Home.
+            onAdd = { viewModel.setLayout(state.layout + it); adding = false },
+            onReset = { viewModel.setLayout(null); adding = false },
+            onDismiss = { adding = false },
+        )
+    }
+}
+
+/** What one widget shows. */
+@Composable
+private fun HomeWidgetContent(
+    widget: com.woodimension.app.data.model.HomeWidget,
+    state: HomeUiState,
+    banner: com.woodimension.app.data.model.SeasonalBanner,
+    onSeasonAction: () -> Unit,
+    onEditDesign: (Long) -> Unit,
+    onNewDesign: () -> Unit,
+    onOpenStudio: () -> Unit,
+    onOpenShop: (Set<com.woodimension.app.data.model.ProductCategory>) -> Unit,
+    onOpenCatalogue: () -> Unit,
+    onOpenCatalogProduct: (String) -> Unit,
+    announcementAction: (Announcement) -> AnnouncementAction?,
+    onDismissAnnouncement: (Announcement) -> Unit,
+    onOpenLabs: () -> Unit,
+    onRegisterProduct: () -> Unit,
+    onOpenOwnedProduct: (Long) -> Unit,
+    onOpenCollection: () -> Unit,
+    onOpenProfile: () -> Unit,
+) {
+    val reduced = LocalReducedMotion.current
+    when (widget) {
+        com.woodimension.app.data.model.HomeWidget.Seasonal -> SeasonalBannerCard(banner, onSeasonAction)
+        com.woodimension.app.data.model.HomeWidget.Designs -> {
+            SectionHeader("Your designs", actionLabel = "Open Studio", onAction = onOpenStudio)
+            YourDesignsRow(state.recentDesigns, onOpen = { onEditDesign(it.id) }, onNew = onNewDesign, modifier = Modifier.sideBarBleed())
+        }
+        com.woodimension.app.data.model.HomeWidget.Categories -> {
+            Spacer(Modifier.height(20.dp))
+            CategoryChips(onOpenShop)
+        }
+        com.woodimension.app.data.model.HomeWidget.Featured -> {
+            SectionHeader("Featured products", actionLabel = "Browse all", onAction = onOpenCatalogue)
+            FeaturedGrid(state.featuredProducts, onOpen = { onOpenCatalogProduct(it.id) })
+        }
+        com.woodimension.app.data.model.HomeWidget.HowItWorks -> {
+            Spacer(Modifier.height(24.dp))
+            HowItWorksCard()
+        }
+        com.woodimension.app.data.model.HomeWidget.News -> {
+            SectionHeader(
+                "News from the workshop",
+                actionLabel = if (state.dismissedCount > 0) "Dismissed (${state.dismissedCount})" else null,
+                onAction = onOpenLabs,
+            )
+            if (state.announcements.isEmpty()) {
+                Text(
+                    "You're all caught up. Dismissed news stays in Discover › Woodimension Labs.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                )
+            }
+            Column(Modifier.animateContentSize(if (reduced) snap() else spring(dampingRatio = 0.8f, stiffness = 380f))) {
+                state.announcements.forEach { announcement ->
+                    key(announcement.id) {
+                        CompactAnnouncementCard(
+                            announcement = announcement,
+                            action = announcementAction(announcement),
+                            onDismiss = { onDismissAnnouncement(announcement) },
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp),
+                        )
+                    }
+                }
+            }
+        }
+        com.woodimension.app.data.model.HomeWidget.Pieces -> {
+            SectionHeader(
+                "Your pieces",
+                actionLabel = if (state.recentProducts.isNotEmpty()) "See all" else null,
+                onAction = onOpenCollection,
+            )
+            if (state.recentProducts.isEmpty()) {
+                RegisterPromptCard(onRegisterProduct)
+            } else {
+                LazyRow(
+                    modifier = Modifier.sideBarBleed(),
+                    contentPadding = sideBarContentPadding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(state.recentProducts, key = { it.id }) { product ->
+                        OwnedProductCard(product, onClick = { onOpenOwnedProduct(product.id) }, modifier = Modifier.width(176.dp))
+                    }
+                }
+            }
+        }
+        com.woodimension.app.data.model.HomeWidget.Badges -> {
+            SectionHeader("Badges (${state.unlockedCount}/${state.totalAchievements})", actionLabel = "All badges", onAction = onOpenProfile)
+            if (state.recentAchievements.isEmpty()) {
+                Text(
+                    "Badges unlock as you register products, design, learn and explore. No streaks, no pressure.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                )
+            } else {
+                LazyRow(
+                    modifier = Modifier.sideBarBleed(),
+                    contentPadding = sideBarContentPadding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    items(state.recentAchievements, key = { it.definition.id.key }) { achievement ->
+                        Column(Modifier.width(88.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            AchievementBadge(achievement.definition, unlocked = true, size = 72.dp)
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                achievement.definition.title,
+                                style = MaterialTheme.typography.labelMedium,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 }
@@ -476,86 +574,6 @@ private fun ProfileAvatarButton(displayName: String, onClick: () -> Unit) {
             } else {
                 Icon(Icons.Rounded.Person, contentDescription = null)
             }
-        }
-    }
-}
-
-@Composable
-private fun HomeHero() {
-    val colors = MaterialTheme.colorScheme
-    // A free-standing card: rounded on all four corners (firmly, not pill-like), with a margin
-    // so it floats below the title bar. Compact, so Studio and the catalogue show without scrolling.
-    Surface(
-        color = colors.primaryContainer,
-        contentColor = colors.onPrimaryContainer,
-        shape = RoundedCornerShape(32.dp),
-        modifier = Modifier
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp)
-            .fillMaxWidth(),
-    ) {
-        Box {
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .woodGrain(colors.primaryContainer, colors.onPrimaryContainer.copy(alpha = 0.18f), seed = 11),
-            )
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // A different shape each time Home opens; it turns at the same speed whichever it is.
-                BrandMark(size = 52.dp, polygon = rememberFreshShape("home-mark", OrganicShapes.Spinnable))
-                Spacer(Modifier.width(14.dp))
-                Column {
-                    Text("Woodimension", style = MaterialTheme.typography.titleLarge)
-                    Text(stringResource(R.string.slogan), style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun StudioQuickAccessCard(designCount: Int, onOpenStudio: () -> Unit) {
-    val haptics = rememberWoodHaptics()
-    Surface(
-        onClick = {
-            haptics.click()
-            onOpenStudio()
-        },
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 12.dp),
-        shape = RoundedCornerShape(36.dp),
-        color = MaterialTheme.colorScheme.secondary,
-        contentColor = MaterialTheme.colorScheme.onSecondary,
-        border = LocalButtonBorder.current,
-    ) {
-        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-            MorphingIconBlob(
-                icon = Icons.Rounded.Palette,
-                size = 64.dp,
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            )
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Creative Studio", style = MaterialTheme.typography.titleLarge)
-                Text(
-                    "Design a keychain, bookmark or coaster and see it engraved live.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                if (designCount > 0) {
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "$designCount saved design${if (designCount == 1) "" else "s"}",
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                }
-            }
-            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
         }
     }
 }

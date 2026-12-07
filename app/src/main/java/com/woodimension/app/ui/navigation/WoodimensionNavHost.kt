@@ -319,13 +319,26 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
                 onRegisterProduct = { navController.navigate(Routes.REGISTER) },
                 onOpenStudio = { navController.navigateToTopLevel(TopLevelDestination.Studio) },
                 onOpenCollection = { navController.navigateToTopLevel(TopLevelDestination.Collection) },
-                onOpenProfile = { navController.navigateToTopLevel(TopLevelDestination.Profile) },
+                onOpenProfile = { navController.navigate(Routes.PROFILE) { launchSingleTop = true } },
                 onOpenCatalogProduct = { navController.navigate(Routes.product(it)) },
                 onOpenOwnedProduct = { navController.navigate(Routes.owned(it)) },
                 onOpenWood = { navController.navigate(Routes.wood(it)) },
-                onOpenCatalogue = { navController.navigate(Routes.CATALOGUE) },
+                onOpenCatalogue = { navController.navigateToTopLevel(TopLevelDestination.Shop) },
                 onOpenLabs = { navController.navigate(Routes.LABS) },
                 onOpenUpdates = { navController.navigate(Routes.UPDATES) },
+                onOpenOrders = { navController.navigate(Routes.ORDERS) },
+                onEditDesign = { id ->
+                    navController.navigate(Routes.studio(designId = id)) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                    }
+                },
+                onNewDesign = { category ->
+                    navController.navigate(Routes.studio(category = (category ?: com.woodimension.app.data.model.ProductCategory.Keychain).id)) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                    }
+                },
             )
         }
         composable(Routes.COLLECTION) {
@@ -369,12 +382,13 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
                 onOpenWood = { navController.navigate(Routes.wood(it)) },
                 onOpenGuide = { navController.navigate(Routes.care(it)) },
                 onOpenProduct = { navController.navigate(Routes.product(it)) },
-                onOpenCatalogue = { navController.navigate(Routes.CATALOGUE) },
+                onOpenCatalogue = { navController.navigateToTopLevel(TopLevelDestination.Shop) },
                 onOpenLabs = { navController.navigate(Routes.LABS) },
             )
         }
         composable(Routes.PROFILE) {
             ProfileScreen(
+                onBack = back,
                 onEditDesign = { id ->
                     navController.navigate(Routes.studio(designId = id)) {
                         popUpTo(navController.graph.findStartDestination().id) { saveState = true }
@@ -486,7 +500,6 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
         }
         composable(Routes.CATALOGUE) {
             CatalogueScreen(
-                onBack = back,
                 onOpenProduct = { navController.navigate(Routes.product(it)) },
                 onDesign = { category ->
                     navController.popToCurrentTab()

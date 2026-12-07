@@ -87,6 +87,7 @@ class UserPreferencesRepository(context: Context) {
         val ExperimentalFadingBars = booleanPreferencesKey("experimental_fading_bars")
         val ExperimentalThemeShockwave = booleanPreferencesKey("experimental_theme_shockwave")
         val CollectionViewMode = stringPreferencesKey("collection_view_mode")
+        val HomeLayout = stringPreferencesKey("home_layout")
         val ShelfAppearance = stringPreferencesKey("shelf_appearance")
         val ShelfSlots = stringSetPreferencesKey("shelf_slots")
         val MeasurementUnit = stringPreferencesKey("measurement_unit")
@@ -136,6 +137,7 @@ class UserPreferencesRepository(context: Context) {
                 exploredWoods = p[Keys.ExploredWoods] ?: emptySet(),
                 completedCareSteps = p[Keys.CareSteps] ?: emptySet(),
                 dismissedAnnouncements = p[Keys.DismissedAnnouncements] ?: emptySet(),
+                homeLayout = com.woodimension.app.data.model.HomeWidget.parse(p[Keys.HomeLayout]),
                 onboardingCompleted = p[Keys.OnboardingCompleted],
                 notifications = NotificationPreferences(
                     enabled = p[Keys.NotificationsEnabled]?.mapNotNull(NotificationCategory::fromKey)?.toSet()
@@ -251,6 +253,13 @@ class UserPreferencesRepository(context: Context) {
     suspend fun setCollectionViewMode(mode: CollectionViewMode) { store.edit { it[Keys.CollectionViewMode] = mode.name } }
     suspend fun setShelfAppearance(appearance: ShelfAppearance) { store.edit { it[Keys.ShelfAppearance] = appearance.name } }
     suspend fun setShelfSlots(slots: Map<Long, Int>) { store.edit { it[Keys.ShelfSlots] = ShelfArrangement.encode(slots) } }
+
+    /** Home's widgets in order (Customise Home); null puts back the standard Home. */
+    suspend fun setHomeLayout(layout: List<com.woodimension.app.data.model.HomeWidget>?) {
+        store.edit { p ->
+            if (layout == null) p.remove(Keys.HomeLayout) else p[Keys.HomeLayout] = com.woodimension.app.data.model.HomeWidget.encode(layout)
+        }
+    }
 
     /** Hides ([dismissed] = true) or shows again an announcement on Home. */
     suspend fun setAnnouncementDismissed(id: String, dismissed: Boolean) {

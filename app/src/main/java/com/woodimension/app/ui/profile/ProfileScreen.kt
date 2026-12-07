@@ -1,5 +1,9 @@
 package com.woodimension.app.ui.profile
 
+import com.woodimension.app.ui.barColors
+import com.woodimension.app.ui.fadingContent
+import com.woodimension.app.ui.fadingTopBar
+import com.woodimension.app.ui.rememberScreenFade
 import androidx.compose.material.icons.rounded.Lightbulb
 import com.woodimension.app.ui.sideBarContentPadding
 import androidx.compose.foundation.layout.Arrangement
@@ -94,6 +98,7 @@ import com.woodimension.app.ui.studio.DesignPreview
 
 @Composable
 fun ProfileScreen(
+    onBack: () -> Unit,
     onEditDesign: (Long) -> Unit,
     onOpenAbout: () -> Unit,
     onOpenPrivacy: () -> Unit,
@@ -122,10 +127,23 @@ fun ProfileScreen(
     var designToDelete by remember { mutableStateOf<Design?>(null) }
     var designToRename by remember { mutableStateOf<Design?>(null) }
 
-    TabTitle(destination = TopLevelDestination.Profile, title = "Profile")
-
-    Scaffold(contentWindowInsets = tabScreenInsets()) { padding ->
-        LazyColumn(contentPadding = sideBarContentPadding(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 32.dp)) {
+    // Opened from the avatar on Home (the Shop has its place in the navigation bar).
+    val fade = rememberScreenFade()
+    Scaffold(
+        topBar = {
+            Box(Modifier.fadingTopBar(fade)) {
+                androidx.compose.material3.TopAppBar(
+                    colors = fade.barColors(),
+                    title = { Text("Profile", modifier = Modifier.padding(start = 8.dp)) },
+                    navigationIcon = { com.woodimension.app.designsystem.component.CircleBackButton(onBack) },
+                )
+            }
+        },
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fadingContent(fade),
+            contentPadding = sideBarContentPadding(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 32.dp),
+        ) {
             item(key = "header") {
                 ProfileHeader(
                     name = prefs.displayName,

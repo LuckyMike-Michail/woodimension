@@ -33,6 +33,7 @@ object AppViewModelProvider {
             HomeViewModel(
                 container().collection, container().achievements, container().designs,
                 container().catalog, container().preferences, container().polls, container().remoteSettings,
+                container().orders,
             )
         }
         initializer { CollectionViewModel(container().collection, container().preferences, container().achievements) }
