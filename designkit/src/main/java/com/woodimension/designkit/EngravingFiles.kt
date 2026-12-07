@@ -51,6 +51,8 @@ class EngravingArt(
      * right. Every shape is the same both ways round, so it lines up with the cut outline after flipping.
      */
     val back: List<Path> = emptyList(),
+    /** Keychains: the piece's outline and hole as seen turned over (hole on the other side), to line the back up. */
+    val backGuide: List<Path> = emptyList(),
 )
 
 object EngravingFiles {
@@ -109,7 +111,10 @@ object EngravingFiles {
             ?.let { engrave += mm(clipped(it)) }
 
         val cut = listOfNotNull(mm(outline), hole?.let { mm(it) })
-        return EngravingArt(size.widthMm, size.heightMm, cut, engrave.filterNot { it.isEmpty }, backArt(design, measurer, backFontFamily, resolver))
+        val backGuide = com.woodimension.app.ui.studio.backLayout(design)?.let { g ->
+            listOfNotNull(g.outline, g.hole?.let { h -> Path().apply { addCircle(h.cx, h.cy, h.r, Path.Direction.CW) } })
+        }.orEmpty()
+        return EngravingArt(size.widthMm, size.heightMm, cut, engrave.filterNot { it.isEmpty }, backArt(design, measurer, backFontFamily, resolver), backGuide)
     }
 
     /** The back's engraving in millimetres (as seen after flipping the piece left to right), clipped to the piece. */
@@ -200,10 +205,10 @@ object EngravingFiles {
     /** LightBurn puts each colour on its own layer: red for cutting, black for engraving. */
     const val CUT_COLOUR = "#FF0000"
     const val ENGRAVE_COLOUR = "#000000"
-    /** The back of a keychain: blue, its own LightBurn layer. */
-    const val BACK_COLOUR = "#0000FF"
+    /** The back file's guide outline (not cut): green, its own LightBurn layer. */
+    const val GUIDE_COLOUR = "#00B000"
 
-    /** The art as an SVG at real size (millimetres): a red cut layer, a black engrave layer and (keychains) a blue back layer. */
+    /** The front as an SVG at real size (millimetres): a red cut layer and a black engrave layer. */
     fun svg(art: EngravingArt, title: String): String = buildString {
         val w = num(art.widthMm)
         val h = num(art.heightMm)
@@ -213,16 +218,34 @@ object EngravingFiles {
         append("""  <g id="engrave" fill="$ENGRAVE_COLOUR" stroke="none" fill-rule="nonzero">""").append('\n')
         art.engrave.forEach { append("""    <path d="""").append(pathData(it)).append("\"/>\n") }
         append("  </g>\n")
-        if (art.back.isNotEmpty()) {
-            // The back, on its own layer: engrave it after flipping the piece over left to right in the same place.
-            append("""  <g id="back" fill="$BACK_COLOUR" stroke="none" fill-rule="nonzero">""").append('\n')
-            art.back.forEach { append("""    <path d="""").append(pathData(it)).append("\"/>\n") }
-            append("  </g>\n")
-        }
         append("""  <g id="cut" fill="none" stroke="$CUT_COLOUR" stroke-width="0.1">""").append('\n')
         art.cut.forEach { append("""    <path d="""").append(pathData(it)).append("\"/>\n") }
         append("  </g>\n")
         append("</svg>\n")
+    }
+
+    /**
+     * The back of a keychain as its own SVG, at the same real size: a green guide outline of the piece turned over
+     * (left to right, so the hole is on the other side) and the back's engraving in black. Cut and engrave the front
+     * from [svg], flip the piece over in the same place, then engrave this one. The guide isn't for cutting: switch
+     * its output off in LightBurn, or use it to line the piece up. Null for pieces without a back.
+     */
+    fun backSvg(art: EngravingArt, title: String): String? {
+        if (art.back.isEmpty()) return null
+        return buildString {
+            val w = num(art.widthMm)
+            val h = num(art.heightMm)
+            append("""<?xml version="1.0" encoding="UTF-8"?>""").append('\n')
+            append("""<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 $w $h">""").append('\n')
+            append("  <title>").append(escape(title)).append("</title>\n")
+            append("""  <g id="engrave" fill="$ENGRAVE_COLOUR" stroke="none" fill-rule="nonzero">""").append('\n')
+            art.back.forEach { append("""    <path d="""").append(pathData(it)).append("\"/>\n") }
+            append("  </g>\n")
+            append("""  <g id="guide" fill="none" stroke="$GUIDE_COLOUR" stroke-width="0.1">""").append('\n')
+            art.backGuide.forEach { append("""    <path d="""").append(pathData(it)).append("\"/>\n") }
+            append("  </g>\n")
+            append("</svg>\n")
+        }
     }
 
     /**

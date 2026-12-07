@@ -30,6 +30,7 @@ class EngravingSvgCheck {
                 val design = Design(shape = shape, size = size, text = "Woodimension")
                 val art = EngravingFiles.art(design, measurer, EngravingFonts.family(EngravingFont.Rounded, assets), resolver)
                 File(dir, "${shape.id}_${size.id}.svg").writeText(EngravingFiles.svg(art, "${shape.displayName}, ${size.label}"))
+                EngravingFiles.backSvg(art, "${shape.displayName}, ${size.label}, back")?.let { File(dir, "${shape.id}_${size.id}_back.svg").writeText(it) }
             }
         }
         // Personalised backs: the logo on each side, with text or a picture opposite.
@@ -48,7 +49,7 @@ class EngravingSvgCheck {
                         backText = if (content == com.woodimension.app.data.model.BackContent.Text) value else "", backPicture = value,
                     )
                     val art = EngravingFiles.art(design, measurer, EngravingFonts.family(EngravingFont.Rounded, assets), resolver)
-                    File(dir, "backs/${shape.id}_${size.id}_${side.id}.svg").writeText(EngravingFiles.svg(art, "back"))
+                    File(dir, "backs/${shape.id}_${size.id}_${side.id}.svg").writeText(EngravingFiles.backSvg(art, "back")!!)
                 }
             }
         }

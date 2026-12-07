@@ -120,6 +120,13 @@ data class StudioReleaseNotes(val version: String, val date: String, val summary
 
 val StudioReleaseHistory = listOf(
     StudioReleaseNotes(
+        "0.8.1", "2026-12-07", "The back of a keychain is now its own laser file.",
+        listOf(
+            StudioChange("Separate back file", "Keychain orders have a Front laser file and a Back laser file. The front has the cut line and front engraving; the back has only the back engraving."),
+            StudioChange("Green guide outline", "The back file shows the piece turned over in green, with the hole on the other side, to line it up. Switch the green layer's output off in LightBurn: it isn't cut."),
+        ),
+    ),
+    StudioReleaseNotes(
         "0.8.0", "2026-12-06", "Keychain engraving files at their real sizes, with the back on its own blue layer.",
         listOf(
             StudioChange("Real keychain sizes", "Small 61 × 34 mm, Medium 82.5 × 46 mm and Large 104 × 58 mm, with the right corners and the 7.74 mm hole on every shape."),

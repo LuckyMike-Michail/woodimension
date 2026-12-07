@@ -79,6 +79,9 @@ fun EngravingFilesSection(order: StudioOrder, design: Design) {
     val saveSvg = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/svg+xml")) { uri ->
         if (uri != null && art != null) problem = write(context, uri) { svgBytes(art, order, design).let(it::write) }
     }
+    val saveBackSvg = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/svg+xml")) { uri ->
+        if (uri != null && art != null) problem = write(context, uri) { backSvgBytes(art, order, design)?.let(it::write) }
+    }
     val savePdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         if (uri != null && art != null) problem = write(context, uri) { EngravingFiles.jobSheetPdf(art, jobInfo(order, design), it) }
     }
@@ -90,16 +93,26 @@ fun EngravingFilesSection(order: StudioOrder, design: Design) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             "Real size ${mm(art.widthMm)} × ${mm(art.heightMm)} mm. Red is the cut line, black is engraved. " +
-                "The SVG opens in LightBurn with the two colours as separate layers; the text is already shapes, so no font is needed.",
+                "The SVG opens in LightBurn with the two colours as separate layers; the text is already shapes, so no font is needed." +
+                if (art.back.isNotEmpty()) " The back is its own file: flip the piece over left to right in the same place and engrave it. " +
+                    "Its green outline is only a guide (the piece turned over); don't cut it." else "",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         ArtPreview(art)
+        val hasBack = art.back.isNotEmpty()
         FileRow(
-            icon = Icons.Rounded.ShapeLine, label = "Laser file (SVG)",
-            onShare = { problem = share(context, "$base.svg", "image/svg+xml") { svgBytes(art, order, design).let(it::write) } },
-            onSave = { saveSvg.launch("$base.svg") },
+            icon = Icons.Rounded.ShapeLine, label = if (hasBack) "Front laser file (SVG)" else "Laser file (SVG)",
+            onShare = { problem = share(context, if (hasBack) "$base front.svg" else "$base.svg", "image/svg+xml") { svgBytes(art, order, design).let(it::write) } },
+            onSave = { saveSvg.launch(if (hasBack) "$base front.svg" else "$base.svg") },
         )
+        if (hasBack) {
+            FileRow(
+                icon = Icons.Rounded.ShapeLine, label = "Back laser file (SVG)",
+                onShare = { problem = share(context, "$base back.svg", "image/svg+xml") { backSvgBytes(art, order, design)?.let(it::write) } },
+                onSave = { saveBackSvg.launch("$base back.svg") },
+            )
+        }
         FileRow(
             icon = Icons.Rounded.Description, label = "Job sheet (PDF)",
             onShare = { problem = share(context, "$base job sheet.pdf", "application/pdf") { EngravingFiles.jobSheetPdf(art, jobInfo(order, design), it) } },
@@ -151,6 +164,9 @@ private fun ArtPreview(art: EngravingArt) {
     }
 }
 
+private fun backSvgBytes(art: EngravingArt, order: StudioOrder, design: Design): ByteArray? =
+    EngravingFiles.backSvg(art, "${order.reference}: ${design.name} (back)")?.toByteArray(Charsets.UTF_8)
+
 private fun svgBytes(art: EngravingArt, order: StudioOrder, design: Design): ByteArray =
     EngravingFiles.svg(art, "${order.reference}: ${design.name}").toByteArray(Charsets.UTF_8)
 
@@ -172,7 +188,7 @@ private fun jobInfo(order: StudioOrder, design: Design): EngravingFiles.JobInfo 
             "Engraving depth" to design.depth.displayName,
             "Pattern" to design.pattern.displayName,
             if (design.category == com.woodimension.app.data.model.ProductCategory.Keychain) {
-                "Back (blue layer)" to if (!design.backCustom) "Logo badge, top right" else when (design.backContent) {
+                "Back (back file)" to if (!design.backCustom) "Logo badge, top right" else when (design.backContent) {
                     com.woodimension.app.data.model.BackContent.Text -> "Logo ${design.backLogoSide.label.lowercase()}, text \"${design.backText.ifBlank { "none" }}\" (${design.backFont.displayName}, size ${design.backTextSize.label})"
                     com.woodimension.app.data.model.BackContent.Picture -> "Logo ${design.backLogoSide.label.lowercase()}, picture: ${com.woodimension.app.data.model.BackPictures.byId(design.backPicture).label}"
                 }
@@ -182,7 +198,7 @@ private fun jobInfo(order: StudioOrder, design: Design): EngravingFiles.JobInfo 
             order.estimatedCollection?.let { "Ready by" to it },
         ),
         instructions = order.instructions,
-        footer = "Woodimension Studio ${BuildConfig.VERSION_NAME} · made ${HandoverFormat.time(Instant.now())} · red: cut, black: engrave" + if (design.category == com.woodimension.app.data.model.ProductCategory.Keychain) ", blue: back (flip the piece left to right, then engrave)" else "",
+        footer = "Woodimension Studio ${BuildConfig.VERSION_NAME} · made ${HandoverFormat.time(Instant.now())} · red: cut, black: engrave" + if (design.category == com.woodimension.app.data.model.ProductCategory.Keychain) " · back: its own file (flip the piece left to right, then engrave)" else "",
     )
 }
 
