@@ -1,5 +1,7 @@
 package com.woodimension.app.ui.home
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.animation.core.snap
 import androidx.compose.runtime.key
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
@@ -227,21 +229,12 @@ fun HomeScreen(
         contentWindowInsets = tabScreenInsets(),
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
-            // Back to the design you were last working on.
+            // Back to the design you were last working on; the arrow beside it opens the next two above it.
             if (lastDesign != null && !editing) {
-                ExtendedFloatingActionButton(
-                    onClick = {
-                        haptics.click()
-                        onEditDesign(lastDesign.id)
-                    },
-                    expanded = fabExpanded,
-                    icon = {
-                        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHighest, modifier = Modifier.size(32.dp)) {
-                            com.woodimension.app.ui.studio.DesignPreview(lastDesign, Modifier.size(32.dp), holeColor = MaterialTheme.colorScheme.surfaceContainerHighest)
-                        }
-                    },
-                    text = { Text("Resume ${lastDesign.category.shortName.lowercase()}") },
-                    shape = RoundedCornerShape(26.dp),
+                ResumeButtons(
+                    designs = state.recentDesigns.take(3),
+                    labelShown = fabExpanded,
+                    onOpen = { haptics.click(); onEditDesign(it.id) },
                     modifier = Modifier.sideBarPadding(),
                 )
             }
@@ -697,6 +690,78 @@ private fun CompactAnnouncementCard(
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Home's floating buttons: Resume (the design edited last) with an arrow beside it. The arrow opens two more of your
+ * latest designs, stacked above Resume; tap one to carry on with it, or the arrow again to fold them away.
+ */
+@Composable
+private fun ResumeButtons(
+    designs: List<com.woodimension.app.data.model.Design>,
+    labelShown: Boolean,
+    onOpen: (com.woodimension.app.data.model.Design) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val first = designs.firstOrNull() ?: return
+    val more = designs.drop(1)
+    var open by rememberSaveable { mutableStateOf(false) }
+    val reduced = LocalReducedMotion.current
+    val haptics = rememberWoodHaptics()
+    val turn by androidx.compose.animation.core.animateFloatAsState(
+        if (open) 180f else 0f,
+        if (reduced) androidx.compose.animation.core.snap() else spring(dampingRatio = 0.7f, stiffness = 400f),
+        label = "resumeArrow",
+    )
+    @Composable
+    fun Thumb(design: com.woodimension.app.data.model.Design) {
+        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHighest, modifier = Modifier.size(32.dp)) {
+            com.woodimension.app.ui.studio.DesignPreview(design, Modifier.size(32.dp), holeColor = MaterialTheme.colorScheme.surfaceContainerHighest)
+        }
+    }
+    Column(modifier, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        more.asReversed().forEachIndexed { i, design ->
+            // The top one comes in a moment after the lower one.
+            val delay = if (reduced) 0 else (more.size - 1 - i) * 60
+            androidx.compose.animation.AnimatedVisibility(
+                visible = open,
+                enter = androidx.compose.animation.fadeIn(tween(if (reduced) 0 else 200, delayMillis = delay)) +
+                    androidx.compose.animation.slideInVertically(tween(if (reduced) 0 else 260, delayMillis = delay)) { it / 2 } +
+                    androidx.compose.animation.scaleIn(tween(if (reduced) 0 else 260, delayMillis = delay), initialScale = 0.8f),
+                exit = androidx.compose.animation.fadeOut(tween(if (reduced) 0 else 150)) +
+                    androidx.compose.animation.slideOutVertically(tween(if (reduced) 0 else 180)) { it / 2 },
+            ) {
+                ExtendedFloatingActionButton(
+                    onClick = { open = false; onOpen(design) },
+                    icon = { Thumb(design) },
+                    text = { Text(design.name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 180.dp)) },
+                    shape = RoundedCornerShape(26.dp),
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            ExtendedFloatingActionButton(
+                onClick = { open = false; onOpen(first) },
+                expanded = labelShown || open,
+                icon = { Thumb(first) },
+                text = { Text("Resume ${first.category.shortName.lowercase()}") },
+                shape = RoundedCornerShape(26.dp),
+            )
+            if (more.isNotEmpty()) {
+                androidx.compose.material3.FloatingActionButton(
+                    onClick = { haptics.click(); open = !open },
+                    shape = RoundedCornerShape(26.dp),
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.semantics { contentDescription = if (open) "Hide your other designs" else "Show your other designs" },
+                ) {
+                    Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = null, modifier = Modifier.graphicsLayer { rotationZ = turn })
                 }
             }
         }

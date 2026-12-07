@@ -60,8 +60,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -94,31 +97,47 @@ private val SeasonIcon.vector: ImageVector
         SeasonIcon.Cup -> Icons.Rounded.LocalCafe
     }
 
-/** The seasonal banner: what the time of year is about, with one button. */
+/** The seasonal banner: what the time of year is about, with one button. At Christmas it's a snowy night scene. */
 @Composable
 internal fun SeasonalBannerCard(banner: SeasonalBanner, onAction: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val haptics = rememberWoodHaptics()
+    val festive = banner.festive
     Surface(
-        color = colors.primaryContainer,
-        contentColor = colors.onPrimaryContainer,
+        color = if (festive) FestiveColors.SkyTop else colors.primaryContainer,
+        contentColor = if (festive) FestiveColors.Text else colors.onPrimaryContainer,
         shape = RoundedCornerShape(32.dp),
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth(),
     ) {
-        Row(Modifier.padding(start = 24.dp, end = 20.dp, top = 24.dp, bottom = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(banner.eyebrow.uppercase(), style = MaterialTheme.typography.labelLarge, color = colors.primary)
-                Text(banner.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-                Text(banner.body, style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.height(6.dp))
-                Button(
-                    onClick = { haptics.click(); onAction() },
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
-                ) { Text(banner.button) }
-            }
-            Spacer(Modifier.width(12.dp))
-            Surface(shape = CircleShape, color = colors.tertiaryContainer, contentColor = colors.onTertiaryContainer, modifier = Modifier.size(88.dp)) {
-                Box(contentAlignment = Alignment.Center) { Icon(banner.icon.vector, contentDescription = null, modifier = Modifier.size(40.dp)) }
+        Box {
+            if (festive) FestiveScene(Modifier.matchParentSize())
+            Row(
+                Modifier.padding(start = 24.dp, end = 20.dp, top = if (festive) 36.dp else 24.dp, bottom = if (festive) 28.dp else 24.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(banner.eyebrow.uppercase(), style = MaterialTheme.typography.labelLarge, color = if (festive) FestiveColors.Eyebrow else colors.primary)
+                    Text(banner.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+                    Text(banner.body, style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(6.dp))
+                    Button(
+                        onClick = { haptics.click(); onAction() },
+                        colors = if (festive) {
+                            ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F), contentColor = Color.White)
+                        } else {
+                            ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary)
+                        },
+                    ) { Text(banner.button) }
+                }
+                Spacer(Modifier.width(12.dp))
+                if (festive) {
+                    // Room for the cottage and the snowman.
+                    Spacer(Modifier.width(112.dp))
+                } else {
+                    Surface(shape = CircleShape, color = colors.tertiaryContainer, contentColor = colors.onTertiaryContainer, modifier = Modifier.size(88.dp)) {
+                        Box(contentAlignment = Alignment.Center) { Icon(banner.icon.vector, contentDescription = null, modifier = Modifier.size(40.dp)) }
+                    }
+                }
             }
         }
     }
@@ -159,9 +178,10 @@ internal fun YourDesignsRow(designs: List<Design>, onOpen: (Design) -> Unit, onN
         item {
             val outline = MaterialTheme.colorScheme.primary
             Column(Modifier.width(128.dp)) {
+                val tileShape = MaterialTheme.shapes.large
                 Surface(
                     onClick = { haptics.click(); onNew() },
-                    shape = MaterialTheme.shapes.large,
+                    shape = tileShape,
                     color = MaterialTheme.colorScheme.surface,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -169,7 +189,7 @@ internal fun YourDesignsRow(designs: List<Design>, onOpen: (Design) -> Unit, onN
                         .semantics { contentDescription = "New design" },
                 ) {
                     Box(
-                        Modifier.fillMaxWidth().aspectRatio(1f).dashedOutline(outline),
+                        Modifier.fillMaxWidth().aspectRatio(1f).dashedOutline(outline, tileShape),
                         contentAlignment = Alignment.Center,
                     ) { Icon(Icons.Rounded.Add, contentDescription = null, tint = outline, modifier = Modifier.size(36.dp)) }
                 }
@@ -181,16 +201,20 @@ internal fun YourDesignsRow(designs: List<Design>, onOpen: (Design) -> Unit, onN
     }
 }
 
-/** A dashed rounded outline, like the "New design" tile in the design. */
-private fun Modifier.dashedOutline(color: androidx.compose.ui.graphics.Color): Modifier = drawBehind {
+/**
+ * A dashed outline that follows [shape], drawn half a line inside the edge so the tile's own rounded clip never cuts
+ * into it at the corners.
+ */
+private fun Modifier.dashedOutline(color: Color, shape: androidx.compose.ui.graphics.Shape): Modifier = drawBehind {
     val stroke = 2.dp.toPx()
-    drawRoundRect(
-        color = color,
-        topLeft = androidx.compose.ui.geometry.Offset(stroke / 2, stroke / 2),
-        size = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke),
-        cornerRadius = androidx.compose.ui.geometry.CornerRadius(16.dp.toPx()),
-        style = Stroke(width = stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx()))),
-    )
+    val inset = stroke / 2
+    val outline = shape.createOutline(androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke), layoutDirection, this)
+    translate(inset, inset) {
+        drawOutline(
+            outline, color,
+            style = Stroke(width = stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx()))),
+        )
+    }
 }
 
 /** Shortcuts into the Shop by kind of product. */

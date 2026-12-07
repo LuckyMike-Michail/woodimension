@@ -44,6 +44,8 @@ data class SeasonalBanner(
     val button: String,
     val action: SeasonAction,
     val icon: SeasonIcon,
+    /** Christmas: the banner shows a snowy night with lights, a snowman and a cottage. */
+    val festive: Boolean = false,
 )
 
 /**
@@ -123,7 +125,7 @@ object Seasons {
             SeasonalBanner(
                 "Christmas gifts", "Engraved gifts they'll keep for years",
                 "Order early so your gift is ready before Christmas.",
-                "Shop gifts", SeasonAction.Shop(), SeasonIcon.Gift,
+                "Shop gifts", SeasonAction.Shop(), SeasonIcon.Gift, festive = true,
             ),
         ),
         Season(
@@ -131,7 +133,7 @@ object Seasons {
             SeasonalBanner(
                 "Happy Christmas", "Got a gift card or some Christmas money?",
                 "Design something for yourself: a keychain, a bookmark or a set of coasters.",
-                "Open Creative Studio", SeasonAction.Design(ProductCategory.Keychain), SeasonIcon.Sparkle,
+                "Open Creative Studio", SeasonAction.Design(ProductCategory.Keychain), SeasonIcon.Sparkle, festive = true,
             ),
         ),
     )
