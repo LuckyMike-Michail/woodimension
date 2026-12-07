@@ -1,5 +1,6 @@
 package com.woodimension.app.data.content
 
+import com.woodimension.app.data.model.ProductCategory
 import com.woodimension.app.data.model.WoodType
 
 /**
@@ -56,6 +57,47 @@ object WoodCare {
             reminderTask = "Time to give your spruce a little care",
         ),
     )
+
+    /**
+     * How often a piece's care reminder comes and what it asks for. Pieces used every day (keychains, coasters) are
+     * reminded monthly, and every [deepEvery]th reminder is the deeper care from the guide (wax, a fresh coat of
+     * finish), which comes to about every three months. Bookmarks rarely need more than a dust. Other products follow
+     * their wood's guide.
+     */
+    data class CarePlan(
+        val intervalDays: Int,
+        val task: String,
+        /** The deeper care, every [deepEvery]th reminder; null when there isn't any. */
+        val deepTask: String? = null,
+        val deepEvery: Int = 3,
+        /** For the passport: what the reminders are, in a few words. */
+        val summary: String,
+    ) {
+        /** The task for the next reminder, after care has been marked done [doneCount] times. */
+        fun nextTask(doneCount: Int): String =
+            if (deepTask != null && (doneCount + 1) % deepEvery == 0) deepTask else task
+    }
+
+    fun planFor(category: ProductCategory, wood: WoodType): CarePlan = when (category) {
+        ProductCategory.Keychain -> CarePlan(
+            intervalDays = 30,
+            task = "Time to clean your keychain",
+            deepTask = "Time to clean and wax your keychain",
+            summary = "Every month, with a little beeswax or wood balm every third time.",
+        )
+        ProductCategory.Coaster -> CarePlan(
+            intervalDays = 30,
+            task = "Time to check your coaster",
+            deepTask = "Time to refresh your coaster's finish",
+            summary = "Every month, with a fresh coat of finish every third time.",
+        )
+        ProductCategory.Bookmark -> CarePlan(
+            intervalDays = 90,
+            task = "Time to dust your bookmark",
+            summary = "Every three months: a soft brush and a dry cloth.",
+        )
+        else -> forWood(wood).let { CarePlan(it.reminderIntervalDays, it.reminderTask, summary = "About every ${it.reminderIntervalDays} days.") }
+    }
 
     fun forWood(wood: WoodType): WoodGuide = guides.first { it.wood == wood }
 

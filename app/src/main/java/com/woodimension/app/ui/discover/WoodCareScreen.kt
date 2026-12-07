@@ -60,7 +60,21 @@ fun WoodCareScreen(woodId: String, onBack: () -> Unit) {
                     Text(guide.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
                     Text(guide.intro, style = MaterialTheme.typography.bodyLarge)
                     guide.steps.forEach { Text("•  $it", style = MaterialTheme.typography.bodyMedium) }
-                    DemoNotice("Reminders for ${guide.wood.displayName.lowercase()} pieces come about every ${guide.reminderIntervalDays} days when you switch them on in a piece's passport.")
+                    Text("Care reminders", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp).semantics { heading() })
+                    Text(
+                        "Switch them on in a piece's passport. They come from this phone only.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    listOf(
+                        com.woodimension.app.data.model.ProductCategory.Keychain,
+                        com.woodimension.app.data.model.ProductCategory.Coaster,
+                        com.woodimension.app.data.model.ProductCategory.Bookmark,
+                    ).forEach { category ->
+                        Text("•  ${category.displayName}s: ${WoodCare.planFor(category, guide.wood).summary.replaceFirstChar { it.lowercase() }}", style = MaterialTheme.typography.bodyMedium)
+                    }
+                    if (guide.wood != com.woodimension.app.data.model.WoodType.Birch) {
+                        DemoNotice("Reminders for other ${guide.wood.displayName.lowercase()} pieces come about every ${guide.reminderIntervalDays} days.")
+                    }
                 }
             }
         }

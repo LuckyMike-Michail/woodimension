@@ -34,11 +34,11 @@ sealed interface WidgetContent {
             }
             val next = products.mapNotNull { product ->
                 val since = product.careReminderSince?.toEpochMilli() ?: return@mapNotNull null
-                val guide = WoodCare.forWood(product.woodType)
-                Triple(product, guide, CareReminderRules.dueAt(since, product.careLastDone?.toEpochMilli(), guide.reminderIntervalDays))
+                val plan = WoodCare.planFor(product.category, product.woodType)
+                Triple(product, plan, CareReminderRules.dueAt(since, product.careLastDone?.toEpochMilli(), plan.intervalDays))
             }.minByOrNull { it.third } ?: return Nothing
-            val (product, guide, due) = next
-            return CareDue(product.productName, dueText(due, now, zone), guide.reminderTask, Routes.owned(product.id))
+            val (product, plan, due) = next
+            return CareDue(product.productName, dueText(due, now, zone), plan.nextTask(product.careDoneCount), Routes.owned(product.id))
         }
 
         fun dueText(dueMillis: Long, now: Instant, zone: ZoneId): String {

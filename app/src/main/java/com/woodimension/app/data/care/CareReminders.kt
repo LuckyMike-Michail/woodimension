@@ -28,11 +28,11 @@ class CareReminders(
         dao.withCareReminders().forEach { entity ->
             val product = entity.toDomain()
             val since = product.careReminderSince?.toEpochMilli() ?: return@forEach
-            val guide = WoodCare.forWood(product.woodType)
-            if (!CareReminderRules.isDue(since, product.careLastDone?.toEpochMilli(), product.careLastNotified?.toEpochMilli(), now, guide.reminderIntervalDays)) return@forEach
+            val plan = WoodCare.planFor(product.category, product.woodType)
+            if (!CareReminderRules.isDue(since, product.careLastDone?.toEpochMilli(), product.careLastNotified?.toEpochMilli(), now, plan.intervalDays)) return@forEach
             val shown = notifier.show(
                 NotificationCategory.CareReminders, notifications,
-                title = guide.reminderTask,
+                title = plan.nextTask(product.careDoneCount),
                 text = "${product.productName}: open its passport to see the care guide and mark it done.",
                 route = Routes.owned(product.id),
                 notificationId = 5000 + product.id.toInt(),

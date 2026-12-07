@@ -72,6 +72,24 @@ class RequestPdfAndCareTest {
     }
 
     @Test
+    fun carePlansFollowTheCareGuide() {
+
+        val birch = com.woodimension.app.data.model.WoodType.Birch
+        val keychain = WoodCare.planFor(com.woodimension.app.data.model.ProductCategory.Keychain, birch)
+        assertEquals(30, keychain.intervalDays)
+        assertEquals(30, WoodCare.planFor(com.woodimension.app.data.model.ProductCategory.Coaster, birch).intervalDays)
+        assertEquals(90, WoodCare.planFor(com.woodimension.app.data.model.ProductCategory.Bookmark, birch).intervalDays)
+        // Every third reminder is the deeper care (wax): reminders 1 and 2 clean, reminder 3 waxes, then again.
+        assertEquals("Time to clean your keychain", keychain.nextTask(0))
+        assertEquals("Time to clean your keychain", keychain.nextTask(1))
+        assertEquals("Time to clean and wax your keychain", keychain.nextTask(2))
+        assertEquals("Time to clean your keychain", keychain.nextTask(3))
+        assertEquals("Time to clean and wax your keychain", keychain.nextTask(5))
+        // Bookmarks have no deeper care.
+        assertEquals("Time to dust your bookmark", WoodCare.planFor(com.woodimension.app.data.model.ProductCategory.Bookmark, birch).nextTask(2))
+    }
+
+    @Test
     fun everyWoodTheAppOffersHasACareGuideAndInterval() {
         for (wood in listOf(WoodType.Birch, WoodType.Spruce)) {
             val guide = WoodCare.forWood(wood)

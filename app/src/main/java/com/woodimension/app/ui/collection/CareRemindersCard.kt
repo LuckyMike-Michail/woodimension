@@ -44,6 +44,7 @@ internal fun CareRemindersCard(
     val notifier = (context.applicationContext as WoodimensionApplication).container.notifier
     val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val guide = WoodCare.forWood(product.woodType)
+    val plan = WoodCare.planFor(product.category, product.woodType)
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Care reminders", style = MaterialTheme.typography.titleMedium)
@@ -63,7 +64,7 @@ internal fun CareRemindersCard(
                 Column(Modifier.weight(1f)) {
                     Text("Remind me to care for this ${product.category.shortName.lowercase()}")
                     Text(
-                        "About every ${guide.reminderIntervalDays} days. Reminders come from this phone only.",
+                        "${plan.summary} Reminders come from this phone only.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

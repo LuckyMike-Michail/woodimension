@@ -100,7 +100,7 @@ class Phase4PolishTest {
 
     @Test
     fun widget_fallsBackToTheNextCareReminder_thenToNothing() {
-        val soon = piece(1, now.minus(Duration.ofDays(85)))
+        val soon = piece(1, now.minus(Duration.ofDays(25))) // a keychain: monthly care
         val later = piece(2, now.minus(Duration.ofDays(10)))
         val content = WidgetContent.from(listOf(order(3, OrderStage.Collected, now)), listOf(later, soon, piece(4, null)), now)
         content as WidgetContent.CareDue
