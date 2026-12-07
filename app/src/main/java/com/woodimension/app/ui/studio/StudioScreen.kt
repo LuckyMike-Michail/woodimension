@@ -177,7 +177,7 @@ fun StudioScreen(
             val design = state.design
             scope.launch {
                 try {
-                    val image = renderPieceImage(design, AR_IMAGE_PX, arMeasurer, EngravingFonts.family(design.font, context.assets), arDensity)
+                    val image = renderPieceImage(design, AR_IMAGE_PX, arMeasurer, EngravingFonts.family(design.font, context.assets), arDensity, WoodPhotos.load(context, design))
                     com.woodimension.app.ui.ar.ArPieces.pending = com.woodimension.app.ui.ar.ArPieces.make(design, image)
                     onSeeInRoom()
                 } catch (e: CancellationException) {

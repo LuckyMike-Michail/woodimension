@@ -29,6 +29,8 @@ import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -138,6 +140,7 @@ fun BackPreview(design: Design, modifier: Modifier = Modifier) {
     val back = remember(design) { backLayout(design) } ?: return
     val art = remember(design, family) { EngravingFiles.backArt(design, measurer, family, resolver).map { it.asComposePath() } }
     val outline = remember(back) { back.outline.asComposePath() }
+    val photo = rememberWoodPhoto(design)
     val engraved = Color(0xFF5A3A22)
     Surface(modifier, shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Canvas(
@@ -150,7 +153,23 @@ fun BackPreview(design: Design, modifier: Modifier = Modifier) {
             val s = minOf(size.width / back.widthMm, size.height / back.heightMm)
             translate((size.width - back.widthMm * s) / 2f, (size.height - back.heightMm * s) / 2f) {
                 scale(s, s, pivot = androidx.compose.ui.geometry.Offset.Zero) {
-                    drawPath(outline, WoodBrand.BirchWood)
+                    if (photo != null) {
+                        // The real wood, turned over with the piece (in millimetres, like the rest of the back).
+                        clipPath(outline) {
+                            withTransform({
+                                scale(-1f, 1f, pivot = androidx.compose.ui.geometry.Offset(back.widthMm / 2f, 0f))
+                                scale(back.widthMm / photo.width, back.heightMm / photo.height, pivot = androidx.compose.ui.geometry.Offset.Zero)
+                            }) {
+                                drawImage(
+                                    photo,
+                                    dstSize = androidx.compose.ui.unit.IntSize(photo.width, photo.height),
+                                    filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
+                                )
+                            }
+                        }
+                    } else {
+                        drawPath(outline, WoodBrand.BirchWood)
+                    }
                     drawPath(outline, WoodBrand.BirchGrain, style = Stroke(width = 0.4f))
                     back.hole?.let { h -> drawCircle(Color.Black.copy(alpha = 0.55f), h.r, androidx.compose.ui.geometry.Offset(h.cx, h.cy)) }
                     art.forEach { drawPath(it, engraved) }

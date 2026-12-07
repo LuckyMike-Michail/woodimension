@@ -351,7 +351,7 @@ private fun io.github.sceneview.NodeScope.WoodPiece(piece: ArPiece) {
     val w = piece.size.widthMm / 1000f
     val h = piece.size.heightMm / 1000f
     val thick = (piece.size.thicknessMm / 1000f).coerceAtLeast(0.002f)
-    val layers = (thick / LAYER_STEP).toInt().coerceIn(2, 16)
+    val layers = piece.edgeLayers.size
     val flat = Rotation(x = -90f)
     // A soft shadow right under the piece, where it meets the table: what makes it look like it's resting there.
     ContactShadow(
@@ -359,13 +359,13 @@ private fun io.github.sceneview.NodeScope.WoodPiece(piece: ArPiece) {
         context = io.github.sceneview.node.ContactShadowContext.TableTop,
         apply = { footprint = io.github.sceneview.node.ContactShadowFootprint(halfU = 0.34f, halfV = 0.34f, fade = 0.12f, cornerRadius = 0.08f) },
     )
-    for (i in 0 until layers) {
-        ImageNode(bitmap = piece.edge, size = Size(w, h, 0f), position = Position(y = thick * i / layers), rotation = flat)
+    // The cut edge: the outline stacked up through the wood's thickness, each layer the colour of its ply.
+    piece.edgeLayers.forEachIndexed { i, layer ->
+        ImageNode(bitmap = layer, size = Size(w, h, 0f), position = Position(y = thick * i / layers), rotation = flat)
     }
     ImageNode(bitmap = piece.top, size = Size(w, h, 0f), position = Position(y = thick), rotation = flat)
 }
 
-private const val LAYER_STEP = 0.0006f
 
 internal fun sizeWords(piece: ArPiece): String {
     fun cm(mm: Float) = if (mm >= 100f) "%.0f".format(mm / 10f) else "%.1f".format(mm / 10f)

@@ -20,9 +20,9 @@ import com.woodimension.app.ui.studio.pieceCutout
 
 /**
  * A design ready to stand in a room: its top face cut to the piece's outline (transparent around it and in any hole),
- * the same outline in a darker wood tone for the edge, and its real size.
+ * the edge as layers of the same outline from the bottom up, coloured like a real laser-cut edge, and its real size.
  */
-class ArPiece(val design: Design, val top: Bitmap, val edge: Bitmap, val size: PieceSize)
+class ArPiece(val design: Design, val top: Bitmap, val edgeLayers: List<Bitmap>, val size: PieceSize)
 
 object ArPieces {
     /** AR 1 covers the flat pieces; standing ones and wall art come later. */
@@ -46,21 +46,35 @@ object ArPieces {
         // Textures stay small: plenty for a few centimetres of wood.
         val longest = maxOf(w, h)
         val top = if (longest > MAX_TEXTURE) cut.scale(w * MAX_TEXTURE / longest, h * MAX_TEXTURE / longest).also { cut.recycle() } else cut
-        // The edge only needs the outline, so its texture is small.
+        // The edge only needs the outline, so its textures are small: one per colour of the cut edge.
         val edgeScale = minOf(1f, EDGE_TEXTURE.toFloat() / maxOf(top.width, top.height))
-        val edge = createBitmap((top.width * edgeScale).toInt().coerceAtLeast(1), (top.height * edgeScale).toInt().coerceAtLeast(1))
-        Canvas(edge).apply {
-            scale(edgeScale, edgeScale)
-            drawBitmap(top, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG))
-            drawColor(EDGE_COLOUR, PorterDuff.Mode.SRC_IN)
+        val tones = EDGE_PLIES.distinct().associateWith { colour ->
+            createBitmap((top.width * edgeScale).toInt().coerceAtLeast(1), (top.height * edgeScale).toInt().coerceAtLeast(1)).also {
+                Canvas(it).apply {
+                    scale(edgeScale, edgeScale)
+                    drawBitmap(top, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG))
+                    drawColor(colour, PorterDuff.Mode.SRC_IN)
+                }
+            }
         }
-        return ArPiece(design, top, edge, design.pieceSize())
+        return ArPiece(design, top, EDGE_PLIES.map { tones.getValue(it) }, design.pieceSize())
     }
 
     private const val MAX_TEXTURE = 1024
     private const val EDGE_TEXTURE = 256
-    /** The cut edge of birch plywood, a little darker than its face. */
-    private const val EDGE_COLOUR = 0xFFB58A5A.toInt()
+
+    /**
+     * The laser-cut edge of 3 mm birch plywood, bottom to top in quarter millimetres, from photos of real pieces:
+     * three plies burnt dark brown by the laser, with the lighter glue lines between them.
+     */
+    private const val BURNT = 0xFF3E322B.toInt()
+    private const val BURNT_MIDDLE = 0xFF4A3B30.toInt()
+    private const val GLUE = 0xFF6E6358.toInt()
+    private val EDGE_PLIES = listOf(
+        BURNT, BURNT, BURNT, GLUE,
+        BURNT_MIDDLE, BURNT_MIDDLE, BURNT_MIDDLE, GLUE,
+        BURNT, BURNT, BURNT, BURNT,
+    )
 }
 
 /** Whether this phone can show AR: Google Play Services for AR is installed, or can be. */

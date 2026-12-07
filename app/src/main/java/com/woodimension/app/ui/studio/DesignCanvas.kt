@@ -114,7 +114,8 @@ fun DesignPreview(
     val shape = design.shape
     val category = design.category
     val wood = design.wood
-    val woodLayer = remember(shape, category, wood, design.size) {
+    val photo = rememberWoodPhoto(design)
+    val woodLayer = remember(shape, category, wood, design.size, photo) {
         Modifier
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithCache {
@@ -122,7 +123,7 @@ fun DesignPreview(
                 val grain = cachedWoodGrain(layout.bounds, seed = shape.ordinal * 13 + category.ordinal + 5)
                 val outline = design.outline(layout.bounds)
                 val (base, grainColor) = wood.colors()
-                onDrawBehind { drawWoodBody(category, layout, grain, outline, base, grainColor) }
+                onDrawBehind { drawWoodBody(category, layout, grain, outline, base, grainColor, photo) }
             }
     }
 
@@ -170,7 +171,7 @@ fun DesignPreview(
  * The design drawn on its own, square [sidePx] across, exactly as the preview draws it but without the key ring (for
  * AR, where the piece is cut out and a painted ring would sit on the wood).
  */
-internal fun renderPieceImage(design: Design, sidePx: Int, measurer: TextMeasurer, fontFamily: FontFamily, density: Density): ImageBitmap {
+internal fun renderPieceImage(design: Design, sidePx: Int, measurer: TextMeasurer, fontFamily: FontFamily, density: Density, photo: ImageBitmap? = null): ImageBitmap {
     val size = Size(sidePx.toFloat(), sidePx.toFloat())
     val image = ImageBitmap(sidePx, sidePx)
     val layout = layoutFor(design, size)
@@ -191,7 +192,7 @@ internal fun renderPieceImage(design: Design, sidePx: Int, measurer: TextMeasure
         density = density,
     )
     androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(density, androidx.compose.ui.unit.LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(image), size) {
-        drawWoodBody(design.category, layout, grain, outline, base, grainColor)
+        drawWoodBody(design.category, layout, grain, outline, base, grainColor, photo)
         drawDetails(design, layout, outline, textLayout, Color.Transparent, placeholder = design.text.isBlank(), showRing = false)
     }
     return image
@@ -218,6 +219,7 @@ private fun DrawScope.drawWoodBody(
     outline: Path,
     base: Color,
     grainColor: Color,
+    photo: ImageBitmap? = null,
 ) {
     val bounds = layout.bounds
 
@@ -237,11 +239,21 @@ private fun DrawScope.drawWoodBody(
     }
 
     clipPath(outline) {
-        drawWoodGrain(grain, base, grainColor)
-        // Gentle vignette so the piece reads as a solid object.
+        if (photo != null) {
+            // A photo of the real piece, made to exactly this outline: it fills the piece's bounds.
+            drawImage(
+                photo,
+                dstOffset = androidx.compose.ui.unit.IntOffset(bounds.left.toInt(), bounds.top.toInt()),
+                dstSize = androidx.compose.ui.unit.IntSize(kotlin.math.ceil(bounds.right).toInt() - bounds.left.toInt(), kotlin.math.ceil(bounds.bottom).toInt() - bounds.top.toInt()),
+                filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
+            )
+        } else {
+            drawWoodGrain(grain, base, grainColor)
+        }
+        // Gentle vignette so the piece reads as a solid object (lighter on a photo, which has its own light).
         drawRect(
             brush = Brush.radialGradient(
-                colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.12f)),
+                colors = listOf(Color.Transparent, Color.Black.copy(alpha = if (photo != null) 0.06f else 0.12f)),
                 center = bounds.center,
                 radius = max(bounds.width, bounds.height) * 0.75f,
             ),
