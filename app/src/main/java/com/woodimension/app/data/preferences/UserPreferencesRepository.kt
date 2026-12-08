@@ -89,6 +89,7 @@ class UserPreferencesRepository(context: Context) {
         val CollectionViewMode = stringPreferencesKey("collection_view_mode")
         val HomeLayout = stringPreferencesKey("home_layout")
         val BannerHour = stringPreferencesKey("banner_hour")
+        val HomeTourPending = booleanPreferencesKey("home_tour_pending")
         val ShelfAppearance = stringPreferencesKey("shelf_appearance")
         val ShelfSlots = stringSetPreferencesKey("shelf_slots")
         val MeasurementUnit = stringPreferencesKey("measurement_unit")
@@ -140,6 +141,7 @@ class UserPreferencesRepository(context: Context) {
                 dismissedAnnouncements = p[Keys.DismissedAnnouncements] ?: emptySet(),
                 homeLayout = com.woodimension.app.data.model.HomeWidget.parse(p[Keys.HomeLayout]),
                 bannerHour = p[Keys.BannerHour]?.toFloatOrNull()?.takeIf { it in 0f..24f },
+                homeTourPending = p[Keys.HomeTourPending] ?: false,
                 onboardingCompleted = p[Keys.OnboardingCompleted],
                 notifications = NotificationPreferences(
                     enabled = p[Keys.NotificationsEnabled]?.mapNotNull(NotificationCategory::fromKey)?.toSet()
@@ -262,6 +264,8 @@ class UserPreferencesRepository(context: Context) {
             if (layout == null) p.remove(Keys.HomeLayout) else p[Keys.HomeLayout] = com.woodimension.app.data.model.HomeWidget.encode(layout)
         }
     }
+
+    suspend fun setHomeTourPending(pending: Boolean) { store.edit { it[Keys.HomeTourPending] = pending } }
 
     /** The seasonal banner's time of day (0 to 24); null follows the clock. */
     suspend fun setBannerHour(hour: Float?) {

@@ -403,6 +403,10 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
                 onOpenDiagnostics = { navController.navigate(Routes.DIAGNOSTICS) },
                 onOpenWhatsNew = { navController.navigate(Routes.WHATS_NEW) },
                 onReplayIntroduction = { navController.navigate(Routes.ONBOARDING) { launchSingleTop = true } },
+                onTakeTour = {
+                    navController.popBackStack(Routes.HOME, inclusive = false)
+                    com.woodimension.app.ui.guide.AppTour.requestStart()
+                },
                 onOpenOrders = { navController.navigate(Routes.ORDERS) },
                 onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
                 onOpenWatch = { navController.navigate(Routes.WATCH) },

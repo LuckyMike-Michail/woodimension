@@ -151,6 +151,8 @@ data class UserPreferences(
     val homeLayout: List<HomeWidget> = HomeWidget.defaults,
     /** The seasonal banner's time of day (0 to 24), or null to follow the clock (Live). */
     val bannerHour: Float? = null,
+    /** The guided tour of Home is waiting to be offered (set when someone has just finished the welcome tour). */
+    val homeTourPending: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.System,
     /** Colour theme; Wallpaper replaces the old "Material You colours" switch. */
     val colorTheme: ColorTheme = ColorTheme.Woodimension,

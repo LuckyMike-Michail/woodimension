@@ -1,5 +1,6 @@
 package com.woodimension.app.ui.profile
 
+import androidx.compose.material.icons.rounded.Explore
 import com.woodimension.app.ui.barColors
 import com.woodimension.app.ui.fadingContent
 import com.woodimension.app.ui.fadingTopBar
@@ -108,6 +109,7 @@ fun ProfileScreen(
     onOpenDiagnostics: () -> Unit,
     onOpenWhatsNew: () -> Unit,
     onReplayIntroduction: () -> Unit,
+    onTakeTour: () -> Unit = {},
     onOpenOrders: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
     onOpenWatch: () -> Unit = {},
@@ -334,6 +336,17 @@ fun ProfileScreen(
                             subtitle = "Optional problem report you review first",
                             onClick = onOpenDiagnostics,
                             leading = { SettingIcon(Icons.Rounded.BugReport, IconTone.Red) },
+                        )
+                    }
+                    tile {
+                        NavigationRow(
+                            title = "Take the app tour",
+                            subtitle = "A quick look at the most important parts of Home",
+                            onClick = {
+                                haptics.click()
+                                onTakeTour()
+                            },
+                            leading = { SettingIcon(Icons.Rounded.Explore, IconTone.Green) },
                         )
                     }
                     tile {

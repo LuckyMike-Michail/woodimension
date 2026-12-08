@@ -163,7 +163,7 @@ class MainActivity : ComponentActivity() {
                         if (introduction) {
                             // The tour's decorative motion pauses when idle, as in the rest of the app.
                             AmbientMotionHost {
-                                OnboardingScreen(onFinish = appViewModel::completeOnboarding, staged = true)
+                                OnboardingScreen(onFinish = { appViewModel.completeOnboarding(offerTour = true) }, staged = true)
                             }
                         } else {
                             val route by pendingRoute.collectAsStateWithLifecycle()

@@ -320,6 +320,8 @@ fun WoodimensionApp(
         ) {
             toast?.let { AchievementToast(it) }
         }
+        // The guided tour, above everything (the navigation pill included).
+        com.woodimension.app.ui.guide.AppTourOverlay()
     }
     }
 }
@@ -370,6 +372,7 @@ private fun WoodNavigationRail(
                 icon = { AnimatedNavIcon(destination, selected, describe = !showLabels) },
                 label = if (showLabels) { { Text(destination.label) } } else null,
                 alwaysShowLabel = showLabels,
+                modifier = com.woodimension.app.ui.guide.tourTargetModifier(destination.label),
             )
         }
         Spacer(Modifier.weight(1f))

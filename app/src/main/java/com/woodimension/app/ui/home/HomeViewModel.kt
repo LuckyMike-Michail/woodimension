@@ -37,6 +37,7 @@ data class HomeUiState(
     val layout: List<com.woodimension.app.data.model.HomeWidget> = com.woodimension.app.data.model.HomeWidget.defaults,
     /** The seasonal banner's chosen time of day, or null for Live. */
     val bannerHour: Float? = null,
+    val tourPending: Boolean = false,
     val featuredProducts: List<CatalogProduct> = emptyList(),
     /** Announcements still showing on Home (featured first). Dismissed ones are left out. */
     val announcements: List<Announcement> = emptyList(),
@@ -125,6 +126,7 @@ class HomeViewModel(
             activeOrders = active,
             layout = prefs.homeLayout,
             bannerHour = prefs.bannerHour,
+            tourPending = prefs.homeTourPending,
             announcements = allAnnouncements.filterNot { it.id in dismissed },
             dismissedCount = allAnnouncements.count { it.id in dismissed },
             openPoll = poll,
@@ -132,6 +134,8 @@ class HomeViewModel(
             serviceNoticeDismissed = ServiceNoticeId in dismissed,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), staticContent)
+
+    fun tourOffered() { viewModelScope.launch { preferences.setHomeTourPending(false) } }
 
     /** The seasonal banner's time of day; null follows the clock. */
     fun setBannerHour(hour: Float?) {

@@ -24,8 +24,12 @@ class AppViewModel(
     val unlockEvents: Flow<AchievementDefinition> = achievements.unlockEvents
 
     /** The introduction was finished or skipped (or isn't needed): don't show it automatically again. */
-    fun completeOnboarding() {
-        viewModelScope.launch { repository.setOnboardingCompleted(true) }
+    fun completeOnboarding(offerTour: Boolean = false) {
+        viewModelScope.launch {
+            repository.setOnboardingCompleted(true)
+            // Someone who has just been through the welcome tour is offered the guided tour of Home.
+            if (offerTour) repository.setHomeTourPending(true)
+        }
     }
 
     /** Balanced for new users, Quality kept for anyone updating (see settlePerformanceMode). */

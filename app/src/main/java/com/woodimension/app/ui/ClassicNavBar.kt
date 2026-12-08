@@ -175,7 +175,8 @@ internal fun ClassicNavigationBar(
                         onClick = { if (index != currentIndex) onNavigate(destination) },
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxHeight(),
+                            .fillMaxHeight()
+                            .then(com.woodimension.app.ui.guide.tourTargetModifier(destination.label)),
                     )
                 }
             }

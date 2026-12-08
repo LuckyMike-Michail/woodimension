@@ -1,5 +1,6 @@
 package com.woodimension.app.ui
 
+import com.woodimension.app.ui.guide.tourTarget
 import com.woodimension.app.designsystem.component.PillShapes
 import com.woodimension.app.designsystem.rememberWoodHaptics
 import com.woodimension.app.data.model.PillAnimation
@@ -558,6 +559,7 @@ private fun PillTab(
         },
         modifier = Modifier
             .onGloballyPositioned(onPlaced)
+            .tourTarget(com.woodimension.app.ui.guide.AppTour.Targets.tab(destination.label))
             .graphicsLayer {
                 scaleX = pressX
                 scaleY = pressY

@@ -1,5 +1,7 @@
 package com.woodimension.app.ui.home
 
+import com.woodimension.app.ui.guide.tourTarget
+import com.woodimension.app.ui.guide.AppTour
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.animation.core.snap
@@ -150,6 +152,8 @@ fun HomeScreen(
     var editing by rememberSaveable { mutableStateOf(false) }
     var adding by rememberSaveable { mutableStateOf(false) }
     androidx.activity.compose.BackHandler(enabled = editing) { editing = false }
+    // Just finished the welcome tour: a couple of seconds after arriving, offer the guided tour.
+    com.woodimension.app.ui.guide.OfferTourOnce(state.tourPending, viewModel::tourOffered)
 
     // Each time you arrive on Home the title greets you, then crossfades to the app name.
     // (Not saveable on purpose: coming back to Home greets you again.)
@@ -168,7 +172,7 @@ fun HomeScreen(
                     badge = { if (state.activeOrders > 0) androidx.compose.material3.Badge { Text(state.activeOrders.toString()) } },
                     modifier = Modifier.padding(start = 4.dp),
                 ) {
-                    IconButton(onClick = { haptics.click(); onOpenOrders() }) {
+                    IconButton(onClick = { haptics.click(); onOpenOrders() }, modifier = Modifier.tourTarget(AppTour.Targets.ORDERS)) {
                         Icon(
                             Icons.AutoMirrored.Rounded.ReceiptLong,
                             contentDescription = if (state.activeOrders > 0) "My orders, ${state.activeOrders} in progress" else "My orders",
@@ -185,12 +189,14 @@ fun HomeScreen(
                     Text("Done")
                 }
             } else {
-                IconButton(onClick = { haptics.click(); editing = true }) {
+                IconButton(onClick = { haptics.click(); editing = true }, modifier = Modifier.tourTarget(AppTour.Targets.CUSTOMISE)) {
                     Icon(Icons.Rounded.Edit, contentDescription = "Customise Home")
                 }
-                ProfileAvatarButton(state.displayName) {
-                    haptics.click()
-                    onOpenProfile()
+                Box(Modifier.tourTarget(AppTour.Targets.PROFILE)) {
+                    ProfileAvatarButton(state.displayName) {
+                        haptics.click()
+                        onOpenProfile()
+                    }
                 }
             }
         },
@@ -417,10 +423,12 @@ private fun HomeWidgetContent(
 ) {
     val reduced = LocalReducedMotion.current
     when (widget) {
-        com.woodimension.app.data.model.HomeWidget.Seasonal -> SeasonalBannerCard(banner, onSeasonAction, state.bannerHour, onSetBannerHour)
+        com.woodimension.app.data.model.HomeWidget.Seasonal -> Box(Modifier.tourTarget(AppTour.Targets.BANNER)) {
+            SeasonalBannerCard(banner, onSeasonAction, state.bannerHour, onSetBannerHour)
+        }
         com.woodimension.app.data.model.HomeWidget.Designs -> {
             SectionHeader("Your designs", actionLabel = "Open Studio", onAction = onOpenStudio)
-            YourDesignsRow(state.recentDesigns, onOpen = { onEditDesign(it.id) }, onNew = onNewDesign, modifier = Modifier.sideBarBleed())
+            YourDesignsRow(state.recentDesigns, onOpen = { onEditDesign(it.id) }, onNew = onNewDesign, modifier = Modifier.sideBarBleed().tourTarget(AppTour.Targets.DESIGNS))
         }
         com.woodimension.app.data.model.HomeWidget.Categories -> {
             Spacer(Modifier.height(20.dp))
