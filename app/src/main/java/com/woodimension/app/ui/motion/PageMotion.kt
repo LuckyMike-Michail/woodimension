@@ -250,13 +250,22 @@ fun AnimatedVisibilityScope.PhysicsPage(style: PageTransition, key: String, cont
     val scope = rememberCoroutineScope()
     val leaning = remember(style) {
         if (style != PageTransition.Living) null else object : NestedScrollConnection {
+            // The settle runs in the page's own scope, not the scroll's: reaching the top or bottom ends the scroll
+            // (and cancels its work), which used to stop the settle half way, leaving the page tilted until the next
+            // touch made it jump.
+            fun settle() { scope.launch { lean.animateTo(0f, spring(0.45f, 170f)) } }
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                val target = (consumed.y * 0.06f).coerceIn(-4f, 4f)
-                scope.launch { lean.animateTo(target, spring(0.6f, 500f)) }
+                if (consumed.y == 0f) {
+                    // At the top or bottom: nothing moved, so settle now.
+                    if (lean.targetValue != 0f) settle()
+                } else {
+                    val target = (consumed.y * 0.06f).coerceIn(-4f, 4f)
+                    scope.launch { lean.animateTo(target, spring(0.6f, 500f)) }
+                }
                 return Offset.Zero
             }
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                lean.animateTo(0f, spring(0.4f, 160f))
+                settle()
                 return Velocity.Zero
             }
         }

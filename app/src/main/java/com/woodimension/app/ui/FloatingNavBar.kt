@@ -496,7 +496,8 @@ private fun PillTab(
         Box(Modifier.size(CapsuleSize), contentAlignment = Alignment.Center) {
             Box(
                 Modifier
-                    .size(38.dp)
+                    // Smaller than the tab's capsule, so every shape (even the pointy ones) has room inside it.
+                    .size(32.dp)
                     .graphicsLayer {
                         val p = shapeIn.value
                         alpha = p.coerceIn(0f, 1f)
@@ -516,8 +517,10 @@ private fun PillTab(
                 modifier = Modifier
                     .size(24.dp)
                     .graphicsLayer {
-                        scaleX = iconPop.value * iconScale()
-                        scaleY = iconPop.value * iconScale()
+                        // The selected icon shrinks a little with its shape; the other tabs keep their size.
+                        val onShape = 1f - 0.18f * shapeIn.value.coerceIn(0f, 1f)
+                        scaleX = iconPop.value * iconScale() * onShape
+                        scaleY = iconPop.value * iconScale() * onShape
                         translationX = iconShift()
                     },
             )
