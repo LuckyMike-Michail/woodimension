@@ -234,7 +234,7 @@ fun ExperimentalFeaturesScreen(
                     tile {
                         SettingSwitch(
                             icon = Icons.Rounded.LightMode, tone = IconTone.Peach, title = "Shelf lighting (unstable)",
-                            subtitle = "A soft light drifts across your virtual display shelf. Not shown with Reduce motion or in Performance mode.",
+                            subtitle = "A lamp hangs over your virtual display shelf and shines down on it, with dust floating in the light. It keeps still with Reduce motion, and isn't shown in Performance mode.",
                             checked = experimental.shelfLighting, onCheckedChange = viewModel::setExperimentalShelfLighting,
                             enabled = experimental.enabled,
                         )

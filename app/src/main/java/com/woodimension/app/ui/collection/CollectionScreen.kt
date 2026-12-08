@@ -1,5 +1,9 @@
 package com.woodimension.app.ui.collection
 
+import androidx.compose.ui.semantics.role
+import androidx.compose.material.icons.rounded.ViewModule
+import androidx.compose.material.icons.automirrored.rounded.ViewList
+import androidx.compose.material.icons.rounded.GridView
 import com.woodimension.app.ui.sideBarPadding
 import com.woodimension.app.ui.sideBarContentPadding
 import com.woodimension.app.ui.LocalSideBarInset
@@ -255,15 +259,39 @@ private fun Modifier.bleed(): Modifier {
     }
 }
 
+/** Grid, List or Shelf: Material 3 Expressive's connected buttons, split by a thin gap, the chosen one rounder. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ViewModePicker(selected: CollectionViewMode, onSelect: (CollectionViewMode) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-        CollectionViewMode.entries.forEachIndexed { index, mode ->
-            SegmentedButton(
-                selected = selected == mode,
-                onClick = { onSelect(mode) },
-                shape = SegmentedButtonDefaults.itemShape(index, CollectionViewMode.entries.size),
-            ) { Text(mode.label) }
+    val modes = CollectionViewMode.entries
+    Row(
+        Modifier.fillMaxWidth().padding(top = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(androidx.compose.material3.ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
+        modes.forEachIndexed { index, mode ->
+            val checked = selected == mode
+            androidx.compose.material3.ToggleButton(
+                checked = checked,
+                onCheckedChange = { onSelect(mode) },
+                shapes = when (index) {
+                    0 -> androidx.compose.material3.ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    modes.lastIndex -> androidx.compose.material3.ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> androidx.compose.material3.ButtonGroupDefaults.connectedMiddleButtonShapes()
+                },
+                modifier = Modifier.weight(1f).semantics { role = androidx.compose.ui.semantics.Role.RadioButton },
+            ) {
+                Icon(
+                    when (mode) {
+                        CollectionViewMode.Grid -> Icons.Rounded.GridView
+                        CollectionViewMode.List -> Icons.AutoMirrored.Rounded.ViewList
+                        CollectionViewMode.Shelf -> Icons.Rounded.ViewModule
+                    },
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(androidx.compose.material3.ToggleButtonDefaults.IconSpacing))
+                Text(mode.label, maxLines = 1)
+            }
         }
     }
 }
