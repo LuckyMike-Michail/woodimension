@@ -16,7 +16,7 @@ import { Piece } from './screens/Piece'
 import { Badge } from './screens/Badge'
 import { loadLocal, persistenceState, readPref, requestPersistence, saveLocal, writePref, type PersistState } from './storage'
 import { APP_VERSION } from './version'
-import { Home } from './screens/Home'
+import { Home, CUSTOMISE_HOME_EVENT } from './screens/Home'
 import { Product } from './screens/Product'
 import { productById } from './data/catalogue'
 import { Catalogue } from './screens/Catalogue'
@@ -320,8 +320,8 @@ export function App() {
   // One page, for the main area and for the tab coming in during a swipe between tabs.
   const page = (r: Route, ps: string[]) => (
     <>
-      {r === 'home' && <Home navigate={navigate} />}
-      {r === 'catalogue' && <Catalogue navigate={navigate} />}
+      {r === 'home' && <Home navigate={navigate} data={data} />}
+      {r === 'catalogue' && <Catalogue key={ps[0] ?? 'all'} navigate={navigate} initial={ps[0]} />}
       {r === 'product' && <Product key={ps[0]} id={ps[0]} navigate={navigate} />}
       {r === 'studio' && <Studio key={visit} params={ps} data={data} navigate={navigate} storageReady={storageReady} />}
       {r === 'collection' && <Collection tab={ps[0]} data={data} navigate={navigate} />}
@@ -363,7 +363,10 @@ export function App() {
             <>
               <button className="icon-button" onClick={() => navigate('orders')} aria-label="My orders"><Icon name="receipt" /></button>
               <Brand onClick={() => navigate('home')} />
-              <button className="avatar-button" onClick={() => navigate('settings')} aria-label="Settings"><Icon name="person" /></button>
+              <span className="header-actions">
+                {route === 'home' && <button className="icon-button" onClick={() => dispatchEvent(new Event(CUSTOMISE_HOME_EVENT))} aria-label="Customise Home"><Icon name="pen" /></button>}
+                <button className="avatar-button" onClick={() => navigate('settings')} aria-label="Settings"><Icon name="person" /></button>
+              </span>
             </>
           )}
         </header>

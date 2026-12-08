@@ -2,11 +2,13 @@ import { useState } from 'react'
 import type { Navigate } from '../App'
 import { ProductPreview } from '../components/ProductPreview'
 import { PageHeader } from '../components/ui'
+import { DESK_DECOR } from '../data/home'
 import { availabilityOf, categories, categoryById, isStudioCategory, productPriceLabel, products, type Product } from '../data/catalogue'
 
-export function Catalogue({ navigate }: { navigate: Navigate }) {
-  const [filter, setFilter] = useState('all')
-  const list = filter === 'all' ? products : products.filter((p) => p.category === filter)
+export function Catalogue({ navigate, initial }: { navigate: Navigate; initial?: string }) {
+  // Home's category chips open the Shop on one kind of product ("desk" is all the desk pieces).
+  const [filter, setFilter] = useState(initial || 'all')
+  const list = filter === 'all' ? products : filter === 'desk' ? products.filter((p) => DESK_DECOR.includes(p.category)) : products.filter((p) => p.category === filter)
   return (
     <div className="page">
       <PageHeader kicker="Shop" title="Objects with a little more feeling" copy="Every piece is personalised and made to order. Prices are indicative euro ranges; Woodimension confirms the final price." />
@@ -19,7 +21,7 @@ export function Catalogue({ navigate }: { navigate: Navigate }) {
   )
 }
 
-function ProductCard({ product, navigate }: { product: Product; navigate: Navigate }) {
+export function ProductCard({ product, navigate }: { product: Product; navigate: Navigate }) {
   const category = categoryById(product.category)
   const designable = isStudioCategory(product.category)
   return (
