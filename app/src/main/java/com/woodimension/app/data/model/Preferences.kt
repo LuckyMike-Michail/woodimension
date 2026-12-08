@@ -149,6 +149,8 @@ data class UserPreferences(
     val displayName: String = "",
     /** Home's widgets, in order (Customise Home). */
     val homeLayout: List<HomeWidget> = HomeWidget.defaults,
+    /** The seasonal banner's time of day (0 to 24), or null to follow the clock (Live). */
+    val bannerHour: Float? = null,
     val themeMode: ThemeMode = ThemeMode.System,
     /** Colour theme; Wallpaper replaces the old "Material You colours" switch. */
     val colorTheme: ColorTheme = ColorTheme.Woodimension,

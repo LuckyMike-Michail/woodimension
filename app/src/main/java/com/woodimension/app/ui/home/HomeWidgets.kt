@@ -1,5 +1,8 @@
 package com.woodimension.app.ui.home
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.material.icons.rounded.Schedule
 import android.text.format.DateUtils
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.EaseInOutCubic
@@ -97,26 +100,36 @@ private val SeasonIcon.vector: ImageVector
         SeasonIcon.Cup -> Icons.Rounded.LocalCafe
     }
 
-/** The seasonal banner: what the time of year is about, with one button. At Christmas it's a snowy night scene. */
+/**
+ * The seasonal banner: what the time of year is about, with one button. At Christmas it's a snowy scene that follows
+ * the time of day ([hourSetting], or the clock when that's null), with a clock button to choose.
+ */
 @Composable
-internal fun SeasonalBannerCard(banner: SeasonalBanner, onAction: () -> Unit) {
+internal fun SeasonalBannerCard(banner: SeasonalBanner, onAction: () -> Unit, hourSetting: Float? = null, onSetHour: (Float?) -> Unit = {}) {
     val colors = MaterialTheme.colorScheme
     val haptics = rememberWoodHaptics()
     val festive = banner.festive
+    // Live: the phone's clock, checked every half minute.
+    val clock by androidx.compose.runtime.produceState(currentHour()) {
+        while (true) { kotlinx.coroutines.delay(30_000); value = currentHour() }
+    }
+    val hour = hourSetting ?: clock
+    val sky = remember(hour) { skyAt(hour) }
+    var choosingTime by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     Surface(
-        color = if (festive) FestiveColors.SkyTop else colors.primaryContainer,
-        contentColor = if (festive) FestiveColors.Text else colors.onPrimaryContainer,
+        color = if (festive) sky.top else colors.primaryContainer,
+        contentColor = if (festive) sky.text else colors.onPrimaryContainer,
         shape = RoundedCornerShape(32.dp),
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth(),
     ) {
         Box {
-            if (festive) FestiveScene(Modifier.matchParentSize())
+            if (festive) FestiveScene(hour, Modifier.matchParentSize())
             Row(
                 Modifier.padding(start = 24.dp, end = 20.dp, top = if (festive) 36.dp else 24.dp, bottom = if (festive) 28.dp else 24.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(banner.eyebrow.uppercase(), style = MaterialTheme.typography.labelLarge, color = if (festive) FestiveColors.Eyebrow else colors.primary)
+                    Text(banner.eyebrow.uppercase(), style = MaterialTheme.typography.labelLarge, color = if (festive) sky.eyebrow else colors.primary)
                     Text(banner.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
                     Text(banner.body, style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.height(6.dp))
@@ -139,8 +152,74 @@ internal fun SeasonalBannerCard(banner: SeasonalBanner, onAction: () -> Unit) {
                     }
                 }
             }
+            if (festive) {
+                // The banner's time of day: Live, or one you choose.
+                Surface(
+                    onClick = { haptics.click(); choosingTime = true },
+                    shape = RoundedCornerShape(50),
+                    color = (if (sky.darkText) Color.White else Color.Black).copy(alpha = 0.32f),
+                    contentColor = sky.text,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 28.dp, end = 14.dp)
+                        .semantics { contentDescription = "Banner time: " + (hourSetting?.let { clockText(it) } ?: "live") },
+                ) {
+                    Row(Modifier.padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Schedule, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(hourSetting?.let { clockText(it) } ?: "Live", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
         }
     }
+    if (choosingTime) BannerTimeDialog(hourSetting, clock, onSetHour) { choosingTime = false }
+}
+
+private fun currentHour(): Float = java.time.LocalTime.now().let { it.hour + it.minute / 60f }
+
+/** "07:00" for 7.0, "16:45" for 16.75. */
+internal fun clockText(hour: Float): String {
+    val minutes = ((hour * 60).toInt()).coerceIn(0, 24 * 60 - 1)
+    return "%02d:%02d".format(minutes / 60, minutes % 60)
+}
+
+/** Live (the banner follows the clock), or a time you choose: by sliding, or with a quick pick. Changes show straight away. */
+@Composable
+private fun BannerTimeDialog(hourSetting: Float?, clock: Float, onSetHour: (Float?) -> Unit, onDismiss: () -> Unit) {
+    val haptics = rememberWoodHaptics()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Rounded.Schedule, contentDescription = null) },
+        title = { Text("Banner time") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    "The Christmas banner follows the time of day: sunrise at about 7, a bright sky by day, sunset at about 4 to 5 and night from 6.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = hourSetting == null, onClick = { haptics.tick(); onSetHour(null) }, label = { Text("Live") })
+                    FilterChip(selected = hourSetting != null, onClick = { haptics.tick(); onSetHour(hourSetting ?: clock) }, label = { Text("Choose a time") })
+                }
+                if (hourSetting == null) {
+                    Text("Following your phone's clock (now ${clockText(clock)}).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    Text(clockText(hourSetting), style = MaterialTheme.typography.headlineSmall)
+                    androidx.compose.material3.Slider(
+                        value = hourSetting,
+                        onValueChange = { onSetHour((it * 4).toInt() / 4f) }, // quarter hours
+                        valueRange = 0f..23.75f,
+                        modifier = Modifier.semantics { contentDescription = "Banner time" },
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf("Sunrise" to 7f, "Day" to 11f, "Sunset" to 16.75f, "Night" to 21f).forEach { (label, h) ->
+                            FilterChip(selected = hourSetting == h, onClick = { haptics.tick(); onSetHour(h) }, label = { Text(label) })
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+    )
 }
 
 /** Your latest designs, drawn as they'll be made, and a tile to start a new one. */

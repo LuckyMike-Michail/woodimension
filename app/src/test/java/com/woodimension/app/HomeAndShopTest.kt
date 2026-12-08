@@ -77,4 +77,26 @@ class HomeAndShopTest {
         assertTrue(on(12, 7).action is SeasonAction.Shop)
         assertEquals(SeasonAction.Design(ProductCategory.Coaster), on(7, 1).action)
     }
+
+    @Test
+    fun theChristmasSceneFollowsTheTimeOfDay() {
+        val sky: (Float) -> com.woodimension.app.ui.home.SkyState = { com.woodimension.app.ui.home.skyAt(it) }
+        // Sunrise at 7: the sun is in the picture, coming up.
+        assertTrue(sky(7f).sunY != null)
+        // Late morning: bright, no sun, no smoke, windows off, dark words.
+        val day = sky(10.5f)
+        assertEquals(null, day.sunY)
+        assertEquals(0f, day.smoke, 0.001f)
+        assertEquals(0f, day.windows, 0.001f)
+        assertTrue(day.darkText)
+        // Sunset between 4 and 5: the sun is going down.
+        assertTrue(sky(16.5f).sunY != null)
+        // From 6 in the evening: darkest night, stars, smoke and lit windows, white words.
+        val night = sky(18f)
+        assertEquals(1f, night.stars, 0.001f)
+        assertEquals(1f, night.windows, 0.001f)
+        assertEquals(1f, night.smoke, 0.001f)
+        assertTrue(!night.darkText)
+        assertEquals("16:45", com.woodimension.app.ui.home.clockText(16.75f))
+    }
 }

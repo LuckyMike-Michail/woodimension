@@ -359,6 +359,7 @@ fun HomeScreen(
                                 announcementAction = actionFor, onDismissAnnouncement = dismiss, onOpenLabs = onOpenLabs,
                                 onRegisterProduct = onRegisterProduct, onOpenOwnedProduct = onOpenOwnedProduct,
                                 onOpenCollection = onOpenCollection, onOpenProfile = onOpenProfile,
+                                onSetBannerHour = viewModel::setBannerHour,
                             )
                         }
                     }
@@ -410,10 +411,11 @@ private fun HomeWidgetContent(
     onOpenOwnedProduct: (Long) -> Unit,
     onOpenCollection: () -> Unit,
     onOpenProfile: () -> Unit,
+    onSetBannerHour: (Float?) -> Unit,
 ) {
     val reduced = LocalReducedMotion.current
     when (widget) {
-        com.woodimension.app.data.model.HomeWidget.Seasonal -> SeasonalBannerCard(banner, onSeasonAction)
+        com.woodimension.app.data.model.HomeWidget.Seasonal -> SeasonalBannerCard(banner, onSeasonAction, state.bannerHour, onSetBannerHour)
         com.woodimension.app.data.model.HomeWidget.Designs -> {
             SectionHeader("Your designs", actionLabel = "Open Studio", onAction = onOpenStudio)
             YourDesignsRow(state.recentDesigns, onOpen = { onEditDesign(it.id) }, onNew = onNewDesign, modifier = Modifier.sideBarBleed())

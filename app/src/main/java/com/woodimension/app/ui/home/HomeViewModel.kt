@@ -35,6 +35,8 @@ data class HomeUiState(
     /** Orders still going (awaiting approval, being made, ready to collect): the badge on the Orders button. */
     val activeOrders: Int = 0,
     val layout: List<com.woodimension.app.data.model.HomeWidget> = com.woodimension.app.data.model.HomeWidget.defaults,
+    /** The seasonal banner's chosen time of day, or null for Live. */
+    val bannerHour: Float? = null,
     val featuredProducts: List<CatalogProduct> = emptyList(),
     /** Announcements still showing on Home (featured first). Dismissed ones are left out. */
     val announcements: List<Announcement> = emptyList(),
@@ -122,6 +124,7 @@ class HomeViewModel(
             recentDesigns = savedDesigns.sortedByDescending { it.updatedAt }.take(6),
             activeOrders = active,
             layout = prefs.homeLayout,
+            bannerHour = prefs.bannerHour,
             announcements = allAnnouncements.filterNot { it.id in dismissed },
             dismissedCount = allAnnouncements.count { it.id in dismissed },
             openPoll = poll,
@@ -129,6 +132,11 @@ class HomeViewModel(
             serviceNoticeDismissed = ServiceNoticeId in dismissed,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), staticContent)
+
+    /** The seasonal banner's time of day; null follows the clock. */
+    fun setBannerHour(hour: Float?) {
+        viewModelScope.launch { preferences.setBannerHour(hour) }
+    }
 
     /** Saves Home's widgets (Customise Home); null puts back the standard Home. */
     fun setLayout(layout: List<com.woodimension.app.data.model.HomeWidget>?) {
