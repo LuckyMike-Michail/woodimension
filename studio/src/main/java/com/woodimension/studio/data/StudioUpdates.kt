@@ -120,6 +120,12 @@ data class StudioReleaseNotes(val version: String, val date: String, val summary
 
 val StudioReleaseHistory = listOf(
     StudioReleaseNotes(
+        "0.8.2", "2026-12-08", "Dark mode fix.",
+        listOf(
+            StudioChange("Readable in dark mode", "Icons and text that aren't on a card or panel follow the theme's colour, so none of them stay black on a dark background."),
+        ),
+    ),
+    StudioReleaseNotes(
         "0.8.1", "2026-12-07", "The back of a keychain is now its own laser file.",
         listOf(
             StudioChange("Separate back file", "Keychain orders have a Front laser file and a Back laser file. The front has the cut line and front engraving; the back has only the back engraving."),
