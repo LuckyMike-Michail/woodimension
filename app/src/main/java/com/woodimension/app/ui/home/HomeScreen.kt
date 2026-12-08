@@ -726,12 +726,17 @@ private fun ResumeButtons(
         if (reduced) androidx.compose.animation.core.snap() else spring(dampingRatio = 0.7f, stiffness = 400f),
         label = "resumeArrow",
     )
+    // One spring for every part of joining and splitting (Resume's width, the arrow's corners and width), so they
+    // move together as one piece instead of one after the other.
+    val joinDp: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.Dp> =
+        if (reduced) androidx.compose.animation.core.snap() else spring(dampingRatio = 0.86f, stiffness = 260f)
+    val joinSize: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntSize> =
+        if (reduced) androidx.compose.animation.core.snap() else spring(dampingRatio = 0.86f, stiffness = 260f, visibilityThreshold = androidx.compose.ui.unit.IntSize(1, 1))
+    val joinFade: androidx.compose.animation.core.FiniteAnimationSpec<Float> =
+        if (reduced) androidx.compose.animation.core.snap() else spring(dampingRatio = 1f, stiffness = 260f)
     // The arrow's inner corners are small while it's joined to Resume, and round when it stands alone.
-    val inner by androidx.compose.animation.core.animateDpAsState(
-        if (joined) 6.dp else 28.dp,
-        if (reduced) androidx.compose.animation.core.snap() else spring(dampingRatio = 0.8f, stiffness = 500f),
-        label = "splitCorner",
-    )
+    val inner by androidx.compose.animation.core.animateDpAsState(if (joined) 6.dp else 28.dp, joinDp, label = "splitCorner")
+    val arrowWidth by androidx.compose.animation.core.animateDpAsState(if (joined) 48.dp else 56.dp, joinDp, label = "splitWidth")
     val container = MaterialTheme.colorScheme.primaryContainer
     val content = MaterialTheme.colorScheme.onPrimaryContainer
 
@@ -748,11 +753,12 @@ private fun ResumeButtons(
         val delay = if (reduced) 0 else (count - 1 - index) * 50
         androidx.compose.animation.AnimatedVisibility(
             visible = open,
-            enter = androidx.compose.animation.fadeIn(tween(if (reduced) 0 else 200, delayMillis = delay)) +
-                androidx.compose.animation.slideInVertically(tween(if (reduced) 0 else 260, delayMillis = delay)) { it / 2 } +
-                androidx.compose.animation.scaleIn(tween(if (reduced) 0 else 260, delayMillis = delay), initialScale = 0.8f),
-            exit = androidx.compose.animation.fadeOut(tween(if (reduced) 0 else 150)) +
-                androidx.compose.animation.slideOutVertically(tween(if (reduced) 0 else 180)) { it / 2 },
+            enter = androidx.compose.animation.fadeIn(tween(if (reduced) 0 else 220, delayMillis = delay, easing = androidx.compose.animation.core.EaseOutCubic)) +
+                androidx.compose.animation.slideInVertically(if (reduced) androidx.compose.animation.core.snap() else spring(dampingRatio = 0.8f, stiffness = 380f, visibilityThreshold = androidx.compose.ui.unit.IntOffset(1, 1))) { it / 2 } +
+                androidx.compose.animation.scaleIn(if (reduced) androidx.compose.animation.core.snap() else spring(dampingRatio = 0.75f, stiffness = 380f), initialScale = 0.85f, transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 1f)),
+            exit = androidx.compose.animation.fadeOut(tween(if (reduced) 0 else 140, easing = androidx.compose.animation.core.EaseInCubic)) +
+                androidx.compose.animation.slideOutVertically(tween(if (reduced) 0 else 180, easing = androidx.compose.animation.core.EaseInCubic)) { it / 3 } +
+                androidx.compose.animation.scaleOut(tween(if (reduced) 0 else 180), targetScale = 0.9f, transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 1f)),
         ) {
             ExtendedFloatingActionButton(
                 onClick = { haptics.click(); open = false; onClick() },
@@ -777,8 +783,10 @@ private fun ResumeButtons(
         Row(verticalAlignment = Alignment.CenterVertically) {
             androidx.compose.animation.AnimatedVisibility(
                 visible = joined,
-                enter = androidx.compose.animation.expandHorizontally(tween(if (reduced) 0 else 260), expandFrom = Alignment.End) + androidx.compose.animation.fadeIn(tween(if (reduced) 0 else 200)),
-                exit = androidx.compose.animation.shrinkHorizontally(tween(if (reduced) 0 else 220), shrinkTowards = Alignment.End) + androidx.compose.animation.fadeOut(tween(if (reduced) 0 else 150)),
+                enter = androidx.compose.animation.expandHorizontally(joinSize, expandFrom = Alignment.End, clip = false) +
+                    androidx.compose.animation.fadeIn(joinFade) + androidx.compose.animation.scaleIn(joinFade, initialScale = 0.92f, transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 0.5f)),
+                exit = androidx.compose.animation.shrinkHorizontally(joinSize, shrinkTowards = Alignment.End, clip = false) +
+                    androidx.compose.animation.fadeOut(joinFade) + androidx.compose.animation.scaleOut(joinFade, targetScale = 0.92f, transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 0.5f)),
             ) {
                 if (first != null) {
                     Row {
@@ -808,7 +816,7 @@ private fun ResumeButtons(
                 shadowElevation = 6.dp,
                 modifier = Modifier
                     .height(56.dp)
-                    .width(if (joined) 48.dp else 56.dp)
+                    .width(arrowWidth)
                     .semantics { contentDescription = if (open) "Close the menu" else "More: your designs and orders" },
             ) {
                 Box(contentAlignment = Alignment.Center) {

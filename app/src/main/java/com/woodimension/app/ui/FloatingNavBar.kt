@@ -1,5 +1,6 @@
 package com.woodimension.app.ui
 
+import com.woodimension.app.designsystem.component.PillShapes
 import com.woodimension.app.designsystem.rememberWoodHaptics
 import com.woodimension.app.data.model.PillAnimation
 import androidx.compose.runtime.rememberUpdatedState
@@ -187,7 +188,7 @@ internal fun FloatingNavigationBar(
         contentAlignment = Alignment.Center,
     ) {
         // Bold, so the selected tab's name reads clearly in the capsule.
-        val labelStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold)
+        val labelStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black)
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
         // Room left for the selected name once every circle, gap and padding fits on screen.
@@ -248,9 +249,10 @@ internal fun FloatingNavigationBar(
         Box(Modifier.onGloballyPositioned { travel.outer = it.positionInWindow() }) {
         Surface(
             shape = RoundedCornerShape(percent = 50),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            tonalElevation = 3.dp,
-            shadowElevation = 8.dp,
+            // Raised above the page: a deeper tone than the page and a soft, wide shadow.
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            tonalElevation = 6.dp,
+            shadowElevation = 14.dp,
             border = LocalButtonBorder.current,
             modifier = Modifier.height(BottomPillHeight),
         ) {
@@ -424,8 +426,21 @@ private fun PillTab(
 
     val colorSpec = if (reduced) snap() else NavMotion.pillColor
     val iconColor by animateColorAsState(
-        if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant, colorSpec, label = "pillIcon",
+        if (selected) colors.onSecondary else colors.onSurfaceVariant, colorSpec, label = "pillIcon",
     )
+    // Behind the selected icon: one of Material 3 Expressive's 35 shapes, a new one each time the tab is chosen.
+    // It pops in with a little turn, and fades as the tab is left.
+    val iconShape = remember(selected) { PillShapes.next() }
+    val shapeIn = remember { Animatable(target) }
+    LaunchedEffect(selected, reduced) {
+        if (reduced) { shapeIn.animateTo(target, NavMotion.reducedFade); return@LaunchedEffect }
+        if (selected) {
+            shapeIn.snapTo(0f)
+            shapeIn.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 420f))
+        } else {
+            shapeIn.animateTo(0f, spring(dampingRatio = 1f, stiffness = 900f))
+        }
+    }
     val labelColor by animateColorAsState(
         if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant, colorSpec, label = "pillLabel",
     )
@@ -479,8 +494,23 @@ private fun PillTab(
     }
     val iconBox: @Composable () -> Unit = {
         Box(Modifier.size(CapsuleSize), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .size(38.dp)
+                    .graphicsLayer {
+                        val p = shapeIn.value
+                        alpha = p.coerceIn(0f, 1f)
+                        if (!reduced) {
+                            scaleX = 0.4f + 0.6f * p
+                            scaleY = 0.4f + 0.6f * p
+                            rotationZ = -40f * (1f - p)
+                        }
+                    }
+                    .background(colors.secondary, iconShape),
+            )
             Icon(
-                if (selected) destination.selectedIcon else destination.unselectedIcon,
+                // Filled icons on every tab, so the pill reads bold.
+                destination.selectedIcon,
                 contentDescription = null,
                 tint = iconColor,
                 modifier = Modifier
@@ -599,7 +629,7 @@ internal fun FloatingSideNavigationBar(
     if (currentIndex >= 0 && currentIndex != tracker.lastIndex) tracker.lastIndex = currentIndex
     val selectedIndex = tracker.lastIndex
 
-    val labelStyle = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold)
+    val labelStyle = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black)
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     // Each name's width (measured even with labels off, so turning them back on can grow the capsule smoothly).
@@ -638,9 +668,10 @@ internal fun FloatingSideNavigationBar(
         Surface(
             // The same corner size as the bottom pill (half its height), not a full stadium.
             shape = RoundedCornerShape(CapsuleSize / 2 + PillInnerPadding),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            tonalElevation = 3.dp,
-            shadowElevation = 8.dp,
+            // Raised above the page: a deeper tone than the page and a soft, wide shadow.
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            tonalElevation = 6.dp,
+            shadowElevation = 14.dp,
             border = LocalButtonBorder.current,
         ) {
             run {
