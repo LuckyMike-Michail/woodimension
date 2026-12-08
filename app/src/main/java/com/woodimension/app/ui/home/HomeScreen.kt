@@ -229,12 +229,14 @@ fun HomeScreen(
         contentWindowInsets = tabScreenInsets(),
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
-            // Back to the design you were last working on; the arrow beside it opens the next two above it.
-            if (lastDesign != null && !editing) {
+            // Resume and the arrow (another design, and My orders); just the arrow once you scroll.
+            if (!editing) {
                 ResumeButtons(
-                    designs = state.recentDesigns.take(3),
-                    labelShown = fabExpanded,
-                    onOpen = { haptics.click(); onEditDesign(it.id) },
+                    designs = state.recentDesigns.take(2),
+                    atTop = fabExpanded,
+                    activeOrders = state.activeOrders,
+                    onOpen = { onEditDesign(it.id) },
+                    onOpenOrders = onOpenOrders,
                     modifier = Modifier.sideBarPadding(),
                 )
             }
@@ -699,70 +701,117 @@ private fun CompactAnnouncementCard(
 }
 
 /**
- * Home's floating buttons: Resume (the design edited last) with an arrow beside it. The arrow opens two more of your
- * latest designs, stacked above Resume; tap one to carry on with it, or the arrow again to fold them away.
+ * Home's floating buttons, as one split button: Resume (the design edited last) joined to an arrow. The arrow opens
+ * a short menu above it: another of your designs, and My orders (current orders and their history). Scrolling down
+ * shrinks the split button to just the arrow, and then Resume moves into the menu too.
  */
 @Composable
 private fun ResumeButtons(
     designs: List<com.woodimension.app.data.model.Design>,
-    labelShown: Boolean,
+    atTop: Boolean,
+    activeOrders: Int,
     onOpen: (com.woodimension.app.data.model.Design) -> Unit,
+    onOpenOrders: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val first = designs.firstOrNull() ?: return
-    val more = designs.drop(1)
+    val first = designs.firstOrNull()
+    val second = designs.getOrNull(1)
     var open by rememberSaveable { mutableStateOf(false) }
     val reduced = LocalReducedMotion.current
     val haptics = rememberWoodHaptics()
+    // Resume shows beside the arrow only at the top of the page.
+    val joined = first != null && atTop
     val turn by androidx.compose.animation.core.animateFloatAsState(
         if (open) 180f else 0f,
         if (reduced) androidx.compose.animation.core.snap() else spring(dampingRatio = 0.7f, stiffness = 400f),
         label = "resumeArrow",
     )
+    // The arrow's inner corners are small while it's joined to Resume, and round when it stands alone.
+    val inner by androidx.compose.animation.core.animateDpAsState(
+        if (joined) 6.dp else 28.dp,
+        if (reduced) androidx.compose.animation.core.snap() else spring(dampingRatio = 0.8f, stiffness = 500f),
+        label = "splitCorner",
+    )
+    val container = MaterialTheme.colorScheme.primaryContainer
+    val content = MaterialTheme.colorScheme.onPrimaryContainer
+
     @Composable
     fun Thumb(design: com.woodimension.app.data.model.Design) {
         Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHighest, modifier = Modifier.size(32.dp)) {
             com.woodimension.app.ui.studio.DesignPreview(design, Modifier.size(32.dp), holeColor = MaterialTheme.colorScheme.surfaceContainerHighest)
         }
     }
-    Column(modifier, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        more.asReversed().forEachIndexed { i, design ->
-            // The top one comes in a moment after the lower one.
-            val delay = if (reduced) 0 else (more.size - 1 - i) * 60
-            androidx.compose.animation.AnimatedVisibility(
-                visible = open,
-                enter = androidx.compose.animation.fadeIn(tween(if (reduced) 0 else 200, delayMillis = delay)) +
-                    androidx.compose.animation.slideInVertically(tween(if (reduced) 0 else 260, delayMillis = delay)) { it / 2 } +
-                    androidx.compose.animation.scaleIn(tween(if (reduced) 0 else 260, delayMillis = delay), initialScale = 0.8f),
-                exit = androidx.compose.animation.fadeOut(tween(if (reduced) 0 else 150)) +
-                    androidx.compose.animation.slideOutVertically(tween(if (reduced) 0 else 180)) { it / 2 },
-            ) {
-                ExtendedFloatingActionButton(
-                    onClick = { open = false; onOpen(design) },
-                    icon = { Thumb(design) },
-                    text = { Text(design.name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 180.dp)) },
-                    shape = RoundedCornerShape(26.dp),
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+
+    @Composable
+    fun MenuItem(index: Int, count: Int, label: String, icon: @Composable () -> Unit, onClick: () -> Unit) {
+        // The lowest item comes in first, the top one a moment later.
+        val delay = if (reduced) 0 else (count - 1 - index) * 50
+        androidx.compose.animation.AnimatedVisibility(
+            visible = open,
+            enter = androidx.compose.animation.fadeIn(tween(if (reduced) 0 else 200, delayMillis = delay)) +
+                androidx.compose.animation.slideInVertically(tween(if (reduced) 0 else 260, delayMillis = delay)) { it / 2 } +
+                androidx.compose.animation.scaleIn(tween(if (reduced) 0 else 260, delayMillis = delay), initialScale = 0.8f),
+            exit = androidx.compose.animation.fadeOut(tween(if (reduced) 0 else 150)) +
+                androidx.compose.animation.slideOutVertically(tween(if (reduced) 0 else 180)) { it / 2 },
+        ) {
             ExtendedFloatingActionButton(
-                onClick = { open = false; onOpen(first) },
-                expanded = labelShown || open,
-                icon = { Thumb(first) },
-                text = { Text("Resume ${first.category.shortName.lowercase()}") },
+                onClick = { haptics.click(); open = false; onClick() },
+                icon = icon,
+                text = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 200.dp)) },
                 shape = RoundedCornerShape(26.dp),
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             )
-            if (more.isNotEmpty()) {
-                androidx.compose.material3.FloatingActionButton(
-                    onClick = { haptics.click(); open = !open },
-                    shape = RoundedCornerShape(26.dp),
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.semantics { contentDescription = if (open) "Hide your other designs" else "Show your other designs" },
-                ) {
+        }
+    }
+
+    // The menu, top to bottom.
+    val items = buildList<Triple<String, @Composable () -> Unit, () -> Unit>> {
+        add(Triple(if (activeOrders > 0) "My orders ($activeOrders in progress)" else "My orders", { Icon(Icons.AutoMirrored.Rounded.ReceiptLong, contentDescription = null) }, onOpenOrders))
+        if (second != null) add(Triple(second.name, { Thumb(second) }, { onOpen(second) }))
+        if (first != null && !joined) add(Triple("Resume ${first.category.shortName.lowercase()}", { Thumb(first) }, { onOpen(first) }))
+    }
+
+    Column(modifier, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        items.forEachIndexed { i, (label, icon, action) -> MenuItem(i, items.size, label, icon, action) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.animation.AnimatedVisibility(
+                visible = joined,
+                enter = androidx.compose.animation.expandHorizontally(tween(if (reduced) 0 else 260), expandFrom = Alignment.End) + androidx.compose.animation.fadeIn(tween(if (reduced) 0 else 200)),
+                exit = androidx.compose.animation.shrinkHorizontally(tween(if (reduced) 0 else 220), shrinkTowards = Alignment.End) + androidx.compose.animation.fadeOut(tween(if (reduced) 0 else 150)),
+            ) {
+                if (first != null) {
+                    Row {
+                        // The leading half: round on the outside, small corners where it meets the arrow.
+                        Surface(
+                            onClick = { haptics.click(); open = false; onOpen(first) },
+                            shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp, topEnd = 6.dp, bottomEnd = 6.dp),
+                            color = container, contentColor = content,
+                            shadowElevation = 6.dp,
+                            modifier = Modifier.height(56.dp),
+                        ) {
+                            Row(Modifier.padding(start = 12.dp, end = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Thumb(first)
+                                Spacer(Modifier.width(10.dp))
+                                Text("Resume ${first.category.shortName.lowercase()}", style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
+                        Spacer(Modifier.width(2.dp))
+                    }
+                }
+            }
+            // The trailing half: the arrow.
+            Surface(
+                onClick = { haptics.click(); open = !open },
+                shape = RoundedCornerShape(topStart = inner, bottomStart = inner, topEnd = 28.dp, bottomEnd = 28.dp),
+                color = container, contentColor = content,
+                shadowElevation = 6.dp,
+                modifier = Modifier
+                    .height(56.dp)
+                    .width(if (joined) 48.dp else 56.dp)
+                    .semantics { contentDescription = if (open) "Close the menu" else "More: your designs and orders" },
+            ) {
+                Box(contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = null, modifier = Modifier.graphicsLayer { rotationZ = turn })
                 }
             }
