@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react'
+import { woodPhoto } from '../designkit/woodPhotos'
 import { DEPTHS, FONTS, SIZES, type Design, type FontId, type ShapeId } from '../data/design'
 import { pieceFor, useDesignData, type DesignData, type PieceData } from '../designkit/data'
 import { engravingFamily, loadEngravingFont, measurerFor } from '../designkit/fonts'
@@ -86,6 +87,7 @@ function DesignArt({ piece, data, design, grain, clip }: { piece: PieceData; dat
     return () => { live = false }
   }, [font])
   const depth = DEPTHS.find((d) => d.id === design.depth) ?? DEPTHS[1]
+  const photo = woodPhoto(design)
   const typed = (design.text ?? '').trim()
   // Like the app: a faint "Your text" until something is typed.
   const text = typed || 'Your text'
@@ -101,6 +103,11 @@ function DesignArt({ piece, data, design, grain, clip }: { piece: PieceData; dat
     <g transform={`translate(${ox} ${oy}) scale(${fit})`}>
       <defs><clipPath id={clip}><path d={piece.outline} /></clipPath></defs>
       <path d={piece.outline} fill={`url(#${grain})`} stroke="#7e593d" strokeWidth={1.6 / fit} strokeLinejoin="round" />
+      {/* The real wood, where this piece has been photographed; its burnt edge is drawn again on top. */}
+      {photo && <>
+        <image href={photo} x={0} y={0} width={piece.widthMm} height={piece.heightMm} preserveAspectRatio="none" clipPath={`url(#${clip})`} />
+        <path d={piece.outline} fill="none" stroke="#7e593d" strokeWidth={1.6 / fit} strokeLinejoin="round" />
+      </>}
       <g clipPath={`url(#${clip})`} opacity={depth.alpha * 0.55} fill={ENGRAVE}>
         {parts?.dots.map(([cx, cy, r], i) => <circle key={`d${i}`} cx={cx} cy={cy} r={r} />)}
         {parts?.fills.map((d, i) => <path key={`f${i}`} d={d} />)}

@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react'
+import { woodPhoto } from '../designkit/woodPhotos'
 import { useDesignData, pieceFor } from '../designkit/data'
 import { engravingFamily, loadEngravingFont, measurerFor } from '../designkit/fonts'
 import { FONTS, LOGO_SIDES, SIZES, MAX_TEXT, type Design } from '../data/design'
@@ -20,6 +21,7 @@ export function BackPreview({ design }: { design: Design }) {
   const side = design.backCustom ? back.custom[design.backLogoSide] : null
   const logo = side ? side.logo : back.badge
   const ink = '#5a3a22'
+  const photo = woodPhoto(design)
 
   const logoParts = (() => {
     const [cx, cy, r] = logo
@@ -64,6 +66,14 @@ export function BackPreview({ design }: { design: Design }) {
         <clipPath id={`${uid}-back`}><path d={piece.outline} transform={`translate(${piece.widthMm} 0) scale(-1 1)`} /></clipPath>
       </defs>
       <path d={piece.outline} transform={`translate(${piece.widthMm} 0) scale(-1 1)`} fill="#e8d3a8" stroke="#c8a878" strokeWidth={0.4} />
+      {/* The real wood, turned over with the piece. */}
+      {photo && (
+        <g transform={`translate(${piece.widthMm} 0) scale(-1 1)`}>
+          <clipPath id={`${uid}-wood`}><path d={piece.outline} /></clipPath>
+          <image href={photo} x={0} y={0} width={piece.widthMm} height={piece.heightMm} preserveAspectRatio="none" clipPath={`url(#${uid}-wood)`} />
+          <path d={piece.outline} fill="none" stroke="#c8a878" strokeWidth={0.4} />
+        </g>
+      )}
       {back.hole && <circle cx={back.hole[0]} cy={back.hole[1]} r={back.hole[2]} fill="rgba(0,0,0,.55)" />}
       <g clipPath={`url(#${uid}-back)`}>
         {logoParts}

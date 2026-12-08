@@ -7,11 +7,12 @@
     "dev": "vite",
     "typecheck": "tsc -p tsconfig.json --pretty false && tsc -p tsconfig.node.json --pretty false",
     "check:catalogue": "node scripts/check-catalogue.mjs",
-    "test": "npm run typecheck && npm run check:catalogue && npm run check:cloud",
+    "test": "npm run typecheck && npm run check:catalogue && npm run check:cloud && npm run check:shop",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "check:cloud": "node --test scripts/check-cloud.mjs",
-    "check:design": "node scripts/check-design.mjs"
+    "check:design": "node scripts/check-design.mjs",
+    "check:shop": "node --test scripts/check-shop.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.0",

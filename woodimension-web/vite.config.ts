@@ -21,7 +21,8 @@ export default defineConfig({
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         // Only the Latin font subsets are precached; other subsets load on demand.
-        globPatterns: ['**/*.{js,css,html}', '**/*latin*.woff2'],
+        // The real-wood photos too, so Creative Studio shows them offline.
+        globPatterns: ['**/*.{js,css,html}', '**/*latin*.woff2', 'wood/*.webp'],
       },
     }),
   ],
