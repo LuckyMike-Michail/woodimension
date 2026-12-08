@@ -44,4 +44,7 @@ dependencies {
     // Only for WebDesignDataGenerator (writes the website's copy of the design geometry; run on the emulator).
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
+    // Only for WebShapesGenerator (exports Material 3 Expressive's 35 shapes as SVG paths for the website).
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.material3)
 }

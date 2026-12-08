@@ -1,8 +1,12 @@
 /** Line icons drawn to sit together in the navigation (24×24, stroke uses the text colour). */
 export type IconName = 'home' | 'shop' | 'studio' | 'collection' | 'orders' | 'labs' | 'settings'
-  | 'store' | 'brush' | 'trophy' | 'back' | 'forward' | 'check' | 'sparkle'
+  | 'store' | 'brush' | 'trophy' | 'back' | 'forward' | 'check' | 'sparkle' | 'discover' | 'receipt' | 'pen' | 'person'
 
 const PATHS: Record<IconName, string[]> = {
+  discover: ['M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17z', 'M15.6 8.4 13.5 13.5 8.4 15.6 10.5 10.5z'],
+  receipt: ['M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z', 'M9 8h6', 'M9 11.5h6', 'M9 15h4'],
+  pen: ['M15.6 4.6a2 2 0 0 1 2.8 2.8L8.2 17.6l-3.7.9.9-3.7z', 'M13.8 6.4l2.8 2.8'],
+  person: ['M12 12a3.8 3.8 0 1 0 0-7.6 3.8 3.8 0 0 0 0 7.6z', 'M4.5 20c.9-3.6 3.9-5.6 7.5-5.6s6.6 2 7.5 5.6'],
   home: ['M3.5 10.2 12 3.5l8.5 6.7V19a1.5 1.5 0 0 1-1.5 1.5h-4.2v-5.8H9.2v5.8H5A1.5 1.5 0 0 1 3.5 19z'],
   shop: ['M5.2 8h13.6l-1.1 11.1a1.5 1.5 0 0 1-1.5 1.4H7.8a1.5 1.5 0 0 1-1.5-1.4z', 'M9 10.5V7a3 3 0 0 1 6 0v3.5'],
   studio: [

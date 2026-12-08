@@ -9,7 +9,7 @@ export function Catalogue({ navigate }: { navigate: Navigate }) {
   const list = filter === 'all' ? products : products.filter((p) => p.category === filter)
   return (
     <div className="page">
-      <PageHeader kicker="The catalogue" title="Objects with a little more feeling" copy="Every piece is personalised and made to order. Prices are indicative euro ranges; Woodimension confirms the final price." />
+      <PageHeader kicker="Shop" title="Objects with a little more feeling" copy="Every piece is personalised and made to order. Prices are indicative euro ranges; Woodimension confirms the final price." />
       <div className="chip-row" role="group" aria-label="Filter by product">
         <button className={filter === 'all' ? 'chip selected' : 'chip'} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>All</button>
         {categories.map((c) => <button key={c.id} className={filter === c.id ? 'chip selected' : 'chip'} aria-pressed={filter === c.id} onClick={() => setFilter(c.id)}>{c.shortName}</button>)}

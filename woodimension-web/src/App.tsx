@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
 import { RoundBack } from './components/ui'
 import { Icon, type IconName } from './components/Icons'
@@ -24,13 +24,15 @@ import { Studio } from './screens/Studio'
 import { Collection } from './screens/Collection'
 import { Orders } from './screens/Orders'
 import { Labs } from './screens/Labs'
+import { Discover } from './screens/Discover'
+import M3E_SHAPES from './data/m3eShapes.json'
 import { Support } from './screens/Support'
 import { WhatsNew } from './screens/WhatsNew'
 import { Animations } from './screens/Animations'
 import { Settings, type Performance, type Theme } from './screens/Settings'
 
-export type Route = 'home' | 'catalogue' | 'product' | 'studio' | 'collection' | 'piece' | 'badge' | 'request' | 'orders' | 'order' | 'labs' | 'settings' | 'whats-new' | 'support' | 'animations'
-const ROUTES: Route[] = ['home', 'catalogue', 'product', 'studio', 'collection', 'piece', 'badge', 'request', 'orders', 'order', 'labs', 'settings', 'whats-new', 'support', 'animations']
+export type Route = 'home' | 'catalogue' | 'product' | 'studio' | 'collection' | 'piece' | 'badge' | 'request' | 'orders' | 'order' | 'discover' | 'labs' | 'settings' | 'whats-new' | 'support' | 'animations'
+const ROUTES: Route[] = ['home', 'catalogue', 'product', 'studio', 'collection', 'piece', 'badge', 'request', 'orders', 'order', 'discover', 'labs', 'settings', 'whats-new', 'support', 'animations']
 
 /** Hash routes: #/studio/new/bookmark, #/studio/edit/<id>, #/collection/passports … */
 function parseHash(): { route: Route; params: string[]; visit: number } {
@@ -271,14 +273,15 @@ export function App() {
 
   // Settings and What's new are deeper screens: their round back button returns to the last tab.
   const lastTab = useRef<Route>('home')
-  const DEEP: Route[] = ['settings', 'whats-new', 'support', 'animations', 'product', 'request', 'order', 'piece', 'badge']
+  // My orders and Labs are deeper screens now (My orders from the top of Home, Labs from Discover), like the app.
+  const DEEP: Route[] = ['settings', 'whats-new', 'support', 'animations', 'product', 'request', 'order', 'orders', 'labs', 'piece', 'badge']
   if (!DEEP.includes(route)) lastTab.current = route
   // Deeper screens get the round back button and their title in the phone header.
   const deep = DEEP.includes(route)
-  const deepTitle = route === 'whats-new' ? 'What’s new' : route === 'animations' ? 'Animations' : route === 'support' ? 'Help & support' : route === 'product' ? (productById(params[0] ?? '')?.name ?? 'Product') : route === 'request' ? 'Review & request' : route === 'order' ? 'Order tracking' : route === 'piece' ? 'Passport' : route === 'badge' ? 'Badge' : 'Settings'
-  const deepBack = route === 'whats-new' || route === 'support' || route === 'animations' ? 'settings' : route === 'product' ? 'catalogue' : route === 'order' ? 'orders' : route === 'piece' ? 'collection/passports' : route === 'badge' ? 'collection/badges' : lastTab.current
+  const deepTitle = route === 'whats-new' ? 'What’s new' : route === 'animations' ? 'Animations' : route === 'support' ? 'Help & support' : route === 'product' ? (productById(params[0] ?? '')?.name ?? 'Product') : route === 'request' ? 'Review & request' : route === 'order' ? 'Order tracking' : route === 'orders' ? 'My orders' : route === 'labs' ? 'Woodimension Labs' : route === 'piece' ? 'Passport' : route === 'badge' ? 'Badge' : 'Settings'
+  const deepBack = route === 'whats-new' || route === 'support' || route === 'animations' ? 'settings' : route === 'product' ? 'catalogue' : route === 'order' ? 'orders' : route === 'labs' ? 'discover' : route === 'piece' ? 'collection/passports' : route === 'badge' ? 'collection/badges' : lastTab.current
   // A product page belongs to the catalogue tab; Review & request to the tab it was opened from.
-  const navRoute: Route = route === 'product' ? 'catalogue' : route === 'order' ? 'orders' : route === 'piece' || route === 'badge' ? 'collection' : route === 'request' ? lastTab.current : route
+  const navRoute: Route = route === 'product' ? 'catalogue' : route === 'order' || route === 'orders' ? lastTab.current : route === 'labs' ? 'discover' : route === 'piece' || route === 'badge' ? 'collection' : route === 'request' ? lastTab.current : route
 
   const navigate: Navigate = useCallback((path) => { location.hash = `/${path}` }, [])
 
@@ -328,6 +331,7 @@ export function App() {
       {r === 'order' && <Order key={ps[0]} reference={ps[0]} data={data} navigate={navigate} />}
       {r === 'orders' && <Orders sent={ps[0] === 'sent' ? ps[1] : undefined} data={data} navigate={navigate} />}
       {r === 'animations' && <Animations />}
+      {r === 'discover' && <Discover navigate={navigate} />}
       {r === 'labs' && <Labs navigate={navigate} />}
       {r === 'settings' && <Settings key={visit} installOpen={ps[0] === 'install'} {...{ theme, setTheme, reducedMotion, setReducedMotion, performance, setPerformance, fadingBars, setFadingBars, persist }} onReplayTour={() => setTour('replay')} navigate={navigate} />}
       {r === 'whats-new' && <WhatsNew navigate={navigate} />}
@@ -344,7 +348,8 @@ export function App() {
         <Nav route={navRoute} navigate={navigate} />
         <div className="sidebar-foot">
           <span className="beta-pill">WEB BETA · {APP_VERSION}</span>
-          <button className={route === 'settings' || route === 'whats-new' || route === 'support' || route === 'animations' ? 'quiet active' : 'quiet'} onClick={() => navigate('settings')}>Settings</button>
+          <button className={route === 'orders' || route === 'order' ? 'quiet active' : 'quiet'} onClick={() => navigate('orders')}><Icon name="receipt" /> My orders</button>
+          <button className={route === 'settings' || route === 'whats-new' || route === 'support' || route === 'animations' ? 'quiet active' : 'quiet'} onClick={() => navigate('settings')}><Icon name="person" /> Settings</button>
         </div>
       </aside>
       <div className="main">
@@ -356,8 +361,9 @@ export function App() {
             </>
           ) : (
             <>
+              <button className="icon-button" onClick={() => navigate('orders')} aria-label="My orders"><Icon name="receipt" /></button>
               <Brand onClick={() => navigate('home')} />
-              <button className="icon-button" onClick={() => navigate('settings')} aria-label="Open settings"><Icon name="settings" /></button>
+              <button className="avatar-button" onClick={() => navigate('settings')} aria-label="Settings"><Icon name="person" /></button>
             </>
           )}
         </header>
@@ -383,14 +389,25 @@ function Brand({ onClick }: { onClick: () => void }) {
   return <button className="brand" onClick={onClick} aria-label="Woodimension home"><img className="brand-mark" src="./icon-192.png" alt="" aria-hidden="true" width="42" height="42" /><span><strong>Woodimension</strong><small>Craft with imagination</small></span></button>
 }
 
+/** The tabs, in the app's order: Home, Collection, Studio, Discover, Shop. */
 const NAV: [Route, IconName, string, string][] = [
   ['home', 'home', 'Home', 'Home'],
-  ['catalogue', 'shop', 'Catalogue', 'Shop'],
+  ['collection', 'collection', 'Collection', 'Collection'],
   ['studio', 'studio', 'Creative Studio', 'Studio'],
-  ['collection', 'collection', 'Collection', 'Mine'],
-  ['orders', 'orders', 'My Orders', 'Orders'],
-  ['labs', 'labs', 'Labs', 'Labs'],
+  ['discover', 'discover', 'Discover', 'Discover'],
+  ['catalogue', 'store', 'Shop', 'Shop'],
 ]
+
+/** Material 3 Expressive's 35 shapes (exported from the app's own shape library), as SVG paths in a 0–1 box. */
+const SHAPES = Object.values(M3E_SHAPES as Record<string, string>)
+let lastShape = -1
+/** A random shape for the chosen tab, never the same one twice in a row. */
+function nextShape() {
+  let i = Math.floor(Math.random() * SHAPES.length)
+  if (i === lastShape) i = (i + 1) % SHAPES.length
+  lastShape = i
+  return SHAPES[i]
+}
 
 function NavItems({ route, navigate, short = false }: { route: Route; navigate: Navigate; short?: boolean }) {
   const active = NAV.findIndex(([id]) => id === route)
@@ -405,13 +422,19 @@ function NavItems({ route, navigate, short = false }: { route: Route; navigate: 
     void el.offsetWidth
     el.classList.add('moving')
   }, [active])
+  // A new shape behind the chosen tab's icon each time the tab changes.
+  const shape = useMemo(() => nextShape(), [active])
   return (
     // The bubble behind the current tab slides between tabs (hidden on Settings).
     <div className="nav-list" style={{ '--i': Math.max(0, active) } as CSSProperties}>
       <span ref={bubble} className={active < 0 ? 'nav-bubble hidden' : 'nav-bubble'} aria-hidden="true" onAnimationEnd={(e) => e.currentTarget.classList.remove('moving')} />
       {NAV.map(([id, icon, label, shortLabel]) => (
         <button key={id} className={route === id ? 'nav-item active' : 'nav-item'} aria-current={route === id ? 'page' : undefined} onClick={() => navigate(id)} aria-label={short ? label : undefined}>
-          <Icon name={icon} /><span className="nav-label">{short ? shortLabel : label}</span>
+          <span className="nav-icon">
+            {route === id && <svg key={shape} className="nav-shape" viewBox="0 0 1 1" aria-hidden="true"><path d={shape} /></svg>}
+            <Icon name={icon} />
+          </span>
+          <span className="nav-label">{short ? shortLabel : label}</span>
         </button>
       ))}
     </div>
