@@ -10,7 +10,7 @@ pickup code. Register the pieces you own, give them as gifts, see them in your r
 and settings stay on your phone. Only what you choose to send (a request, a registration code, a vote, a message)
 reaches Woodimension, with a random guest identity and nothing else attached.
 
-**Current version: 1.3.0** · Android 8.0 or newer · [Download](https://github.com/LuckyMike-Michail/woodimension/releases/latest) · [What's new](CHANGELOG.md) · [Licence](LICENSE)
+**Current version: 1.4.1** · Android 8.0 or newer · [Download](https://github.com/LuckyMike-Michail/woodimension/releases/latest) · [What's new](CHANGELOG.md) · [Licence](LICENSE)
 
 ---
 

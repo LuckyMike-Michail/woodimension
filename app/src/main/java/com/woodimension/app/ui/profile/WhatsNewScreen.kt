@@ -1,5 +1,10 @@
 package com.woodimension.app.ui.profile
 
+import androidx.compose.material.icons.rounded.Interests
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.AcUnit
+import androidx.compose.material.icons.rounded.Storefront
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.rounded.ViewInAr
@@ -119,6 +124,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("1.4.1", Changes141),
         Release("1.3.0", Changes130),
         Release("1.2.0", Changes120),
         Release("1.1.0", Changes110),
@@ -158,6 +164,35 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes141 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.Home, IconTone.Green, "A new Home",
+                "A seasonal banner, your latest designs, shortcuts to keychains, coasters, bookmarks and desk decor, featured products side by side, and how it works. Resume your last design from the button at the bottom, and its arrow opens your other designs and your orders."),
+            Change(Icons.Rounded.Edit, IconTone.Peach, "Customise Home",
+                "Tap the pen at the top of Home to move, remove or add its parts."),
+            Change(Icons.Rounded.AcUnit, IconTone.Blue, "A Christmas banner",
+                "Lights, snow, a snowman and a cottage on a hill. It follows the time of day (sunrise, day, sunset and night), or pick a time with the clock button on the banner."),
+            Change(Icons.Rounded.Storefront, IconTone.Teal, "The Shop",
+                "Every product, including the ones on their way, with a filter for type, price, wood and availability. It takes Profile's place in the navigation bar; Profile opens from the round button at the top of Home."),
+            Change(Icons.Rounded.Explore, IconTone.Lavender, "A tour of the app",
+                "New users are offered a quick guided tour of Home after the welcome tour. Anyone can take it from Profile › Take the app tour."),
+            Change(Icons.Rounded.Lightbulb, IconTone.Peach, "A lamp over your shelf",
+                "Shelf lighting (Experimental) is now a lamp hanging over your display shelf, with dust floating in its light."),
+        ),
+    ),
+    ChangeSection(
+        "Improved",
+        listOf(
+            Change(Icons.Rounded.Interests, IconTone.Pink, "Livelier navigation pill",
+                "The pill stands out from the page, its tabs are bolder, and the chosen tab's icon sits on one of 35 Material shapes, a new one each time. Grid, List and Shelf in My collection are joined buttons that react when you press them."),
+            Change(Icons.Rounded.DarkMode, IconTone.Blue, "Dark mode fixes",
+                "Buttons at the top of the screen (My orders, the pen, Filter) are no longer black in dark mode, and the Living animation always settles at the top or bottom of a page."),
+        ),
+    ),
+)
 
 private val Changes130 = listOf(
     ChangeSection(

@@ -3,6 +3,38 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 1.4.1
+
+With Woodimension for Wear OS 0.4.2 (unchanged) and Woodimension Studio 0.8.1.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• A new Home you can customise, with your designs up front
+• A Christmas banner that follows the time of day
+• The Shop: every product, with a filter
+• A quick guided tour for new users
+• A livelier navigation pill and dark mode fixes
+```
+
+### Added
+
+- **New Home** (`ui/home`): widgets (`HomeWidget`, saved as `home_layout`) — seasonal banner, Your designs, categories, featured products, how it works, news, your pieces, badges — that you move, remove and add with the pen button (Customise Home). Split floating button: Resume (last design) + an arrow that opens another design and My orders; just the arrow once scrolled. My orders in the title bar with the count in progress.
+- **Seasonal banner** (`Seasons`): changes by date; at Christmas a drawn scene (`FestiveScene.kt`) with lights on a cable, snow, a snowman, tyre tracks and a cottage, following the time of day (`skyAt`), with a Banner time setting (Live or a chosen time, `banner_hour`).
+- **Shop tab** (replaces Profile in the navigation bar; Profile opens from Home's avatar): every product with a Filter sheet (`ShopFilter`: product, price band, wood, availability, Creative Studio, sort).
+- **Guided tour** (`ui/guide/AppTour.kt`): offered 2 s after a new user's welcome tour (`home_tour_pending`), spotlight over the banner, your designs, My orders, the pen, Profile and each tab; Profile › Take the app tour.
+- **Shelf lighting** (Experimental): a swaying lamp with a beam and dust over the display shelf.
+
+### Improved
+
+- Navigation pill: deeper colour and shadow, Black-weight labels, filled icons, a random Material 3 Expressive shape behind the chosen icon.
+- My collection: Grid / List / Shelf as connected toggle buttons that widen when pressed.
+
+### Fixed
+
+- Dark mode: icons in a see-through title bar (and anything outside a surface) were black; they now use the theme colour (app and Studio).
+- Living page transition: the scroll lean always settles at the top or bottom of a page.
+
 ## 1.3.0
 
 With Woodimension for Wear OS 0.4.2 (unchanged) and Woodimension Studio 0.8.1.
