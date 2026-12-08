@@ -162,6 +162,8 @@ internal fun TabTitleBar(
         val background = MaterialTheme.colorScheme.background
         Surface(
             color = if (pages != null) Color.Transparent else background,
+            // Set always: a see-through bar would otherwise give its icons and titles plain black (unreadable in dark mode).
+            contentColor = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier
                 .fillMaxWidth()
                 .then(if (pages != null) Modifier.fadingBarBackground(pages, background, blur = !performance) else Modifier),

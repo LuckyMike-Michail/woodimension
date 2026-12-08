@@ -163,7 +163,11 @@ fun WoodimensionTheme(
             typography = typography,
         ) {
             PreloadAppFonts(appFont)
-            content()
+            // Anything not inside a surface (a see-through bar, for one) takes the theme's text colour instead of
+            // plain black, which can't be seen in dark mode.
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides colorScheme.onBackground) {
+                content()
+            }
         }
     }
 }

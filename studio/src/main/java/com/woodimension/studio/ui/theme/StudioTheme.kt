@@ -124,8 +124,10 @@ fun StudioTheme(
             shapes = StudioShapes,
             typography = typography,
             motionScheme = if (reducedMotion) MotionScheme.standard() else MotionScheme.expressive(),
-            content = content,
-        )
+        ) {
+            // Anything not inside a surface takes the theme's text colour instead of plain black (unreadable in dark mode).
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides finalScheme.onBackground, content = content)
+        }
     }
 }
 
