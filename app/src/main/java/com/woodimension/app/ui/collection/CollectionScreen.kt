@@ -1,5 +1,7 @@
 package com.woodimension.app.ui.collection
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.semantics.role
 import androidx.compose.material.icons.rounded.ViewModule
 import androidx.compose.material.icons.automirrored.rounded.ViewList
@@ -259,26 +261,50 @@ private fun Modifier.bleed(): Modifier {
     }
 }
 
-/** Grid, List or Shelf: Material 3 Expressive's connected buttons, split by a thin gap, the chosen one rounder. */
+/**
+ * Grid, List or Shelf: Material 3 Expressive's connected buttons, split by a thin gap. Pressing one makes it grow
+ * wider while its neighbours make room (springing back on release), the chosen one turns rounder and its icon pops.
+ */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ViewModePicker(selected: CollectionViewMode, onSelect: (CollectionViewMode) -> Unit) {
     val modes = CollectionViewMode.entries
+    val reduced = com.woodimension.app.designsystem.theme.LocalReducedMotion.current
+    val haptics = com.woodimension.app.designsystem.rememberWoodHaptics()
     Row(
         Modifier.fillMaxWidth().padding(top = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(androidx.compose.material3.ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
         modes.forEachIndexed { index, mode ->
             val checked = selected == mode
+            val interaction = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            val pressed by interaction.collectIsPressedAsState()
+            // Pressed: wider (the others give way); released: springs back with a little bounce.
+            val width by androidx.compose.animation.core.animateFloatAsState(
+                if (pressed && !reduced) 1.3f else 1f,
+                if (reduced) androidx.compose.animation.core.snap() else androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 600f),
+                label = "viewModeWidth",
+            )
+            // The icon pops when this one is chosen.
+            val pop = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(1f) }
+            var first by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
+            androidx.compose.runtime.LaunchedEffect(checked) {
+                if (first) { first = false; return@LaunchedEffect }
+                if (checked && !reduced) {
+                    pop.snapTo(0.6f)
+                    pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = 500f))
+                }
+            }
             androidx.compose.material3.ToggleButton(
                 checked = checked,
-                onCheckedChange = { onSelect(mode) },
+                onCheckedChange = { haptics.click(); onSelect(mode) },
+                interactionSource = interaction,
                 shapes = when (index) {
                     0 -> androidx.compose.material3.ButtonGroupDefaults.connectedLeadingButtonShapes()
                     modes.lastIndex -> androidx.compose.material3.ButtonGroupDefaults.connectedTrailingButtonShapes()
                     else -> androidx.compose.material3.ButtonGroupDefaults.connectedMiddleButtonShapes()
                 },
-                modifier = Modifier.weight(1f).semantics { role = androidx.compose.ui.semantics.Role.RadioButton },
+                modifier = Modifier.weight(width).semantics { role = androidx.compose.ui.semantics.Role.RadioButton },
             ) {
                 Icon(
                     when (mode) {
@@ -287,7 +313,7 @@ private fun ViewModePicker(selected: CollectionViewMode, onSelect: (CollectionVi
                         CollectionViewMode.Shelf -> Icons.Rounded.ViewModule
                     },
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(18.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value; rotationZ = (1f - pop.value) * -30f },
                 )
                 Spacer(Modifier.width(androidx.compose.material3.ToggleButtonDefaults.IconSpacing))
                 Text(mode.label, maxLines = 1)
