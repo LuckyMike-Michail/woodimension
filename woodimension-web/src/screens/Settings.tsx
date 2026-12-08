@@ -21,13 +21,14 @@ const PERSIST_COPY: Record<PersistState, string> = {
   unsupported: 'This browser doesn’t say whether it keeps site data. Keep a backup of important designs.',
 }
 
-export function Settings({ theme, setTheme, reducedMotion, setReducedMotion, performance, setPerformance, fadingBars, setFadingBars, persist, installOpen, onReplayTour, navigate }: {
+export function Settings({ theme, setTheme, reducedMotion, setReducedMotion, performance, setPerformance, fadingBars, setFadingBars, persist, installOpen, onReplayTour, onTakeTour, navigate }: {
   theme: Theme; setTheme: (t: Theme) => void
   reducedMotion: boolean; setReducedMotion: (v: boolean) => void
   performance: Performance; setPerformance: (p: Performance) => void
   fadingBars: boolean; setFadingBars: (on: boolean) => void
-  persist: PersistState; installOpen: boolean; onReplayTour: () => void; navigate: Navigate
+  persist: PersistState; installOpen: boolean; onReplayTour: () => void; onTakeTour: () => void; navigate: Navigate
 }) {
+  const [shelfLighting, setShelfLighting] = useState(() => readPref('shelfLighting', false))
   const [installHint, setInstallHint] = useState(installOpen)
   const [diagnostics, setDiagnostics] = useState<{ text: string; copied: boolean } | null>(null)
   const prepareDiagnostics = async () => {
@@ -108,12 +109,19 @@ export function Settings({ theme, setTheme, reducedMotion, setReducedMotion, per
         <h2>Experimental</h2>
         <div className="setting-row"><div><strong>Fading interfaces</strong><small>On phones, content softly blurs and fades into the top bar as you scroll, like the Android app’s experiment. Unfinished, so it may change or look odd. Performance keeps the fade without the blur.</small></div>
           <Toggle checked={fadingBars} onChange={setFadingBars} label="Fading interfaces" /></div>
+        <div className="setting-row"><div><strong>Shelf lighting</strong><small>A lamp hangs over your display shelf in My collection and shines down on it, with dust floating in the light. Still with Reduce motion.</small></div>
+          <Toggle checked={shelfLighting} onChange={(v) => { setShelfLighting(v); writePref('shelfLighting', v) }} label="Shelf lighting" /></div>
         <div className="setting-row"><div><strong>Feature previews</strong><small>Early looks at ideas in Woodimension Labs. They don’t do anything yet.</small></div>
           <Toggle checked={previews} onChange={setPreviews} label="Feature previews" /></div>
       </section>
 
       <section className="settings-card">
         <h2>Help</h2>
+        <button className="install-guide" onClick={onTakeTour}>
+          <span className="install-icon tour-replay-icon" aria-hidden="true"><Icon name="discover" /></span>
+          <span><strong>Take the app tour</strong><small>A quick look at the most important parts of Home</small></span>
+          <span aria-hidden="true">→</span>
+        </button>
         <button className="install-guide" onClick={onReplayTour}>
           <span className="install-icon tour-replay-icon" aria-hidden="true"><Icon name="sparkle" /></span>
           <span><strong>Replay introduction</strong><small>See the welcome tour again</small></span>

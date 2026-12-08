@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { RoundBack } from './components/ui'
 import { Icon, type IconName } from './components/Icons'
 import { Tour } from './components/Tour'
+import { AppTour, OFFER_TOUR_EVENT, START_TOUR_EVENT } from './components/AppTour'
 import { navKind, revealOnScroll, transitionPage } from './motion'
 import { getAppearance, useAppearance, type PageTransitionId } from './appearance'
 import { applyLook, ownsSideways, springTo, swipeLook } from './swipeTabs'
@@ -88,7 +89,11 @@ export function App() {
   // 'first' plays the staged opening; a replay from Settings starts fully shown.
   const [tour, setTour] = useState<'first' | 'replay' | null>(() => (readPref('tourCompleted', false) ? null : 'first'))
   const tourOpen = tour !== null
-  const finishTour = useCallback(() => { writePref('tourCompleted', true); setTour(null) }, [])
+  const finishTour = useCallback(() => {
+    // Someone who has just been through the welcome tour is offered the guided tour of Home.
+    setTour((t) => { if (t === 'first') writePref('homeTourPending', true); return null })
+    writePref('tourCompleted', true)
+  }, [])
 
   const routeRef = useRef(route)
   routeRef.current = route
@@ -285,6 +290,14 @@ export function App() {
 
   const navigate: Navigate = useCallback((path) => { location.hash = `/${path}` }, [])
 
+  // A couple of seconds after arriving on Home, just after the welcome tour: offer the guided tour, once.
+  useEffect(() => {
+    if (route !== 'home' || tour || !readPref('homeTourPending', false)) return
+    const timer = setTimeout(() => { writePref('homeTourPending', false); dispatchEvent(new Event(OFFER_TOUR_EVENT)) }, 2000)
+    return () => clearTimeout(timer)
+  }, [route, tour])
+  const takeTour = () => { navigate('home'); setTimeout(() => dispatchEvent(new Event(START_TOUR_EVENT)), 900) }
+
   const askToKeep = () => { if (persist !== 'persisted') requestPersistence().then(setPersist) }
   const data: AppData = {
     designs,
@@ -333,7 +346,7 @@ export function App() {
       {r === 'animations' && <Animations />}
       {r === 'discover' && <Discover navigate={navigate} />}
       {r === 'labs' && <Labs navigate={navigate} />}
-      {r === 'settings' && <Settings key={visit} installOpen={ps[0] === 'install'} {...{ theme, setTheme, reducedMotion, setReducedMotion, performance, setPerformance, fadingBars, setFadingBars, persist }} onReplayTour={() => setTour('replay')} navigate={navigate} />}
+      {r === 'settings' && <Settings key={visit} installOpen={ps[0] === 'install'} {...{ theme, setTheme, reducedMotion, setReducedMotion, performance, setPerformance, fadingBars, setFadingBars, persist }} onReplayTour={() => setTour('replay')} onTakeTour={takeTour} navigate={navigate} />}
       {r === 'whats-new' && <WhatsNew navigate={navigate} />}
       {r === 'support' && <Support navigate={navigate} startFeature={ps[0] === 'feature'} />}
     </>
@@ -349,7 +362,7 @@ export function App() {
         <div className="sidebar-foot">
           <span className="beta-pill">WEB BETA · {APP_VERSION}</span>
           <button className={route === 'orders' || route === 'order' ? 'quiet active' : 'quiet'} onClick={() => navigate('orders')}><Icon name="receipt" /> My orders</button>
-          <button className={route === 'settings' || route === 'whats-new' || route === 'support' || route === 'animations' ? 'quiet active' : 'quiet'} onClick={() => navigate('settings')}><Icon name="person" /> Settings</button>
+          <button className={route === 'settings' || route === 'whats-new' || route === 'support' || route === 'animations' ? 'quiet active' : 'quiet'} data-tour="settings" onClick={() => navigate('settings')}><Icon name="person" /> Settings</button>
         </div>
       </aside>
       <div className="main">
@@ -361,11 +374,11 @@ export function App() {
             </>
           ) : (
             <>
-              <button className="icon-button" onClick={() => navigate('orders')} aria-label="My orders"><Icon name="receipt" /></button>
+              <button className="icon-button" data-tour="orders" onClick={() => navigate('orders')} aria-label="My orders"><Icon name="receipt" /></button>
               <Brand onClick={() => navigate('home')} />
               <span className="header-actions">
-                {route === 'home' && <button className="icon-button" onClick={() => dispatchEvent(new Event(CUSTOMISE_HOME_EVENT))} aria-label="Customise Home"><Icon name="pen" /></button>}
-                <button className="avatar-button" onClick={() => navigate('settings')} aria-label="Settings"><Icon name="person" /></button>
+                {route === 'home' && <button className="icon-button" data-tour="customise" onClick={() => dispatchEvent(new Event(CUSTOMISE_HOME_EVENT))} aria-label="Customise Home"><Icon name="pen" /></button>}
+                <button className="avatar-button" data-tour="settings" onClick={() => navigate('settings')} aria-label="Settings"><Icon name="person" /></button>
               </span>
             </>
           )}
@@ -384,6 +397,7 @@ export function App() {
       </div>
     )}
     {tour && <Tour onFinish={finishTour} staged={tour === 'first'} />}
+    <AppTour />
     </>
   )
 }
@@ -432,7 +446,7 @@ function NavItems({ route, navigate, short = false }: { route: Route; navigate: 
     <div className="nav-list" style={{ '--i': Math.max(0, active) } as CSSProperties}>
       <span ref={bubble} className={active < 0 ? 'nav-bubble hidden' : 'nav-bubble'} aria-hidden="true" onAnimationEnd={(e) => e.currentTarget.classList.remove('moving')} />
       {NAV.map(([id, icon, label, shortLabel]) => (
-        <button key={id} className={route === id ? 'nav-item active' : 'nav-item'} aria-current={route === id ? 'page' : undefined} onClick={() => navigate(id)} aria-label={short ? label : undefined}>
+        <button key={id} data-tour={`tab-${id}`} className={route === id ? 'nav-item active' : 'nav-item'} aria-current={route === id ? 'page' : undefined} onClick={() => navigate(id)} aria-label={short ? label : undefined}>
           <span className="nav-icon">
             {route === id && <svg key={shape} className="nav-shape" viewBox="0 0 1 1" aria-hidden="true"><path d={shape} /></svg>}
             <Icon name={icon} />

@@ -71,8 +71,8 @@ export function Home({ navigate, data }: { navigate: Navigate; data: AppData }) 
 
       {!editing && (
         <div className="home-desktop-tools">
-          <button className="button tonal" onClick={() => navigate('orders')}><Icon name="receipt" /> My orders{activeOrders ? ` (${activeOrders})` : ''}</button>
-          <button className="button tonal" onClick={() => setEditing(true)}><Icon name="pen" /> Customise Home</button>
+          <button className="button tonal" data-tour="orders" onClick={() => navigate('orders')}><Icon name="receipt" /> My orders{activeOrders ? ` (${activeOrders})` : ''}</button>
+          <button className="button tonal" data-tour="customise" onClick={() => setEditing(true)}><Icon name="pen" /> Customise Home</button>
         </div>
       )}
 
@@ -163,7 +163,7 @@ function WidgetContent({ id, navigate, data, designs }: { id: HomeWidgetId; navi
     case 'designs': return (
       <>
         <Header title="Your designs" action="Open Studio" onAction={() => navigate('studio')} />
-        <div className="design-row" data-owns-sideways="">
+        <div className="design-row" data-owns-sideways="" data-tour="designs">
           {designs.slice(0, 6).map((d) => (
             <button key={d.id} className="design-tile" onClick={() => navigate(`studio/edit/${encodeURIComponent(d.id)}`)} aria-label={`Open ${d.name} in Creative Studio`}>
               <span className="design-thumb"><ProductPreview design={d} caption={false} /></span>
@@ -264,7 +264,7 @@ function SeasonalBanner({ navigate }: { navigate: Navigate }) {
     else navigate('catalogue')
   }
   return (
-    <article className={`season-banner${festive ? ' festive' : ''}${festive && sky.darkText ? ' dark-text' : ''}`}>
+    <article className={`season-banner${festive ? ' festive' : ''}${festive && sky.darkText ? ' dark-text' : ''}`} data-tour="banner">
       {festive && <FestiveScene hour={hour} />}
       <div className="season-copy">
         <span className="season-eyebrow">{banner.eyebrow}</span>

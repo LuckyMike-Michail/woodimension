@@ -14,6 +14,32 @@ interface Release { version: string; summary: string; sections: { title: 'Added'
 
 const RELEASES: Release[] = [
   {
+    version: '0.5.0',
+    summary: 'The Android app’s new look and features: a new Home, the Shop, Discover and a guided tour.',
+    sections: [
+      {
+        title: 'Added',
+        changes: [
+          { icon: 'home', tone: 'forest', title: 'A new Home', detail: 'A seasonal banner, your latest designs, shortcuts to keychains, coasters, bookmarks and desk decor, featured products and how it works. Resume your last design from the button at the bottom; its arrow opens your other design and My orders.' },
+          { icon: 'pen', tone: 'terra', title: 'Customise Home', detail: 'Use the pen at the top (or Customise Home on a computer) to move, remove or add the parts of Home. The layout is kept in this browser.' },
+          { icon: 'sparkle', tone: 'beige', title: 'A Christmas banner', detail: 'Lights, snow, a snowman and a cottage on a hill, following the time of day: sunrise, day, sunset and night. Pick a time with the clock button, or leave it Live.' },
+          { icon: 'store', tone: 'forest', title: 'The Shop', detail: 'Every product, with a Filter for type, price, wood and availability, and an order to sort by. Your choices show as chips you can take off one by one.' },
+          { icon: 'discover', tone: 'terra', title: 'Discover', detail: 'The woods we use, how to care for your pieces, and Woodimension Labs, in one place.' },
+          { icon: 'brush', tone: 'beige', title: 'Real wood', detail: 'The Rounded tag keychain in Creative Studio shows real birch, photographed from Woodimension’s own pieces, front and back.' },
+          { icon: 'discover', tone: 'forest', title: 'A tour of the website', detail: 'New visitors are offered a quick guided tour of Home after the welcome tour. Anyone can take it from Settings › Take the app tour.' },
+          { icon: 'collection', tone: 'terra', title: 'A lamp over your shelf', detail: 'Turn on Shelf lighting in Settings › Experimental: a lamp hangs over your display shelf, with dust floating in its light.' },
+        ],
+      },
+      {
+        title: 'Changed',
+        changes: [
+          { icon: 'home', tone: 'beige', title: 'Tabs like the app', detail: 'Home, Collection, Studio, Discover and Shop. My orders and Settings are at the top of the page on phones, and in the side menu on computers.' },
+          { icon: 'sparkle', tone: 'forest', title: 'Material 3 Expressive', detail: 'A raised navigation pill with a new shape behind the chosen tab each time, buttons that squish and spring, and joined button groups.' },
+        ],
+      },
+    ],
+  },
+  {
     version: '0.4.1',
     summary: 'Woodimension’s own care guide.',
     sections: [

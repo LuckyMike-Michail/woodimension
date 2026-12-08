@@ -1,4 +1,5 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useRef, useState, type ChangeEvent, type FormEvent, type ReactElement } from 'react'
+import { ShelfLamp } from '../components/ShelfLamp'
 import type { AppData, Navigate } from '../App'
 import { BadgeArt } from '../components/BadgeArt'
 import { ProductPreview } from '../components/ProductPreview'
@@ -108,6 +109,12 @@ function Designs({ data, navigate }: { data: AppData; navigate: Navigate }) {
 
 type View = 'grid' | 'list' | 'shelf'
 const VIEWS: { id: View; label: string }[] = [{ id: 'grid', label: 'Grid' }, { id: 'list', label: 'List' }, { id: 'shelf', label: 'Shelf' }]
+/** Small icons for the Grid / List / Shelf buttons. */
+const VIEW_ICONS: Record<View, ReactElement> = {
+  grid: <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />,
+  list: <path d="M4 5h3v3H4zM9 5.5h11v2H9zM4 10.5h3v3H4zM9 11h11v2H9zM4 16h3v3H4zM9 16.5h11v2H9z" />,
+  shelf: <path d="M4 4h4v6H4zM10 6h4v4h-4zM16 5h4v5h-4zM3 11h18v2H3zM4 15h5v4H4zM11 15h4v4h-4zM3 20h18v1.5H3z" />,
+}
 
 /** My pieces, like the app's My collection: register a code, official collections, and the pieces as a grid, a list or a display shelf. */
 function Pieces({ data, navigate }: { data: AppData; navigate: Navigate }) {
@@ -213,7 +220,16 @@ function Pieces({ data, navigate }: { data: AppData; navigate: Navigate }) {
       </div>
       <div className="pieces-head">
         <h2>Your pieces{data.passports.length ? ` (${data.passports.length})` : ''}</h2>
-        <ChoiceGroup label="Show as" value={view} onChange={setView} options={VIEWS} />
+        <div className="view-picker">
+          <span className="choice-label" id="show-as">Show as</span>
+          <div className="connected-group" role="radiogroup" aria-labelledby="show-as">
+            {VIEWS.map((v) => (
+              <button key={v.id} role="radio" aria-checked={view === v.id} className={view === v.id ? 'selected' : ''} onClick={() => setView(v.id)}>
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor">{VIEW_ICONS[v.id]}</svg>{v.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
       {!data.passports.length ? <Empty title="No pieces yet" copy="A piece appears here, with its Woodimension Passport, after you save the code printed on its certificate." />
         : view === 'shelf' ? <Shelf data={data} onOpen={open} />
@@ -256,6 +272,8 @@ function OfficialCollections({ passports }: { passports: Passport[] }) {
 /** The virtual display shelf: tap a piece, then a spot. Tap a placed piece to pick it up again. */
 function Shelf({ data, onOpen }: { data: AppData; onOpen: (p: Passport) => void }) {
   const [picked, setPicked] = useState<string | null>(null)
+  // Shelf lighting (Settings › Experimental): a lamp over the shelf.
+  const lit = readPref('shelfLighting', false)
   const [wood, setWoodState] = useState<ShelfWood>(() => readPref<ShelfWood>('shelfWood', 'birch'))
   const setWood = (w: ShelfWood) => { setWoodState(w); writePref('shelfWood', w) }
   const slots = data.shelf
@@ -279,7 +297,8 @@ function Shelf({ data, onOpen }: { data: AppData; onOpen: (p: Passport) => void 
         <ChoiceGroup label="Shelf wood" value={wood} onChange={setWood} options={SHELF_WOODS} />
         <p className="muted-note" role="status">{pickedPiece ? `Now tap a spot for ${pickedPiece.product}.` : 'Tap a piece, then a spot on the shelf. Your arrangement is kept in this browser.'}</p>
       </div>
-      <div className={`shelf shelf-${wood}`}>
+      <div className={`shelf shelf-${wood}${lit ? ' lit' : ''}`}>
+        {lit && <ShelfLamp />}
         {Array.from({ length: SHELF_SPOTS / 4 }, (_, row) => (
           <div className="shelf-row" key={row}>
             {Array.from({ length: 4 }, (_, col) => {
