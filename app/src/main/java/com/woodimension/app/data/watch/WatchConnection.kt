@@ -13,6 +13,7 @@ import com.woodimension.app.data.model.Order
 import com.woodimension.app.data.model.OrderCategory
 import com.woodimension.app.data.model.OrderStage
 import com.woodimension.app.data.model.RegisteredProduct
+import com.woodimension.app.data.model.startingPriceEuro
 import com.woodimension.app.data.orders.CollectionCode
 import com.woodimension.shared.watch.PairAnswer
 import com.woodimension.shared.watch.WatchLink
@@ -47,6 +48,9 @@ object WatchSnapshotBuilder {
     fun build(
         orders: List<Order>, pieces: List<RegisteredProduct>, news: List<Announcement>, notices: List<HomeNotice>, demo: Boolean, now: Instant,
         appearance: com.woodimension.shared.watch.WatchAppearance? = null,
+        products: List<com.woodimension.app.data.model.CatalogProduct> = emptyList(),
+        designs: List<com.woodimension.app.data.model.Design> = emptyList(),
+        achievements: List<com.woodimension.app.data.model.AchievementState> = emptyList(),
     ): WatchSnapshot {
         val watchOrders = orders.mapNotNull { order ->
             val group = when (order.category) {
@@ -104,8 +108,42 @@ object WatchSnapshotBuilder {
                     else "Woodimension ${notice.versionName} is out. Update it on your phone."
             }
         }
-        return WatchSnapshot(now.toEpochMilli(), watchOrders, watchPieces, watchNews, updates, demo, appearance)
+        return WatchSnapshot(
+            now.toEpochMilli(), watchOrders, watchPieces, watchNews, updates, demo, appearance,
+            products = products(products),
+            designs = designs.sortedByDescending { it.updatedAt }.take(WatchSnapshot.MAX_DESIGNS).map { d ->
+                com.woodimension.shared.watch.WatchDesign(
+                    name = d.name, category = d.category.id, updatedAt = d.updatedAt.toEpochMilli(), complete = d.isComplete,
+                    // Only what a preview needs; the design's own reference stays on the phone.
+                    design = com.woodimension.app.data.model.DesignWire.toJson(d.copy(reference = "")).toString(),
+                )
+            },
+            badges = achievements.filter { it.isUnlocked }.sortedByDescending { it.unlockedAt }.take(WatchSnapshot.MAX_BADGES).map { a ->
+                com.woodimension.shared.watch.WatchBadge(
+                    a.definition.title, a.definition.description, a.definition.shape.name, a.definition.tone.name, a.unlockedAt?.toEpochMilli() ?: 0,
+                )
+            },
+            badgeTotal = achievements.size,
+        )
     }
+
+    /** The Shop, featured first (as the phone's Shop shows it), with what the watch's filter needs. */
+    fun products(products: List<com.woodimension.app.data.model.CatalogProduct>): List<com.woodimension.shared.watch.WatchProduct> =
+        products.sortedWith(compareBy({ !it.featured }, { com.woodimension.app.data.model.ShopAvailability.of(it).ordinal }))
+            .take(WatchSnapshot.MAX_PRODUCTS)
+            .map { p ->
+                com.woodimension.shared.watch.WatchProduct(
+                    id = p.id, name = p.name, category = p.category.id, tagline = p.tagline, price = p.priceLabel,
+                    startingPrice = p.startingPriceEuro,
+                    woods = p.woods.map { it.displayName }, materials = p.materialsLabel, availability = p.availability.label,
+                    group = when (com.woodimension.app.data.model.ShopAvailability.of(p)) {
+                        com.woodimension.app.data.model.ShopAvailability.AvailableNow -> com.woodimension.shared.watch.WatchProductGroup.AvailableNow
+                        com.woodimension.app.data.model.ShopAvailability.ComingSoon -> com.woodimension.shared.watch.WatchProductGroup.ComingSoon
+                        com.woodimension.app.data.model.ShopAvailability.NotMadeNow -> com.woodimension.shared.watch.WatchProductGroup.NotMadeNow
+                    },
+                    featured = p.featured, dimensions = p.dimensions.orEmpty(),
+                )
+            }
 }
 
 /** The phone's side of the link with one paired watch. */

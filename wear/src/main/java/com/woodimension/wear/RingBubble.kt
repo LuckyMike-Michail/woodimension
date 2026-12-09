@@ -45,6 +45,10 @@ class RingBubbleState(startAngle: Float) {
     var arrivals by mutableIntStateOf(0)
     /** Magnet: being dragged by a finger. */
     var dragging = false
+    /** The shape the bubble settles into (an index in WatchShapes.ring; -1 = a plain circle). */
+    var shape by mutableIntStateOf(-1)
+    /** How far it has turned from a circle into [shape], 0..1. */
+    var shapeIn by mutableFloatStateOf(0f)
 }
 
 /** Integrates a damped spring by [dt] seconds: the new position and velocity. */
@@ -206,7 +210,7 @@ fun DrawScope.drawRingBubble(
             val thick = size * (1f - 0.25f * state.stretch)
             drawArc(colour, state.angle - half, half * 2f, false, topLeft, arcSize, style = Stroke(thick, cap = StrokeCap.Round))
         }
-        style == RingStyle.Hop -> {
+        style == RingStyle.Hop && (state.flying > 0f || state.lift > 0.001f || abs(state.alongScale - 1f) > 0.01f || abs(state.acrossScale - 1f) > 0.01f) -> {
             // Lifted off the ring towards the middle, squashed along/across its path.
             val lifted = radius - state.lift * size * 1.1f
             val p = pointOn(centre, lifted, state.angle)
@@ -219,6 +223,14 @@ fun DrawScope.drawRingBubble(
                 }
             }
         }
-        else -> drawCircle(colour, r, pointOn(centre, radius, state.angle))
+        else -> {
+            val p = pointOn(centre, radius, state.angle)
+            if (state.shape >= 0 && state.shapeIn > 0.01f) {
+                // Settled: the circle turns into this tab's shape (a little bigger, so pointed shapes still hold the icon).
+                val grow = 1f + 0.08f * state.shapeIn.coerceIn(0f, 1.2f)
+                val s = r * grow
+                drawPath(WatchShapes.morphPath(state.shape, state.shapeIn.coerceIn(0f, 1f), androidx.compose.ui.geometry.Rect(p.x - s, p.y - s, p.x + s, p.y + s)), colour)
+            } else drawCircle(colour, r, p)
+        }
     }
 }

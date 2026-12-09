@@ -64,9 +64,9 @@ import kotlinx.coroutines.launch
 private data class TourPage(val icon: androidx.compose.ui.graphics.vector.ImageVector, val title: String, val text: String, val showsRing: Boolean = false)
 
 private val TourPages = listOf(
-    TourPage(Icons.Rounded.Watch, "Welcome", "Your Woodimension orders, collection and news, straight from your phone."),
-    TourPage(Icons.Rounded.ViewCarousel, "The ring", "Tap the half ring at the bottom to jump between Home, Orders, Collection, News and Settings. It slides away while you scroll.", showsRing = true),
-    TourPage(Icons.Rounded.QrCode2, "Orders and pickup", "Follow each order step by step. When one is ready, open its pickup code and show it at the counter."),
+    TourPage(Icons.Rounded.Watch, "Welcome", "Woodimension on your wrist: your orders, designs, collection, news and the Shop, straight from your phone."),
+    TourPage(Icons.Rounded.ViewCarousel, "The ring", "Tap the half ring at the bottom to jump between Home, Collection, Discover, Shop and Settings, like the phone app's tabs. It slides away while you scroll.", showsRing = true),
+    TourPage(Icons.Rounded.QrCode2, "Orders and pickup", "Open My orders from Home to follow each order step by step. When one is ready, open its pickup code and show it at the counter."),
     TourPage(Icons.Rounded.Inventory2, "Your collection", "Every piece you've registered, with its passport details and serial number."),
     TourPage(Icons.Rounded.Watch, "On your watch face", "Add the Woodimension tile, or the order complication on your watch face, for a glance at your latest order."),
     TourPage(Icons.Rounded.Palette, "Make it yours", "Pick colours and text size in Settings, or let your watch match your phone."),
@@ -176,12 +176,12 @@ private fun GuideTapRing(onDone: () -> Unit, onSkip: () -> Unit) {
     var selected by remember { mutableStateOf(RingDestination.Home) }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(top = 34.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            GuideTop(0, Icons.Rounded.TouchApp, "Tap the ring", "Tap Orders on the ring below.")
+            GuideTop(0, Icons.Rounded.TouchApp, "Tap the ring", "Tap Shop on the ring below.")
             CompactButton(onClick = onSkip, colors = ButtonDefaults.outlinedButtonColors(), label = { Text("Skip guide") })
         }
         RingNav(selected, visible = true, onSelect = { d ->
             selected = d
-            if (d == RingDestination.Orders) onDone()
+            if (d == RingDestination.Shop) onDone()
         })
     }
 }

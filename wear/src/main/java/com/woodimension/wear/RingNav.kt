@@ -23,11 +23,11 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Inventory2
-import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Workspaces
+import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -65,16 +65,19 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** The screens the ring moves between, left to right along the bottom of the watch. */
+/**
+ * The screens the ring moves between, left to right along the bottom of the watch: the phone app's tabs (Home,
+ * Collection, Discover, Shop), with Settings in Profile's place. Orders open from Home, as on the phone.
+ */
 enum class RingDestination(val route: String, val label: String, val icon: ImageVector) {
     Home("home", "Home", Icons.Rounded.Home),
-    Orders("orders", "Orders", Icons.Rounded.Workspaces),
     Collection("pieces", "Collection", Icons.Rounded.Inventory2),
-    News("news", "News", Icons.Rounded.Newspaper),
+    Discover("discover", "Discover", Icons.Rounded.Explore),
+    Shop("shop", "Shop", Icons.Rounded.Storefront),
     Settings("settings", "Settings", Icons.Rounded.Settings);
 
     /** The name shown at the top of the watch on this screen. */
-    val screenTitle: String get() = when (this) { Orders -> "My orders"; Collection -> "My collection"; else -> label }
+    val screenTitle: String get() = when (this) { Collection -> "My collection"; else -> label }
 
     companion object {
         fun of(route: String?): RingDestination? = entries.firstOrNull { it.route == route }
@@ -115,11 +118,24 @@ fun RingNav(selected: RingDestination, visible: Boolean, onSelect: (RingDestinat
     val scope = rememberCoroutineScope()
     val job = remember { arrayOfNulls<Job>(1) }
     var pendingVelocity by remember { mutableFloatStateOf(Float.NaN) }
+    // Like the phone's pill: the chosen tab sits on a new Material shape each time (a plain circle in Performance).
+    val shapes = performance != WatchPerformance.Performance
     fun go(target: Float, velocity: Float = Float.NaN) {
         job[0]?.cancel()
-        if (reduce) { bubble.angle = target; bubble.arrivals++; return }
+        if (reduce) {
+            bubble.angle = target; bubble.arrivals++
+            if (shapes) { bubble.shape = WatchShapes.next(); bubble.shapeIn = 1f } else bubble.shapeIn = 0f
+            return
+        }
         job[0] = scope.launch {
+            // The old shape melts back into a circle as it sets off, and the new one blooms once it has landed.
+            val from = bubble.shapeIn
+            val melt = launch { androidx.compose.animation.core.animate(from, 0f, animationSpec = tween(140)) { v, _ -> bubble.shapeIn = v } }
             bubble.travelTo(target, style, motion, step, velocity) { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick) }
+            melt.join()
+            if (!shapes) return@launch
+            bubble.shape = WatchShapes.next()
+            androidx.compose.animation.core.animate(0f, 1f, animationSpec = motion.spring(0.55f, 380f)) { v, _ -> bubble.shapeIn = v }
         }
     }
     LaunchedEffect(index) {

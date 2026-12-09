@@ -107,14 +107,25 @@ private fun WatchNavHost(nav: NavHostController, state: WatchState, settings: Wa
             val appearance = liveAppearance()
             val tabs: @Composable (RingDestination, (RingDestination) -> Unit) -> Unit = { tab, onRing ->
                 when (tab) {
-                    RingDestination.Home -> HomeScreen(state, onOpen = { nav.navigate(it) }, onRing = onRing)
-                    RingDestination.Orders -> OrdersScreen(snapshot?.orders.orEmpty(), onOpen = { nav.navigate("order/$it") }, onRing = onRing)
-                    RingDestination.Collection -> PiecesScreen(snapshot?.pieces.orEmpty(), onOpen = { nav.navigate("piece/$it") }, onRing = onRing)
-                    RingDestination.News -> NewsScreen(snapshot, onRing = onRing)
+                    RingDestination.Home -> HomeScreen(state, settings, settingsStore, onOpen = { nav.navigate(it) }, onRing = onRing)
+                    RingDestination.Collection -> CollectionScreen(snapshot?.pieces.orEmpty(), settings, settingsStore, onOpen = { nav.navigate("piece/$it") }, onRing = onRing)
+                    RingDestination.Discover -> DiscoverScreen(snapshot, onOpen = { nav.navigate(it) }, onRing = onRing)
+                    RingDestination.Shop -> ShopScreen(snapshot, onOpen = { nav.navigate(it) }, onRing = onRing)
                     RingDestination.Settings -> SettingsScreen(state, settings, appearance, settingsStore, onOpen = { nav.navigate(it) }, onRing = onRing)
                 }
             }
             if (settings.navStyle == WatchNavStyle.Swipe) SwipeTabs(tabs) else MainTabs(tabs)
+        }
+        composable("orders") { ScreenName("My orders"); OrdersScreen(liveState().snapshot?.orders.orEmpty(), onOpen = { nav.navigate("order/$it") }) }
+        composable("designs") { ScreenName("Your designs"); DesignsScreen(liveState().snapshot?.designs.orEmpty()) { nav.navigate("design/$it") } }
+        composable("design/{i}") { e -> ScreenName("Design"); liveState().snapshot?.designs?.getOrNull(index(e.arguments?.getString("i")))?.let { DesignScreen(it) } }
+        composable("badges") { ScreenName("Badges"); liveState().snapshot?.let { BadgesScreen(it.badges, it.badgeTotal) } }
+        composable("customise") { ScreenName("Customise Home"); CustomiseHomeScreen(liveSettings(), settingsStore) }
+        composable("filter") { ScreenName("Filter"); FilterScreen(liveState().snapshot?.products.orEmpty()) { nav.popBackStack() } }
+        composable("product/{id}") { e ->
+            ScreenName("Product")
+            val id = e.arguments?.getString("id")
+            liveState().snapshot?.products?.firstOrNull { it.id == id }?.let { ProductScreen(it) }
         }
         composable("order/{i}") { e ->
             ScreenName("Order")
@@ -164,13 +175,14 @@ private fun MainTabs(content: @Composable (RingDestination, (RingDestination) ->
     val simple = reduce || LocalWatchPerformance.current == WatchPerformance.Performance
     val select: (RingDestination) -> Unit = { d -> if (d != tab) { instant = false; host.visible = true; previous = tab; tab = d } }
     androidx.activity.compose.BackHandler(enabled = tab != RingDestination.Home) { select(RingDestination.Home) }
+    androidx.activity.compose.BackHandler(enabled = WatchAppTour.running) { WatchAppTour.close() }
     val swipe = androidx.wear.compose.foundation.rememberSwipeToDismissBoxState()
     androidx.compose.runtime.CompositionLocalProvider(LocalRingHost provides host) {
         androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
             androidx.wear.compose.foundation.BasicSwipeToDismissBox(
                 state = swipe,
                 onDismissed = { instant = true; host.visible = true; previous = tab; tab = RingDestination.Home },
-                userSwipeEnabled = tab != RingDestination.Home,
+                userSwipeEnabled = tab != RingDestination.Home && !WatchAppTour.running,
             ) { isBackground ->
                 if (isBackground) {
                     androidx.compose.runtime.CompositionLocalProvider(LocalAnnounceScreen provides false) { content(RingDestination.Home) {} }
@@ -210,13 +222,16 @@ private fun MainTabs(content: @Composable (RingDestination, (RingDestination) ->
                                 pageLook(if (simple) WatchTransition.Fade else style, e, directionOf(previous, tab), originOf(tab))
                             },
                         ) {
-                            if (shown == tab) ScreenName(shown.screenTitle)
+                            // Not during the app tour: its card sits where the name would show.
+                            if (shown == tab && !WatchAppTour.running) ScreenName(shown.screenTitle)
                             content(shown, select)
                         }
                     }
                 }
             }
-            RingNav(tab, host.visible, select)
+            WatchAppTourScrim()
+            RingNav(tab, host.visible || WatchAppTour.running, select)
+            WatchAppTourCard(tab, select)
         }
     }
 }
@@ -256,10 +271,11 @@ private fun SwipeTabs(content: @Composable (RingDestination, (RingDestination) -
         }
     }
     androidx.activity.compose.BackHandler(enabled = pager.currentPage != 0) { select(RingDestination.Home) }
+    androidx.activity.compose.BackHandler(enabled = WatchAppTour.running) { WatchAppTour.close() }
     // The screen-name bubble: once a page has settled, and again when coming back to it.
     val settled = RingDestination.entries[pager.settledPage]
     androidx.lifecycle.compose.LifecycleResumeEffect(settled) {
-        ScreenNames.enter(settled.screenTitle)
+        if (!WatchAppTour.running) ScreenNames.enter(settled.screenTitle)
         onPauseOrDispose { }
     }
     androidx.compose.runtime.CompositionLocalProvider(LocalSwipeTabs provides true, LocalAnnounceScreen provides false) {
@@ -287,6 +303,8 @@ private fun SwipeTabs(content: @Composable (RingDestination, (RingDestination) -
                         },
                 ) { content(RingDestination.entries[page], select) }
             }
+            WatchAppTourScrim()
+            WatchAppTourCard(RingDestination.entries[pager.currentPage], select)
             androidx.wear.compose.material3.HorizontalPageIndicator(pager, androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
         }
     }

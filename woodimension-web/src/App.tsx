@@ -377,7 +377,9 @@ export function App() {
               <button className="icon-button" data-tour="orders" onClick={() => navigate('orders')} aria-label="My orders"><Icon name="receipt" /></button>
               <Brand onClick={() => navigate('home')} />
               <span className="header-actions">
-                {route === 'home' && <button className="icon-button" data-tour="customise" onClick={() => dispatchEvent(new Event(CUSTOMISE_HOME_EVENT))} aria-label="Customise Home"><Icon name="pen" /></button>}
+                {/* Always there, so it can shrink away and grow back as you leave and return to Home (it used to pop). */}
+                <button className={route === 'home' ? 'icon-button header-pen' : 'icon-button header-pen gone'} data-tour="customise" onClick={() => dispatchEvent(new Event(CUSTOMISE_HOME_EVENT))}
+                  aria-label="Customise Home" aria-hidden={route !== 'home'} tabIndex={route === 'home' ? 0 : -1} disabled={route !== 'home'}><Icon name="pen" /></button>
                 <button className="avatar-button" data-tour="settings" onClick={() => navigate('settings')} aria-label="Settings"><Icon name="person" /></button>
               </span>
             </>

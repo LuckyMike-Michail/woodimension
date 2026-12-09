@@ -157,76 +157,9 @@ private fun CodeDigit(ch: Char, index: Int, code: String) {
 
 // ─────────────────────────────── home ───────────────────────────────
 
-@Composable
-fun HomeScreen(state: WatchState, onOpen: (String) -> Unit, onRing: (RingDestination) -> Unit) {
-    val context = LocalContext.current
-    val store = remember { WatchStore.get(context) }
-    val readySeen by store.readySeen.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
-    val snapshot = state.snapshot
-    var syncing by remember { mutableStateOf(false) }
-    var syncNote by remember { mutableStateOf<String?>(null) }
-    ListScreen(RingDestination.Home, onRing) { spec ->
-        item { Header(spec, if (snapshot?.demo == true) "Woodimension demo" else "Woodimension") }
-        item { SyncBadge(state.receivedAt, modifier = Modifier.transformedHeight(this, spec)) }
-        if (snapshot == null) {
-            item { Paragraph(spec, "Waiting for your phone. Open Woodimension on it, or tap Sync now.") }
-        } else {
-            // Newly ready: a card that pops in with a buzz, once per order.
-            snapshot.orders.withIndex().firstOrNull { it.value.group == WatchOrderGroup.Ready && it.value.pickupCode != null && it.value.reference !in readySeen }?.let { (i, o) ->
-                item {
-                    ReadyCard(o, spec, onShowCode = { store.markReadySeen(o.reference); onOpen("qr/$i") }, onDismiss = { store.markReadySeen(o.reference) })
-                }
-            }
-            // Something ready to collect: the pickup code is one tap away, and gently pulses.
-            snapshot.orders.withIndex().firstOrNull { it.value.group == WatchOrderGroup.Ready && it.value.pickupCode != null && it.value.reference in readySeen }?.let { (i, o) ->
-                item {
-                    val pulse = pulseScale()
-                    WatchButton(
-                        spec, "Pickup code", o.name, Icons.Rounded.QrCode2, ButtonDefaults.buttonColors(),
-                        modifier = Modifier.graphicsLayer { scaleX = pulse; scaleY = pulse },
-                    ) { onOpen("qr/$i") }
-                }
-            }
-            snapshot.headline?.let { order ->
-                item { HeadlineCard(order, spec) { onOpen("order/${snapshot.orders.indexOf(order)}") } }
-            }
-            snapshot.updates.forEach { note ->
-                item {
-                    Card(border = LocalWatchBorder.current, onClick = { onRing(RingDestination.News) }, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
-                        Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
-                    }
-                }
-            }
-            item { WatchButton(spec, "My orders", countText(countUp(snapshot.orders.size), "order", "orders"), Icons.Rounded.Workspaces) { onRing(RingDestination.Orders) } }
-            item { WatchButton(spec, "My collection", countText(countUp(snapshot.pieces.size), "piece", "pieces"), Icons.Rounded.Inventory2) { onRing(RingDestination.Collection) } }
-            item { WatchButton(spec, "News", if (snapshot.news.isEmpty()) "Nothing new" else "${countUp(snapshot.news.size)} from Woodimension", Icons.Rounded.Newspaper) { onRing(RingDestination.News) } }
-        }
-        item {
-            val reduce = LocalWatchReduceMotion.current
-            val t = rememberInfiniteTransition(label = "sync")
-            val turn by t.animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "syncTurn")
-            WatchButton(
-                spec, "Sync now", syncNote ?: rememberUpdatedText(state.receivedAt), colors = ButtonDefaults.outlinedButtonColors(),
-                iconContent = { Icon(Icons.Rounded.Sync, contentDescription = null, modifier = Modifier.graphicsLayer { rotationZ = if (syncing && !reduce) turn else 0f }) },
-            ) {
-                syncing = true
-                syncNote = "Asking your phone…"
-                scope.launch {
-                    val ok = PhoneLink.requestSync(context)
-                    syncNote = if (ok) "Asked your phone for the latest" else "Can't reach your phone right now"
-                    delay(1500)
-                    syncing = false
-                }
-            }
-        }
-    }
-}
-
 /** "Your piece is ready!": pops in with a buzz the first time an order is ready to collect. */
 @Composable
-private fun androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope.ReadyCard(
+internal fun androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope.ReadyCard(
     order: WatchOrder,
     spec: androidx.wear.compose.material3.lazy.TransformationSpec,
     onShowCode: () -> Unit,
@@ -260,7 +193,7 @@ private fun androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScop
 
 /** "Updated …", which briefly lights up with a tick whenever a fresh copy arrives. */
 @Composable
-private fun SyncBadge(receivedAt: Long, modifier: Modifier = Modifier) {
+internal fun SyncBadge(receivedAt: Long, modifier: Modifier = Modifier) {
     var flash by remember { mutableStateOf(false) }
     var first by remember { mutableStateOf(true) }
     LaunchedEffect(receivedAt) {
@@ -282,7 +215,7 @@ private fun SyncBadge(receivedAt: Long, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope.HeadlineCard(order: WatchOrder, spec: androidx.wear.compose.material3.lazy.TransformationSpec, onClick: () -> Unit) {
+internal fun androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope.HeadlineCard(order: WatchOrder, spec: androidx.wear.compose.material3.lazy.TransformationSpec, onClick: () -> Unit) {
     val reduce = LocalWatchReduceMotion.current
     val progress = remember { Animatable(if (reduce) order.step / order.steps.coerceAtLeast(1).toFloat() else 0f) }
     LaunchedEffect(order.step) { progress.animateTo(order.step / order.steps.coerceAtLeast(1).toFloat(), if (reduce) tween(0) else tween(900)) }
@@ -305,8 +238,8 @@ private fun androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScop
 // ─────────────────────────────── orders ───────────────────────────────
 
 @Composable
-fun OrdersScreen(orders: List<WatchOrder>, onOpen: (Int) -> Unit, onRing: (RingDestination) -> Unit) {
-    ListScreen(RingDestination.Orders, onRing) { spec ->
+fun OrdersScreen(orders: List<WatchOrder>, onOpen: (Int) -> Unit) {
+    ListScreen { spec ->
         item { Header(spec, "My orders") }
         if (orders.isEmpty()) item { Paragraph(spec, "No orders yet. Design something in Woodimension on your phone.") }
         val groups = listOf(WatchOrderGroup.Ready, WatchOrderGroup.Active, WatchOrderGroup.Waiting, WatchOrderGroup.Done, WatchOrderGroup.Closed)
@@ -451,19 +384,6 @@ private fun qrModules(text: String): List<BooleanArray> {
 // ─────────────────────────────── collection ───────────────────────────────
 
 @Composable
-fun PiecesScreen(pieces: List<WatchPiece>, onOpen: (Int) -> Unit, onRing: (RingDestination) -> Unit) {
-    ListScreen(RingDestination.Collection, onRing) { spec ->
-        item { Header(spec, "My collection") }
-        if (pieces.isEmpty()) item { Paragraph(spec, "No pieces yet. Register one with its certificate code in Woodimension on your phone.") }
-        pieces.withIndex().sortedWith(compareByDescending<IndexedValue<WatchPiece>> { it.value.favourite }.thenByDescending { it.value.registeredAt }).forEach { (i, p) ->
-            item {
-                WatchButton(spec, (if (p.favourite) "★ " else "") + p.name, "${p.wood} ${p.kind.lowercase()}", iconContent = { WoodSwatch(p.wood) }) { onOpen(i) }
-            }
-        }
-    }
-}
-
-@Composable
 fun PieceScreen(piece: WatchPiece) {
     val context = LocalContext.current
     ListScreen { spec ->
@@ -485,37 +405,6 @@ fun PieceScreen(piece: WatchPiece) {
         if (piece.made.isNotBlank()) item { Fact(spec, "Made", piece.made) }
         if (piece.registeredAt > 0) item { Fact(spec, "Registered", DateUtils.formatDateTime(context, piece.registeredAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR)) }
         if (piece.personalisation.isNotBlank()) item { Fact(spec, "Engraving", piece.personalisation) }
-    }
-}
-
-// ─────────────────────────────── news ───────────────────────────────
-
-@Composable
-fun NewsScreen(snapshot: WatchSnapshot?, onRing: (RingDestination) -> Unit) {
-    var open by remember { mutableStateOf<Int?>(null) }
-    ListScreen(RingDestination.News, onRing) { spec ->
-        item { Header(spec, "News") }
-        snapshot?.updates?.forEach { note ->
-            item {
-                Card(border = LocalWatchBorder.current, onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
-                    Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
-                }
-            }
-        }
-        val news = snapshot?.news.orEmpty()
-        if (news.isEmpty() && snapshot?.updates.isNullOrEmpty()) item { Paragraph(spec, "Nothing new from Woodimension.") }
-        news.forEachIndexed { i, n ->
-            item {
-                Card(border = LocalWatchBorder.current, onClick = { open = if (open == i) null else i }, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
-                    Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        if (n.tag.isNotBlank()) TagChip(n.tag)
-                        Text(n.title, style = MaterialTheme.typography.titleSmall)
-                        Text(n.summary, style = MaterialTheme.typography.bodySmall, maxLines = if (open == i) Int.MAX_VALUE else 2, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -544,7 +433,8 @@ fun SettingsScreen(
             WatchButton(spec, "Navigation", settings.navStyle.label + if (settings.screenName) " · screen names" else "", Icons.Rounded.Explore) { onOpen("navigation") }
         }
         item { Header(spec, "Help") }
-        item { WatchButton(spec, "Take the tour", "What's where on your watch", Icons.Rounded.AutoAwesome) { onOpen("tour") } }
+        item { WatchButton(spec, "Take the app tour", "A guided look around Home and the tabs", Icons.Rounded.Explore) { WatchAppTour.start(); onRing(RingDestination.Home) } }
+        item { WatchButton(spec, "Welcome tour", "What's where on your watch", Icons.Rounded.AutoAwesome) { onOpen("tour") } }
         item { WatchButton(spec, "Navigation guide", "Try the gestures", Icons.Rounded.Explore) { onOpen("guide") } }
         item { Header(spec, "Watch and phone") }
         item { WatchButton(spec, state.phoneName.ifBlank { "Your phone" }, rememberUpdatedText(state.receivedAt), Icons.Rounded.PhoneAndroid) { onOpen("phone") } }
@@ -628,7 +518,7 @@ fun NavigationSettingsScreen(settings: WatchSettings, store: WatchSettingsStore)
 }
 
 @Composable
-private fun androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope.Toggle(
+internal fun androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope.Toggle(
     spec: androidx.wear.compose.material3.lazy.TransformationSpec, label: String, checked: Boolean,
     icon: androidx.compose.ui.graphics.vector.ImageVector, onChange: (Boolean) -> Unit,
 ) {

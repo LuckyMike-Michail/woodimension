@@ -5,6 +5,7 @@ import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.rounded.ViewInAr
@@ -124,6 +125,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("1.5.0", Changes150),
         Release("1.4.1", Changes141),
         Release("1.3.0", Changes130),
         Release("1.2.0", Changes120),
@@ -164,6 +166,25 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes150 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.Watch, IconTone.Green, "Woodimension for Wear OS 0.5.0",
+                "Your watch gets the new Home (with the Christmas banner), the Shop with its filter, Discover, and your collection in a grid, a list or on a shelf with its lamp. Its ring now has Home, Collection, Discover, Shop and Settings, and My orders opens from Home."),
+            Change(Icons.Rounded.Explore, IconTone.Lavender, "A tour on your watch",
+                "A short guided tour shows what's on each tab of the watch. Take it again from the watch's Settings › Help."),
+        ),
+    ),
+    ChangeSection(
+        "Improved",
+        listOf(
+            Change(Icons.Rounded.Sync, IconTone.Teal, "More on your watch",
+                "Your phone now also sends your paired watch the Shop's products, your latest designs and your badges. Like everything else, it goes straight to the watch and never to Woodimension."),
+        ),
+    ),
+)
 
 private val Changes141 = listOf(
     ChangeSection(

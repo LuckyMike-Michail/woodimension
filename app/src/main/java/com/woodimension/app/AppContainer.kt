@@ -200,6 +200,9 @@ class AppContainer(context: Context, foreground: ForegroundTracker) {
                 orders.orders.first(), collection.products.first(), catalog.announcementFlow.first(),
                 remoteSettings.notices.first(), com.woodimension.app.data.content.isDemoBuild, java.time.Instant.now(),
                 com.woodimension.app.data.watch.WatchSnapshotBuilder.appearance(preferences.preferences.first()),
+                products = runCatching { catalog.products() }.getOrDefault(emptyList()),
+                designs = designs.designs.first(),
+                achievements = achievements.achievements.first(),
             )
         }
     }
@@ -233,7 +236,10 @@ class AppContainer(context: Context, foreground: ForegroundTracker) {
         appScope.launch {
             kotlinx.coroutines.flow.combine(
                 watch.state.map { it.watchId }.distinctUntilChanged(), orders.orders, collection.products, catalog.announcementFlow,
-                kotlinx.coroutines.flow.combine(remoteSettings.notices, preferences.preferences.map { com.woodimension.app.data.watch.WatchSnapshotBuilder.appearance(it) }) { u, a -> u to a },
+                kotlinx.coroutines.flow.combine(
+                    remoteSettings.notices, preferences.preferences.map { com.woodimension.app.data.watch.WatchSnapshotBuilder.appearance(it) },
+                    designs.designs, achievements.achievements.map { list -> list.count { it.isUnlocked } },
+                ) { u, a, d, b -> listOf(u, a, d, b) },
             ) { id, o, p, n, u -> listOf(id, o, p, n, u) }
                 .distinctUntilChanged()
                 .collectLatest { values ->

@@ -92,6 +92,20 @@ enum class WatchPerformance(val label: String, val description: String) {
     }
 }
 
+/** How My collection shows your pieces (the phone's Grid, List and Shelf). */
+enum class CollectionView(val label: String) { Grid("Grid"), List("List"), Shelf("Shelf") }
+
+/** The Christmas banner's time of day: Live follows the clock; the others pin it (the banner's clock button). */
+enum class BannerTime(val label: String, val hour: Float?) {
+    Live("Live", null), Sunrise("Sunrise", 7.2f), Day("Day", 12f), Sunset("Sunset", 16.6f), Night("Night", 21f);
+
+    fun next(): BannerTime = entries[(ordinal + 1) % entries.size]
+
+    companion object {
+        fun from(name: String?): BannerTime = entries.firstOrNull { it.name == name } ?: Live
+    }
+}
+
 /** The watch's own appearance choices, and what the watch has shown the person already. */
 data class WatchSettings(
     /** Follow the phone's appearance when it sends one. */
@@ -119,6 +133,14 @@ data class WatchSettings(
     val screenName: Boolean = true,
     /** Watch only: the ring, or swiping between screens. */
     val navStyle: WatchNavStyle = WatchNavStyle.Ring,
+    /** Home's parts, in order (Customise Home). */
+    val homeLayout: List<com.woodimension.app.data.model.HomeWidget> = com.woodimension.app.data.model.HomeWidget.defaults,
+    val collectionView: CollectionView = CollectionView.List,
+    /** Shelf lighting: the lamp over the shelf, with dust in its light. */
+    val shelfLamp: Boolean = true,
+    val bannerTime: BannerTime = BannerTime.Live,
+    /** The guided tour of the new Home has been offered (once, after updating or the welcome tour). */
+    val appTourOffered: Boolean = false,
 )
 
 /** What's actually shown: the phone's appearance (Match my phone) or the watch's own. */
@@ -182,6 +204,9 @@ class WatchSettingsStore private constructor(private val context: Context) {
             .putString("font", next.font.name).putBoolean("borders", next.borders).putInt("border_level", next.borderLevel)
             .putInt("highlight", next.highlight).putString("performance", next.performance.name).putBoolean("screen_name", next.screenName)
             .putString("nav_style", next.navStyle.name)
+            .putString("home_layout", com.woodimension.app.data.model.HomeWidget.encode(next.homeLayout))
+            .putString("collection_view", next.collectionView.name).putBoolean("shelf_lamp", next.shelfLamp)
+            .putString("banner_time", next.bannerTime.name).putBoolean("app_tour_offered", next.appTourOffered)
             .apply()
         // The tile is drawn in the app's colours too.
         refreshTile(context)
@@ -209,6 +234,11 @@ class WatchSettingsStore private constructor(private val context: Context) {
         performance = WatchPerformance.from(prefs.getString("performance", null)),
         screenName = prefs.getBoolean("screen_name", true),
         navStyle = WatchNavStyle.from(prefs.getString("nav_style", null)),
+        homeLayout = com.woodimension.app.data.model.HomeWidget.parse(prefs.getString("home_layout", null)),
+        collectionView = CollectionView.entries.firstOrNull { it.name == prefs.getString("collection_view", null) } ?: CollectionView.List,
+        shelfLamp = prefs.getBoolean("shelf_lamp", true),
+        bannerTime = BannerTime.from(prefs.getString("banner_time", null)),
+        appTourOffered = prefs.getBoolean("app_tour_offered", false),
     )
 
     companion object {

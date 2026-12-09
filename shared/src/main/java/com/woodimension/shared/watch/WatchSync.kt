@@ -129,6 +129,49 @@ data class WatchPiece(
 
 data class WatchNews(val title: String, val tag: String, val summary: String)
 
+/** Whether a product can be ordered now, is on its way, or isn't being made (the phone Shop's availability filter). */
+enum class WatchProductGroup(val label: String) {
+    AvailableNow("Available now"),
+    ComingSoon("Coming soon"),
+    NotMadeNow("Sold out or paused"),
+}
+
+/** A product in the phone's Shop, for browsing on the watch. Ordering stays on the phone. */
+data class WatchProduct(
+    val id: String,
+    val name: String,
+    /** The category id (ProductCategory.id), e.g. "keychain". */
+    val category: String,
+    val tagline: String = "",
+    /** "€5 – €13" or Woodimension's own price. */
+    val price: String = "",
+    /** The starting price in whole euro, for the price filter and sorting. */
+    val startingPrice: Int = 0,
+    /** Wood display names, e.g. "Birch". */
+    val woods: List<String> = emptyList(),
+    /** "Birch (spruce coming soon)". */
+    val materials: String = "",
+    /** "Made to order", "Coming soon", … */
+    val availability: String = "",
+    val group: WatchProductGroup = WatchProductGroup.AvailableNow,
+    val featured: Boolean = false,
+    val dimensions: String = "",
+)
+
+/** One of the person's Creative Studio designs (newest first), for Home's "Your designs". */
+data class WatchDesign(
+    val name: String,
+    /** ProductCategory.id. */
+    val category: String,
+    val updatedAt: Long = 0,
+    val complete: Boolean = false,
+    /** The design in DesignWire JSON, for the preview (null when too big). */
+    val design: String? = null,
+)
+
+/** A badge the person has earned. [shape] and [tone] are the phone's BadgeShape and BadgeTone names. */
+data class WatchBadge(val title: String, val description: String, val shape: String, val tone: String, val unlockedAt: Long = 0)
+
 /**
  * The phone's appearance choices, for a watch set to "Match my phone". [theme] is a theme name: Woodimension, Forest,
  * Ocean, Lavender, Rose, Honey, Slate, Custom (with [customMain] and [customAccent]) or WatchFace (the phone's
@@ -176,6 +219,13 @@ data class WatchSnapshot(
     val demo: Boolean = false,
     /** The phone's appearance (for "Match my phone"); null from phones that don't send it. */
     val appearance: WatchAppearance? = null,
+    /** The Shop's products (empty from phones before app 1.5.0). */
+    val products: List<WatchProduct> = emptyList(),
+    /** The person's designs, newest first. */
+    val designs: List<WatchDesign> = emptyList(),
+    /** Earned badges, newest first, and how many there are in all. */
+    val badges: List<WatchBadge> = emptyList(),
+    val badgeTotal: Int = 0,
 ) {
     /** The order the tile shows: ready to collect first, then the most recently changed one still going. */
     val headline: WatchOrder?
@@ -192,6 +242,9 @@ data class WatchSnapshot(
         const val MAX_TEXT = 280
         const val MAX_EVENTS = 12
         const val MAX_DESIGN = 1200
+        const val MAX_PRODUCTS = 40
+        const val MAX_DESIGNS = 6
+        const val MAX_BADGES = 12
     }
 }
 
@@ -227,6 +280,21 @@ object WatchSnapshotCodec {
                 .put("pageTransition", a.pageTransition).put("font", a.font).put("borders", a.borders).put("borderLevel", a.borderLevel)
                 .put("highlight", a.highlight).put("performance", a.performance))
         }
+        put("products", JSONArray(s.products.take(WatchSnapshot.MAX_PRODUCTS).map { p ->
+            JSONObject().put("id", p.id).put("name", short(p.name)).put("category", p.category).put("tagline", short(p.tagline))
+                .put("price", short(p.price)).put("from", p.startingPrice).put("woods", JSONArray(p.woods.map(::short)))
+                .put("materials", short(p.materials)).put("availability", short(p.availability)).put("group", p.group.name)
+                .put("featured", p.featured).put("dimensions", short(p.dimensions))
+        }))
+        put("designs", JSONArray(s.designs.take(WatchSnapshot.MAX_DESIGNS).map { d ->
+            JSONObject().put("name", short(d.name)).put("category", d.category).put("updatedAt", d.updatedAt).put("complete", d.complete)
+                .put("design", d.design?.takeIf { it.length <= WatchSnapshot.MAX_DESIGN } ?: JSONObject.NULL)
+        }))
+        put("badges", JSONArray(s.badges.take(WatchSnapshot.MAX_BADGES).map { b ->
+            JSONObject().put("title", short(b.title)).put("description", short(b.description)).put("shape", b.shape).put("tone", b.tone)
+                .put("unlockedAt", b.unlockedAt)
+        }))
+        put("badgeTotal", s.badgeTotal)
     }.toString().toByteArray(Charsets.UTF_8)
 
     fun decode(bytes: ByteArray?): WatchSnapshot? = runCatching {
@@ -274,6 +342,30 @@ object WatchSnapshotCodec {
                     highlight = a.optInt("highlight", 2).coerceIn(0, 4), performance = a.optString("performance", "Default"),
                 )
             },
+            products = o.optJSONArray("products").objects().mapNotNull { j ->
+                val id = j.optString("id").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val name = j.optString("name").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                WatchProduct(
+                    id = id, name = name, category = j.optString("category"), tagline = j.optString("tagline"), price = j.optString("price"),
+                    startingPrice = j.optInt("from"),
+                    woods = j.optJSONArray("woods")?.let { a -> (0 until a.length()).mapNotNull { a.optString(it).takeIf(String::isNotBlank) } }.orEmpty(),
+                    materials = j.optString("materials"), availability = j.optString("availability"),
+                    group = WatchProductGroup.entries.firstOrNull { it.name == j.optString("group") } ?: WatchProductGroup.AvailableNow,
+                    featured = j.optBoolean("featured"), dimensions = j.optString("dimensions"),
+                )
+            },
+            designs = o.optJSONArray("designs").objects().mapNotNull { j ->
+                val name = j.optString("name").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                WatchDesign(
+                    name = name, category = j.optString("category"), updatedAt = j.optLong("updatedAt"), complete = j.optBoolean("complete"),
+                    design = if (j.isNull("design")) null else j.optString("design").takeIf { it.isNotBlank() },
+                )
+            },
+            badges = o.optJSONArray("badges").objects().mapNotNull { j ->
+                val title = j.optString("title").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                WatchBadge(title, j.optString("description"), j.optString("shape"), j.optString("tone"), j.optLong("unlockedAt"))
+            },
+            badgeTotal = o.optInt("badgeTotal"),
         )
     }.getOrNull()
 
