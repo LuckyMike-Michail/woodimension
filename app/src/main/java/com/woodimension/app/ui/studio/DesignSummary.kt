@@ -60,6 +60,10 @@ internal fun Design.summaryRows(unit: MeasurementUnit = MeasurementUnit.Centimet
     "Engraving depth" to depth.displayName,
     "Pattern" to pattern.displayName,
     "Text position" to textPositionLabel(),
+) + listOfNotNull(
+    // The photo itself is never part of a request: the customer sends it by email.
+    if (hasPhoto) "Photo" to "Your photo, size ${photoSize.label} (stays on your phone; you email it to Woodimension)" else null,
+    if (hasBackPhoto) "Back" to "Your photo opposite the logo (stays on your phone; you email it to Woodimension)" else null,
 )
 
 /** The published size if Woodimension has one, otherwise the approximate size of this shape. */

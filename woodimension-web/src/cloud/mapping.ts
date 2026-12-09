@@ -7,6 +7,11 @@
  * web looks exactly like one sent from the app, and an order reads the same on both.
  */
 import type { Design } from '../data/design'
+
+// Kept here, not imported, because scripts/check-cloud.mjs runs this file in Node on its own (types only from other files).
+const PHOTO_SENT_SEPARATELY = 'sent-by-customer'
+const hasPhoto = (d: Design) => !!d.photo
+const hasBackPhoto = (d: Design) => d.category === 'keychain' && d.backCustom && d.backContent === 'photo' && !!d.backPhoto
 import type { IssueId, OrderEvent, OrderView } from '../data/orders'
 import type { Category, Product } from '../data/catalogue'
 
@@ -63,11 +68,12 @@ export function designToWire(d: Design): Record<string, unknown> {
     shape: d.shape,
     ...(d.category === 'keychain' ? { pieceSize: d.pieceSize } : {}),
     ...(d.category === 'keychain' && d.backCustom
-      ? { back: { logoSide: d.backLogoSide, content: d.backContent, text: d.backText, font: d.backFont, size: d.backTextSize, picture: d.backPicture } }
+      ? { back: { logoSide: d.backLogoSide, content: d.backContent === 'photo' && !hasBackPhoto(d) ? 'text' : d.backContent, text: d.backText, font: d.backFont, size: d.backTextSize, picture: d.backPicture } }
       : {}),
     pattern: d.pattern,
-    engraving: { text: d.text, font: d.font, size: d.size, depth: d.depth, offsetX: 0, offsetY: 0 },
-    complete: d.text.trim().length > 0,
+    // Only THAT there is a photo, and its size: the photo itself never leaves this browser.
+    engraving: { text: d.text, font: d.font, size: d.size, depth: d.depth, offsetX: 0, offsetY: 0, ...(hasPhoto(d) ? { photo: d.photoSize } : {}) },
+    complete: d.text.trim().length > 0 || hasPhoto(d),
     updatedAt: d.updated,
   }
 }
@@ -84,8 +90,10 @@ export function designFromWireRaw(wire: unknown, id: string): Fields | null {
     ...(isMap(wire.back) ? {
       backCustom: true, backLogoSide: wire.back.logoSide, backContent: wire.back.content, backText: wire.back.text,
       backFont: wire.back.font, backTextSize: wire.back.size, backPicture: wire.back.picture,
+      backPhoto: wire.back.content === 'photo' ? PHOTO_SENT_SEPARATELY : '',
     } : {}),
     pattern: wire.pattern, text: engraving.text, font: engraving.font, size: engraving.size, depth: engraving.depth,
+    photo: typeof engraving.photo === 'string' ? PHOTO_SENT_SEPARATELY : '', photoSize: engraving.photo,
     updated: wire.updatedAt,
   }
 }

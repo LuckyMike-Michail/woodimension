@@ -48,6 +48,9 @@ object PriceEstimator {
         DesignShape.Tag, DesignShape.Circle, DesignShape.Square, DesignShape.Bookmark -> 0f
         DesignShape.Hexagon, DesignShape.ArchBookmark -> 0.5f
         DesignShape.Shield, DesignShape.Heart, DesignShape.Flower -> 1f
+        // Simple outlines of the December 2026 products; the rest have detailed outlines or extra parts to cut.
+        DesignShape.Plaque, DesignShape.HangingSign, DesignShape.StandingSign, DesignShape.Organiser, DesignShape.Bauble -> 0.5f
+        else -> 1f
     }
 
     /** Any engraving costs something; longer text a little more. */

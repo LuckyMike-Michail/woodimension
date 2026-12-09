@@ -147,6 +147,14 @@ describe("orders: a customer sends a request", () => {
     await assertFails(sendRequest(db, "alice", { design: { ...DESIGN, engraving: { ...DESIGN.engraving, offsetX: "0" } } }));
     await assertSucceeds(sendRequest(db, "alice", { design: { name: "Minimal" } }));
   });
+  it("lets a design say it has the customer's photo, but never carry one", async () => {
+    // Only the photo's size ("s", "m" or "l"): the photo itself stays on the customer's phone.
+    await assertSucceeds(sendRequest(anon("alice"), "alice", { design: { ...DESIGN, engraving: { ...DESIGN.engraving, photo: "m" } } }));
+    const db = anon("bob");
+    await assertFails(sendRequest(db, "bob", { design: { ...DESIGN, engraving: { ...DESIGN.engraving, photo: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ" } } }));
+    await assertFails(sendRequest(db, "bob", { design: { ...DESIGN, engraving: { ...DESIGN.engraving, photo: true } } }));
+    await assertFails(sendRequest(db, "bob", { design: { ...DESIGN, engraving: { ...DESIGN.engraving, photoData: "x" } } }));
+  });
   it("makes a repeated send a failure, not a duplicate or an overwrite", async () => {
     await assertSucceeds(sendRequest(anon("alice"), "alice"));
     await assertFails(sendRequest(anon("alice"), "alice", {}, { profile: "update" }));

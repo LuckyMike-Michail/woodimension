@@ -22,7 +22,8 @@ object DesignWire {
                 "back",
                 JSONObject().apply {
                     put("logoSide", d.backLogoSide.id)
-                    put("content", d.backContent.id)
+                    // A back set to Photo without a photo chosen engraves nothing opposite the logo: sent as empty text.
+                    put("content", if (d.backContent == BackContent.Photo && !d.hasBackPhoto) BackContent.Text.id else d.backContent.id)
                     put("text", d.backText)
                     put("font", d.backFont.id)
                     put("size", d.backTextSize.id)
@@ -40,6 +41,8 @@ object DesignWire {
                 put("depth", d.depth.id)
                 put("offsetX", d.textOffsetX.toDouble())
                 put("offsetY", d.textOffsetY.toDouble())
+                // Only THAT there is a photo, and how big: the photo itself never leaves the phone this way.
+                if (d.hasPhoto) put("photo", d.photoSize.id)
             },
         )
         put("complete", d.isComplete)
@@ -70,6 +73,9 @@ object DesignWire {
             depth = EngravingDepth.fromId(engraving.optString("depth")),
             textOffsetX = engraving.optDouble("offsetX", 0.0).toFloat(),
             textOffsetY = engraving.optDouble("offsetY", 0.0).toFloat(),
+            photo = if (engraving.has("photo")) Design.PHOTO_SENT_SEPARATELY else "",
+            photoSize = PhotoSize.fromId(engraving.optString("photo")),
+            backPhoto = if (o.optJSONObject("back")?.optString("content") == BackContent.Photo.id) Design.PHOTO_SENT_SEPARATELY else "",
             isComplete = o.optBoolean("complete"),
             updatedAt = runCatching { Instant.parse(o.optString("updatedAt")) }.getOrDefault(Instant.EPOCH),
         )

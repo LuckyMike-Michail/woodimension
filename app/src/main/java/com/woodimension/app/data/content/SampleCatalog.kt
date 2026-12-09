@@ -42,7 +42,7 @@ object SampleCatalog {
             name = "Gaming Desk Decoration",
             tagline = "Level up your setup.",
             description = "Desk pieces inspired by controllers, pixels and power-ups, engraved with your gamertag. Original Woodimension designs only.",
-            personalisationOptions = listOf("Gamertag", "Pixel or controller motif", "Optional stand base"),
+            personalisationOptions = listOf("Gamertag", "Controller or pixel heart", "Slot-in stand base"),
             featured = true,
         ),
         CatalogProduct(
@@ -51,7 +51,7 @@ object SampleCatalog {
             name = "Wooden Phone Stand",
             tagline = "Hands-free, warm and tidy.",
             description = "A slot-together stand that holds phones in portrait or landscape. Fits most phones, including many with cases.",
-            personalisationOptions = listOf("Engraved name", "Front panel pattern"),
+            personalisationOptions = listOf("Engraved name", "Front panel pattern", "Slot-together kickstand with a phone ledge"),
         ),
         CatalogProduct(
             id = "miniature-sign",
@@ -59,7 +59,7 @@ object SampleCatalog {
             name = "Miniature Personalised Sign",
             tagline = "Small sign, big personality.",
             description = "Tiny signs for desks, doors and shelves. Perfect for a room name, a motto or a small business counter.",
-            personalisationOptions = listOf("Text up to two lines", "Hanging hole or stand"),
+            personalisationOptions = listOf("Text up to two lines", "Hanging hole or slot-in stand"),
         ),
         CatalogProduct(
             id = "layered-wall-art",
@@ -67,7 +67,7 @@ object SampleCatalog {
             name = "Layered 3D Wall Art",
             tagline = "Depth you can feel.",
             description = "Several laser-cut layers stacked to create depth and shadow. Landscapes, skylines and custom scenes.",
-            personalisationOptions = listOf("Scene choice", "Number of layers", "Optional name or date"),
+            personalisationOptions = listOf("Mountains or city skyline", "Three layers on a back plate", "Optional name or date"),
             featured = true,
         ),
         CatalogProduct(
@@ -75,8 +75,8 @@ object SampleCatalog {
             category = ProductCategory.NameStand,
             name = "Personalised Name Stand",
             tagline = "Your name, standing proud.",
-            description = "Freestanding name pieces for desks, shelves and nurseries, cut in a smooth rounded style.",
-            personalisationOptions = listOf("Name or word", "Base style", "Engraved accent"),
+            description = "Freestanding name plaques for desks, shelves and nurseries. The engraved plaque slots into a matching base: no glue needed.",
+            personalisationOptions = listOf("Name or word", "Classic or arched top", "Engraved pattern"),
             featured = true,
         ),
         CatalogProduct(
@@ -94,7 +94,7 @@ object SampleCatalog {
             name = "Custom Photo Frame",
             tagline = "Frame the moments that matter.",
             description = "Wooden frames with engraved names, dates or messages around the border.",
-            personalisationOptions = listOf("Engraved message", "Frame size", "Corner motif"),
+            personalisationOptions = listOf("Engraved message", "Landscape or portrait (6 × 4 in photo)", "Pattern"),
         ),
         CatalogProduct(
             id = "model-kit",
@@ -110,7 +110,7 @@ object SampleCatalog {
             name = "Desk Organiser",
             tagline = "A home for pens, cables and cards.",
             description = "Compact organisers with compartments for stationery and a phone slot. Engrave a name on the front panel.",
-            personalisationOptions = listOf("Engraved name", "Layout"),
+            personalisationOptions = listOf("Engraved name on the front panel", "Pattern"),
         ),
         CatalogProduct(
             id = "christmas-ornament",
@@ -118,7 +118,7 @@ object SampleCatalog {
             name = "Personalised Christmas Ornament",
             tagline = "Make the tree yours.",
             description = "Snowflakes, baubles and stars engraved with names and years. A favourite for first Christmases and family sets.",
-            personalisationOptions = listOf("Name and year", "Snowflake, bauble or star", "Ribbon colour"),
+            personalisationOptions = listOf("Name and year", "Bauble, star or tree", "Ribbon colour"),
             featured = true,
             availability = ProductAvailability.Seasonal,
         ),

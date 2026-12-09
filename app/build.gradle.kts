@@ -60,6 +60,8 @@ fun firebaseValue(key: String): String = firebaseProperties.getProperty(key)?.tr
 android {
     namespace = "com.woodimension.app"
     compileSdk = 37
+    // The photo-check model is memory-mapped from the APK, so it must be stored uncompressed.
+    androidResources { noCompress += "tflite" }
 
     signingConfigs {
         if (hasReleaseSigning) {
@@ -220,6 +222,7 @@ configurations.matching { it.name.contains("AndroidTest") }.configureEach {
 
 dependencies {
     implementation(libs.zxing.core)
+    implementation(libs.litert)
     // Woodimension for Wear OS: pairing and sending the watch its copy over Wear OS's own phone–watch link.
     implementation(libs.play.services.wearable)
     // AR 1: see your design in your room, at real size (camera only while that screen is open; nothing leaves the phone).

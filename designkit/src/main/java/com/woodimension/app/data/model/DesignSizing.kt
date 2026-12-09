@@ -23,6 +23,8 @@ object ProductSizeGuesses {
         DesignShape.Circle, DesignShape.Hexagon, DesignShape.Flower, DesignShape.Shield, DesignShape.Heart -> 48f
         DesignShape.Square -> COASTER_MM
         DesignShape.Bookmark, DesignShape.ArchBookmark -> 150f
+        // The December 2026 products: their sizes live with their shapes, in ProductPieces.
+        else -> com.woodimension.app.ui.studio.ProductPieces.longestSideMm(shape) ?: 60f
     }
 
     /** Coasters use some of the keychain shapes, at coaster size. */

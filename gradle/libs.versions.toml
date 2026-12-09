@@ -10,6 +10,8 @@ sceneview = "4.79.0"
 # Studio: scanning pickup QR codes with Google's code scanner (runs in Play services; no camera permission).
 playServicesCodeScanner = "16.1.0"
 zxing = "3.5.3"
+# On-device photo check (LiteRT, the standalone TensorFlow Lite runtime: no Play services, no usage reporting).
+litert = "1.4.2"
 glance = "1.2.0"
 window = "1.5.1"
 # Build tooling. AGP 9.x compiles Kotlin itself ("built-in Kotlin"), so there is no
@@ -76,6 +78,7 @@ androidx-glance-material3 = { group = "androidx.glance", name = "glance-material
 # Foldables: where the fold is and how the phone is held (Phase 4 follow-up).
 androidx-window = { group = "androidx.window", name = "window", version.ref = "window" }
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
+litert = { group = "com.google.ai.edge.litert", name = "litert", version.ref = "litert" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycle" }

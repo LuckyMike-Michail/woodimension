@@ -19,6 +19,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -240,6 +241,14 @@ class StudioViewModel(
     /** The back of a keychain (logo side, text or picture, its font and size). */
     fun changeBack(change: Design.() -> Design) = edit { it.change() }
     fun setBackText(text: String) = edit(UndoHistory.Group.Text) { it.copy(backText = text.take(Design.MAX_TEXT_LENGTH)) }
+    /** The customer's photo (front): add, change, remove or resize. */
+    fun changePhoto(change: Design.() -> Design) = edit { it.change() }
+
+    /** Photo files any saved design, the draft or the open design still uses (the rest can be deleted). */
+    suspend fun photosInUse(): Set<String> {
+        val all = designs.designs.first() + listOfNotNull(drafts.load(), _state.value.design)
+        return all.flatMap { listOf(it.photo, it.backPhoto) }.filter { it.isNotEmpty() }.toSet()
+    }
     fun selectPattern(pattern: DecorativePattern) = edit { it.copy(pattern = pattern) }
     fun selectDepth(depth: EngravingDepth) = edit { it.copy(depth = depth) }
     fun selectTextSize(size: TextSize) = edit { it.copy(textSize = size) }

@@ -4,6 +4,7 @@ import { Icon } from '../components/Icons'
 import { OrderProgress } from '../components/OrderProgress'
 import { ProductPreview } from '../components/ProductPreview'
 import { QrCode } from '../components/QrCode'
+import { OrderPhotoCard } from '../components/OrderPhotoCard'
 import { Empty } from '../components/ui'
 import { formatDate, formatDateTime, isConfirmedOrder, ISSUES, priceLabel, STAGES, statusLabel } from '../data/orders'
 import { readPref, writePref } from '../storage'
@@ -81,6 +82,7 @@ export function Order({ reference, data, navigate }: { reference?: string; data:
             <OrderProgress order={order} animateFrom={animateFrom} />
             <small className="muted-note">Stage {order.stage + 1} of {STAGES.length} · Last updated {formatDateTime(order.updatedAt)}</small>
           </section>
+          <OrderPhotoCard reference={order.reference} design={order.design} />
           {order.pickupCode && <PickupCard code={order.pickupCode} reference={order.reference} />}
           {order.message && (
             <section className="card message-card" aria-label="Message from Woodimension">

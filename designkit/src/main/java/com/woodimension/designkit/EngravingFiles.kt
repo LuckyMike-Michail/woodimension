@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import com.woodimension.app.data.model.Design
 import com.woodimension.app.data.model.pieceSize
 import com.woodimension.app.ui.studio.PatternMark
+import com.woodimension.app.ui.studio.ProductPieces
 import com.woodimension.app.ui.studio.layoutFor
 import com.woodimension.app.ui.studio.outline
 import com.woodimension.app.ui.studio.patternMarks
@@ -53,7 +54,28 @@ class EngravingArt(
     val back: List<Path> = emptyList(),
     /** Keychains: the piece's outline and hole as seen turned over (hole on the other side), to line the back up. */
     val backGuide: List<Path> = emptyList(),
-)
+    /**
+     * The other pieces cut with this one (a name stand's base, a phone stand's kickstand, wall art's layers …), already
+     * placed beside it on the sheet. Empty for one-piece products.
+     */
+    val parts: List<SheetPart> = emptyList(),
+    /** How far tabs stick out under the engraved piece (standing pieces), in mm. */
+    val tabMm: Float = 0f,
+    /**
+     * Where the customer's photo goes on the front (a box, not cut or engraved): the customer sends the photo by
+     * email, and staff check it, then place it here in LightBurn. Empty without a photo.
+     */
+    val photoGuide: List<Path> = emptyList(),
+    /** The same for a photo on a keychain's personalised back, as seen turned over. */
+    val backPhotoGuide: List<Path> = emptyList(),
+) {
+    /** The whole sheet: the engraved piece (top left) and its other parts. */
+    val sheetWidthMm: Float get() = maxOf(widthMm, parts.maxOfOrNull { it.x + it.widthMm } ?: 0f)
+    val sheetHeightMm: Float get() = maxOf(heightMm + tabMm, parts.maxOfOrNull { it.y + it.heightMm } ?: 0f)
+}
+
+/** One extra piece on the sheet: its cut lines (already moved to [x], [y]) and what it is. */
+class SheetPart(val name: String, val cut: List<Path>, val x: Float, val y: Float, val widthMm: Float, val heightMm: Float)
 
 object EngravingFiles {
     /** The layout canvas: any size works, everything scales with it. */
@@ -110,11 +132,64 @@ object EngravingFiles {
         textShape(design, layout.fontPx, layout.maxTextWidth, layout.textCenter, layout.rotateText, measurer, fontFamily, resolver)
             ?.let { engrave += mm(clipped(it)) }
 
-        val cut = listOfNotNull(mm(outline), hole?.let { mm(it) })
+        // Standing pieces get tabs under their bottom edge, to push into their base.
+        val tabs = ProductPieces.tabs(design.shape)
+        val outlineMm = if (tabs.isEmpty()) mm(outline) else ProductPieces.withTabs(design.shape, mm(outline).asComposePath(), size.widthMm, size.heightMm).asAndroidPath()
+        val cut = listOfNotNull(outlineMm, hole?.let { mm(it) })
+        val tabMm = if (tabs.isEmpty()) 0f else ProductPieces.THICKNESS_MM
+        val parts = placeParts(size.widthMm, size.heightMm + tabMm, ProductPieces.extraParts(design.shape, size.widthMm, size.heightMm))
         val backGuide = com.woodimension.app.ui.studio.backLayout(design)?.let { g ->
             listOfNotNull(g.outline, g.hole?.let { h -> Path().apply { addCircle(h.cx, h.cy, h.r, Path.Direction.CW) } })
         }.orEmpty()
-        return EngravingArt(size.widthMm, size.heightMm, cut, engrave.filterNot { it.isEmpty }, backArt(design, measurer, backFontFamily, resolver), backGuide)
+        val photoGuide = com.woodimension.app.ui.studio.photoBox(design, layout)?.let { r ->
+            listOf(mm(Path().apply { addRect(r.left, r.top, r.right, r.bottom, Path.Direction.CW) }))
+        }.orEmpty()
+        val backPhotoGuide = if (!design.hasBackPhoto) emptyList() else com.woodimension.app.ui.studio.backLayout(design)?.content?.let { r ->
+            listOf(Path().apply { addRect(r.left, r.top, r.right, r.bottom, Path.Direction.CW) })
+        }.orEmpty()
+        return EngravingArt(
+            size.widthMm, size.heightMm, cut, engrave.filterNot { it.isEmpty }, backArt(design, measurer, backFontFamily, resolver), backGuide, parts, tabMm,
+            photoGuide, backPhotoGuide,
+        )
+    }
+
+    /** "the customer's photo goes here" note for a guide box, with its size in mm. */
+    private fun photoNote(guide: Path): String {
+        val r = android.graphics.RectF().also { guide.computeBounds(it, true) }
+        return "Customer's photo goes here: ${dim(r.width())} × ${dim(r.height())} mm. The customer emails it; check it is appropriate before engraving."
+    }
+
+    private fun StringBuilder.photoGroup(guides: List<Path>) {
+        if (guides.isEmpty()) return
+        append("""  <g id="photo" fill="none" stroke="$GUIDE_COLOUR" stroke-width="0.1">""").append('\n')
+        append("    <title>").append(escape(photoNote(guides.first()))).append("</title>\n")
+        guides.forEach { append("""    <path d="""").append(pathData(it)).append("\"/>\n") }
+        append("  </g>\n")
+    }
+
+    /** The widest a row of parts gets before the next row starts, in mm (fits most school and hobby laser beds). */
+    const val SHEET_ROW_MM = 480f
+    private const val PART_GAP_MM = 4f
+
+    /** Lays the extra parts out in rows beside and below the engraved piece ([mainW] × [mainH]), [PART_GAP_MM] apart. */
+    private fun placeParts(mainW: Float, mainH: Float, parts: List<ProductPieces.Part>): List<SheetPart> {
+        val placed = mutableListOf<SheetPart>()
+        var x = mainW + PART_GAP_MM
+        var y = 0f
+        var rowH = mainH
+        val rowMax = maxOf(SHEET_ROW_MM, mainW)
+        parts.forEach { part ->
+            if (x + part.widthMm > rowMax && x > 0f) {
+                y += rowH + PART_GAP_MM
+                x = 0f
+                rowH = 0f
+            }
+            val move = Matrix().apply { setTranslate(x, y) }
+            placed += SheetPart(part.name, part.cut.map { Path(it.asAndroidPath()).apply { transform(move) } }, x, y, part.widthMm, part.heightMm)
+            x += part.widthMm + PART_GAP_MM
+            rowH = maxOf(rowH, part.heightMm)
+        }
+        return placed
     }
 
     /** The back's engraving in millimetres (as seen after flipping the piece left to right), clipped to the piece. */
@@ -148,6 +223,8 @@ object EngravingFiles {
                         parts += line
                     }
                 }
+                // The customer's photo isn't here (it never comes through the app): the back file shows a guide box.
+                com.woodimension.app.data.model.BackContent.Photo -> Unit
             }
         }
         return parts.map { Path(it).apply { op(area, Path.Op.INTERSECT) } }.filterNot { it.isEmpty }
@@ -210,8 +287,8 @@ object EngravingFiles {
 
     /** The front as an SVG at real size (millimetres): a red cut layer and a black engrave layer. */
     fun svg(art: EngravingArt, title: String): String = buildString {
-        val w = num(art.widthMm)
-        val h = num(art.heightMm)
+        val w = num(art.sheetWidthMm)
+        val h = num(art.sheetHeightMm)
         append("""<?xml version="1.0" encoding="UTF-8"?>""").append('\n')
         append("""<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 $w $h">""").append('\n')
         append("  <title>").append(escape(title)).append("</title>\n")
@@ -220,7 +297,14 @@ object EngravingFiles {
         append("  </g>\n")
         append("""  <g id="cut" fill="none" stroke="$CUT_COLOUR" stroke-width="0.1">""").append('\n')
         art.cut.forEach { append("""    <path d="""").append(pathData(it)).append("\"/>\n") }
+        art.parts.forEachIndexed { i, part ->
+            append("""    <g id="part-${i + 1}">""").append('\n')
+            append("      <title>").append(escape(part.name)).append("</title>\n")
+            part.cut.forEach { append("""      <path d="""").append(pathData(it)).append("\"/>\n") }
+            append("    </g>\n")
+        }
         append("  </g>\n")
+        photoGroup(art.photoGuide)
         append("</svg>\n")
     }
 
@@ -244,6 +328,7 @@ object EngravingFiles {
             append("""  <g id="guide" fill="none" stroke="$GUIDE_COLOUR" stroke-width="0.1">""").append('\n')
             art.backGuide.forEach { append("""    <path d="""").append(pathData(it)).append("\"/>\n") }
             append("  </g>\n")
+            photoGroup(art.backPhotoGuide)
             append("</svg>\n")
         }
     }
@@ -328,8 +413,8 @@ object EngravingFiles {
         // The art at real size (scaled down only if it can't fit, and then it says so).
         val boxW = pageW - margin * 2
         val boxH = 165f * PT_PER_MM
-        val realW = art.widthMm * PT_PER_MM
-        val realH = art.heightMm * PT_PER_MM
+        val realW = art.sheetWidthMm * PT_PER_MM
+        val realH = art.sheetHeightMm * PT_PER_MM
         val fit = minOf(1f, boxW / realW, boxH / realH)
         val drawW = realW * fit
         val drawH = realH * fit
@@ -344,9 +429,17 @@ object EngravingFiles {
         val cutPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.RED; style = Paint.Style.STROKE; strokeWidth = 0.25f }
         art.engrave.forEach { c.drawPath(it, engravePaint) }
         art.cut.forEach { c.drawPath(it, cutPaint) }
+        art.parts.forEach { part -> part.cut.forEach { c.drawPath(it, cutPaint) } }
+        val guidePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.rgb(0, 160, 0); style = Paint.Style.STROKE; strokeWidth = 0.35f; pathEffect = DashPathEffect(floatArrayOf(1.5f, 1f), 0f)
+        }
+        art.photoGuide.forEach { c.drawPath(it, guidePaint) }
         c.restore()
         val note = (if (fit < 1f) "Shown at ${(fit * 100).toInt()}% of real size. " else "Shown at real size. ") +
-            "${dim(art.widthMm)} × ${dim(art.heightMm)} mm. Red: cut. Black: engrave."
+            "${dim(art.widthMm)} × ${dim(art.heightMm)} mm. Red: cut. Black: engrave." +
+            (if (art.parts.isEmpty()) "" else " Also cut (in the same file): " + art.parts.joinToString("; ") { it.name } + ".") +
+            (if (art.photoGuide.isEmpty()) "" else " Green box: " + photoNote(art.photoGuide.first())) +
+            (if (art.backPhotoGuide.isEmpty()) "" else " Back: a photo too (green box in the back file).")
         // Where the details go, and how wide they may be.
         val left: Float
         val width: Float
@@ -358,9 +451,9 @@ object EngravingFiles {
         } else {
             left = margin
             width = boxW
-            y = oy + drawH + 16f
-            c.drawText(note, margin, y, TextPaint(grey).apply { textSize = 9f })
-            y += 22f
+            y = oy + drawH + 8f
+            // Wrapped: with extra parts or a photo the note runs to several lines.
+            y += drawWrapped(c, note, margin, y, boxW, TextPaint(grey).apply { textSize = 9f }) + 14f
         }
 
         // Details, two columns.

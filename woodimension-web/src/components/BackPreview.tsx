@@ -2,7 +2,9 @@ import { useEffect, useId, useState } from 'react'
 import { woodPhoto } from '../designkit/woodPhotos'
 import { useDesignData, pieceFor } from '../designkit/data'
 import { engravingFamily, loadEngravingFont, measurerFor } from '../designkit/fonts'
-import { FONTS, LOGO_SIDES, SIZES, MAX_TEXT, type Design } from '../data/design'
+import { FONTS, LOGO_SIDES, SIZES, MAX_TEXT, PHOTO_SENT_SEPARATELY, type Design } from '../data/design'
+import { usePhotoUrl } from '../data/photos'
+import { BackPhotoControls, BurnFilter } from './PhotoControls'
 import { euros, keychainPrice } from '../data/pricing'
 import { ChoiceGroup, TextField, Toggle } from './ui'
 
@@ -16,6 +18,7 @@ export function BackPreview({ design }: { design: Design }) {
   const [, setFontReady] = useState(0)
   useEffect(() => { loadEngravingFont(design.backFont).then(() => setFontReady((n) => n + 1)) }, [design.backFont])
   const piece = data ? pieceFor(data, 'keychain', design.shape, design.pieceSize) : undefined
+  const backPhotoUrl = usePhotoUrl(design.backContent === 'photo' && design.backPhoto !== PHOTO_SENT_SEPARATELY ? design.backPhoto : undefined)
   if (!data || !piece?.back) return null
   const back = piece.back
   const side = design.backCustom ? back.custom[design.backLogoSide] : null
@@ -42,7 +45,14 @@ export function BackPreview({ design }: { design: Design }) {
     const w = r - l
     const h = b - t
     if (w > 3 && h > 3) {
-      if (design.backContent === 'picture') {
+      if (design.backContent === 'photo') {
+        content = backPhotoUrl ? (
+          <g>
+            <defs><BurnFilter id={`${uid}-burn`} strength={0.95} /></defs>
+            <image href={backPhotoUrl} x={l} y={t} width={w} height={h} preserveAspectRatio="xMidYMid slice" filter={`url(#${uid}-burn)`} style={{ mixBlendMode: 'multiply' }} />
+          </g>
+        ) : design.backPhoto === PHOTO_SENT_SEPARATELY ? <rect x={l} y={t} width={w} height={h} fill={ink} opacity={0.18} /> : null
+      } else if (design.backContent === 'picture') {
         const picture = data.pictures.find((p) => p.id === design.backPicture) ?? data.pictures[0]
         const s = Math.min(w, h) * 0.8
         content = <path d={picture.d} fill={ink} transform={`translate(${(l + r) / 2 - s / 2} ${(t + b) / 2 - s / 2}) scale(${s / 24})`} />
@@ -94,15 +104,17 @@ export function BackControls({ design, update }: { design: Design; update: <K ex
       <p className="muted-note">{design.backCustom ? 'As you’ll see it turned over.' : 'Every keychain has the Woodimension logo on the back. As you’ll see it turned over:'}</p>
       <BackPreview design={design} />
       <div className="setting-row">
-        <div><strong>Personalise the back (+{euros(extra)})</strong><small>The logo moves to one side, with your text or a picture opposite.</small></div>
+        <div><strong>Personalise the back (+{euros(extra)})</strong><small>The logo moves to one side, with your text, a picture or your own photo opposite.</small></div>
         <Toggle checked={design.backCustom} onChange={(v) => update('backCustom', v)} label="Personalise the back" />
       </div>
       {design.backCustom && (
         <>
           <ChoiceGroup label="Logo" value={design.backLogoSide} onChange={(v) => update('backLogoSide', v)} options={[...LOGO_SIDES]} />
           <ChoiceGroup label="Opposite the logo" value={design.backContent} onChange={(v) => update('backContent', v)}
-            options={[{ id: 'text', label: 'Text' }, { id: 'picture', label: 'Picture' }]} />
-          {design.backContent === 'text' ? (
+            options={[{ id: 'text', label: 'Text' }, { id: 'picture', label: 'Picture' }, { id: 'photo', label: 'Photo' }]} />
+          {design.backContent === 'photo' ? (
+            <BackPhotoControls design={design} update={update} />
+          ) : design.backContent === 'text' ? (
             <>
               <TextField label="Text on the back" value={design.backText} maxLength={MAX_TEXT} placeholder={`Up to ${MAX_TEXT} characters`}
                 hint={`${design.backText.length}/${MAX_TEXT}`} onChange={(e) => update('backText', e.target.value)} />

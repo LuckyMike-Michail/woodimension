@@ -154,7 +154,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
         }
         InfoSection(
             "Your data export",
-            "Profile › Your data › Export my data saves one .zip file, in a place you choose with Android's file picker, holding your designs and their pictures, collection and shelf layout, passports, badges, the saved copy of your orders and your settings. " +
+            "Profile › Your data › Export my data saves one .zip file, in a place you choose with Android's file picker, holding your designs, their pictures and your own photos in them, your collection and shelf layout, passports, badges, the saved copy of your orders and your settings. " +
                 "Private registration codes are left out unless you switch them on, and the screen warns that anyone with the file could then see them. The file isn't sent anywhere by the app: keeping it safe is up to you. " +
                 "Restore reads a file you pick and shows what's in it first; Delete all my data removes everything from this phone.",
         )
@@ -166,6 +166,15 @@ fun PrivacyScreen(onBack: () -> Unit) {
                 (if (OrdersConfig.emailAvailable) " or open your email app with that PDF attached, addressed to Woodimension. The PDF holds the design, its preview and your instructions, with no name, address or registration code; you press Send in your email app. " else ". ") +
                 "A request saved this way appears in My orders, but its tracking can't update by itself" +
                 (if (isDemoBuild) "; in the demo build, requests go to a sample service stored on this phone only." else "."),
+        )
+        InfoSection(
+            "Your photos in Creative Studio",
+            "You can add your own photo to a design (and to a keychain's back). You choose it with Android's photo picker, so the app sees only that one photo. " +
+                "It's kept only on this phone, in the app's private storage, re-saved without its hidden details (such as location). Woodimension doesn't collect it: " +
+                "it's never uploaded, and a request says only that the design has a photo. " +
+                "Before a photo can be used, it's checked on this phone, by an image model built into the app, for nudity and sexual content; nothing is sent anywhere for the check. " +
+                "If you request the design, you send the photo to Woodimension yourself, from the request's page, in your own email app. Woodimension checks every photo again before engraving, and deletes it (the email and any copies) once your request is collected, declined or cancelled. " +
+                "Photos no design uses are deleted from the phone, and Delete all my data removes them all. Your data export includes them (it's your file); restoring one checks each photo again before it's used.",
         )
         InfoSection(
             "Woodimension Passport",

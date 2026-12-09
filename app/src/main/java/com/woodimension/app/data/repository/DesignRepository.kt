@@ -123,6 +123,7 @@ private fun Design.toEntity() = DesignEntity(
     backFontId = backFont.id,
     backTextSizeId = backTextSize.id,
     backPicture = backPicture,
+    photo = photo, photoSizeId = photoSize.id, backPhoto = backPhoto,
 )
 
 private fun DesignEntity.toDomain() = Design(
@@ -150,4 +151,5 @@ private fun DesignEntity.toDomain() = Design(
     backFont = EngravingFont.fromId(backFontId),
     backTextSize = TextSize.fromId(backTextSizeId),
     backPicture = backPicture,
+    photo = photo, photoSize = com.woodimension.app.data.model.PhotoSize.fromId(photoSizeId), backPhoto = backPhoto,
 )

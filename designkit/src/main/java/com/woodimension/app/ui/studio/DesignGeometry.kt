@@ -95,6 +95,8 @@ fun layoutFor(design: Design, size: Size): DesignLayout {
     val keychain = design.category == ProductCategory.Keychain
     val bookmark = design.category == ProductCategory.Bookmark
     val tag = design.shape == DesignShape.Tag
+    // The December 2026 products (name stands, ornaments, frames …): text spot and hole from ProductPieces.
+    val spot = ProductPieces.textSpot(design.shape)
     val box = pieceFraction(design.category) * s
     val piece = design.pieceSize()
     val aspect = piece.widthMm / piece.heightMm
@@ -144,6 +146,13 @@ fun layoutFor(design: Design, size: Size): DesignLayout {
             textBase = Offset(bounds.center.x, (textTop + textBottom) / 2f)
             keychainTextSpace = textBottom - textTop
         }
+        spot != null -> {
+            ProductPieces.hole(design.shape)?.let { hp ->
+                holeRadius = hp.diameterMm / 2f * unitsPerMm
+                hole = Offset(bounds.left + hp.x * w, bounds.top + hp.y * h)
+            }
+            textBase = Offset(bounds.left + spot.cx * w, bounds.top + spot.cy * h)
+        }
         bookmark -> {
             holeRadius = w * 0.11f
             hole = Offset(bounds.center.x, bounds.top + w * 0.5f)
@@ -156,12 +165,18 @@ fun layoutFor(design: Design, size: Size): DesignLayout {
     )
     val fontPx = when {
         tag -> h * 0.3f
+        // As big as the spot allows, but small enough that the longest word fits on one line (a name never breaks).
+        spot != null -> {
+            val longestWord = design.text.ifBlank { "Your text" }.trim().split(Regex("\\s+")).maxOf { it.length }.coerceAtLeast(4)
+            minOf(min(w, h) * spot.font, w * spot.maxWidth / (0.64f * longestWord))
+        }
         bookmark -> w * 0.4f
         // Two lines must fit in the space below the hole.
         !keychainTextSpace.isNaN() -> minOf(min(w, h) * 0.19f, keychainTextSpace * 0.44f)
         else -> min(w, h) * 0.19f
     }
     val maxTextWidth = when {
+        spot != null -> w * spot.maxWidth
         tag && hole != null -> (bounds.right - (hole.x + holeRadius)) - 2f * ProductSizeGuesses.EDGE_MARGIN_MM * unitsPerMm
         bookmark -> h * 0.66f
         keychain && design.shape == DesignShape.Heart -> w * 0.62f
@@ -170,6 +185,22 @@ fun layoutFor(design: Design, size: Size): DesignLayout {
         else -> w * 0.8f
     }
     return DesignLayout(bounds, hole, holeRadius, ringCenter, ringRadius, textCenter, fontPx, maxTextWidth, rotateText = bookmark)
+}
+
+/**
+ * Where the customer's photo sits on the front (null without one): centred where the text starts out, as wide as the
+ * text may run and as tall as the piece allows, times the photo size. The photo is cropped to fill it.
+ */
+fun photoBox(design: Design, layout: DesignLayout): Rect? {
+    if (!design.hasPhoto) return null
+    val b = layout.bounds
+    val cx = layout.textCenter.x - design.textOffsetX * b.width
+    val cy = layout.textCenter.y - design.textOffsetY * b.height
+    val maxH = 2f * min(cy - b.top, b.bottom - cy) * 0.88f
+    val f = design.photoSize.fraction
+    val w = layout.maxTextWidth * f
+    val h = min(b.height * 0.8f, maxH) * f
+    return Rect(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
 }
 
 /** This design's outline inside [bounds]: a keychain's Rounded Tag gets its size's real corner radius. */
@@ -185,7 +216,7 @@ fun Design.outline(bounds: Rect): Path {
  * Stretches a shape so its actual edges touch [bounds]. Polygons are drawn to fit a circle, so a hexagon or flower
  * otherwise stops short of its box (its rounded points never reach it), making the real piece smaller than its size.
  */
-private fun Path.fillTo(bounds: Rect): Path {
+internal fun Path.fillTo(bounds: Rect): Path {
     // The drawn edge's real extent (walking along it), not the curves' control points, which lie further out.
     var minX = Float.MAX_VALUE; var minY = Float.MAX_VALUE; var maxX = -Float.MAX_VALUE; var maxY = -Float.MAX_VALUE
     val measure = android.graphics.PathMeasure(asAndroidPath(), true)
@@ -253,6 +284,7 @@ fun DesignShape.outline(bounds: Rect): Path {
             cubicTo(px(0.68f), py(0f), px(0.5f), py(0.12f), px(0.5f), py(0.3f))
             close()
         }
+        else -> ProductPieces.outline(this, bounds) ?: Path().apply { addRect(bounds) }
     }
 }
 
@@ -286,6 +318,8 @@ fun patternMarks(design: Design, layout: DesignLayout, minStroke: Float = 0f): L
     val m = min(b.width, b.height)
     val stroke = max(minStroke, m * 0.012f)
     val marks = mutableListOf<PatternMark>()
+    // Engraving that comes with the shape itself (the controller's d-pad and buttons).
+    ProductPieces.motif(design.shape, b).forEach { marks += PatternMark.Fill(it) }
     // Where whole stars and dots may go: on the wood, not over the hole (nothing is cut off at the edge).
     val wood = design.outline(b).let { outline ->
         layout.hole?.let { h -> Path.combine(PathOperation.Difference, outline, Path().apply { addOval(Rect(h, layout.holeRadius * 1.6f)) }) } ?: outline

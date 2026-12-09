@@ -29,8 +29,11 @@ internal object RequestFiles {
         }.onFailure { AppErrorLog.record("Request PDF", it) }.isSuccess
     }
 
-    /** Opens the email app with the request PDF attached, addressed to Woodimension's orders address. */
-    suspend fun email(context: Context, document: RequestDocument, preview: Bitmap?): Boolean {
+    /**
+     * Opens the email app with the request PDF attached, addressed to Woodimension's orders address. The design's
+     * [photos] (kept on this phone) are attached too: the customer sees them and sends the email themselves.
+     */
+    suspend fun email(context: Context, document: RequestDocument, preview: Bitmap?, photos: List<File> = emptyList()): Boolean {
         if (!OrdersConfig.emailAvailable) return false
         val file = withContext(Dispatchers.IO) {
             runCatching {
@@ -38,6 +41,9 @@ internal object RequestFiles {
                 File(dir, "Woodimension request ${document.reference}.pdf").also { f -> f.outputStream().use { document.writePdf(it, preview) } }
             }.onFailure { AppErrorLog.record("Request PDF", it) }.getOrNull()
         } ?: return false
+        if (photos.isNotEmpty()) {
+            return com.woodimension.app.data.photos.DesignPhotos.email(context, document.reference, photos, document.subject, document.asText(), extra = listOf(file))
+        }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "application/pdf"

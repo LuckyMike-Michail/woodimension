@@ -74,6 +74,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.woodimension.app.data.model.CatalogProduct
 import com.woodimension.app.data.model.Design
 import com.woodimension.app.data.model.ManufacturingRequest
+import com.woodimension.app.data.photos.DesignPhotos
 import com.woodimension.app.data.remote.RemoteResult
 import com.woodimension.app.data.remote.ServiceAvailability
 import com.woodimension.app.data.remote.failureMessage
@@ -106,11 +107,18 @@ data class DesignReviewUiState(
     val understood: Boolean = false,
     val sending: Boolean = false,
     val availability: ServiceAvailability = ServiceAvailability.Available,
+    /** The design has a photo, but the photo file is no longer on this phone. */
+    val photosMissing: Boolean = false,
 ) {
     val problems: List<String>
         get() = buildList {
             val d = design ?: return@buildList
-            if (d.text.isBlank()) add("Add personalised text.")
+            // With a photo, text is optional.
+            if (d.text.isBlank() && !d.hasPhoto && !d.hasBackPhoto) add("Add personalised text or a photo.")
+            if (d.category == com.woodimension.app.data.model.ProductCategory.Keychain && d.backCustom &&
+                d.backContent == com.woodimension.app.data.model.BackContent.Photo && !d.hasBackPhoto
+            ) add("Add a photo for the back, or choose text or a picture for it.")
+            if (photosMissing) add("Your photo isn't on this phone any more. Add it again in Creative Studio.")
             if (!d.wood.isAvailable) add("Choose a wood that's available now.")
         }
 
@@ -175,6 +183,7 @@ class DesignReviewViewModel(
 
     fun setInstructions(text: String) = _state.update { it.copy(instructions = text.take(ManufacturingRequest.MAX_INSTRUCTIONS)) }
     fun setUnderstood(value: Boolean) = _state.update { it.copy(understood = value) }
+    fun setPhotosMissing(value: Boolean) = _state.update { it.copy(photosMissing = value) }
 
     fun send() {
         val current = _state.value
@@ -205,11 +214,20 @@ fun DesignReviewScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    // A design's photo lives only on this phone: check it's still here before it can be requested.
+    LaunchedEffect(state.design) {
+        val d = state.design ?: return@LaunchedEffect
+        viewModel.setPhotosMissing(
+            (d.hasPhoto && DesignPhotos.file(context, d.photo) == null) || (d.hasBackPhoto && DesignPhotos.file(context, d.backPhoto) == null),
+        )
+    }
     val haptics = rememberWoodHaptics()
     LaunchedEffect(viewModel) {
         viewModel.eventFlow.collect { event ->
             when (event) {
                 is ReviewEvent.Sent -> {
+                    state.design?.let { DesignPhotos.keepForOrder(context, it, event.orderId) }
                     haptics.confirm()
                     onSent(event.orderId)
                 }
@@ -218,6 +236,7 @@ fun DesignReviewScreen(
                     snackbar.showSnackbar(event.message)
                 }
                 is ReviewEvent.SavedOffline -> {
+                    state.design?.let { DesignPhotos.keepForOrder(context, it, event.orderId) }
                     haptics.confirm()
                     onSent(event.orderId)
                 }
@@ -348,6 +367,13 @@ private fun ReviewContent(state: DesignReviewUiState, design: Design, viewModel:
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            if (design.hasPhoto || design.hasBackPhoto) {
+                Text(
+                    if (state.offline) "Your photo is attached to the email for you to send. It isn't uploaded anywhere."
+                    else "Your photo isn't sent with the request: Woodimension doesn't collect photos. After sending, email it to Woodimension yourself from the request's page in My orders. Woodimension checks every photo before engraving and deletes it once your request ends.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
             state.problems.forEach { problem ->
                 Text("•  $problem", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
             }
@@ -366,7 +392,7 @@ private fun ReviewContent(state: DesignReviewUiState, design: Design, viewModel:
                         onClick = {
                             val document = viewModel.offlineDocument(appVersion) ?: return@ExpressiveButton
                             scope.launch {
-                                if (RequestFiles.email(context, document, RequestFiles.capture(previewLayer))) viewModel.savedOffline(document, RequestChannel.Email)
+                                if (RequestFiles.email(context, document, RequestFiles.capture(previewLayer), photos = listOfNotNull(DesignPhotos.file(context, design.photo).takeIf { design.hasPhoto }, DesignPhotos.file(context, design.backPhoto).takeIf { design.hasBackPhoto }))) viewModel.savedOffline(document, RequestChannel.Email)
                             }
                         },
                         enabled = state.canSendOffline,

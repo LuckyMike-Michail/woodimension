@@ -5,7 +5,7 @@ export const LOGO_SIDES = [
 ] as const
 export type LogoSideId = (typeof LOGO_SIDES)[number]['id']
 /** A plain back: just the small logo badge. */
-const PLAIN_BACK = { backCustom: false, backLogoSide: 'left', backContent: 'text', backText: '', backFont: 'rounded', backTextSize: 'm', backPicture: 'heart' } as const
+const PLAIN_BACK = { backCustom: false, backLogoSide: 'left', backContent: 'text', backText: '', backFont: 'rounded', backTextSize: 'm', backPicture: 'heart', backPhoto: '' } as const
 import { isStudioCategory, type StudioCategory } from './catalogue'
 
 /** Option lists mirror app/src/main/java/com/woodimension/app/data/model/Design.kt. */
@@ -55,6 +55,14 @@ export const WOODS = [
 
 export const MAX_TEXT = 18
 
+/** How much of the text's space the customer's photo covers (PhotoSize in the app). */
+export const PHOTO_SIZES = [
+  { id: 's', label: 'S', fraction: 0.5 }, { id: 'm', label: 'M', fraction: 0.75 }, { id: 'l', label: 'L', fraction: 1 },
+] as const
+export type PhotoSizeId = (typeof PHOTO_SIZES)[number]['id']
+/** Stands in for a photo in a design read back from Woodimension: the customer sends the photo itself separately. */
+export const PHOTO_SENT_SEPARATELY = 'sent-by-customer'
+
 export interface Design {
   id: string
   reference: string
@@ -71,11 +79,16 @@ export interface Design {
   /** Keychains: a personalised back (+€2): the logo on one side, a divider, and text or a picture opposite. */
   backCustom: boolean
   backLogoSide: LogoSideId
-  backContent: 'text' | 'picture'
+  backContent: 'text' | 'picture' | 'photo'
   backText: string
   backFont: FontId
   backTextSize: SizeId
   backPicture: string
+  /** The customer's photo on the back (backContent photo): the id of a photo kept only in this browser. */
+  backPhoto: string
+  /** The customer's own photo on the front: the id of a photo kept only in this browser (data/photos.ts), never uploaded. Empty for none. */
+  photo: string
+  photoSize: PhotoSizeId
   depth: DepthId
   /** ISO timestamp of the last save. */
   updated: string
@@ -86,7 +99,7 @@ export const defaultShape = (category: StudioCategory): ShapeId => shapesFor(cat
 
 export function newDesign(category: StudioCategory = 'keychain'): Design {
   const label = { keychain: 'keychain', bookmark: 'bookmark', coaster: 'coaster' }[category]
-  return { id: '', reference: '', name: `My ${label}`, category, wood: 'birch', shape: defaultShape(category), text: '', font: 'rounded', pattern: 'none', size: 'm', pieceSize: 'medium', depth: 'medium', updated: '', ...PLAIN_BACK }
+  return { id: '', reference: '', name: `My ${label}`, category, wood: 'birch', shape: defaultShape(category), text: '', font: 'rounded', pattern: 'none', size: 'm', pieceSize: 'medium', depth: 'medium', updated: '', photo: '', photoSize: 'm', ...PLAIN_BACK }
 }
 
 function randomPart(length: number) {
@@ -130,11 +143,14 @@ export function normalizeDesign(raw: unknown): Design | null {
     pieceSize: pick(PIECE_SIZES, r.pieceSize) ?? 'small',
     backCustom: r.backCustom === true,
     backLogoSide: pick(LOGO_SIDES, r.backLogoSide) ?? 'left',
-    backContent: r.backContent === 'picture' ? 'picture' : 'text',
+    backContent: r.backContent === 'picture' ? 'picture' : r.backContent === 'photo' ? 'photo' : 'text',
     backText: typeof r.backText === 'string' ? r.backText.slice(0, MAX_TEXT) : '',
     backFont: pick(FONTS, r.backFont) ?? 'rounded',
     backTextSize: pick(SIZES, r.backTextSize) ?? 'm',
     backPicture: typeof r.backPicture === 'string' && r.backPicture ? r.backPicture : 'heart',
+    backPhoto: typeof r.backPhoto === 'string' ? r.backPhoto.slice(0, 64) : '',
+    photo: typeof r.photo === 'string' ? r.photo.slice(0, 64) : '',
+    photoSize: pick(PHOTO_SIZES, r.photoSize) ?? 'm',
     depth: pick(DEPTHS, r.depth) ?? 'medium',
     updated,
   }
@@ -145,3 +161,9 @@ export function formatUpdated(iso: string) {
   const d = new Date(iso)
   return isNaN(d.getTime()) ? iso : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 }
+
+/** A photo is engraved on the front. */
+export const hasPhoto = (d: Pick<Design, 'photo'>) => !!d.photo
+/** A photo is engraved on the keychain's personalised back. */
+export const hasBackPhoto = (d: Pick<Design, 'category' | 'backCustom' | 'backContent' | 'backPhoto'>) =>
+  d.category === 'keychain' && d.backCustom && d.backContent === 'photo' && !!d.backPhoto

@@ -89,6 +89,7 @@ fun DesignPreview(
     val measurer = rememberTextMeasurer()
     val fontFamily = design.font.rememberFontFamily()
     val dragHandler by rememberUpdatedState(onDragText)
+    val userPhoto = rememberDesignPhoto(if (design.hasPhoto) design.photo else "")
     val description = buildString {
         append("${design.shape.displayName} ${design.category.shortName.lowercase()} in ${design.wood.displayName}")
         if (design.text.isNotBlank()) append(", engraved with \"${design.text}\"")
@@ -123,7 +124,7 @@ fun DesignPreview(
                 val grain = cachedWoodGrain(layout.bounds, seed = shape.ordinal * 13 + category.ordinal + 5)
                 val outline = design.outline(layout.bounds)
                 val (base, grainColor) = wood.colors()
-                onDrawBehind { drawWoodBody(category, layout, grain, outline, base, grainColor, photo) }
+                onDrawBehind { drawWoodBody(category, layout, grain, outline, base, grainColor, photo, com.woodimension.app.ui.studio.ProductPieces.wallArtLayers(shape, layout.bounds, outline)) }
             }
     }
 
@@ -154,7 +155,7 @@ fun DesignPreview(
                         constraints = Constraints(maxWidth = max(1, layout.maxTextWidth.toInt())),
                     )
                     onDrawBehind {
-                        drawDetails(design, layout, outline, textLayout, holeColor, placeholder = design.text.isBlank())
+                        drawDetails(design, layout, outline, textLayout, holeColor, placeholder = design.text.isBlank(), userPhoto = userPhoto)
                     }
                 },
         )
@@ -171,7 +172,7 @@ fun DesignPreview(
  * The design drawn on its own, square [sidePx] across, exactly as the preview draws it but without the key ring (for
  * AR, where the piece is cut out and a painted ring would sit on the wood).
  */
-internal fun renderPieceImage(design: Design, sidePx: Int, measurer: TextMeasurer, fontFamily: FontFamily, density: Density, photo: ImageBitmap? = null): ImageBitmap {
+internal fun renderPieceImage(design: Design, sidePx: Int, measurer: TextMeasurer, fontFamily: FontFamily, density: Density, photo: ImageBitmap? = null, userPhoto: ImageBitmap? = null): ImageBitmap {
     val size = Size(sidePx.toFloat(), sidePx.toFloat())
     val image = ImageBitmap(sidePx, sidePx)
     val layout = layoutFor(design, size)
@@ -192,8 +193,8 @@ internal fun renderPieceImage(design: Design, sidePx: Int, measurer: TextMeasure
         density = density,
     )
     androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(density, androidx.compose.ui.unit.LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(image), size) {
-        drawWoodBody(design.category, layout, grain, outline, base, grainColor, photo)
-        drawDetails(design, layout, outline, textLayout, Color.Transparent, placeholder = design.text.isBlank(), showRing = false)
+        drawWoodBody(design.category, layout, grain, outline, base, grainColor, photo, com.woodimension.app.ui.studio.ProductPieces.wallArtLayers(design.shape, layout.bounds, outline))
+        drawDetails(design, layout, outline, textLayout, Color.Transparent, placeholder = design.text.isBlank(), showRing = false, userPhoto = userPhoto)
     }
     return image
 }
@@ -220,6 +221,7 @@ private fun DrawScope.drawWoodBody(
     base: Color,
     grainColor: Color,
     photo: ImageBitmap? = null,
+    layers: List<Path> = emptyList(),
 ) {
     val bounds = layout.bounds
 
@@ -260,7 +262,53 @@ private fun DrawScope.drawWoodBody(
             topLeft = bounds.topLeft,
             size = bounds.size,
         )
+        // Layered wall art: each layer glued on top, with its own shadow, a touch darker the further back it is.
+        layers.forEachIndexed { i, layer ->
+            translate(top = 2.dp.toPx(), left = 1.dp.toPx()) { drawPath(layer, Color.Black.copy(alpha = 0.28f)) }
+            clipPath(layer) {
+                drawWoodGrain(grain, base, grainColor)
+                drawRect(Color.Black.copy(alpha = 0.12f - i * 0.05f), topLeft = bounds.topLeft, size = bounds.size)
+            }
+            drawPath(layer, WoodBrand.BurntEdge, style = Stroke(width = 1.5.dp.toPx()))
+        }
     }
+}
+
+/**
+ * The customer's photo as the laser engraves it: in shades of burnt brown on the wood (dark parts burn darker), cropped
+ * to fill its box. Without the photo itself (a design read from a request) the box is shown lightly shaded.
+ */
+private fun DrawScope.drawEngravedPhoto(design: Design, layout: DesignLayout, photo: ImageBitmap?, burn: Color) {
+    val box = com.woodimension.app.ui.studio.photoBox(design, layout) ?: return
+    if (photo == null) {
+        if (design.photo == Design.PHOTO_SENT_SEPARATELY) drawRect(burn.copy(alpha = 0.18f), box.topLeft, box.size)
+        return
+    }
+    drawBurntPhoto(photo, box, burn, design.depth.alpha)
+}
+
+/** [photo] engraved into [box] (cropped to fill it): white stays wood, dark burns towards [burn] by [strength]. */
+internal fun DrawScope.drawBurntPhoto(photo: ImageBitmap, box: androidx.compose.ui.geometry.Rect, burn: Color, strength: Float) {
+    val scale = max(box.width / photo.width, box.height / photo.height)
+    val srcW = (box.width / scale).toInt().coerceIn(1, photo.width)
+    val srcH = (box.height / scale).toInt().coerceIn(1, photo.height)
+    // Each pixel becomes a mix of white (no burn) and the burn colour by how dark it is; multiplied onto the wood.
+    val k = strength
+    fun row(c: Float): FloatArray {
+        val dark = 1f - (1f - c) * k
+        return floatArrayOf(0.299f * (1f - dark), 0.587f * (1f - dark), 0.114f * (1f - dark), 0f, dark * 255f)
+    }
+    val m = row(burn.red) + row(burn.green) + row(burn.blue) + floatArrayOf(0f, 0f, 0f, 1f, 0f)
+    drawImage(
+        photo,
+        srcOffset = androidx.compose.ui.unit.IntOffset((photo.width - srcW) / 2, (photo.height - srcH) / 2),
+        srcSize = androidx.compose.ui.unit.IntSize(srcW, srcH),
+        dstOffset = androidx.compose.ui.unit.IntOffset(box.left.toInt(), box.top.toInt()),
+        dstSize = androidx.compose.ui.unit.IntSize(box.width.toInt(), box.height.toInt()),
+        colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(m)),
+        blendMode = androidx.compose.ui.graphics.BlendMode.Multiply,
+        filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
+    )
 }
 
 /** Everything on top of the wood: pattern, engraved text, charred edge, hole and ring. */
@@ -272,13 +320,16 @@ private fun DrawScope.drawDetails(
     holeColor: Color,
     placeholder: Boolean,
     showRing: Boolean = true,
+    userPhoto: ImageBitmap? = null,
 ) {
     val burn = WoodBrand.Burn
     val hole = layout.hole
 
     clipPath(outline) {
+        drawEngravedPhoto(design, layout, userPhoto, burn)
         drawPattern(design, layout, burn.copy(alpha = design.depth.alpha * 0.55f))
-        drawEngravedText(layout, textLayout, design, burn, placeholder)
+        // With a photo the text is optional: no "Your text" placeholder over it.
+        if (!(design.text.isBlank() && design.hasPhoto)) drawEngravedText(layout, textLayout, design, burn, placeholder)
     }
 
     // Laser-cut edges are slightly charred.

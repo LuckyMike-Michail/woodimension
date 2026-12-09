@@ -23,6 +23,8 @@ export default defineConfig({
         // Only the Latin font subsets are precached; other subsets load on demand.
         // The real-wood photos too, so Creative Studio shows them offline.
         globPatterns: ['**/*.{js,css,html}', '**/*latin*.woff2', 'wood/*.webp'],
+        // The photo-check model (4 MB) is fetched only when someone adds a photo, then kept for next time and offline.
+        runtimeCaching: [{ urlPattern: /\/photocheck\//, handler: 'CacheFirst', options: { cacheName: 'photocheck' } }],
       },
     }),
   ],

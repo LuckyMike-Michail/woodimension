@@ -47,6 +47,35 @@ export async function saveLocal<T>(key: string, value: T): Promise<boolean> {
   }
 }
 
+export async function deleteLocal(key: string): Promise<boolean> {
+  try {
+    const db = await openDatabase()
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite')
+      tx.objectStore(STORE_NAME).delete(key)
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error)
+    })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** The stored keys that start with [prefix] (string keys only). */
+export async function localKeys(prefix: string): Promise<string[]> {
+  try {
+    const db = await openDatabase()
+    return await new Promise<string[]>((resolve, reject) => {
+      const request = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).getAllKeys()
+      request.onsuccess = () => resolve((request.result as IDBValidKey[]).filter((k): k is string => typeof k === 'string' && k.startsWith(prefix)))
+      request.onerror = () => reject(request.error)
+    })
+  } catch {
+    return []
+  }
+}
+
 /** Small preferences live in localStorage; every access is guarded because private modes can throw. */
 export function readPref<T>(key: string, fallback: T): T {
   try {

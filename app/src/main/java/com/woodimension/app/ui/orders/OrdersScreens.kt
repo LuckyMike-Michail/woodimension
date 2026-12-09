@@ -307,6 +307,7 @@ private fun OrderDetailContent(
             if (order.sentVia.isOffline) {
                 DemoNotice("${order.sentVia.label}. Tracking won't update by itself: only Woodimension's online service could move it on, and that isn't set up yet.")
             }
+            OrderPhotoCard(order)
             if (state.sync is OrderSyncState.Cached || order.isStale(now)) {
                 Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {

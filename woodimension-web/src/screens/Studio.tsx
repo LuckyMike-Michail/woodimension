@@ -7,6 +7,8 @@ import { ChoiceGroup, PageHeader, TextField } from '../components/ui'
 import { STUDIO_CATEGORIES, categoryById, isStudioCategory, type StudioCategory } from '../data/catalogue'
 import { DEPTHS, FONTS, MAX_TEXT, PATTERNS, SIZES, WOODS, newDesign, newId, newReference, shapesFor, type Design } from '../data/design'
 import { downloadText } from '../storage'
+import { PhotoControls, photosAddedThisVisit } from '../components/PhotoControls'
+import { cleanUpPhotos } from '../data/photos'
 import { APP_VERSION } from '../version'
 
 /** How many changes can be undone, as in the app. */
@@ -38,6 +40,14 @@ export function Studio({ params, data, navigate, storageReady }: { params: strin
       if (initial !== 'missing' && initial.id) setSavedSnapshot(JSON.stringify(initial))
     }
   }, [design, storageReady, params, data.designs])
+  // Photos no saved design uses any more are deleted from this browser when Studio opens.
+  useEffect(() => {
+    if (!storageReady) return
+    const inUse = new Set(data.designs.flatMap((d) => [d.photo, d.backPhoto]).filter(Boolean))
+    void cleanUpPhotos(inUse, photosAddedThisVisit)
+    // Only once, when Studio opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storageReady])
   useEffect(() => {
     if (!toast) return
     const timer = setTimeout(() => setToast(''), 2600)
@@ -181,6 +191,7 @@ export function Studio({ params, data, navigate, storageReady }: { params: strin
           )}
           <TextField label="Engraving text" value={design.text} maxLength={MAX_TEXT} placeholder={`Up to ${MAX_TEXT} characters`}
             hint={`${design.text.length}/${MAX_TEXT}`} onChange={(e) => update('text', e.target.value)} />
+          <PhotoControls design={design} update={update} />
           <ChoiceGroup label="Font" variant="chips" value={design.font} onChange={(v) => update('font', v)} options={FONTS} />
           <ChoiceGroup label="Pattern" variant="chips" value={design.pattern} onChange={(v) => update('pattern', v)} options={PATTERNS} />
           <ChoiceGroup label="Text size" value={design.size} onChange={(v) => update('size', v)} options={SIZES} />
@@ -191,7 +202,7 @@ export function Studio({ params, data, navigate, storageReady }: { params: strin
       <section className="studio-note">
         <strong>Design to Reality</strong>
         <span>{data.cloud.online
-          ? 'Save a design, then choose Review & request to send it to Woodimension as a manufacturing request. It stays a request until Woodimension approves it and confirms the price; no payment is taken. “Export file” saves a design file you can share for review.'
+          ? 'Save a design, then choose Review & request to send it to Woodimension as a manufacturing request (your own photo, if you add one, is never uploaded: you send it yourself afterwards). It stays a request until Woodimension approves it and confirms the price; no payment is taken. “Export file” saves a design file you can share for review.'
           : 'Save a design, then choose Review & request to see how it would become a manufacturing request. In the web preview a request stays in this browser as a sample; “Export file” saves a design file you can share for review. Nothing is submitted or confirmed.'}</span>
       </section>
     </div>

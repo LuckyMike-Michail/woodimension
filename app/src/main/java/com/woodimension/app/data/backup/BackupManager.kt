@@ -45,7 +45,9 @@ class BackupManager(
     suspend fun export(uri: Uri, contents: BackupContents, previews: Map<String, ByteArray>) = withContext(Dispatchers.IO) {
         val json = BackupFormat.encode(contents)
         val readme = BackupZip.readme(contents.appVersion, contents.databaseVersion, contents.includesCodes)
-        context.contentResolver.openOutputStream(uri, "wt")?.use { BackupZip.write(it, json, readme, previews) }
+        // The customer's own photos go in the file too (it's theirs, saved where they choose).
+        val photos = com.woodimension.app.data.photos.DesignPhotos.readAll(context, contents.designs.flatMap { listOf(it.photo, it.backPhoto) }.filter { it.isNotEmpty() }.toSet())
+        context.contentResolver.openOutputStream(uri, "wt")?.use { BackupZip.write(it, json, readme, previews, photos) }
             ?: error("Couldn't open the file")
     }
 
@@ -55,12 +57,28 @@ class BackupManager(
             ?: return@withContext BackupRead.Failed(BackupProblem.Broken)
         when (val zip = stream.use { BackupZip.readData(it) }) {
             is BackupZip.Result.Failed -> BackupRead.Failed(zip.problem)
-            is BackupZip.Result.Ok -> BackupFormat.decode(zip.json, databaseVersion)
+            is BackupZip.Result.Ok -> when (val read = BackupFormat.decode(zip.json, databaseVersion)) {
+                is BackupRead.Ok -> {
+                    val photos = runCatching { context.contentResolver.openInputStream(uri)?.use { BackupZip.readPhotos(it) } }.getOrNull().orEmpty()
+                    BackupRead.Ok(read.contents.copy(photos = photos))
+                }
+                else -> read
+            }
         }
     }
 
     /** Restores a checked file. Returns how many items were already here and skipped (Add only). */
-    suspend fun restore(contents: BackupContents, mode: RestoreMode): Int = withContext(Dispatchers.IO) {
+    suspend fun restore(original: BackupContents, mode: RestoreMode): Int = withContext(Dispatchers.IO) {
+        // Photos first, outside the transaction: each is checked on this phone again before it's kept. A design whose
+        // photo is missing from the file, or doesn't pass, is restored without it.
+        val kept = original.designs.flatMap { listOf(it.photo, it.backPhoto) }.filter { it.isNotEmpty() }.toSet()
+            .filter { name -> original.photos[name]?.let { com.woodimension.app.data.photos.DesignPhotos.restore(context, name, it) } == true }
+            .toSet()
+        val contents = original.copy(
+            designs = original.designs.map { d ->
+                d.copy(photo = d.photo.takeIf { it in kept }.orEmpty(), backPhoto = d.backPhoto.takeIf { it in kept }.orEmpty())
+            },
+        )
         var skipped = 0
         database.withTransaction {
             val plan = BackupMerge.plan(
@@ -101,6 +119,8 @@ class BackupManager(
         // Gift codes this phone was waiting on (Phase 3).
         context.getSharedPreferences("gift_offers", android.content.Context.MODE_PRIVATE).edit().clear().commit()
         context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+        // The customer's photos (designs and requests), kept only on this phone.
+        com.woodimension.app.data.photos.DesignPhotos.deleteAll(context)
         preferences.clearAll()
     }
 }

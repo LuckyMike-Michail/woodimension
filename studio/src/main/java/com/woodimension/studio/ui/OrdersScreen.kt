@@ -1,5 +1,10 @@
 package com.woodimension.studio.ui
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.Checkbox
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import com.woodimension.studio.ui.components.RoundBackButton
 import com.woodimension.studio.ui.components.SectionBack
 import androidx.compose.ui.semantics.heading
@@ -189,6 +194,27 @@ private fun OrderDetail(vm: OrdersViewModel, order: StudioOrder) {
             order.trackingReference?.let { Fact("Tracking reference", it) }
         }
 
+        if (order.design?.let { it.hasPhoto || it.hasBackPhoto } == true) {
+            Section("Customer's photo") {
+                Text(
+                    "This design has the customer's own photo" + (if (order.design?.hasBackPhoto == true) " (on the back)" else "") + ". " +
+                        "It isn't stored by Woodimension: the customer emails it to the orders mailbox with reference ${order.reference}. " +
+                        "Check it before approving: the phone only blocks nudity automatically. Place it in the green box of the engraving file.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                // The app promises customers their photo is deleted once the request ends.
+                Text(
+                    if (order.status?.isEnded == true) {
+                        "This order has ended: delete the customer's photo now, from the orders mailbox (the email and its attachment, then empty the Bin) and from any computer or LightBurn file it was copied to."
+                    } else {
+                        "When this order ends (collected, declined or cancelled), delete the photo from the orders mailbox and anywhere it was copied: customers are told it's deleted."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (order.status?.isEnded == true) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
         Section("Move this order on") {
             val next = order.status?.next.orEmpty()
             if (next.isEmpty()) {
@@ -242,6 +268,10 @@ private fun StatusDialog(order: StudioOrder, to: OrderStatus, working: Boolean, 
     var tracking by remember { mutableStateOf("") }
     var date by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
+    // The customer's photo never comes through the app: the customer emails it, and a person checks it before it can
+    // be approved (the phone's automatic check catches nudity, but not violence, hate symbols or hateful words).
+    val photoToCheck = to == OrderStatus.Approved && order.design?.let { it.hasPhoto || it.hasBackPhoto } == true
+    var photoChecked by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = { if (!working) onDismiss() },
         title = { Text(to.label) },
@@ -261,12 +291,26 @@ private fun StatusDialog(order: StudioOrder, to: OrderStatus, working: Boolean, 
                 )
                 OutlinedTextField(date, { date = it }, label = { Text("Estimated collection date, like 12-12-2026 (optional)") }, singleLine = true, placeholder = { Text("DD-MM-YYYY") }, enabled = !working, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(note, { note = it }, label = { Text("Internal note (private, optional)") }, enabled = !working, minLines = 2, modifier = Modifier.fillMaxWidth())
+                if (photoToCheck) {
+                    Row(
+                        Modifier.fillMaxWidth().toggleable(value = photoChecked, role = Role.Checkbox, enabled = !working, onValueChange = { photoChecked = it }),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(checked = photoChecked, onCheckedChange = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            "I've checked the customer's photo (emailed with reference ${order.reference}): no nudity, violence, " +
+                                "hate symbols or hateful words. If it isn't suitable, decline instead.",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
                 if (problem != null) Text(problem, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                 if (working) CircularProgressIndicator(Modifier.size(24.dp).semantics { contentDescription = "Saving" })
             }
         },
         confirmButton = {
-            Button(enabled = !working, onClick = { onConfirm(StatusInput(price, message, tracking, date, note)) }) { Text("Confirm") }
+            Button(enabled = !working && (!photoToCheck || photoChecked), onClick = { onConfirm(StatusInput(price, message, tracking, date, note)) }) { Text("Confirm") }
         },
         dismissButton = { TextButton(enabled = !working, onClick = onDismiss) { Text("Cancel") } },
     )

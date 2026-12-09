@@ -126,6 +126,10 @@ data class DesignEntity(
     @ColumnInfo(name = "back_font_id", defaultValue = "rounded") val backFontId: String = "rounded",
     @ColumnInfo(name = "back_text_size_id", defaultValue = "medium") val backTextSizeId: String = "medium",
     @ColumnInfo(name = "back_picture", defaultValue = "heart") val backPicture: String = "heart",
+    /** The customer's photos (version 8): names of files kept on this phone only (DesignPhotos), never uploaded. */
+    @ColumnInfo(name = "photo", defaultValue = "") val photo: String = "",
+    @ColumnInfo(name = "photo_size_id", defaultValue = "m") val photoSizeId: String = "m",
+    @ColumnInfo(name = "back_photo", defaultValue = "") val backPhoto: String = "",
 )
 
 @Entity(tableName = "achievement_progress")

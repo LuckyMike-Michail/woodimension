@@ -135,4 +135,25 @@ class MigrationTest {
             assertEquals("heart", it.getString(6))
         }
     }
+
+    @Test
+    fun version7To8KeepsDesignsWithoutPhotos() {
+        helper.createDatabase(dbName, 7).apply {
+            execSQL(
+                "INSERT INTO designs (id, name, category_id, wood_type_id, shape_id, text, font_id, pattern_id, depth_id, " +
+                    "text_size_id, text_offset_x, text_offset_y, is_complete, created_at, updated_at, reference, piece_size_id, back_custom) VALUES " +
+                    "(1, 'Mum', 'keychain', 'birch', 'heart', 'Mum', 'rounded', 'none', 'medium', 'medium', 0, 0, 1, 1000, 2000, 'WDD-AAAA-BBBB', 'large', 1)",
+            )
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(dbName, 8, true, WoodimensionMigrations.MIGRATION_7_8)
+        db.query("SELECT name, back_custom, photo, photo_size_id, back_photo FROM designs").use {
+            assertTrue(it.moveToFirst())
+            assertEquals("Mum", it.getString(0))
+            assertEquals(1, it.getInt(1))
+            assertEquals("", it.getString(2))
+            assertEquals("m", it.getString(3))
+            assertEquals("", it.getString(4))
+        }
+    }
 }

@@ -116,6 +116,18 @@ object WoodimensionMigrations {
         }
     }
 
+    /**
+     * Version 8 (app 1.5.0): the customer's own photos on a design, kept as files on the phone (only their names are
+     * stored here; nothing is uploaded).
+     */
+    val MIGRATION_7_8 = object : Migration(7, 8) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE designs ADD COLUMN photo TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE designs ADD COLUMN photo_size_id TEXT NOT NULL DEFAULT 'm'")
+            db.execSQL("ALTER TABLE designs ADD COLUMN back_photo TEXT NOT NULL DEFAULT ''")
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2,
         MIGRATION_2_3,
@@ -123,5 +135,6 @@ object WoodimensionMigrations {
         MIGRATION_4_5,
         MIGRATION_5_6,
         MIGRATION_6_7,
+        MIGRATION_7_8,
     )
 }

@@ -90,6 +90,7 @@ import com.woodimension.app.data.model.EngravingDepth
 import com.woodimension.app.data.model.EngravingFont
 import com.woodimension.app.data.model.TextSize
 import com.woodimension.app.data.model.WoodType
+import com.woodimension.app.data.model.takesPhoto
 import com.woodimension.app.designsystem.component.DemoNotice
 import com.woodimension.app.designsystem.component.EmptyState
 import com.woodimension.app.designsystem.component.ExpressiveButton
@@ -177,7 +178,7 @@ fun StudioScreen(
             val design = state.design
             scope.launch {
                 try {
-                    val image = renderPieceImage(design, AR_IMAGE_PX, arMeasurer, EngravingFonts.family(design.font, context.assets), arDensity, WoodPhotos.load(context, design))
+                    val image = renderPieceImage(design, AR_IMAGE_PX, arMeasurer, EngravingFonts.family(design.font, context.assets), arDensity, WoodPhotos.load(context, design), userPhoto = if (design.hasPhoto) com.woodimension.app.data.photos.DesignPhotos.load(context, design.photo) else null)
                     com.woodimension.app.ui.ar.ArPieces.pending = com.woodimension.app.ui.ar.ArPieces.make(design, image)
                     onSeeInRoom()
                 } catch (e: CancellationException) {
@@ -531,6 +532,9 @@ private fun StudioControls(
     // Sections fade in quickly as they scroll into view (RevealMotion in Motion.kt).
     val reveal = rememberRevealOnScrollState()
 
+    // Photos no design uses any more are deleted from the phone when Studio opens.
+    CleanUpUnusedPhotos(viewModel::photosInUse)
+
     // Lazy: only the sections on screen are built when Studio opens; the rest are built as
     // you scroll. Building every chip, swatch and button up front caused a pause on entry.
     LazyColumn(modifier, contentPadding = contentPadding) {
@@ -639,6 +643,15 @@ private fun StudioControls(
             modifier = Modifier.fillMaxWidth(),
         )
        }
+      }
+
+      if (design.category.takesPhoto) {
+        revealItem(reveal, "photo") {
+         Column {
+          ControlHeader("Your photo (optional)")
+          PhotoSection(design, onChange = viewModel::changePhoto, onTick = { haptics.tick() })
+         }
+        }
       }
 
       revealItem(reveal, "font") {

@@ -1,11 +1,12 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import type { AppData, Navigate } from '../App'
 import { Icon } from '../components/Icons'
 import { ProductPreview } from '../components/ProductPreview'
 import { PIECE_SIZES, euros, keychainPrice } from '../data/pricing'
 import { Empty } from '../components/ui'
 import { categoryById, DIMENSIONS_LABEL, productPriceLabel } from '../data/catalogue'
-import { newId, newOrderReference } from '../data/design'
+import { hasBackPhoto, hasPhoto, newId, newOrderReference } from '../data/design'
+import { keepForOrder, photoExists } from '../data/photos'
 import { customisationRows, MAX_INSTRUCTIONS, productFor, requestProblems } from '../data/request'
 
 /**
@@ -22,6 +23,17 @@ export function Request({ designId, data, navigate }: { designId?: string; data:
   const [problem, setProblem] = useState<string>()
   const online = data.cloud.online
   const fieldId = useId()
+  // A design's photo lives only in this browser: check it's still here before it can be requested.
+  const [photosMissing, setPhotosMissing] = useState(false)
+  useEffect(() => {
+    if (!design) return
+    let live = true
+    void Promise.all([
+      hasPhoto(design) ? photoExists(design.photo) : true,
+      hasBackPhoto(design) ? photoExists(design.backPhoto) : true,
+    ]).then(([front, back]) => { if (live) setPhotosMissing(!front || !back) })
+    return () => { live = false }
+  }, [design])
   if (!design) {
     return (
       <div className="page">
@@ -33,7 +45,8 @@ export function Request({ designId, data, navigate }: { designId?: string; data:
   }
   const product = productFor(design)
   const category = categoryById(design.category)
-  const problems = requestProblems(design)
+  const problems = [...requestProblems(design), ...(photosMissing ? ['Your photo isn’t in this browser any more. Add it again in Creative Studio.'] : [])]
+  const withPhoto = hasPhoto(design) || hasBackPhoto(design)
   const canSend = problems.length === 0 && understood && !sending
   const facts: [string, string][] = [
     ['Design reference', design.reference],
@@ -51,11 +64,15 @@ export function Request({ designId, data, navigate }: { designId?: string; data:
       setProblem(undefined)
       const result = await data.cloud.send(design, instructions.trim())
       setSending(false)
-      if (result.ok) navigate(`orders/sent/${result.value}`)
-      else setProblem(result.message)
+      if (result.ok) {
+        // A copy of the photo stays with the request, in this browser, for the customer to send.
+        if (withPhoto) await keepForOrder(result.value, design.photo, hasBackPhoto(design) ? design.backPhoto : '')
+        navigate(`orders/sent/${result.value}`)
+      } else setProblem(result.message)
       return
     }
     const reference = newOrderReference()
+    if (withPhoto) await keepForOrder(reference, design.photo, hasBackPhoto(design) ? design.backPhoto : '')
     data.addRequest({ id: newId(), reference, design, instructions: instructions.trim(), sentAt: new Date().toISOString() })
     navigate(`orders/sent/${reference}`)
   }
@@ -84,6 +101,7 @@ export function Request({ designId, data, navigate }: { designId?: string; data:
           {online
             ? <p className="muted-note">Pressing Send sends this design and your note to Woodimension’s online service, with a random guest identity (no name, email or phone number). Please don’t put personal details in the note.</p>
             : <p className="demo-note">Web preview: the request is kept in this browser as a sample. It isn’t sent to Woodimension and won’t move on by itself.</p>}
+          {withPhoto && <p className="muted-note">Your photo isn’t sent with the request: Woodimension doesn’t collect photos. After sending, send it to Woodimension yourself from the request’s page in My orders. Woodimension checks every photo before engraving and deletes it once your request ends.</p>}
           {problems.length > 0 && <ul className="problems" role="alert">{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
           {problem && <p className="problems" role="alert">{problem}</p>}
           <button className="button primary request-send" onClick={send} disabled={!canSend}><Icon name="forward" />{sending ? 'Sending request…' : 'Request manufacturing'}</button>

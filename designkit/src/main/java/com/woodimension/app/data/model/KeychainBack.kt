@@ -11,7 +11,9 @@ enum class LogoSide(val id: String, val label: String) {
 
 /** What goes opposite the logo on a personalised back. */
 enum class BackContent(val id: String, val label: String) {
-    Text("text", "Text"), Picture("picture", "Picture");
+    Text("text", "Text"), Picture("picture", "Picture"),
+    /** The customer's own photo. It stays on their phone; they send it to Woodimension themselves (see Design.photo). */
+    Photo("photo", "Photo");
 
     companion object {
         fun fromId(id: String?): BackContent = entries.firstOrNull { it.id == id } ?: Text

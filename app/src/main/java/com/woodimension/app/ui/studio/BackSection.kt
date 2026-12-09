@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -71,7 +72,7 @@ fun BackSection(
             Column(Modifier.weight(1f)) {
                 Text("Personalise the back (+${PriceEstimate.euros(extra)})", style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "The logo moves to one side, with your text or a picture opposite.",
+                    "The logo moves to one side, with your text, a picture or your own photo opposite.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -127,6 +128,20 @@ fun BackSection(
                     )
                 }
             }
+            BackContent.Photo -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val picker = rememberPhotoPicker { name -> onChange { copy(backPhoto = name) } }
+                if (design.backPhoto.isEmpty()) {
+                    androidx.compose.material3.OutlinedButton(onClick = { onTick(); picker.pick() }, enabled = !picker.checking, modifier = Modifier.fillMaxWidth()) {
+                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.AddPhotoAlternate, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Add a photo for the back")
+                    }
+                } else {
+                    PhotoChosenRow(design.backPhoto, onChange = { onTick(); picker.pick() }, onRemove = { onTick(); onChange { copy(backPhoto = "") } })
+                }
+                PhotoPickerStatus(picker)
+                PhotoPrivacyNote()
+            }
         }
     }
 }
@@ -141,6 +156,7 @@ fun BackPreview(design: Design, modifier: Modifier = Modifier) {
     val art = remember(design, family) { EngravingFiles.backArt(design, measurer, family, resolver).map { it.asComposePath() } }
     val outline = remember(back) { back.outline.asComposePath() }
     val photo = rememberWoodPhoto(design)
+    val backPhoto = rememberDesignPhoto(if (design.hasBackPhoto) design.backPhoto else "")
     val engraved = Color(0xFF5A3A22)
     Surface(modifier, shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Canvas(
@@ -173,6 +189,11 @@ fun BackPreview(design: Design, modifier: Modifier = Modifier) {
                     drawPath(outline, WoodBrand.BirchGrain, style = Stroke(width = 0.4f))
                     back.hole?.let { h -> drawCircle(Color.Black.copy(alpha = 0.55f), h.r, androidx.compose.ui.geometry.Offset(h.cx, h.cy)) }
                     art.forEach { drawPath(it, engraved) }
+                }
+                // The customer's photo, opposite the logo (drawn at screen resolution, not in millimetres).
+                val box = back.content
+                if (backPhoto != null && box != null) {
+                    drawBurntPhoto(backPhoto, androidx.compose.ui.geometry.Rect(box.left * s, box.top * s, box.right * s, box.bottom * s), engraved, 0.95f)
                 }
             }
         }

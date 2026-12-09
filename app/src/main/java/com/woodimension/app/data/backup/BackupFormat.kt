@@ -31,6 +31,8 @@ data class BackupContents(
     val events: List<ProductionEventEntity>,
     /** Settings by DataStore key. Values are String, Boolean, Int, Long or Set<String>. */
     val settings: Map<String, Any>,
+    /** The customer's photos (photos/ in the file), by file name. Checked again on this phone before they're restored. */
+    val photos: Map<String, ByteArray> = emptyMap(),
 )
 
 /** What a file holds, shown before anything is restored. */
@@ -108,6 +110,7 @@ object BackupFormat {
         put("createdAt", d.createdAt); put("updatedAt", d.updatedAt); put("reference", d.reference); put("pieceSize", d.pieceSizeId)
         put("backCustom", d.backCustom); put("backLogoSide", d.backLogoSide); put("backContent", d.backContent); put("backText", d.backText)
         put("backFont", d.backFontId); put("backTextSize", d.backTextSizeId); put("backPicture", d.backPicture)
+        put("photo", d.photo); put("photoSize", d.photoSizeId); put("backPhoto", d.backPhoto)
     }
 
     private fun productJson(p: RegisteredProductEntity, includeCode: Boolean) = JSONObject().apply {
@@ -207,6 +210,7 @@ object BackupFormat {
         backContent = o.optString("backContent").ifEmpty { "text" }, backText = o.optString("backText"),
         backFontId = o.optString("backFont").ifEmpty { "rounded" }, backTextSizeId = o.optString("backTextSize").ifEmpty { "medium" },
         backPicture = o.optString("backPicture").ifEmpty { "heart" },
+        photo = o.optString("photo"), photoSizeId = o.optString("photoSize").ifEmpty { "m" }, backPhoto = o.optString("backPhoto"),
     )
 
     private fun readProduct(o: JSONObject) = RegisteredProductEntity(

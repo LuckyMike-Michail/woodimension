@@ -180,6 +180,7 @@ export function Settings({ theme, setTheme, reducedMotion, setReducedMotion, per
         <div className="privacy-note">
           <strong>Privacy by design</strong>
           <p>No advertising, tracking scripts or automatic diagnostics. Designs, passport entries and preferences stay in this browser. Syncing will need a secure Woodimension service and account later.</p>
+          <p>Your own photos in Creative Studio stay in this browser and are never uploaded. Each is checked here, in the browser, for nudity and sexual content before it can be used (nothing is sent for the check). A request says only that the design has a photo; you send the photo yourself from the request’s page, and Woodimension checks it again before engraving and deletes it once your request ends.</p>
           <p>Woodimension’s mailboxes, used only when you choose to write from your own email app: {SUPPORT_EMAIL} for help, {DIAGNOSTICS_EMAIL} for diagnostics you decide to share, and {ORDERS_EMAIL} for order requests.</p>
           <button className="button tonal" onClick={prepareDiagnostics}>Prepare diagnostics</button>
           {diagnostics && (

@@ -187,10 +187,12 @@ private fun jobInfo(order: StudioOrder, design: Design): EngravingFiles.JobInfo 
             "Font" to "${design.font.displayName}, size ${design.textSize.label}",
             "Engraving depth" to design.depth.displayName,
             "Pattern" to design.pattern.displayName,
+            if (design.hasPhoto) "Photo" to "The customer's photo, size ${design.photoSize.label} (emailed by the customer; check it, then place it in the green box)" else null,
             if (design.category == com.woodimension.app.data.model.ProductCategory.Keychain) {
                 "Back (back file)" to if (!design.backCustom) "Logo badge, top right" else when (design.backContent) {
                     com.woodimension.app.data.model.BackContent.Text -> "Logo ${design.backLogoSide.label.lowercase()}, text \"${design.backText.ifBlank { "none" }}\" (${design.backFont.displayName}, size ${design.backTextSize.label})"
                     com.woodimension.app.data.model.BackContent.Picture -> "Logo ${design.backLogoSide.label.lowercase()}, picture: ${com.woodimension.app.data.model.BackPictures.byId(design.backPicture).label}"
+                    com.woodimension.app.data.model.BackContent.Photo -> "Logo ${design.backLogoSide.label.lowercase()}, the customer's photo opposite (emailed by the customer; green box in the back file)"
                 }
             } else null,
             "Customer" to "Guest ····${order.customerTag}",

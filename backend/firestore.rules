@@ -217,9 +217,11 @@ service cloud.firestore {
     function optNum(m, k) { return !(k in m) || m[k] is number; }
     function validEngraving(e) {
       return e is map
-        && e.keys().hasOnly(['text', 'font', 'size', 'depth', 'offsetX', 'offsetY'])
+        && e.keys().hasOnly(['text', 'font', 'size', 'depth', 'offsetX', 'offsetY', 'photo'])
         && optStr(e, 'text', 60) && optStr(e, 'font', 40) && optStr(e, 'size', 40) && optStr(e, 'depth', 40)
-        && optNum(e, 'offsetX') && optNum(e, 'offsetY');
+        && optNum(e, 'offsetX') && optNum(e, 'offsetY')
+        // Only THAT the design has the customer's photo, and its size: the photo itself is never uploaded.
+        && optStr(e, 'photo', 10);
     }
     // A keychain's personalised back: the logo's side, and text or a built-in picture opposite.
     function validBack(b) {

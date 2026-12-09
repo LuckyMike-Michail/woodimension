@@ -64,6 +64,8 @@ class StudioDraftStore(context: Context) {
         put("createdAt", d.createdAt.toEpochMilli())
         put("updatedAt", d.updatedAt.toEpochMilli())
         put("reference", d.reference)
+        // The photos stay files on this phone; the draft only keeps their names.
+        put("photo", d.photo); put("photoSize", d.photoSize.id); put("backPhoto", d.backPhoto)
     }
 
     private fun fromJson(o: JSONObject) = Design(
@@ -84,5 +86,8 @@ class StudioDraftStore(context: Context) {
         updatedAt = Instant.ofEpochMilli(o.getLong("updatedAt")),
         // Drafts saved by 0.1.x have no reference; it's given when the design is saved.
         reference = o.optString("reference", ""),
+        photo = o.optString("photo"),
+        photoSize = com.woodimension.app.data.model.PhotoSize.fromId(o.optString("photoSize")),
+        backPhoto = o.optString("backPhoto"),
     )
 }

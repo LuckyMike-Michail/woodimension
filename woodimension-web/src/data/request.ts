@@ -1,5 +1,5 @@
 import { products } from './catalogue'
-import { DEPTHS, FONTS, normalizeDesign, PATTERNS, SHAPES, SIZES, type Design } from './design'
+import { DEPTHS, FONTS, hasBackPhoto, hasPhoto, normalizeDesign, PATTERNS, PHOTO_SIZES, SHAPES, SIZES, type Design } from './design'
 
 /**
  * A manufacturing request, as in the Android app (ManufacturingRequest in data/model/Orders.kt).
@@ -25,7 +25,9 @@ export const productFor = (design: Design) => products.find((p) => p.category ==
 /** What must be fixed before a design can be requested (DesignReviewUiState.problems). */
 export function requestProblems(design: Design): string[] {
   const problems: string[] = []
-  if (!design.text.trim()) problems.push('Add personalised text.')
+  // With a photo, text is optional.
+  if (!design.text.trim() && !hasPhoto(design) && !hasBackPhoto(design)) problems.push('Add personalised text or a photo.')
+  if (design.category === 'keychain' && design.backCustom && design.backContent === 'photo' && !hasBackPhoto(design)) problems.push('Add a photo for the back, or choose text or a picture for it.')
   if (design.wood !== 'birch') problems.push('Choose a wood that’s available now.')
   return problems
 }
@@ -41,6 +43,8 @@ export function customisationRows(design: Design): [string, string][] {
     ['Pattern', labelOf(PATTERNS, design.pattern)],
     ['Text size', labelOf(SIZES, design.size)],
     ['Engraving depth', labelOf(DEPTHS, design.depth)],
+    ...(hasPhoto(design) ? [['Photo', `Your photo, size ${labelOf(PHOTO_SIZES, design.photoSize)} (you send it to Woodimension yourself)`] as [string, string]] : []),
+    ...(hasBackPhoto(design) ? [['Back', 'Your photo opposite the logo (you send it to Woodimension yourself)'] as [string, string]] : []),
   ]
 }
 

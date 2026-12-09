@@ -17,7 +17,22 @@ enum class DesignShape(
     Flower("flower", "Flower", 1f, setOf(ProductCategory.Keychain, ProductCategory.Coaster)),
     Square("square", "Soft square", 1f, setOf(ProductCategory.Coaster)),
     Bookmark("bookmark", "Classic", 0.3f, setOf(ProductCategory.Bookmark)),
-    ArchBookmark("arch_bookmark", "Arched", 0.3f, setOf(ProductCategory.Bookmark));
+    ArchBookmark("arch_bookmark", "Arched", 0.3f, setOf(ProductCategory.Bookmark)),
+    Controller("controller", "Controller", 1.6f, setOf(ProductCategory.GamingDecor)),
+    PixelHeart("pixel_heart", "Pixel heart", 9f / 7f, setOf(ProductCategory.GamingDecor)),
+    Mountains("mountains", "Mountains", 1.4f, setOf(ProductCategory.WallArt)),
+    Skyline("skyline", "City skyline", 1.4f, setOf(ProductCategory.WallArt)),
+    Plaque("plaque", "Classic", 2.8f, setOf(ProductCategory.NameStand)),
+    ArchPlaque("arch_plaque", "Arched top", 2.6f, setOf(ProductCategory.NameStand)),
+    Bauble("bauble", "Bauble", 0.85f, setOf(ProductCategory.ChristmasOrnament)),
+    Star("star", "Star", 1f, setOf(ProductCategory.ChristmasOrnament)),
+    Tree("tree", "Tree", 0.8f, setOf(ProductCategory.ChristmasOrnament)),
+    PhonePanel("phone_panel", "Classic", 90f / 130f, setOf(ProductCategory.PhoneStand)),
+    HangingSign("hanging_sign", "Hanging", 2f, setOf(ProductCategory.MiniSign)),
+    StandingSign("standing_sign", "Standing", 2f, setOf(ProductCategory.MiniSign)),
+    FrameLandscape("frame_landscape", "Landscape", 200f / 154f, setOf(ProductCategory.PhotoFrame)),
+    FramePortrait("frame_portrait", "Portrait", 154f / 200f, setOf(ProductCategory.PhotoFrame)),
+    Organiser("organiser", "Classic", 2f, setOf(ProductCategory.DeskOrganiser));
 
     companion object {
         fun fromId(id: String): DesignShape = entries.firstOrNull { it.id == id } ?: Tag
@@ -61,6 +76,20 @@ enum class EngravingDepth(val id: String, val displayName: String, val alpha: Fl
     }
 }
 
+/** How much of the piece a photo covers: [fraction] of the space the text may use. */
+enum class PhotoSize(val id: String, val label: String, val fraction: Float) {
+    Small("s", "S", 0.5f),
+    Medium("m", "M", 0.75f),
+    Large("l", "L", 1f);
+
+    companion object {
+        fun fromId(id: String?): PhotoSize = entries.firstOrNull { it.id == id } ?: Medium
+    }
+}
+
+/** Whether this product can have a photo engraved on it (a photo frame holds a real print instead). */
+val ProductCategory.takesPhoto: Boolean get() = this != ProductCategory.PhotoFrame
+
 enum class TextSize(val id: String, val label: String, val scale: Float) {
     Small("s", "S", 0.72f),
     Medium("m", "M", 1f),
@@ -99,6 +128,16 @@ data class Design(
     val backFont: EngravingFont = EngravingFont.Rounded,
     val backTextSize: TextSize = TextSize.Medium,
     val backPicture: String = "heart",
+    /**
+     * The customer's own photo, engraved on the front: the name of a file in the app's private storage on their
+     * phone (DesignPhotos). It is never uploaded: a request only says there is a photo, and the customer sends the
+     * photo to Woodimension themselves. Empty for none. In Studio (a design read from a request) it is
+     * [PHOTO_SENT_SEPARATELY].
+     */
+    val photo: String = "",
+    val photoSize: PhotoSize = PhotoSize.Medium,
+    /** The customer's own photo on a personalised keychain back ([BackContent.Photo]); kept like [photo]. */
+    val backPhoto: String = "",
     val isComplete: Boolean = false,
     val createdAt: Instant = Instant.now(),
     val updatedAt: Instant = Instant.now(),
@@ -111,13 +150,29 @@ data class Design(
 ) {
     val isSaved: Boolean get() = id > 0
 
+    /** A photo is engraved on the front (photo frames hold a real print instead, so they never take one). */
+    val hasPhoto: Boolean get() = photo.isNotEmpty() && category.takesPhoto
+    /** A photo is engraved on the keychain's personalised back. */
+    val hasBackPhoto: Boolean get() = category == ProductCategory.Keychain && backCustom && backContent == BackContent.Photo && backPhoto.isNotEmpty()
+
     companion object {
         /** Categories with a working Creative Studio preview. Others are shown as coming soon. */
         val studioCategories: List<ProductCategory> = listOf(
             ProductCategory.Keychain,
             ProductCategory.Bookmark,
             ProductCategory.Coaster,
+            ProductCategory.NameStand,
+            ProductCategory.GamingDecor,
+            ProductCategory.WallArt,
+            ProductCategory.ChristmasOrnament,
+            ProductCategory.PhoneStand,
+            ProductCategory.MiniSign,
+            ProductCategory.PhotoFrame,
+            ProductCategory.DeskOrganiser,
+            // Not yet: ProductCategory.ModelKit (many slot-together pieces; needs its own design work).
         )
+        /** Stands in for a photo in a design read from a request: the customer sends the photo itself separately. */
+        const val PHOTO_SENT_SEPARATELY = "sent-by-customer"
         const val MAX_TEXT_LENGTH = 18
         const val MAX_OFFSET = 0.38f
         const val MAX_NAME_LENGTH = 40
