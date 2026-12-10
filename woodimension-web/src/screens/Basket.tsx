@@ -8,7 +8,7 @@ import { clearBasket, MAX_QUANTITY, removeFromBasket, setBasketQuantity, useBask
 import { hasBackPhoto, hasPhoto } from '../data/design'
 import { keepForOrder, photoExists, type OrderPhoto } from '../data/photos'
 import { MAX_INSTRUCTIONS, requestProblems } from '../data/request'
-import { designPrice, discounted, euros, nextStep, percentOff, readyLabel } from '../data/pricing'
+import { designPrice, discounted, euros, nextStep, percentOff, readyLabel, separateNote } from '../data/pricing'
 import { pieceFor, useDesignData } from '../designkit/data'
 import { backPhotoBox, photoBox } from '../designkit/photoBox'
 
@@ -107,7 +107,8 @@ export function Basket({ data, navigate }: { data: AppData; navigate: Navigate }
           ? <p>{euros(total)} before the discount · <strong className="discount">{euros(discounted(total, count))} in all</strong>, paid when you collect</p>
           : <p><strong>{euros(total)} in all</strong>, paid when you collect</p>)}
         {nextStep(count) && <small>Add {nextStep(count)!.fromPieces - count} more {nextStep(count)!.fromPieces - count === 1 ? 'piece' : 'pieces'} for {nextStep(count)!.percentOff}% off the whole request.</small>}
-        {readyLabel(count) && <small>{readyLabel(count)}. Woodimension confirms the price and the date.</small>}
+        {separateNote(items.map(({ design, quantity }) => ({ category: design.category, quantity }))) && <small>{separateNote(items.map(({ design, quantity }) => ({ category: design.category, quantity })))}</small>}
+        {readyLabel(count, items.map(({ design }) => design.category)) && <small>{readyLabel(count, items.map(({ design }) => design.category))}. Woodimension confirms the price and the date.</small>}
       </section>
       <div className="control">
         <label htmlFor={fieldId}>Instructions for Woodimension (optional)</label>

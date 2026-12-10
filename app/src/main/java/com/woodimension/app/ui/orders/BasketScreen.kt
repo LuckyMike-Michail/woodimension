@@ -223,7 +223,7 @@ fun BasketScreen(onBack: () -> Unit, onSent: (orderId: Long) -> Unit, onOpenStud
                 )
             }
             items(list, key = { it.design.id }) { item -> BasketRow(item, onQuantity = { haptics.tick(); viewModel.setQuantity(item, it) }, onRemove = { haptics.tick(); viewModel.remove(item) }) }
-            item { BasketTotals(pieceCount, total) }
+            item { BasketTotals(pieceCount, total, list.map { it.design.category.id to it.quantity }) }
             item {
                 OutlinedTextField(
                     value = form.instructions, onValueChange = viewModel::setInstructions,
@@ -297,7 +297,7 @@ private fun BasketRow(item: BasketItem, onQuantity: (Int) -> Unit, onRemove: () 
 
 /** The basket's total, its multi-piece discount (pricing.json), the next discount step, and how long it usually takes. */
 @Composable
-private fun BasketTotals(pieces: Int, totalCents: Int) {
+private fun BasketTotals(pieces: Int, totalCents: Int, kinds: List<Pair<String, Int>>) {
     val off = com.woodimension.app.data.model.MultiPiece.percentOff(pieces)
     val after = com.woodimension.app.data.model.MultiPiece.discounted(totalCents, pieces)
     val next = com.woodimension.app.data.model.MultiPiece.nextStep(pieces)
@@ -314,7 +314,10 @@ private fun BasketTotals(pieces: Int, totalCents: Int) {
                 val more = need - pieces
                 Text("Add $more more ${if (more == 1) "piece" else "pieces"} for $pct% off the whole request.", style = MaterialTheme.typography.bodySmall)
             }
-            com.woodimension.app.data.model.MultiPiece.readyLabel(pieces)?.let {
+            com.woodimension.app.data.model.MultiPiece.separateNote(kinds)?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            com.woodimension.app.data.model.MultiPiece.readyLabel(pieces, kinds.map { it.first })?.let {
                 Text("$it. Woodimension confirms the price and the date.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

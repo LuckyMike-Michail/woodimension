@@ -96,8 +96,46 @@ object MultiPiece {
     }
 
     /** "Usually ready in 1–2 days", or null. */
-    fun readyLabel(pieces: Int): String? = readyDays(pieces)?.let { (a, b) ->
-        if (a == b) "Usually ready in $a ${if (a == 1) "day" else "days"}" else "Usually ready in $a–$b days"
+    fun readyLabel(pieces: Int): String? = readyDays(pieces)?.let(::label)
+
+    /** Category ids of the products that take longer (pricing.json slow), e.g. wall art and desk organisers. */
+    val slowCategories: Set<String> by lazy {
+        val list = json.optJSONObject("slow")?.optJSONArray("categories") ?: return@lazy emptySet()
+        (0 until list.length()).map { list.optString(it) }.toSet()
+    }
+
+    /** True if [categoryId] takes longer to make. */
+    fun isSlow(categoryId: String): Boolean = categoryId in slowCategories
+
+    /**
+     * How long [pieces] pieces of these [categoryIds] usually take: the longer of the time for that many pieces and,
+     * if any is a slow product, the slow products' time.
+     */
+    fun readyDays(pieces: Int, categoryIds: Collection<String>): Pair<Int, Int>? {
+        val base = readyDays(pieces)
+        val slow = json.optJSONObject("slow")
+        if (slow == null || categoryIds.none(::isSlow)) return base
+        val s = slow.optInt("from") to slow.optInt("to")
+        return if (base == null) s else maxOf(base.first, s.first) to maxOf(base.second, s.second)
+    }
+
+    /** "Usually ready in 3–5 days" for these pieces, or null. */
+    fun readyLabel(pieces: Int, categoryIds: Collection<String>): String? = readyDays(pieces, categoryIds)?.let(::label)
+
+    /**
+     * For a request that mixes slow products with others: the note that the slow ones can be ready separately, with
+     * the others' own time. Null when there's nothing to split.
+     */
+    fun separateNote(pieces: List<Pair<String, Int>>): String? {
+        val (slow, quick) = pieces.partition { isSlow(it.first) }
+        if (slow.isEmpty() || quick.isEmpty()) return null
+        val quickLabel = readyLabel(quick.sumOf { it.second })?.replaceFirstChar { it.lowercase() } ?: return null
+        return "Wall art and desk organisers take longer, so they can be ready separately: the rest is $quickLabel."
+    }
+
+    private fun label(days: Pair<Int, Int>): String {
+        val (a, b) = days
+        return if (a == b) "Usually ready in $a ${if (a == 1) "day" else "days"}" else "Usually ready in $a–$b days"
     }
 
     private fun Double.roundToLongSafe(): Long = Math.round(this)

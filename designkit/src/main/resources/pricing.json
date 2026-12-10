@@ -19,8 +19,8 @@
     "arch_plaque": 11,
     "controller": 10,
     "pixel_heart": 9,
-    "mountains": 20,
-    "skyline": 22,
+    "mountains": 22,
+    "skyline": 25,
     "bauble": 5,
     "star": 5,
     "tree": 5,
@@ -29,7 +29,7 @@
     "standing_sign": 8,
     "frame_landscape": 14,
     "frame_portrait": 14,
-    "organiser": 15
+    "organiser": 16
   },
   "photoExtra": 2,
   "multiPieceNote": "A discount for several pieces in one request (every piece counts, quantities included). The highest step reached applies.",
@@ -64,5 +64,14 @@
       "from": 5,
       "to": 7
     }
-  ]
+  ],
+  "slowNote": "Products that take longer to make (made after school, when there is time). In a request with other pieces, these can be ready separately so the rest is not kept waiting.",
+  "slow": {
+    "categories": [
+      "wall_art",
+      "desk_organiser"
+    ],
+    "from": 3,
+    "to": 5
+  }
 }

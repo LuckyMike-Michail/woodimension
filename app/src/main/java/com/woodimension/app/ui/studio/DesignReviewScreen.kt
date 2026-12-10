@@ -337,7 +337,7 @@ private fun ReviewContent(state: DesignReviewUiState, design: Design, viewModel:
             val firstStep = com.woodimension.app.data.model.MultiPiece.nextStep(1)
             Text(
                 listOfNotNull(
-                    com.woodimension.app.data.model.MultiPiece.readyLabel(1)?.let { "$it (Woodimension confirms the date)." },
+                    com.woodimension.app.data.model.MultiPiece.readyLabel(1, listOfNotNull(state.design?.category?.id))?.let { "$it (Woodimension confirms the date)." },
                     firstStep?.let { (n, pct) -> "Ordering more? Put $n or more pieces in a basket for $pct% off." },
                 ).joinToString(" "),
                 style = MaterialTheme.typography.bodySmall,

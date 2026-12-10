@@ -20,12 +20,12 @@ enum class ProductCategory(
     GamingDecor("gaming_decor", "GD", "Gaming desk decorations", "Gaming decor", 9, 12),
     PhoneStand("phone_stand", "PS", "Wooden phone stands", "Phone stand", 8, 10),
     MiniSign("mini_sign", "MS", "Miniature personalised signs", "Mini sign", 6, 10),
-    WallArt("wall_art", "WA", "Layered 3D wall art", "Wall art", 20, 24),
+    WallArt("wall_art", "WA", "Layered 3D wall art", "Wall art", 22, 27),
     NameStand("name_stand", "NS", "Personalised name stands", "Name stand", 10, 13),
     Coaster("coaster", "CO", "Personalised wooden coasters", "Coaster", 4, 6, priceSuffix = " each"),
     PhotoFrame("photo_frame", "PF", "Custom wooden photo frames", "Photo frame", 14, 14),
     ModelKit("model_kit", "MK", "Wooden 3D model kits", "Model kit", 10, 25),
-    DeskOrganiser("desk_organiser", "DO", "Wooden desk organisers", "Desk organiser", 15, 17),
+    DeskOrganiser("desk_organiser", "DO", "Wooden desk organisers", "Desk organiser", 16, 18),
     ChristmasOrnament("christmas_ornament", "XO", "Personalised Christmas ornaments", "Ornament", 5, 7);
 
     val priceLabel: String get() = "€$minPrice – €$maxPrice$priceSuffix"

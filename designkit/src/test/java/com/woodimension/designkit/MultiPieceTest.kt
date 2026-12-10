@@ -29,3 +29,18 @@ class MultiPieceTest {
         assertEquals("Usually ready in 5–7 days", MultiPiece.readyLabel(9))
     }
 }
+
+class SlowProductsTest {
+    @Test fun `wall art and desk organisers take 3 to 5 days and can be ready separately`() {
+        assertEquals("Usually ready in 3–5 days", MultiPiece.readyLabel(1, listOf("wall_art")))
+        assertEquals("Usually ready in 3–5 days", MultiPiece.readyLabel(2, listOf("keychain", "desk_organiser")))
+        assertEquals("Usually ready in 1–2 days", MultiPiece.readyLabel(2, listOf("keychain")))
+        assertEquals("Usually ready in 5–7 days", MultiPiece.readyLabel(8, listOf("wall_art")))
+        assertEquals(
+            "Wall art and desk organisers take longer, so they can be ready separately: the rest is usually ready in 1–2 days.",
+            MultiPiece.separateNote(listOf("wall_art" to 1, "christmas_ornament" to 3)),
+        )
+        assertNull(MultiPiece.separateNote(listOf("wall_art" to 2)))
+        assertNull(MultiPiece.separateNote(listOf("keychain" to 2)))
+    }
+}

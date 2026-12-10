@@ -6,12 +6,12 @@
     { "id": "gaming_decor", "codePrefix": "GD", "shortName": "Gaming decor", "minPrice": 9, "maxPrice": 12 },
     { "id": "phone_stand", "codePrefix": "PS", "shortName": "Phone stand", "minPrice": 8, "maxPrice": 10 },
     { "id": "mini_sign", "codePrefix": "MS", "shortName": "Mini sign", "minPrice": 6, "maxPrice": 10 },
-    { "id": "wall_art", "codePrefix": "WA", "shortName": "Wall art", "minPrice": 20, "maxPrice": 24 },
+    { "id": "wall_art", "codePrefix": "WA", "shortName": "Wall art", "minPrice": 22, "maxPrice": 27 },
     { "id": "name_stand", "codePrefix": "NS", "shortName": "Name stand", "minPrice": 10, "maxPrice": 13 },
     { "id": "coaster", "codePrefix": "CO", "shortName": "Coaster", "minPrice": 4, "maxPrice": 6, "priceSuffix": " each" },
     { "id": "photo_frame", "codePrefix": "PF", "shortName": "Photo frame", "minPrice": 14, "maxPrice": 14 },
     { "id": "model_kit", "codePrefix": "MK", "shortName": "Model kit", "minPrice": 10, "maxPrice": 25 },
-    { "id": "desk_organiser", "codePrefix": "DO", "shortName": "Desk organiser", "minPrice": 15, "maxPrice": 17 },
+    { "id": "desk_organiser", "codePrefix": "DO", "shortName": "Desk organiser", "minPrice": 16, "maxPrice": 18 },
     { "id": "christmas_ornament", "codePrefix": "XO", "shortName": "Ornament", "minPrice": 5, "maxPrice": 7 }
   ],
   "products": [

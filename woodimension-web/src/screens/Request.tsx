@@ -105,7 +105,7 @@ export function Request({ designId, data, navigate }: { designId?: string; data:
             <dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
           </section>
           <button className="text-link edit-link" onClick={() => navigate(`studio/edit/${encodeURIComponent(design.id)}`)}><Icon name="brush" />Edit the design</button>
-          <p className="muted-note">{[readyLabel(1) && `${readyLabel(1)} (Woodimension confirms the date).`, nextStep(1) && online && `Ordering more? Put ${nextStep(1)!.fromPieces} or more pieces in a basket for ${nextStep(1)!.percentOff}% off.`].filter(Boolean).join(' ')}</p>
+          <p className="muted-note">{[readyLabel(1, [design.category]) && `${readyLabel(1, [design.category])} (Woodimension confirms the date).`, nextStep(1) && online && `Ordering more? Put ${nextStep(1)!.fromPieces} or more pieces in a basket for ${nextStep(1)!.percentOff}% off.`].filter(Boolean).join(' ')}</p>
           <div className="control">
             <label htmlFor={fieldId}>Instructions for Woodimension (optional)</label>
             <textarea id={fieldId} rows={4} maxLength={MAX_INSTRUCTIONS} value={instructions} placeholder="For example: centre the text a little lower"

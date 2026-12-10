@@ -301,6 +301,17 @@ private fun StatusDialog(order: StudioOrder, to: OrderStatus, working: Boolean, 
                     if (off > 0) {
                         Text("$pieces pieces: the customer was shown $off% off the whole request. Take it off the price you enter.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                     }
+                    // Wall art and desk organisers take longer: the customer was told they can be ready separately.
+                    val kinds = order.pieces.map { it.design.category.id to it.quantity }
+                    com.woodimension.app.data.model.MultiPiece.readyLabel(pieces, kinds.map { it.first })?.let { ready ->
+                        val split = com.woodimension.app.data.model.MultiPiece.separateNote(kinds) != null
+                        Text(
+                            "Customer was told: ${ready.replaceFirstChar { it.lowercase() }}." +
+                                if (split) " Wall art / desk organisers can be ready separately: say which pieces are ready in your message." else "",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     OutlinedTextField(price, { price = it }, label = { Text("Price in euros (required)") }, singleLine = true, enabled = !working,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
                 }

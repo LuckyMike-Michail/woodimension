@@ -25,10 +25,24 @@ const ready = ((pricing as { readyDays?: { upToPieces: number; from: number; to:
 
 export const percentOff = (pieces: number) => Math.min(90, Math.max(0, ...multi.filter((s) => pieces >= s.fromPieces).map((s) => s.percentOff)))
 export const nextStep = (pieces: number) => multi.filter((s) => s.fromPieces > pieces).sort((a, b) => a.fromPieces - b.fromPieces)[0]
-export function readyLabel(pieces: number): string | undefined {
+const slow = (pricing as { slow?: { categories: string[]; from: number; to: number } }).slow
+export const isSlow = (category: string) => !!slow?.categories.includes(category)
+const dayLabel = (a: number, b: number) => (a === b ? `Usually ready in ${a} ${a === 1 ? 'day' : 'days'}` : `Usually ready in ${a}–${b} days`)
+
+/** How long [pieces] pieces usually take; longer if any of [categories] is a slow product (wall art, desk organisers). */
+export function readyLabel(pieces: number, categories: string[] = []): string | undefined {
   const r = ready.find((s) => pieces <= s.upToPieces)
-  if (!r) return undefined
-  return r.from === r.to ? `Usually ready in ${r.from} ${r.from === 1 ? 'day' : 'days'}` : `Usually ready in ${r.from}–${r.to} days`
+  let days = r ? [r.from, r.to] : undefined
+  if (slow && categories.some(isSlow)) days = days ? [Math.max(days[0], slow.from), Math.max(days[1], slow.to)] : [slow.from, slow.to]
+  return days && dayLabel(days[0], days[1])
+}
+
+/** For a request mixing slow products with others: they can be ready separately (as the app's MultiPiece.separateNote). */
+export function separateNote(pieces: { category: string; quantity: number }[]): string | undefined {
+  const quick = pieces.filter((p) => !isSlow(p.category))
+  if (quick.length === pieces.length || quick.length === 0) return undefined
+  const q = readyLabel(quick.reduce((n, p) => n + p.quantity, 0))
+  return q && `Wall art and desk organisers take longer, so they can be ready separately: the rest is ${q.charAt(0).toLowerCase()}${q.slice(1)}.`
 }
 
 const products = ((pricing as { products?: Record<string, number> }).products ?? {})
