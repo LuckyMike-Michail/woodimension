@@ -325,6 +325,7 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
                 onOpenWood = { navController.navigate(Routes.wood(it)) },
                 onOpenCatalogue = { navController.navigateToTopLevel(TopLevelDestination.Shop) },
                 onOpenLabs = { navController.navigate(Routes.LABS) },
+                onOpenIdeas = { navController.navigate(Routes.ideas(it?.id)) },
                 onOpenUpdates = { navController.navigate(Routes.UPDATES) },
                 onOpenOrders = { navController.navigate(Routes.ORDERS) },
                 onEditDesign = { id ->
@@ -369,6 +370,7 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
                 onOpenOrders = { navController.navigate(Routes.ORDERS) },
                 onCompare = { navController.navigate(Routes.COMPARE_DESIGNS) },
                 onSeeInRoom = { navController.navigate(Routes.SEE_IN_ROOM) },
+                onOpenIdeas = { navController.navigate(Routes.ideas(it.id)) },
             )
         }
         composable(Routes.SEE_IN_ROOM) {
@@ -489,6 +491,7 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
         ) {
             ProductDetailScreen(
                 onBack = back,
+                onIdeas = { navController.navigate(Routes.ideas(it)) },
                 onDesign = { category ->
                     // Step back to this tab's own screen first, so the tab is saved without the
                     // product page on top. Otherwise tapping that tab later restored the product
@@ -505,6 +508,7 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
         composable(Routes.CATALOGUE) {
             CatalogueScreen(
                 onOpenProduct = { navController.navigate(Routes.product(it)) },
+                onIdeas = { navController.navigate(Routes.ideas(it)) },
                 onDesign = { category ->
                     navController.popToCurrentTab()
                     navController.navigate(Routes.studio(category = category)) {
@@ -534,6 +538,21 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
             )
         }
         composable(Routes.LABS) { LabsScreen(onBack = back) }
+        composable(
+            Routes.IDEAS_PATTERN,
+            arguments = listOf(navArgument(Routes.ARG_CATEGORY) { type = NavType.StringType; nullable = true; defaultValue = null }),
+        ) { entry ->
+            com.woodimension.app.ui.studio.IdeasScreen(
+                onBack = back,
+                category = com.woodimension.app.data.model.ProductCategory.fromId(entry.arguments?.getString(Routes.ARG_CATEGORY).orEmpty()),
+                onOpenDesign = { id ->
+                    navController.navigate(Routes.studio(designId = id)) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                    }
+                },
+            )
+        }
         composable(Routes.ABOUT) { AboutScreen(onBack = back) }
         composable(Routes.PRIVACY) { PrivacyScreen(onBack = back) }
         composable(Routes.WATCH) { com.woodimension.app.ui.profile.WatchScreen(onBack = back) }

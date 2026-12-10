@@ -47,7 +47,9 @@ class StudioDraftStore(context: Context) {
         store.edit { it.remove(key) }
     }
 
-    private fun toJson(d: Design) = JSONObject().apply {
+    /** The draft as JSON (everything about the design; its photos stay files on this phone). */
+    companion object {
+    internal fun toJson(d: Design) = JSONObject().apply {
         put("id", d.id)
         put("name", d.name)
         put("category", d.category.id)
@@ -67,9 +69,13 @@ class StudioDraftStore(context: Context) {
         // The photos stay files on this phone; the draft only keeps their names.
         put("photo", d.photo); put("photoSize", d.photoSize.id); put("backPhoto", d.backPhoto)
         put("photoCrop", d.photoCrop.id); put("backPhotoCrop", d.backPhotoCrop.id)
+        // Keychain size and personalised back (these were missing, so a picked-up draft lost them).
+        put("pieceSize", d.size.id); put("backCustom", d.backCustom); put("backLogoSide", d.backLogoSide.id)
+        put("backContent", d.backContent.id); put("backText", d.backText); put("backFont", d.backFont.id)
+        put("backTextSize", d.backTextSize.id); put("backPicture", d.backPicture)
     }
 
-    private fun fromJson(o: JSONObject) = Design(
+    internal fun fromJson(o: JSONObject) = Design(
         id = o.getLong("id"),
         name = o.getString("name"),
         category = ProductCategory.fromId(o.getString("category")) ?: ProductCategory.Keychain,
@@ -92,5 +98,14 @@ class StudioDraftStore(context: Context) {
         backPhoto = o.optString("backPhoto"),
         photoCrop = com.woodimension.app.data.model.PhotoCrop.fromId(o.optString("photoCrop")),
         backPhotoCrop = com.woodimension.app.data.model.PhotoCrop.fromId(o.optString("backPhotoCrop")),
+        size = com.woodimension.app.data.model.KeychainSize.fromId(o.optString("pieceSize").ifEmpty { null }),
+        backCustom = o.optBoolean("backCustom", false),
+        backLogoSide = com.woodimension.app.data.model.LogoSide.fromId(o.optString("backLogoSide")),
+        backContent = com.woodimension.app.data.model.BackContent.fromId(o.optString("backContent")),
+        backText = o.optString("backText"),
+        backFont = EngravingFont.fromId(o.optString("backFont")),
+        backTextSize = TextSize.fromId(o.optString("backTextSize")),
+        backPicture = o.optString("backPicture").ifEmpty { "heart" },
     )
+    }
 }

@@ -1,5 +1,6 @@
 package com.woodimension.app.ui.studio
 
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.layout.positionInWindow
@@ -140,6 +141,7 @@ fun StudioScreen(
     onOpenOrders: () -> Unit = {},
     onCompare: () -> Unit = {},
     onSeeInRoom: () -> Unit = {},
+    onOpenIdeas: (com.woodimension.app.data.model.ProductCategory) -> Unit = {},
     viewModel: StudioViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val currentOnOpenReview by rememberUpdatedState(onOpenReview)
@@ -326,6 +328,7 @@ fun StudioScreen(
                             onGiftVersion = { giftVersion = it },
                             onRealSize = { showRealSize = true },
                             onSeeInRoom = seeInRoom,
+                            onOpenIdeas = onOpenIdeas,
                             exporting = exporting,
                             modifier = Modifier.weight(1f),
                         )
@@ -360,6 +363,7 @@ fun StudioScreen(
                             onGiftVersion = { giftVersion = it },
                             onRealSize = { showRealSize = true },
                             onSeeInRoom = seeInRoom,
+                            onOpenIdeas = onOpenIdeas,
                             exporting = exporting,
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomPadding),
@@ -520,6 +524,7 @@ private fun StudioControls(
     onCloseUp: () -> Unit,
     onRealSize: () -> Unit,
     onSeeInRoom: (() -> Unit)?,
+    onOpenIdeas: (com.woodimension.app.data.model.ProductCategory) -> Unit,
     giftVersion: Boolean,
     onGiftVersion: (Boolean) -> Unit,
     exporting: Boolean,
@@ -570,6 +575,13 @@ private fun StudioControls(
                 )
             }
             FilterChip(selected = false, onClick = {}, enabled = false, label = { Text("More products coming soon") })
+        }
+        if (com.woodimension.app.data.model.DesignIdeas.forCategory(design.category).isNotEmpty()) {
+            TextButton(onClick = { haptics.tick(); onOpenIdeas(design.category) }) {
+                Icon(Icons.Rounded.Lightbulb, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Ideas for ${design.category.shortName.lowercase()}s")
+            }
         }
        }
       }

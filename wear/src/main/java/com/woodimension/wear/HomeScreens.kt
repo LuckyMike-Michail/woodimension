@@ -210,6 +210,8 @@ private fun TransformingLazyColumnScope.homeWidget(
                     }
                 })
         }
+        // Ideas open Creative Studio, which is on the phone only.
+        HomeWidget.Ideas -> Unit
         HomeWidget.Designs -> {
             item { Header(spec, "Your designs") }
             if (snapshot.designs.isEmpty()) {

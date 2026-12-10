@@ -133,6 +133,7 @@ fun HomeScreen(
     onOpenWood: (String) -> Unit,
     onOpenCatalogue: () -> Unit,
     onOpenLabs: () -> Unit,
+    onOpenIdeas: (com.woodimension.app.data.model.ProductCategory?) -> Unit = {},
     onOpenUpdates: () -> Unit = {},
     onOpenOrders: () -> Unit = {},
     onEditDesign: (Long) -> Unit = {},
@@ -364,7 +365,7 @@ fun HomeScreen(
                                 },
                                 onEditDesign = onEditDesign, onNewDesign = { onNewDesign(null) }, onOpenStudio = onOpenStudio,
                                 onOpenShop = openShop, onOpenCatalogue = onOpenCatalogue, onOpenCatalogProduct = onOpenCatalogProduct,
-                                announcementAction = actionFor, onDismissAnnouncement = dismiss, onOpenLabs = onOpenLabs,
+                                announcementAction = actionFor, onDismissAnnouncement = dismiss, onOpenLabs = onOpenLabs, onOpenIdeas = { onOpenIdeas(null) },
                                 onRegisterProduct = onRegisterProduct, onOpenOwnedProduct = onOpenOwnedProduct,
                                 onOpenCollection = onOpenCollection, onOpenProfile = onOpenProfile,
                                 onSetBannerHour = viewModel::setBannerHour,
@@ -415,6 +416,7 @@ private fun HomeWidgetContent(
     announcementAction: (Announcement) -> AnnouncementAction?,
     onDismissAnnouncement: (Announcement) -> Unit,
     onOpenLabs: () -> Unit,
+    onOpenIdeas: () -> Unit,
     onRegisterProduct: () -> Unit,
     onOpenOwnedProduct: (Long) -> Unit,
     onOpenCollection: () -> Unit,
@@ -429,6 +431,10 @@ private fun HomeWidgetContent(
         com.woodimension.app.data.model.HomeWidget.Designs -> {
             SectionHeader("Your designs", actionLabel = "Open Studio", onAction = onOpenStudio)
             YourDesignsRow(state.recentDesigns, onOpen = { onEditDesign(it.id) }, onNew = onNewDesign, modifier = Modifier.sideBarBleed().tourTarget(AppTour.Targets.DESIGNS))
+        }
+        com.woodimension.app.data.model.HomeWidget.Ideas -> {
+            SectionHeader("Ideas", actionLabel = "See all", onAction = onOpenIdeas)
+            IdeasRow(onOpenIdeas, Modifier.sideBarBleed())
         }
         com.woodimension.app.data.model.HomeWidget.Categories -> {
             Spacer(Modifier.height(20.dp))
@@ -829,6 +835,34 @@ private fun ResumeButtons(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = null, modifier = Modifier.graphicsLayer { rotationZ = turn })
+                }
+            }
+        }
+    }
+}
+
+
+/** Home's Ideas: a few ready-made designs (this season's first); any of them opens the Ideas page. */
+@Composable
+private fun IdeasRow(onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val ideas = androidx.compose.runtime.remember { com.woodimension.app.data.model.DesignIdeas.ordered().take(6) }
+    androidx.compose.foundation.lazy.LazyRow(
+        modifier.fillMaxWidth(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(ideas.size) { i ->
+            val idea = ideas[i]
+            val sample = androidx.compose.runtime.remember(idea) { idea.personalise(idea.sampleName) }
+            androidx.compose.material3.Surface(
+                onClick = onOpen,
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier.width(150.dp),
+            ) {
+                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    com.woodimension.app.ui.studio.DesignPreview(sample, Modifier.fillMaxWidth().height(110.dp), holeColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                    Text(idea.title, style = MaterialTheme.typography.titleSmall, maxLines = 2)
                 }
             }
         }

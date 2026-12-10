@@ -1,5 +1,6 @@
 package com.woodimension.app.ui.catalog
 
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.Row
@@ -167,6 +168,7 @@ fun CatalogueScreen(
     /** Used by the product pane beside the list on wide screens. */
     onDesign: (categoryId: String) -> Unit = {},
     onRegister: () -> Unit = {},
+    onIdeas: (categoryId: String) -> Unit = {},
     viewModel: CatalogueViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -282,7 +284,7 @@ fun CatalogueScreen(
                     if (twoPane && selected != null) {
                         // The product page beside the list; it scrolls on its own.
                         ProductDetailContent(
-                            selected, onDesign, onRegister,
+                            selected, onDesign, onRegister, onIdeas,
                             Modifier.weight(if (foldAt != null) 1f else 0.55f).fillMaxHeight().padding(bottom = padding.calculateBottomPadding()),
                             topInset = padding.calculateTopPadding(),
                         )
@@ -433,6 +435,7 @@ fun ProductDetailScreen(
     onBack: () -> Unit,
     onDesign: (categoryId: String) -> Unit,
     onRegister: () -> Unit,
+    onIdeas: (categoryId: String) -> Unit = {},
     viewModel: ProductDetailViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val product = viewModel.product
@@ -460,7 +463,7 @@ fun ProductDetailScreen(
                 modifier = Modifier.padding(padding).padding(top = 48.dp),
             )
         } else {
-            ProductDetailContent(product, onDesign, onRegister, Modifier.fadingContent(fade).paddingExceptTop(padding), topInset = padding.calculateTopPadding())
+            ProductDetailContent(product, onDesign, onRegister, onIdeas, Modifier.fadingContent(fade).paddingExceptTop(padding), topInset = padding.calculateTopPadding())
         }
     }
 }
@@ -470,6 +473,7 @@ private fun ProductDetailContent(
     product: CatalogProduct,
     onDesign: (categoryId: String) -> Unit,
     onRegister: () -> Unit,
+    onIdeas: (categoryId: String) -> Unit,
     modifier: Modifier = Modifier,
     /** Space for the top bar, inside the scroll so content can pass under the bar. */
     topInset: Dp = 0.dp,
@@ -557,6 +561,15 @@ private fun ProductDetailContent(
                     large = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (com.woodimension.app.data.model.DesignIdeas.forCategory(product.category).isNotEmpty()) {
+                    ExpressiveButton(
+                        text = "Start from an idea",
+                        onClick = { onIdeas(product.category.id) },
+                        icon = Icons.Rounded.Lightbulb,
+                        style = ExpressiveButtonStyle.Tonal,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
             ExpressiveButton(
                 text = "Already own one? Register it",
@@ -566,7 +579,7 @@ private fun ProductDetailContent(
                 modifier = Modifier.fillMaxWidth(),
             )
             Text(
-                "Ordering isn't available in the app yet.",
+                "To order one, design it in Creative Studio and send it from Review & request. You pay when you collect.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

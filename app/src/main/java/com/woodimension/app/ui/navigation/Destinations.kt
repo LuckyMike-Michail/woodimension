@@ -94,6 +94,11 @@ object Routes {
     fun review(designId: Long) = "review/$designId"
     fun achievement(key: String) = "achievement/$key"
 
+    /** Ready-made designs (DesignIdeas), all or one product's. */
+    const val IDEAS = "ideas"
+    const val IDEAS_PATTERN = "$IDEAS?$ARG_CATEGORY={$ARG_CATEGORY}"
+    fun ideas(category: String? = null) = if (category == null) IDEAS else "$IDEAS?$ARG_CATEGORY=$category"
+
     fun studio(designId: Long? = null, category: String? = null): String = buildString {
         append(STUDIO)
         val params = listOfNotNull(

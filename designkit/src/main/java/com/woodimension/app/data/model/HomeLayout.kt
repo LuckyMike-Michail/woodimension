@@ -7,6 +7,7 @@ import java.time.MonthDay
 enum class HomeWidget(val id: String, val label: String, val description: String) {
     Seasonal("seasonal", "Seasonal banner", "Gift ideas for the time of year. It changes with the seasons."),
     Designs("designs", "Your designs", "Your latest designs, and a tile to start a new one."),
+    Ideas("ideas", "Ideas", "Ready-made designs to start from, for every occasion."),
     Categories("categories", "Categories", "Jump straight to keychains, coasters, bookmarks or desk decor in the Shop."),
     Featured("featured", "Featured products", "Woodimension's featured products, side by side."),
     HowItWorks("how", "How it works", "Design, we engrave, ready to collect."),
