@@ -1,5 +1,8 @@
 package com.woodimension.app.ui.profile
 
+import androidx.compose.material.icons.rounded.Crop
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
+import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Interests
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.AcUnit
@@ -171,6 +174,14 @@ private val Changes150 = listOf(
     ChangeSection(
         "Added",
         listOf(
+            Change(Icons.Rounded.Category, IconTone.Peach, "8 more products in Creative Studio",
+                "Design name stands, gaming desk decorations, layered 3D wall art, Christmas ornaments, phone stands, mini signs, photo frames and desk organisers, each with its own shapes. Long names shrink to stay on one line."),
+            Change(Icons.Rounded.AddPhotoAlternate, IconTone.Teal, "Your own photo",
+                "Add a photo to a design, or to a keychain's personalised back, and see it engraved in sepia brown on the wood. Family, friends, pets and places are all welcome."),
+            Change(Icons.Rounded.Crop, IconTone.Lavender, "Crop your photo",
+                "Move and zoom the photo into its space on the piece, or fit the whole photo with plain wood around it. Crop it again any time."),
+            Change(Icons.Rounded.Lock, IconTone.Blue, "Your photo stays yours",
+                "Photos stay on your phone and are never uploaded. Each is checked on the phone for inappropriate content before it can be used. If you request the design, you send the photo yourself from the request's page, and Woodimension deletes it once your request ends."),
             Change(Icons.Rounded.Watch, IconTone.Green, "Woodimension for Wear OS 0.5.0",
                 "Your watch gets the new Home (with the Christmas banner), the Shop with its filter, Discover, and your collection in a grid, a list or on a shelf with its lamp. Its ring now has Home, Collection, Discover, Shop and Settings, and My orders opens from Home."),
             Change(Icons.Rounded.Explore, IconTone.Lavender, "A tour on your watch",

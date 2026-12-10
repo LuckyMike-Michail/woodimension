@@ -120,6 +120,15 @@ data class StudioReleaseNotes(val version: String, val date: String, val summary
 
 val StudioReleaseHistory = listOf(
     StudioReleaseNotes(
+        "0.9.0", "2026-12-10", "8 more products in the laser files, and customers' own photos.",
+        listOf(
+            StudioChange("8 more products", "Name stands, gaming decor, layered wall art, ornaments, phone stands, mini signs, photo frames and desk organisers. Their SVG has every piece to cut on one sheet: bases with slots, the phone stand's kickstand, wall art layers, a frame's back and easel, the organiser's box panels."),
+            StudioChange("Customer photos", "A design can have the customer's own photo. It never comes through the app: the customer emails it, already cropped to the shape of the green box in the engraving file."),
+            StudioChange("Check before approving", "Approve stays off until you tick that you've checked the customer's photo: the phone only blocks nudity automatically. Decline it if it isn't suitable."),
+            StudioChange("Delete when done", "Once a photo order ends, Studio reminds you to delete the photo from the orders mailbox and anywhere it was copied."),
+        ),
+    ),
+    StudioReleaseNotes(
         "0.8.2", "2026-12-08", "Dark mode fix.",
         listOf(
             StudioChange("Readable in dark mode", "Icons and text that aren't on a card or panel follow the theme's colour, so none of them stay black on a dark background."),

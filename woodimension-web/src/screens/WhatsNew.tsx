@@ -14,6 +14,20 @@ interface Release { version: string; summary: string; sections: { title: 'Added'
 
 const RELEASES: Release[] = [
   {
+    version: '0.6.0',
+    summary: 'Your own photo in Creative Studio, checked in your browser and never uploaded.',
+    sections: [
+      {
+        title: 'Added',
+        changes: [
+          { icon: 'brush', tone: 'forest', title: 'Your own photo', detail: 'Add a photo to a design, or to a keychain’s personalised back, and see it engraved in sepia brown on the wood. Family, friends, pets and places are all welcome.' },
+          { icon: 'pen', tone: 'terra', title: 'Crop your photo', detail: 'Move and zoom the photo into its space on the piece, or fit the whole photo with plain wood around it.' },
+          { icon: 'sparkle', tone: 'beige', title: 'Your photo stays yours', detail: 'Photos stay in this browser and are never uploaded. Each is checked here for inappropriate content first. If you request the design, you send the photo yourself from the request’s page.' },
+        ],
+      },
+    ],
+  },
+  {
     version: '0.5.0',
     summary: 'The Android app’s new look and features: a new Home, the Shop, Discover and a guided tour.',
     sections: [

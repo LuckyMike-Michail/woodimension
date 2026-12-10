@@ -3,6 +3,33 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 1.5.0
+
+With Woodimension for Wear OS 0.5.0 and Woodimension Studio 0.9.0.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• 8 more products in Creative Studio: name stands, ornaments, wall art and more
+• Add your own photo, on the front or a keychain's back
+• Crop it to fit, or show the whole photo
+• Your photo stays on your phone and is checked there first
+• Your watch gets the new Home, Shop and Discover
+```
+
+### Added
+
+- **8 more products in Creative Studio** (`designkit/.../ProductPieces.kt`): name stand, gaming decor, layered 3D wall art, Christmas ornament, phone stand, mini sign, photo frame and desk organiser, each with its own shapes; long names shrink to stay on one line. Studio's laser files carry every piece (bases with slots, kickstand, wall-art layers, frame back and easel, organiser panels). Model kit is left for later.
+- **Your own photo** (`data/photos/`, `ui/studio/PhotoSection.kt`): on the front, and on a keychain's personalised back (Back › Photo). Kept only in the app's private storage, re-saved without hidden details (location); never uploaded: a request only says there is a photo (`engraving.photo`). The customer emails it from the request's page (`OrderPhotoCard`), already cropped.
+- **Photo check on the phone** (`PhotoCheck.kt`): nsfw_model (MIT) on LiteRT blocks nudity and sexual content before a photo can be used; fails closed. Studio asks staff to confirm they checked each photo before approving.
+- **Crop your photo**: move and zoom into the photo's space, or fit the whole photo (Room v9, `photo_crop`).
+- **Woodimension for Wear OS 0.5.0**: the new Home, Shop, Discover and collection views on the watch, with a tour.
+
+### Improved
+
+- Data export includes your photos; restoring checks them again. Delete all my data removes them.
+- The Privacy page explains photos; Home's New design card lists the new products.
+
 ## 1.4.1
 
 With Woodimension for Wear OS 0.4.2 (unchanged) and Woodimension Studio 0.8.1.
