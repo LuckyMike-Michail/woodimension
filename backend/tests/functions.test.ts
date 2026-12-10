@@ -215,6 +215,16 @@ describe("submitOrder", () => {
     await alice.close();
   });
 
+  it("accepts a design with the customer's photo instead of text (front, or a keychain's back)", async () => {
+    const alice = await clientFor("alice");
+    await alice.call("submitOrder", request({ design: { name: "Cat", product: "name_stand", engraving: { text: "", photo: "m" } } }));
+    await alice.call("submitOrder", request({ design: { name: "Tag", engraving: { text: "" }, back: { content: "photo", logoSide: "left" } } }));
+    // Neither text nor a photo: still refused.
+    await failsWith(alice.call("submitOrder", request({ design: { name: "Empty", engraving: { text: "" }, back: { content: "text" } } })), "invalid-argument");
+    expect((await db.collection("orders").where("ownerUid", "==", "alice").get()).size).toBe(2);
+    await alice.close();
+  });
+
   it("limits how many a customer can send in an hour, per customer", async () => {
     const alice = await clientFor("alice");
     const bob = await clientFor("bob");

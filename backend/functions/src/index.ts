@@ -121,8 +121,13 @@ export const submitOrder = onCall(customerCallable, async (request) => {
   const designName = asString((design as Record<string, unknown>).name);
   if (!designName || designName.length > 60) throw new HttpsError("invalid-argument", "The design needs a name of up to 60 characters.");
   const engraving = (design as Record<string, unknown>).engraving as Record<string, unknown> | undefined;
-  if (!engraving || typeof engraving.text !== "string" || engraving.text.trim().length === 0) {
-    throw new HttpsError("invalid-argument", "Add your personalised text before sending the design.");
+  // Text, or the customer's own photo (on the front, or opposite the logo on a keychain's back): the photo itself is
+  // never sent, only that there is one.
+  const back = (design as Record<string, unknown>).back as Record<string, unknown> | undefined;
+  const hasText = !!engraving && typeof engraving.text === "string" && engraving.text.trim().length > 0;
+  const hasPhoto = (!!engraving && typeof engraving.photo === "string") || back?.content === "photo";
+  if (!engraving || (!hasText && !hasPhoto)) {
+    throw new HttpsError("invalid-argument", "Add your personalised text or a photo before sending the design.");
   }
 
   const orders = db.collection("orders");
