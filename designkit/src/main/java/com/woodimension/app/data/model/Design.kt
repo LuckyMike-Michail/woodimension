@@ -87,6 +87,46 @@ enum class PhotoSize(val id: String, val label: String, val fraction: Float) {
     }
 }
 
+/**
+ * How the customer cropped their photo into its space on the piece: the photo point ([x], [y], fractions of its width
+ * and height) that sits in the middle of the space, and [zoom], where 1 just fills the space and less than 1 shows
+ * more of the photo (down to the whole photo with plain wood around it).
+ */
+data class PhotoCrop(val x: Float = 0.5f, val y: Float = 0.5f, val zoom: Float = 1f) {
+    /** Stored as "x,y,zoom". */
+    val id: String get() = String.format(java.util.Locale.ROOT, "%.4f,%.4f,%.4f", x, y, zoom)
+
+    /**
+     * Where the whole photo ([photoW] × [photoH]) is drawn so this crop fills the space [left], [top], [width],
+     * [height]: left, top, width and height of the photo. Clip to the space when drawing.
+     */
+    fun place(photoW: Float, photoH: Float, left: Float, top: Float, width: Float, height: Float): FloatArray {
+        val scale = maxOf(width / photoW, height / photoH) * zoom
+        val w = photoW * scale
+        val h = photoH * scale
+        return floatArrayOf(left + width / 2f - x * w, top + height / 2f - y * h, w, h)
+    }
+
+    companion object {
+        const val MIN_ZOOM = 0.05f
+        const val MAX_ZOOM = 4f
+        val Centre = PhotoCrop()
+
+        fun fromId(id: String?): PhotoCrop {
+            val parts = id?.split(',')?.mapNotNull { it.trim().toFloatOrNull() } ?: return Centre
+            if (parts.size != 3) return Centre
+            return PhotoCrop(parts[0].coerceIn(0f, 1f), parts[1].coerceIn(0f, 1f), parts[2].coerceIn(MIN_ZOOM, MAX_ZOOM))
+        }
+
+        /** The zoom that shows the whole photo inside the space (no part cut off). */
+        fun fitZoom(photoW: Float, photoH: Float, spaceAspect: Float): Float {
+            val photoAspect = photoW / photoH
+            val fit = minOf(spaceAspect / photoAspect, photoAspect / spaceAspect)
+            return fit.coerceIn(MIN_ZOOM, 1f)
+        }
+    }
+}
+
 /** Whether this product can have a photo engraved on it (a photo frame holds a real print instead). */
 val ProductCategory.takesPhoto: Boolean get() = this != ProductCategory.PhotoFrame
 
@@ -136,8 +176,11 @@ data class Design(
      */
     val photo: String = "",
     val photoSize: PhotoSize = PhotoSize.Medium,
+    /** How [photo] is cropped into its space. */
+    val photoCrop: PhotoCrop = PhotoCrop.Centre,
     /** The customer's own photo on a personalised keychain back ([BackContent.Photo]); kept like [photo]. */
     val backPhoto: String = "",
+    val backPhotoCrop: PhotoCrop = PhotoCrop.Centre,
     val isComplete: Boolean = false,
     val createdAt: Instant = Instant.now(),
     val updatedAt: Instant = Instant.now(),

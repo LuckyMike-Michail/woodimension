@@ -22,6 +22,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -129,7 +131,18 @@ fun BackSection(
                 }
             }
             BackContent.Photo -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val picker = rememberPhotoPicker { name -> onChange { copy(backPhoto = name) } }
+                var cropping by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                val picker = rememberPhotoPicker { name ->
+                    onChange { copy(backPhoto = name, backPhotoCrop = com.woodimension.app.data.model.PhotoCrop.Centre) }
+                    cropping = true
+                }
+                if (cropping && design.hasBackPhoto) {
+                    PhotoCropDialog(
+                        design.backPhoto, backPhotoSpaceAspect(design) ?: 1f, design.backPhotoCrop,
+                        onDone = { c -> onChange { copy(backPhotoCrop = c) }; cropping = false },
+                        onDismiss = { cropping = false },
+                    )
+                }
                 if (design.backPhoto.isEmpty()) {
                     androidx.compose.material3.OutlinedButton(onClick = { onTick(); picker.pick() }, enabled = !picker.checking, modifier = Modifier.fillMaxWidth()) {
                         androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.AddPhotoAlternate, contentDescription = null)
@@ -137,7 +150,7 @@ fun BackSection(
                         Text("Add a photo for the back")
                     }
                 } else {
-                    PhotoChosenRow(design.backPhoto, onChange = { onTick(); picker.pick() }, onRemove = { onTick(); onChange { copy(backPhoto = "") } })
+                    PhotoChosenRow(design.backPhoto, onChange = { onTick(); picker.pick() }, onRemove = { onTick(); onChange { copy(backPhoto = "") } }, onCrop = { onTick(); cropping = true })
                 }
                 PhotoPickerStatus(picker)
                 PhotoPrivacyNote()
@@ -193,7 +206,7 @@ fun BackPreview(design: Design, modifier: Modifier = Modifier) {
                 // The customer's photo, opposite the logo (drawn at screen resolution, not in millimetres).
                 val box = back.content
                 if (backPhoto != null && box != null) {
-                    drawBurntPhoto(backPhoto, androidx.compose.ui.geometry.Rect(box.left * s, box.top * s, box.right * s, box.bottom * s), engraved, 0.95f)
+                    drawBurntPhoto(backPhoto, androidx.compose.ui.geometry.Rect(box.left * s, box.top * s, box.right * s, box.bottom * s), engraved, 0.95f, design.backPhotoCrop)
                 }
             }
         }

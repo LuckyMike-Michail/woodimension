@@ -203,6 +203,14 @@ fun photoBox(design: Design, layout: DesignLayout): Rect? {
     return Rect(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
 }
 
+/** The shape (width / height) of the front photo's space, or null without a photo. */
+fun photoSpaceAspect(design: Design): Float? =
+    photoBox(design, layoutFor(design, Size(1000f, 1000f)))?.let { if (it.height > 0f) it.width / it.height else null }
+
+/** The shape (width / height) of the space opposite the logo on a personalised keychain back, or null. */
+fun backPhotoSpaceAspect(design: Design): Float? =
+    backLayout(design)?.content?.let { if (it.height > 0f) it.width / it.height else null }
+
 /** This design's outline inside [bounds]: a keychain's Rounded Tag gets its size's real corner radius. */
 fun Design.outline(bounds: Rect): Path {
     if (category == ProductCategory.Keychain && shape == DesignShape.Tag) {

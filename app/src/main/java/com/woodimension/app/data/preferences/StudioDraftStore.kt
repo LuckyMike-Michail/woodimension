@@ -66,6 +66,7 @@ class StudioDraftStore(context: Context) {
         put("reference", d.reference)
         // The photos stay files on this phone; the draft only keeps their names.
         put("photo", d.photo); put("photoSize", d.photoSize.id); put("backPhoto", d.backPhoto)
+        put("photoCrop", d.photoCrop.id); put("backPhotoCrop", d.backPhotoCrop.id)
     }
 
     private fun fromJson(o: JSONObject) = Design(
@@ -89,5 +90,7 @@ class StudioDraftStore(context: Context) {
         photo = o.optString("photo"),
         photoSize = com.woodimension.app.data.model.PhotoSize.fromId(o.optString("photoSize")),
         backPhoto = o.optString("backPhoto"),
+        photoCrop = com.woodimension.app.data.model.PhotoCrop.fromId(o.optString("photoCrop")),
+        backPhotoCrop = com.woodimension.app.data.model.PhotoCrop.fromId(o.optString("backPhotoCrop")),
     )
 }

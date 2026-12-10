@@ -123,7 +123,7 @@ private fun Design.toEntity() = DesignEntity(
     backFontId = backFont.id,
     backTextSizeId = backTextSize.id,
     backPicture = backPicture,
-    photo = photo, photoSizeId = photoSize.id, backPhoto = backPhoto,
+    photo = photo, photoSizeId = photoSize.id, backPhoto = backPhoto, photoCrop = photoCrop.id, backPhotoCrop = backPhotoCrop.id,
 )
 
 private fun DesignEntity.toDomain() = Design(
@@ -152,4 +152,5 @@ private fun DesignEntity.toDomain() = Design(
     backTextSize = TextSize.fromId(backTextSizeId),
     backPicture = backPicture,
     photo = photo, photoSize = com.woodimension.app.data.model.PhotoSize.fromId(photoSizeId), backPhoto = backPhoto,
+    photoCrop = com.woodimension.app.data.model.PhotoCrop.fromId(photoCrop), backPhotoCrop = com.woodimension.app.data.model.PhotoCrop.fromId(backPhotoCrop),
 )

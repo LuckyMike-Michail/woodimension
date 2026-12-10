@@ -125,6 +125,8 @@ export function Studio({ params, data, navigate, storageReady }: { params: strin
     const typed = key === 'text' || key === 'name'
     apply({ ...design, [key]: value }, typed ? key : null)
   }
+  /** Several fields at once, as one undo step. */
+  const change = (patch: Partial<Design>) => apply({ ...design, ...patch })
   const changeCategory = (category: StudioCategory) => {
     const shapes = shapesFor(category)
     const keepName = design.name !== newDesign(design.category).name
@@ -191,12 +193,12 @@ export function Studio({ params, data, navigate, storageReady }: { params: strin
           )}
           <TextField label="Engraving text" value={design.text} maxLength={MAX_TEXT} placeholder={`Up to ${MAX_TEXT} characters`}
             hint={`${design.text.length}/${MAX_TEXT}`} onChange={(e) => update('text', e.target.value)} />
-          <PhotoControls design={design} update={update} />
+          <PhotoControls design={design} update={update} change={change} />
           <ChoiceGroup label="Font" variant="chips" value={design.font} onChange={(v) => update('font', v)} options={FONTS} />
           <ChoiceGroup label="Pattern" variant="chips" value={design.pattern} onChange={(v) => update('pattern', v)} options={PATTERNS} />
           <ChoiceGroup label="Text size" value={design.size} onChange={(v) => update('size', v)} options={SIZES} />
           <ChoiceGroup label="Engraving depth" value={design.depth} onChange={(v) => update('depth', v)} options={DEPTHS} />
-          {design.category === 'keychain' && <BackControls design={design} update={update} />}
+          {design.category === 'keychain' && <BackControls design={design} update={update} change={change} />}
         </section>
       </div>
       <section className="studio-note">

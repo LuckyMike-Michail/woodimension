@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { loadLocal, saveLocal, deleteLocal, localKeys } from '../storage'
 import { checkPhoto, type PhotoCheckResult } from './photoCheck'
 import { ORDERS_EMAIL } from './mailboxes'
+import type { PhotoCrop } from './design'
+import { placePhoto } from '../designkit/photoBox'
 
 /**
  * The customer's own photos for Creative Studio, kept ONLY in this browser (IndexedDB) and never uploaded: a request
@@ -59,6 +61,21 @@ export function usePhotoUrl(id: string | undefined): string | null {
   return url
 }
 
+/** A photo's address and pixel size, for drawing it cropped (null while loading, or if it's gone). */
+export function usePhoto(id: string | undefined): { url: string; w: number; h: number } | null {
+  const url = usePhotoUrl(id)
+  const [size, setSize] = useState<{ url: string; w: number; h: number } | null>(null)
+  useEffect(() => {
+    if (!url) { setSize(null); return }
+    let live = true
+    const img = new Image()
+    img.onload = () => { if (live) setSize({ url, w: img.naturalWidth, h: img.naturalHeight }) }
+    img.src = url
+    return () => { live = false }
+  }, [url])
+  return size && size.url === url ? size : null
+}
+
 export async function photoExists(id: string): Promise<boolean> {
   return isPhotoId(id) && (await loadLocal<Blob | null>(PREFIX + id, null)) instanceof Blob
 }
@@ -75,12 +92,35 @@ export async function cleanUpPhotos(inUse: Set<string>, recent: Set<string>) {
   }
 }
 
-/** Keeps a copy of a design's photos with request [reference], so changing the design later doesn't change them. */
-export async function keepForOrder(reference: string, photo: string, backPhoto: string) {
-  for (const [side, id] of [['front', photo], ['back', backPhoto]] as const) {
+/** One photo to keep with a request: which side, the photo, its crop and the shape (width / height) of its space. */
+export interface OrderPhoto { side: 'front' | 'back'; id: string; crop: PhotoCrop; aspect: number }
+
+/**
+ * Keeps the design's photos with request [reference], as cropped: exactly the shape of their space on the piece (the
+ * green box in Studio's engraving file), white where zoomed out. Changing the design later doesn't change them.
+ */
+export async function keepForOrder(reference: string, photos: OrderPhoto[]) {
+  for (const { side, id, crop, aspect } of photos) {
     if (!id || !isPhotoId(id)) continue
     const blob = await loadLocal<Blob | null>(PREFIX + id, null)
-    if (blob instanceof Blob) await saveLocal(`${ORDER_PREFIX}${reference}:${side}`, blob)
+    if (!(blob instanceof Blob)) continue
+    try {
+      const bitmap = await createImageBitmap(blob)
+      const canvas = document.createElement('canvas')
+      canvas.width = aspect >= 1 ? MAX_SIDE : Math.max(1, Math.round(MAX_SIDE * aspect))
+      canvas.height = aspect >= 1 ? Math.max(1, Math.round(MAX_SIDE / aspect)) : MAX_SIDE
+      const ctx = canvas.getContext('2d')!
+      ctx.fillStyle = '#fff'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      const p = placePhoto(crop, bitmap.width, bitmap.height, { x: 0, y: 0, w: canvas.width, h: canvas.height })
+      ctx.drawImage(bitmap, p.x, p.y, p.w, p.h)
+      bitmap.close()
+      const out = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92))
+      if (out) await saveLocal(`${ORDER_PREFIX}${reference}:${side}`, out)
+    } catch {
+      // Kept as it is if it can't be cropped here.
+      await saveLocal(`${ORDER_PREFIX}${reference}:${side}`, blob)
+    }
   }
 }
 

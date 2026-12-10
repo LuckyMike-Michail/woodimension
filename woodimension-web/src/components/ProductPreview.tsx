@@ -1,7 +1,8 @@
 import { useEffect, useId, useState } from 'react'
 import { woodPhoto } from '../designkit/woodPhotos'
-import { DEPTHS, FONTS, PHOTO_SENT_SEPARATELY, PHOTO_SIZES, SIZES, type Design, type FontId, type ShapeId } from '../data/design'
-import { usePhotoUrl } from '../data/photos'
+import { DEPTHS, FONTS, CENTRED, PHOTO_SENT_SEPARATELY, SIZES, type Design, type FontId, type ShapeId } from '../data/design'
+import { usePhoto } from '../data/photos'
+import { photoBox, placePhoto } from '../designkit/photoBox'
 import { BurnFilter } from './PhotoControls'
 import { pieceFor, useDesignData, type DesignData, type PieceData } from '../designkit/data'
 import { engravingFamily, loadEngravingFont, measurerFor } from '../designkit/fonts'
@@ -94,16 +95,10 @@ function DesignArt({ piece, data, design, grain, clip }: { piece: PieceData; dat
   // Like the app: a faint "Your text" until something is typed (but not over a photo, where text is optional).
   const text = typed || (design.photo ? '' : 'Your text')
   // The customer's photo (photoBox in DesignGeometry.kt): centred on the text's spot, as wide as the text may run.
-  const photoUrl = usePhotoUrl(design.photo && design.photo !== PHOTO_SENT_SEPARATELY ? design.photo : undefined)
-  const box = design.photo ? (() => {
-    const f = PHOTO_SIZES.find((s) => s.id === design.photoSize)?.fraction ?? 0.75
-    const cx = piece.text.x
-    const cy = piece.text.y
-    const maxH = 2 * Math.min(cy, piece.heightMm - cy) * 0.88
-    const w = piece.text.maxWidthMm * f
-    const h = Math.min(piece.heightMm * 0.8, maxH) * f
-    return { x: cx - w / 2, y: cy - h / 2, w, h }
-  })() : null
+  const userPhoto = usePhoto(design.photo && design.photo !== PHOTO_SENT_SEPARATELY ? design.photo : undefined)
+  const box = design.photo ? photoBox(piece, design.photoSize ?? 'm') : null
+  // As the customer cropped it (drawn inside the box only; zoomed out, plain wood around it).
+  const placed = box && userPhoto ? placePhoto(design.photoCrop ?? CENTRED, userPhoto.w, userPhoto.h, box) : null
   const fontMm = piece.text.fontMm * (data.textSizes[design.size ?? 'm'] ?? 1)
   const measure100 = measurerFor(font, 100)
   const layout = layoutText(text, piece.text.maxWidthMm, fontMm, data.fonts[font], (t) => (measure100(t) * fontMm) / 100)
@@ -121,11 +116,13 @@ function DesignArt({ piece, data, design, grain, clip }: { piece: PieceData; dat
         <image href={photo} x={0} y={0} width={piece.widthMm} height={piece.heightMm} preserveAspectRatio="none" clipPath={`url(#${clip})`} />
         <path d={piece.outline} fill="none" stroke="#7e593d" strokeWidth={1.6 / fit} strokeLinejoin="round" />
       </>}
-      {box && (photoUrl ? (
+      {box && (userPhoto && placed ? (
         <g clipPath={`url(#${clip})`}>
           <defs><BurnFilter id={`${clip}-burn`} strength={depth.alpha} /></defs>
-          <image href={photoUrl} x={box.x} y={box.y} width={box.w} height={box.h} preserveAspectRatio="xMidYMid slice"
-            filter={`url(#${clip}-burn)`} style={{ mixBlendMode: 'multiply' }} />
+          <svg x={box.x} y={box.y} width={box.w} height={box.h} overflow="hidden">
+            <image href={userPhoto.url} x={placed.x - box.x} y={placed.y - box.y} width={placed.w} height={placed.h} preserveAspectRatio="none"
+              filter={`url(#${clip}-burn)`} style={{ mixBlendMode: 'multiply' }} />
+          </svg>
         </g>
       ) : design.photo === PHOTO_SENT_SEPARATELY ? <rect x={box.x} y={box.y} width={box.w} height={box.h} fill={ENGRAVE} opacity={0.18} /> : null)}
       <g clipPath={`url(#${clip})`} opacity={depth.alpha * 0.55} fill={ENGRAVE}>

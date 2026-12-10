@@ -2,8 +2,9 @@ import { useEffect, useId, useState } from 'react'
 import { woodPhoto } from '../designkit/woodPhotos'
 import { useDesignData, pieceFor } from '../designkit/data'
 import { engravingFamily, loadEngravingFont, measurerFor } from '../designkit/fonts'
-import { FONTS, LOGO_SIDES, SIZES, MAX_TEXT, PHOTO_SENT_SEPARATELY, type Design } from '../data/design'
-import { usePhotoUrl } from '../data/photos'
+import { FONTS, LOGO_SIDES, SIZES, MAX_TEXT, PHOTO_SENT_SEPARATELY, CENTRED, type Design } from '../data/design'
+import { usePhoto } from '../data/photos'
+import { placePhoto } from '../designkit/photoBox'
 import { BackPhotoControls, BurnFilter } from './PhotoControls'
 import { euros, keychainPrice } from '../data/pricing'
 import { ChoiceGroup, TextField, Toggle } from './ui'
@@ -18,7 +19,7 @@ export function BackPreview({ design }: { design: Design }) {
   const [, setFontReady] = useState(0)
   useEffect(() => { loadEngravingFont(design.backFont).then(() => setFontReady((n) => n + 1)) }, [design.backFont])
   const piece = data ? pieceFor(data, 'keychain', design.shape, design.pieceSize) : undefined
-  const backPhotoUrl = usePhotoUrl(design.backContent === 'photo' && design.backPhoto !== PHOTO_SENT_SEPARATELY ? design.backPhoto : undefined)
+  const backPhoto = usePhoto(design.backContent === 'photo' && design.backPhoto !== PHOTO_SENT_SEPARATELY ? design.backPhoto : undefined)
   if (!data || !piece?.back) return null
   const back = piece.back
   const side = design.backCustom ? back.custom[design.backLogoSide] : null
@@ -46,10 +47,13 @@ export function BackPreview({ design }: { design: Design }) {
     const h = b - t
     if (w > 3 && h > 3) {
       if (design.backContent === 'photo') {
-        content = backPhotoUrl ? (
+        const placed = backPhoto ? placePhoto(design.backPhotoCrop ?? CENTRED, backPhoto.w, backPhoto.h, { x: l, y: t, w, h }) : null
+        content = backPhoto && placed ? (
           <g>
             <defs><BurnFilter id={`${uid}-burn`} strength={0.95} /></defs>
-            <image href={backPhotoUrl} x={l} y={t} width={w} height={h} preserveAspectRatio="xMidYMid slice" filter={`url(#${uid}-burn)`} style={{ mixBlendMode: 'multiply' }} />
+            <svg x={l} y={t} width={w} height={h} overflow="hidden">
+              <image href={backPhoto.url} x={placed.x - l} y={placed.y - t} width={placed.w} height={placed.h} preserveAspectRatio="none" filter={`url(#${uid}-burn)`} style={{ mixBlendMode: 'multiply' }} />
+            </svg>
           </g>
         ) : design.backPhoto === PHOTO_SENT_SEPARATELY ? <rect x={l} y={t} width={w} height={h} fill={ink} opacity={0.18} /> : null
       } else if (design.backContent === 'picture') {
@@ -95,7 +99,7 @@ export function BackPreview({ design }: { design: Design }) {
 }
 
 /** Creative Studio's Back section for keychains. */
-export function BackControls({ design, update }: { design: Design; update: <K extends keyof Design>(key: K, value: Design[K]) => void }) {
+export function BackControls({ design, update, change }: { design: Design; update: <K extends keyof Design>(key: K, value: Design[K]) => void; change: (patch: Partial<Design>) => void }) {
   const data = useDesignData()
   const extra = keychainPrice(design.pieceSize, design.shape, true) - keychainPrice(design.pieceSize, design.shape)
   return (
@@ -113,7 +117,7 @@ export function BackControls({ design, update }: { design: Design; update: <K ex
           <ChoiceGroup label="Opposite the logo" value={design.backContent} onChange={(v) => update('backContent', v)}
             options={[{ id: 'text', label: 'Text' }, { id: 'picture', label: 'Picture' }, { id: 'photo', label: 'Photo' }]} />
           {design.backContent === 'photo' ? (
-            <BackPhotoControls design={design} update={update} />
+            <BackPhotoControls design={design} update={update} change={change} />
           ) : design.backContent === 'text' ? (
             <>
               <TextField label="Text on the back" value={design.backText} maxLength={MAX_TEXT} placeholder={`Up to ${MAX_TEXT} characters`}

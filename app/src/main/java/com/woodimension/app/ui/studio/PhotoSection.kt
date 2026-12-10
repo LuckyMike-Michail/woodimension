@@ -1,5 +1,11 @@
 package com.woodimension.app.ui.studio
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.background
+import androidx.compose.material.icons.rounded.Crop
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -122,13 +128,95 @@ fun PhotoPrivacyNote() {
     }
 }
 
-/** A small picture of the chosen photo, with Change and Remove. */
+/**
+ * Cropping a photo into its space on the piece ([aspect] is the space's width / height): drag to move it, pinch or use
+ * the slider to zoom, from the whole photo (plain wood around it) to a close-up. Shown in the photo's real colours.
+ */
 @Composable
-fun PhotoChosenRow(photo: String, onChange: () -> Unit, onRemove: () -> Unit) {
+fun PhotoCropDialog(photo: String, aspect: Float, initial: com.woodimension.app.data.model.PhotoCrop, onDone: (com.woodimension.app.data.model.PhotoCrop) -> Unit, onDismiss: () -> Unit) {
     val image = rememberDesignPhoto(photo)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    var crop by remember(photo) { mutableStateOf(initial) }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        androidx.compose.material3.Surface(shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth(0.92f)) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Crop your photo", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "This is your photo's space on the piece. Drag to move the photo; pinch or use the slider to zoom. " +
+                        "Zoom right out to fit the whole photo, with plain wood around it.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (image == null) {
+                    ShapeShuffleIndicator(active = true)
+                } else {
+                    val iw = image.width.toFloat()
+                    val ih = image.height.toFloat()
+                    val fit = com.woodimension.app.data.model.PhotoCrop.fitZoom(iw, ih, aspect)
+                    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        val maxH = 380.dp
+                        val w = minOf(maxWidth, maxH * aspect)
+                        val h = w / aspect
+                        androidx.compose.foundation.Canvas(
+                            Modifier
+                                .size(w, h)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(com.woodimension.app.designsystem.theme.WoodBrand.BirchWood)
+                                .pointerInput(photo, aspect) {
+                                    detectTransformGestures { _, pan, zoom, _ ->
+                                        val c = crop
+                                        val z = (c.zoom * zoom).coerceIn(fit, com.woodimension.app.data.model.PhotoCrop.MAX_ZOOM)
+                                        val p = c.copy(zoom = z).place(iw, ih, 0f, 0f, size.width.toFloat(), size.height.toFloat())
+                                        crop = c.copy(
+                                            x = (c.x - pan.x / p[2]).coerceIn(0f, 1f),
+                                            y = (c.y - pan.y / p[3]).coerceIn(0f, 1f),
+                                            zoom = z,
+                                        )
+                                    }
+                                }
+                                .semantics { contentDescription = "Your photo in its space on the piece. Drag to move, pinch to zoom." },
+                        ) {
+                            val p = crop.place(iw, ih, 0f, 0f, size.width, size.height)
+                            drawImage(
+                                image,
+                                dstOffset = androidx.compose.ui.unit.IntOffset(p[0].toInt(), p[1].toInt()),
+                                dstSize = androidx.compose.ui.unit.IntSize(p[2].toInt().coerceAtLeast(1), p[3].toInt().coerceAtLeast(1)),
+                                filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
+                            )
+                        }
+                    }
+                    Text("Zoom", style = MaterialTheme.typography.labelLarge)
+                    androidx.compose.material3.Slider(
+                        value = crop.zoom.coerceIn(fit, com.woodimension.app.data.model.PhotoCrop.MAX_ZOOM),
+                        onValueChange = { crop = crop.copy(zoom = it) },
+                        valueRange = fit..com.woodimension.app.data.model.PhotoCrop.MAX_ZOOM,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { crop = com.woodimension.app.data.model.PhotoCrop(0.5f, 0.5f, fit) }) { Text("Whole photo") }
+                        OutlinedButton(onClick = { crop = crop.copy(zoom = 1f) }) { Text("Fill the space") }
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = onDismiss) { Text("Cancel") }
+                    androidx.compose.material3.Button(onClick = { onDone(crop) }, enabled = image != null) { Text("Done") }
+                }
+            }
+        }
+    }
+}
+
+/** A small picture of the chosen photo, with Crop, Change and Remove. */
+@Composable
+fun PhotoChosenRow(photo: String, onChange: () -> Unit, onRemove: () -> Unit, onCrop: () -> Unit) {
+    val image = rememberDesignPhoto(photo)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         if (image != null) {
             Image(image, contentDescription = "Your photo", contentScale = ContentScale.Crop, modifier = Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)))
+            Spacer(Modifier.width(8.dp))
+            TextButton(onClick = onCrop) {
+                Icon(Icons.Rounded.Crop, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Crop")
+            }
         } else {
             Text("Photo missing on this phone: add it again.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
         }
@@ -144,7 +232,19 @@ fun PhotoChosenRow(photo: String, onChange: () -> Unit, onRemove: () -> Unit) {
 /** Creative Studio's "Your photo" section, for the front. */
 @Composable
 fun PhotoSection(design: Design, onChange: (Design.() -> Design) -> Unit, onTick: () -> Unit) {
-    val picker = rememberPhotoPicker { name -> onChange { copy(photo = name) } }
+    // A new photo goes straight to cropping, starting centred and filling its space.
+    var cropping by remember { mutableStateOf(false) }
+    val picker = rememberPhotoPicker { name ->
+        onChange { copy(photo = name, photoCrop = com.woodimension.app.data.model.PhotoCrop.Centre) }
+        cropping = true
+    }
+    if (cropping && design.hasPhoto) {
+        PhotoCropDialog(
+            design.photo, com.woodimension.app.ui.studio.photoSpaceAspect(design) ?: 1f, design.photoCrop,
+            onDone = { c -> onChange { copy(photoCrop = c) }; cropping = false },
+            onDismiss = { cropping = false },
+        )
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (design.photo.isEmpty()) {
             OutlinedButton(onClick = { onTick(); picker.pick() }, enabled = !picker.checking, modifier = Modifier.fillMaxWidth()) {
@@ -153,7 +253,7 @@ fun PhotoSection(design: Design, onChange: (Design.() -> Design) -> Unit, onTick
                 Text("Add a photo")
             }
         } else {
-            PhotoChosenRow(design.photo, onChange = { onTick(); picker.pick() }, onRemove = { onTick(); onChange { copy(photo = "") } })
+            PhotoChosenRow(design.photo, onChange = { onTick(); picker.pick() }, onRemove = { onTick(); onChange { copy(photo = "") } }, onCrop = { onTick(); cropping = true })
             Text("Photo size", style = MaterialTheme.typography.labelLarge)
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 PhotoSize.entries.forEachIndexed { index, size ->

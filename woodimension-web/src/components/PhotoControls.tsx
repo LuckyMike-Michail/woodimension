@@ -1,6 +1,8 @@
 import { useId, useRef, useState } from 'react'
-import { PHOTO_SIZES, type Design } from '../data/design'
-import { addPhoto, usePhotoUrl } from '../data/photos'
+import { CENTRED, MAX_ZOOM, PHOTO_SIZES, type Design, type PhotoCrop } from '../data/design'
+import { addPhoto, usePhoto, usePhotoUrl } from '../data/photos'
+import { pieceFor, useDesignData } from '../designkit/data'
+import { backPhotoBox, fitZoom, photoBox, placePhoto } from '../designkit/photoBox'
 import { ChoiceGroup } from './ui'
 
 /** Photos added in this visit: kept even before the design is saved (see cleanUpPhotos). */
@@ -56,11 +58,61 @@ export function PhotoPrivacyNote() {
   )
 }
 
-function PhotoChosen({ id, onChange, onRemove }: { id: string; onChange: () => void; onRemove: () => void }) {
+/**
+ * Cropping a photo into its space on the piece ([aspect] = width / height): drag to move it, the slider (or the mouse
+ * wheel) to zoom, from the whole photo with plain wood around it to a close-up. Like the app's PhotoCropDialog.
+ */
+function CropDialog({ id, aspect, initial, onDone, onCancel }: { id: string; aspect: number; initial: PhotoCrop; onDone: (c: PhotoCrop) => void; onCancel: () => void }) {
+  const photo = usePhoto(id)
+  const [crop, setCrop] = useState(initial)
+  const drag = useRef<{ x: number; y: number } | null>(null)
+  const titleId = useId()
+  const width = Math.min(560, typeof window === 'undefined' ? 560 : window.innerWidth * 0.82, 340 * aspect)
+  const height = width / aspect
+  const box = { x: 0, y: 0, w: width, h: height }
+  const fit = photo ? fitZoom(photo.w, photo.h, aspect) : 1
+  const placed = photo ? placePhoto(crop, photo.w, photo.h, box) : null
+  const zoomTo = (z: number) => setCrop((c) => ({ ...c, zoom: Math.min(MAX_ZOOM, Math.max(fit, z)) }))
+  return (
+    <div className="crop-backdrop" role="presentation" onClick={onCancel}>
+      <div className="crop-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={(e) => e.stopPropagation()}>
+        <h2 id={titleId}>Crop your photo</h2>
+        <p className="muted-note">This is your photo’s space on the piece. Drag to move the photo; use the slider (or your mouse wheel) to zoom. Zoom right out to fit the whole photo, with plain wood around it.</p>
+        <div className="crop-space" style={{ width, height }}
+          onPointerDown={(e) => { drag.current = { x: e.clientX, y: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId) }}
+          onPointerMove={(e) => {
+            if (!drag.current || !placed) return
+            const dx = e.clientX - drag.current.x
+            const dy = e.clientY - drag.current.y
+            drag.current = { x: e.clientX, y: e.clientY }
+            setCrop((c) => ({ ...c, x: Math.min(1, Math.max(0, c.x - dx / placed.w)), y: Math.min(1, Math.max(0, c.y - dy / placed.h)) }))
+          }}
+          onPointerUp={() => { drag.current = null }}
+          onWheel={(e) => zoomTo(crop.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1))}>
+          {photo && placed && <img src={photo.url} alt="Your photo in its space on the piece" draggable={false}
+            style={{ left: placed.x, top: placed.y, width: placed.w, height: placed.h }} />}
+        </div>
+        <label className="control">Zoom
+          <input type="range" min={fit} max={MAX_ZOOM} step={0.01} value={Math.max(fit, crop.zoom)} onChange={(e) => zoomTo(Number(e.target.value))} />
+        </label>
+        <div className="hero-actions">
+          <button className="button tonal" onClick={() => setCrop({ x: 0.5, y: 0.5, zoom: fit })}>Whole photo</button>
+          <button className="button tonal" onClick={() => zoomTo(1)}>Fill the space</button>
+        </div>
+        <div className="hero-actions crop-actions">
+          <button className="button ghost" onClick={onCancel}>Cancel</button>
+          <button className="button primary" onClick={() => onDone(crop)} disabled={!photo}>Done</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function PhotoChosen({ id, onChange, onRemove, onCrop }: { id: string; onChange: () => void; onRemove: () => void; onCrop: () => void }) {
   const url = usePhotoUrl(id)
   return (
     <div className="photo-chosen">
-      {url ? <img src={url} alt="Your photo" /> : <span className="problems">Photo missing in this browser: add it again.</span>}
+      {url ? <><img src={url} alt="Your photo" /><button className="button tonal" onClick={onCrop}>Crop</button></> : <span className="problems">Photo missing in this browser: add it again.</span>}
       <button className="button tonal" onClick={onChange}>Change</button>
       <button className="button ghost" onClick={onRemove}>Remove</button>
     </div>
@@ -77,16 +129,23 @@ function Status({ checking, problem }: { checking: boolean; problem: string }) {
 }
 
 /** Creative Studio's "Your photo" section, for the front. */
-export function PhotoControls({ design, update }: { design: Design; update: <K extends keyof Design>(key: K, value: Design[K]) => void }) {
-  const picker = usePhotoPicker((id) => update('photo', id))
+export function PhotoControls({ design, update, change }: { design: Design; update: <K extends keyof Design>(key: K, value: Design[K]) => void; change: (patch: Partial<Design>) => void }) {
+  const [cropping, setCropping] = useState(false)
+  // A new photo goes straight to cropping, starting centred and filling its space.
+  const picker = usePhotoPicker((id) => { change({ photo: id, photoCrop: CENTRED }); setCropping(true) })
   const headingId = useId()
+  const data = useDesignData()
+  const piece = data ? pieceFor(data, design.category, design.shape, design.pieceSize) : undefined
+  const box = piece ? photoBox(piece, design.photoSize) : null
   return (
     <div className="photo-controls" role="group" aria-labelledby={headingId}>
       <h3 id={headingId}>Your photo (optional)</h3>
       {picker.field}
       {design.photo ? (
         <>
-          <PhotoChosen id={design.photo} onChange={picker.pick} onRemove={() => update('photo', '')} />
+          <PhotoChosen id={design.photo} onChange={picker.pick} onRemove={() => update('photo', '')} onCrop={() => setCropping(true)} />
+          {cropping && box && <CropDialog id={design.photo} aspect={box.w / box.h} initial={design.photoCrop}
+            onDone={(c) => { update('photoCrop', c); setCropping(false) }} onCancel={() => setCropping(false)} />}
           <ChoiceGroup label="Photo size" value={design.photoSize} onChange={(v) => update('photoSize', v)} options={[...PHOTO_SIZES]} />
           <p className="muted-note">Engraved in shades of brown, like a sepia photo. The text can be left empty.</p>
         </>
@@ -100,13 +159,21 @@ export function PhotoControls({ design, update }: { design: Design; update: <K e
 }
 
 /** The back's photo (a keychain's personalised back, opposite the logo). */
-export function BackPhotoControls({ design, update }: { design: Design; update: <K extends keyof Design>(key: K, value: Design[K]) => void }) {
-  const picker = usePhotoPicker((id) => update('backPhoto', id))
+export function BackPhotoControls({ design, update, change }: { design: Design; update: <K extends keyof Design>(key: K, value: Design[K]) => void; change: (patch: Partial<Design>) => void }) {
+  const [cropping, setCropping] = useState(false)
+  const picker = usePhotoPicker((id) => { change({ backPhoto: id, backPhotoCrop: CENTRED }); setCropping(true) })
+  const data = useDesignData()
+  const piece = data ? pieceFor(data, 'keychain', design.shape, design.pieceSize) : undefined
+  const box = piece ? backPhotoBox(piece, design.backLogoSide) : null
   return (
     <div className="photo-controls">
       {picker.field}
       {design.backPhoto
-        ? <PhotoChosen id={design.backPhoto} onChange={picker.pick} onRemove={() => update('backPhoto', '')} />
+        ? <>
+          <PhotoChosen id={design.backPhoto} onChange={picker.pick} onRemove={() => update('backPhoto', '')} onCrop={() => setCropping(true)} />
+          {cropping && box && <CropDialog id={design.backPhoto} aspect={box.w / box.h} initial={design.backPhotoCrop}
+            onDone={(c) => { update('backPhotoCrop', c); setCropping(false) }} onCancel={() => setCropping(false)} />}
+        </>
         : <button className="button tonal" onClick={picker.pick} disabled={picker.checking}>Add a photo for the back</button>}
       <Status checking={picker.checking} problem={picker.problem} />
       <PhotoPrivacyNote />

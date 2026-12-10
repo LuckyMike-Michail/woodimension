@@ -130,6 +130,9 @@ data class DesignEntity(
     @ColumnInfo(name = "photo", defaultValue = "") val photo: String = "",
     @ColumnInfo(name = "photo_size_id", defaultValue = "m") val photoSizeId: String = "m",
     @ColumnInfo(name = "back_photo", defaultValue = "") val backPhoto: String = "",
+    /** How each photo is cropped into its space (version 9): "x,y,zoom" (PhotoCrop); empty is centred, filling it. */
+    @ColumnInfo(name = "photo_crop", defaultValue = "") val photoCrop: String = "",
+    @ColumnInfo(name = "back_photo_crop", defaultValue = "") val backPhotoCrop: String = "",
 )
 
 @Entity(tableName = "achievement_progress")

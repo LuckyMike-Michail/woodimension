@@ -199,7 +199,7 @@ private fun OrderDetail(vm: OrdersViewModel, order: StudioOrder) {
                 Text(
                     "This design has the customer's own photo" + (if (order.design?.hasBackPhoto == true) " (on the back)" else "") + ". " +
                         "It isn't stored by Woodimension: the customer emails it to the orders mailbox with reference ${order.reference}. " +
-                        "Check it before approving: the phone only blocks nudity automatically. Place it in the green box of the engraving file.",
+                        "Check it before approving: the phone only blocks nudity automatically. The photo they send is already cropped to the shape of the green box in the engraving file: scale it to fill the box.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 // The app promises customers their photo is deleted once the request ends.

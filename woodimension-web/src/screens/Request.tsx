@@ -6,7 +6,9 @@ import { PIECE_SIZES, euros, keychainPrice } from '../data/pricing'
 import { Empty } from '../components/ui'
 import { categoryById, DIMENSIONS_LABEL, productPriceLabel } from '../data/catalogue'
 import { hasBackPhoto, hasPhoto, newId, newOrderReference } from '../data/design'
-import { keepForOrder, photoExists } from '../data/photos'
+import { keepForOrder, photoExists, type OrderPhoto } from '../data/photos'
+import { pieceFor, useDesignData } from '../designkit/data'
+import { backPhotoBox, photoBox } from '../designkit/photoBox'
 import { customisationRows, MAX_INSTRUCTIONS, productFor, requestProblems } from '../data/request'
 
 /**
@@ -23,6 +25,7 @@ export function Request({ designId, data, navigate }: { designId?: string; data:
   const [problem, setProblem] = useState<string>()
   const online = data.cloud.online
   const fieldId = useId()
+  const designData = useDesignData()
   // A design's photo lives only in this browser: check it's still here before it can be requested.
   const [photosMissing, setPhotosMissing] = useState(false)
   useEffect(() => {
@@ -47,6 +50,17 @@ export function Request({ designId, data, navigate }: { designId?: string; data:
   const category = categoryById(design.category)
   const problems = [...requestProblems(design), ...(photosMissing ? ['Your photo isn’t in this browser any more. Add it again in Creative Studio.'] : [])]
   const withPhoto = hasPhoto(design) || hasBackPhoto(design)
+  // The photos to keep with the request, each with the shape of its space so it's kept as cropped.
+  const piece = designData ? pieceFor(designData, design.category, design.shape, design.pieceSize) : undefined
+  const keptPhotos = (): OrderPhoto[] => {
+    if (!piece) return []
+    const out: OrderPhoto[] = []
+    const front = photoBox(piece, design.photoSize)
+    if (hasPhoto(design)) out.push({ side: 'front', id: design.photo, crop: design.photoCrop, aspect: front.w / front.h })
+    const back = backPhotoBox(piece, design.backLogoSide)
+    if (hasBackPhoto(design) && back) out.push({ side: 'back', id: design.backPhoto, crop: design.backPhotoCrop, aspect: back.w / back.h })
+    return out
+  }
   const canSend = problems.length === 0 && understood && !sending
   const facts: [string, string][] = [
     ['Design reference', design.reference],
@@ -66,13 +80,13 @@ export function Request({ designId, data, navigate }: { designId?: string; data:
       setSending(false)
       if (result.ok) {
         // A copy of the photo stays with the request, in this browser, for the customer to send.
-        if (withPhoto) await keepForOrder(result.value, design.photo, hasBackPhoto(design) ? design.backPhoto : '')
+        if (withPhoto) await keepForOrder(result.value, keptPhotos())
         navigate(`orders/sent/${result.value}`)
       } else setProblem(result.message)
       return
     }
     const reference = newOrderReference()
-    if (withPhoto) await keepForOrder(reference, design.photo, hasBackPhoto(design) ? design.backPhoto : '')
+    if (withPhoto) await keepForOrder(reference, keptPhotos())
     data.addRequest({ id: newId(), reference, design, instructions: instructions.trim(), sentAt: new Date().toISOString() })
     navigate(`orders/sent/${reference}`)
   }

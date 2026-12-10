@@ -392,7 +392,7 @@ private fun ReviewContent(state: DesignReviewUiState, design: Design, viewModel:
                         onClick = {
                             val document = viewModel.offlineDocument(appVersion) ?: return@ExpressiveButton
                             scope.launch {
-                                if (RequestFiles.email(context, document, RequestFiles.capture(previewLayer), photos = listOfNotNull(DesignPhotos.file(context, design.photo).takeIf { design.hasPhoto }, DesignPhotos.file(context, design.backPhoto).takeIf { design.hasBackPhoto }))) viewModel.savedOffline(document, RequestChannel.Email)
+                                if (RequestFiles.email(context, document, RequestFiles.capture(previewLayer), photos = DesignPhotos.croppedForEmail(context, design))) viewModel.savedOffline(document, RequestChannel.Email)
                             }
                         },
                         enabled = state.canSendOffline,

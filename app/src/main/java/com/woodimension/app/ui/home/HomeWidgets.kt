@@ -274,7 +274,7 @@ internal fun YourDesignsRow(designs: List<Design>, onOpen: (Design) -> Unit, onN
                 }
                 Spacer(Modifier.height(6.dp))
                 Text("New design", style = MaterialTheme.typography.titleSmall)
-                Text("Keychain, bookmark, coaster", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                Text("Keychains, name stands, ornaments and more", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
             }
         }
     }

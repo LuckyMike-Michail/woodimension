@@ -60,6 +60,16 @@ export const PHOTO_SIZES = [
   { id: 's', label: 'S', fraction: 0.5 }, { id: 'm', label: 'M', fraction: 0.75 }, { id: 'l', label: 'L', fraction: 1 },
 ] as const
 export type PhotoSizeId = (typeof PHOTO_SIZES)[number]['id']
+/** How a photo is cropped into its space (PhotoCrop in the app): the photo point in the middle, and zoom (1 fills the space). */
+export interface PhotoCrop { x: number; y: number; zoom: number }
+export const CENTRED: PhotoCrop = { x: 0.5, y: 0.5, zoom: 1 }
+export const MAX_ZOOM = 4
+function readCrop(v: unknown): PhotoCrop {
+  if (!v || typeof v !== 'object') return CENTRED
+  const c = v as Record<string, unknown>
+  const n = (x: unknown, lo: number, hi: number, d: number) => (typeof x === 'number' && isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d)
+  return { x: n(c.x, 0, 1, 0.5), y: n(c.y, 0, 1, 0.5), zoom: n(c.zoom, 0.05, MAX_ZOOM, 1) }
+}
 /** Stands in for a photo in a design read back from Woodimension: the customer sends the photo itself separately. */
 export const PHOTO_SENT_SEPARATELY = 'sent-by-customer'
 
@@ -89,6 +99,8 @@ export interface Design {
   /** The customer's own photo on the front: the id of a photo kept only in this browser (data/photos.ts), never uploaded. Empty for none. */
   photo: string
   photoSize: PhotoSizeId
+  photoCrop: PhotoCrop
+  backPhotoCrop: PhotoCrop
   depth: DepthId
   /** ISO timestamp of the last save. */
   updated: string
@@ -99,7 +111,7 @@ export const defaultShape = (category: StudioCategory): ShapeId => shapesFor(cat
 
 export function newDesign(category: StudioCategory = 'keychain'): Design {
   const label = { keychain: 'keychain', bookmark: 'bookmark', coaster: 'coaster' }[category]
-  return { id: '', reference: '', name: `My ${label}`, category, wood: 'birch', shape: defaultShape(category), text: '', font: 'rounded', pattern: 'none', size: 'm', pieceSize: 'medium', depth: 'medium', updated: '', photo: '', photoSize: 'm', ...PLAIN_BACK }
+  return { id: '', reference: '', name: `My ${label}`, category, wood: 'birch', shape: defaultShape(category), text: '', font: 'rounded', pattern: 'none', size: 'm', pieceSize: 'medium', depth: 'medium', updated: '', photo: '', photoSize: 'm', photoCrop: CENTRED, backPhotoCrop: CENTRED, ...PLAIN_BACK }
 }
 
 function randomPart(length: number) {
@@ -151,6 +163,8 @@ export function normalizeDesign(raw: unknown): Design | null {
     backPhoto: typeof r.backPhoto === 'string' ? r.backPhoto.slice(0, 64) : '',
     photo: typeof r.photo === 'string' ? r.photo.slice(0, 64) : '',
     photoSize: pick(PHOTO_SIZES, r.photoSize) ?? 'm',
+    photoCrop: readCrop(r.photoCrop),
+    backPhotoCrop: readCrop(r.backPhotoCrop),
     depth: pick(DEPTHS, r.depth) ?? 'medium',
     updated,
   }

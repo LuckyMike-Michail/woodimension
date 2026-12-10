@@ -156,4 +156,24 @@ class MigrationTest {
             assertEquals("", it.getString(4))
         }
     }
+
+    @Test
+    fun version8To9KeepsPhotosCentred() {
+        helper.createDatabase(dbName, 8).apply {
+            execSQL(
+                "INSERT INTO designs (id, name, category_id, wood_type_id, shape_id, text, font_id, pattern_id, depth_id, " +
+                    "text_size_id, text_offset_x, text_offset_y, is_complete, created_at, updated_at, reference, photo) VALUES " +
+                    "(1, 'Cat', 'name_stand', 'birch', 'plaque', '', 'rounded', 'none', 'medium', 'medium', 0, 0, 1, 1000, 2000, 'WDD-CCCC-DDDD', 'a.jpg')",
+            )
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(dbName, 9, true, WoodimensionMigrations.MIGRATION_8_9)
+        db.query("SELECT photo, photo_crop, back_photo_crop FROM designs").use {
+            assertTrue(it.moveToFirst())
+            assertEquals("a.jpg", it.getString(0))
+            // Empty: centred, filling the space (PhotoCrop.Centre).
+            assertEquals("", it.getString(1))
+            assertEquals("", it.getString(2))
+        }
+    }
 }

@@ -128,6 +128,17 @@ object WoodimensionMigrations {
         }
     }
 
+    /**
+     * Version 9 (app 1.5.0): how each photo is cropped into its space. Kept apart from version 8 because test builds
+     * already ran with version 8.
+     */
+    val MIGRATION_8_9 = object : Migration(8, 9) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE designs ADD COLUMN photo_crop TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE designs ADD COLUMN back_photo_crop TEXT NOT NULL DEFAULT ''")
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2,
         MIGRATION_2_3,
@@ -136,5 +147,6 @@ object WoodimensionMigrations {
         MIGRATION_5_6,
         MIGRATION_6_7,
         MIGRATION_7_8,
+        MIGRATION_8_9,
     )
 }

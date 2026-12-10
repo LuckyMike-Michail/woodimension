@@ -111,6 +111,7 @@ object BackupFormat {
         put("backCustom", d.backCustom); put("backLogoSide", d.backLogoSide); put("backContent", d.backContent); put("backText", d.backText)
         put("backFont", d.backFontId); put("backTextSize", d.backTextSizeId); put("backPicture", d.backPicture)
         put("photo", d.photo); put("photoSize", d.photoSizeId); put("backPhoto", d.backPhoto)
+        put("photoCrop", d.photoCrop); put("backPhotoCrop", d.backPhotoCrop)
     }
 
     private fun productJson(p: RegisteredProductEntity, includeCode: Boolean) = JSONObject().apply {
@@ -211,6 +212,7 @@ object BackupFormat {
         backFontId = o.optString("backFont").ifEmpty { "rounded" }, backTextSizeId = o.optString("backTextSize").ifEmpty { "medium" },
         backPicture = o.optString("backPicture").ifEmpty { "heart" },
         photo = o.optString("photo"), photoSizeId = o.optString("photoSize").ifEmpty { "m" }, backPhoto = o.optString("backPhoto"),
+        photoCrop = o.optString("photoCrop"), backPhotoCrop = o.optString("backPhotoCrop"),
     )
 
     private fun readProduct(o: JSONObject) = RegisteredProductEntity(

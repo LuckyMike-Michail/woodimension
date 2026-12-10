@@ -140,12 +140,48 @@ object DesignPhotos {
 
     private fun orderFile(context: Context, orderId: Long, side: String) = File(orderDir(context), "order-$orderId-$side.jpg")
 
-    /** Keeps a copy of the design's photos with request [orderId], so editing the design later doesn't change them. */
+    /**
+     * The photo as the customer cropped it, exactly the shape of its space on the piece (the green box in Studio's
+     * engraving file), at most [MAX_SIDE] across. Where it's zoomed out, the rest is white (nothing engraved).
+     */
+    private fun cropped(context: Context, photo: String, crop: com.woodimension.app.data.model.PhotoCrop, aspect: Float): Bitmap? {
+        val source = file(context, photo)?.let { BitmapFactory.decodeFile(it.path) } ?: return null
+        val w = if (aspect >= 1f) MAX_SIDE else (MAX_SIDE * aspect).roundToInt().coerceAtLeast(1)
+        val h = if (aspect >= 1f) (MAX_SIDE / aspect).roundToInt().coerceAtLeast(1) else MAX_SIDE
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(out)
+        canvas.drawColor(android.graphics.Color.WHITE)
+        val p = crop.place(source.width.toFloat(), source.height.toFloat(), 0f, 0f, w.toFloat(), h.toFloat())
+        canvas.drawBitmap(source, null, android.graphics.RectF(p[0], p[1], p[0] + p[2], p[1] + p[3]), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+        return out
+    }
+
+    /** The design's photos as cropped (front, then back), each written to [target] for its side. */
+    private fun writeCropped(context: Context, design: Design, target: (String) -> File): List<File> {
+        val out = mutableListOf<File>()
+        if (design.hasPhoto) {
+            val aspect = com.woodimension.app.ui.studio.photoSpaceAspect(design) ?: 1f
+            cropped(context, design.photo, design.photoCrop, aspect)?.let { b -> target("front").also { f -> f.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 92, it) }; out += f } }
+        }
+        if (design.hasBackPhoto) {
+            val aspect = com.woodimension.app.ui.studio.backPhotoSpaceAspect(design) ?: 1f
+            cropped(context, design.backPhoto, design.backPhotoCrop, aspect)?.let { b -> target("back").also { f -> f.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 92, it) }; out += f } }
+        }
+        return out
+    }
+
+    /** Keeps the design's photos, as cropped, with request [orderId], so editing the design later doesn't change them. */
     suspend fun keepForOrder(context: Context, design: Design, orderId: Long) = withContext(Dispatchers.IO) {
+        runCatching { writeCropped(context, design) { side -> orderFile(context, orderId, side) } }
+            .onFailure { AppErrorLog.record("Photo", it) }
+    }
+
+    /** The design's photos as cropped, ready to attach to an emailed request (in the app's cache). */
+    suspend fun croppedForEmail(context: Context, design: Design): List<File> = withContext(Dispatchers.IO) {
         runCatching {
-            if (design.hasPhoto) file(context, design.photo)?.copyTo(orderFile(context, orderId, "front"), overwrite = true)
-            if (design.hasBackPhoto) file(context, design.backPhoto)?.copyTo(orderFile(context, orderId, "back"), overwrite = true)
-        }.onFailure { AppErrorLog.record("Photo", it) }
+            val dir = File(context.cacheDir, "exports/photos").apply { mkdirs() }
+            writeCropped(context, design) { side -> File(dir, "photo-$side.jpg") }
+        }.onFailure { AppErrorLog.record("Photo", it) }.getOrDefault(emptyList())
     }
 
     /** The photos kept with request [orderId] (front first), on this phone. */

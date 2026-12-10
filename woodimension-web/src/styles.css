@@ -1094,3 +1094,16 @@ main { view-transition-name: page; }
 .view-picker .connected-group button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .shelf.lit { position: relative; padding-top: 70px; }
 .shelf-lamp { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; border-radius: inherit; }
+
+/* Your photo (Creative Studio): the chosen photo, and cropping it into its space on the piece. */
+.photo-controls { display: grid; gap: 10px; }
+.photo-chosen { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.photo-chosen img { width: 64px; height: 64px; object-fit: cover; border-radius: 12px; }
+.crop-backdrop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / .45); }
+.crop-dialog { display: grid; gap: 12px; max-width: min(640px, 100%); max-height: 100%; overflow: auto; padding: 22px; border-radius: 28px; background: var(--surface); color: var(--ink); box-shadow: 0 20px 60px rgb(0 0 0 / .3); }
+.crop-dialog h2 { margin: 0; }
+.crop-space { position: relative; overflow: hidden; justify-self: center; border-radius: 8px; background: #e8d3a8; touch-action: none; cursor: grab; }
+.crop-space:active { cursor: grabbing; }
+.crop-space img { position: absolute; max-width: none; user-select: none; pointer-events: none; }
+.crop-dialog input[type=range] { width: 100%; }
+.crop-actions { justify-content: flex-end; }

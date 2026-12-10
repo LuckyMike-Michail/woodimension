@@ -156,7 +156,7 @@ object EngravingFiles {
     /** "the customer's photo goes here" note for a guide box, with its size in mm. */
     private fun photoNote(guide: Path): String {
         val r = android.graphics.RectF().also { guide.computeBounds(it, true) }
-        return "Customer's photo goes here: ${dim(r.width())} × ${dim(r.height())} mm. The customer emails it; check it is appropriate before engraving."
+        return "Customer's photo goes here: ${dim(r.width())} × ${dim(r.height())} mm. The customer emails it, already cropped to this shape: scale it to fill the box. Check it is appropriate before engraving."
     }
 
     private fun StringBuilder.photoGroup(guides: List<Path>) {

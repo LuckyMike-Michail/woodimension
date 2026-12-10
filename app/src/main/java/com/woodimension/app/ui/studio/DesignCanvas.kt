@@ -1,5 +1,6 @@
 package com.woodimension.app.ui.studio
 
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
@@ -284,14 +285,21 @@ private fun DrawScope.drawEngravedPhoto(design: Design, layout: DesignLayout, ph
         if (design.photo == Design.PHOTO_SENT_SEPARATELY) drawRect(burn.copy(alpha = 0.18f), box.topLeft, box.size)
         return
     }
-    drawBurntPhoto(photo, box, burn, design.depth.alpha)
+    drawBurntPhoto(photo, box, burn, design.depth.alpha, design.photoCrop)
 }
 
-/** [photo] engraved into [box] (cropped to fill it): white stays wood, dark burns towards [burn] by [strength]. */
-internal fun DrawScope.drawBurntPhoto(photo: ImageBitmap, box: androidx.compose.ui.geometry.Rect, burn: Color, strength: Float) {
-    val scale = max(box.width / photo.width, box.height / photo.height)
-    val srcW = (box.width / scale).toInt().coerceIn(1, photo.width)
-    val srcH = (box.height / scale).toInt().coerceIn(1, photo.height)
+/**
+ * [photo] engraved into [box] as the customer cropped it ([crop]): white stays wood, dark burns towards [burn] by
+ * [strength]. Zoomed out, the whole photo sits in the box with plain wood around it.
+ */
+internal fun DrawScope.drawBurntPhoto(
+    photo: ImageBitmap,
+    box: androidx.compose.ui.geometry.Rect,
+    burn: Color,
+    strength: Float,
+    crop: com.woodimension.app.data.model.PhotoCrop = com.woodimension.app.data.model.PhotoCrop.Centre,
+) {
+    val place = crop.place(photo.width.toFloat(), photo.height.toFloat(), box.left, box.top, box.width, box.height)
     // Each pixel becomes a mix of white (no burn) and the burn colour by how dark it is; multiplied onto the wood.
     val k = strength
     fun row(c: Float): FloatArray {
@@ -299,16 +307,16 @@ internal fun DrawScope.drawBurntPhoto(photo: ImageBitmap, box: androidx.compose.
         return floatArrayOf(0.299f * (1f - dark), 0.587f * (1f - dark), 0.114f * (1f - dark), 0f, dark * 255f)
     }
     val m = row(burn.red) + row(burn.green) + row(burn.blue) + floatArrayOf(0f, 0f, 0f, 1f, 0f)
-    drawImage(
-        photo,
-        srcOffset = androidx.compose.ui.unit.IntOffset((photo.width - srcW) / 2, (photo.height - srcH) / 2),
-        srcSize = androidx.compose.ui.unit.IntSize(srcW, srcH),
-        dstOffset = androidx.compose.ui.unit.IntOffset(box.left.toInt(), box.top.toInt()),
-        dstSize = androidx.compose.ui.unit.IntSize(box.width.toInt(), box.height.toInt()),
-        colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(m)),
-        blendMode = androidx.compose.ui.graphics.BlendMode.Multiply,
-        filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
-    )
+    clipRect(box.left, box.top, box.right, box.bottom) {
+        drawImage(
+            photo,
+            dstOffset = androidx.compose.ui.unit.IntOffset(place[0].toInt(), place[1].toInt()),
+            dstSize = androidx.compose.ui.unit.IntSize(place[2].toInt().coerceAtLeast(1), place[3].toInt().coerceAtLeast(1)),
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(m)),
+            blendMode = androidx.compose.ui.graphics.BlendMode.Multiply,
+            filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
+        )
+    }
 }
 
 /** Everything on top of the wood: pattern, engraved text, charred edge, hole and ring. */
