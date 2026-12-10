@@ -34,6 +34,11 @@ object PriceEstimator {
             val (min, max) = Pricing.keychainRangeCents()
             return PriceEstimate(Pricing.keychainCents(design.size, design.shape, bothSides = design.backCustom), min, max, category.priceSuffix, exact = true)
         }
+        // Woodimension's real price for this shape, where it has one (pricing.json products).
+        Pricing.productCents(design)?.let { cents ->
+            val (lo, hi) = Pricing.productRangeCents(category) ?: (cents to cents)
+            return PriceEstimate(cents, lo, hi, category.priceSuffix, exact = true)
+        }
         val min = category.minPrice * 100
         val max = category.maxPrice * 100
         val points = shapePoints(design.shape) + textPoints(design.text) + patternPoints(design.pattern) +

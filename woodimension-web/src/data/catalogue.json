@@ -3,16 +3,16 @@
   "categories": [
     { "id": "keychain", "codePrefix": "KC", "shortName": "Keychain", "minPrice": 5, "maxPrice": 13 },
     { "id": "bookmark", "codePrefix": "BK", "shortName": "Bookmark", "minPrice": 3, "maxPrice": 6 },
-    { "id": "gaming_decor", "codePrefix": "GD", "shortName": "Gaming decor", "minPrice": 8, "maxPrice": 18 },
-    { "id": "phone_stand", "codePrefix": "PS", "shortName": "Phone stand", "minPrice": 7, "maxPrice": 12 },
-    { "id": "mini_sign", "codePrefix": "MS", "shortName": "Mini sign", "minPrice": 6, "maxPrice": 12 },
-    { "id": "wall_art", "codePrefix": "WA", "shortName": "Wall art", "minPrice": 15, "maxPrice": 30 },
-    { "id": "name_stand", "codePrefix": "NS", "shortName": "Name stand", "minPrice": 8, "maxPrice": 15 },
+    { "id": "gaming_decor", "codePrefix": "GD", "shortName": "Gaming decor", "minPrice": 9, "maxPrice": 12 },
+    { "id": "phone_stand", "codePrefix": "PS", "shortName": "Phone stand", "minPrice": 8, "maxPrice": 10 },
+    { "id": "mini_sign", "codePrefix": "MS", "shortName": "Mini sign", "minPrice": 6, "maxPrice": 10 },
+    { "id": "wall_art", "codePrefix": "WA", "shortName": "Wall art", "minPrice": 20, "maxPrice": 24 },
+    { "id": "name_stand", "codePrefix": "NS", "shortName": "Name stand", "minPrice": 10, "maxPrice": 13 },
     { "id": "coaster", "codePrefix": "CO", "shortName": "Coaster", "minPrice": 4, "maxPrice": 6, "priceSuffix": " each" },
-    { "id": "photo_frame", "codePrefix": "PF", "shortName": "Photo frame", "minPrice": 8, "maxPrice": 18 },
+    { "id": "photo_frame", "codePrefix": "PF", "shortName": "Photo frame", "minPrice": 14, "maxPrice": 14 },
     { "id": "model_kit", "codePrefix": "MK", "shortName": "Model kit", "minPrice": 10, "maxPrice": 25 },
-    { "id": "desk_organiser", "codePrefix": "DO", "shortName": "Desk organiser", "minPrice": 8, "maxPrice": 15 },
-    { "id": "christmas_ornament", "codePrefix": "XO", "shortName": "Ornament", "minPrice": 3, "maxPrice": 7 }
+    { "id": "desk_organiser", "codePrefix": "DO", "shortName": "Desk organiser", "minPrice": 15, "maxPrice": 17 },
+    { "id": "christmas_ornament", "codePrefix": "XO", "shortName": "Ornament", "minPrice": 5, "maxPrice": 7 }
   ],
   "products": [
     { "id": "personalised-keychain", "category": "keychain", "name": "Personalised Keychain", "tagline": "A little piece of wood that goes everywhere with you.", "description": "Laser-cut birch keychains engraved with your name, initials, a date or a short message. Light enough for everyday keys and sturdy enough to survive a pocket.", "options": ["Name or initials", "Short message (up to 18 characters)", "Shape: tag, circle, hexagon, shield, heart or flower", "Decorative border or pattern"], "featured": true },

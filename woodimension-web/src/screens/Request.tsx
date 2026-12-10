@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import type { AppData, Navigate } from '../App'
 import { Icon } from '../components/Icons'
 import { ProductPreview } from '../components/ProductPreview'
-import { PIECE_SIZES, euros, keychainPrice, nextStep, readyLabel } from '../data/pricing'
+import { PIECE_SIZES, designPrice, euros, keychainPrice, nextStep, readyLabel } from '../data/pricing'
 import { Empty } from '../components/ui'
 import { categoryById, DIMENSIONS_LABEL, productPriceLabel } from '../data/catalogue'
 import { hasBackPhoto, hasPhoto, newId, newOrderReference } from '../data/design'
@@ -69,6 +69,8 @@ export function Request({ designId, data, navigate }: { designId?: string; data:
     ['Dimensions', product?.dimensions ?? DIMENSIONS_LABEL],
     design.category === 'keychain'
       ? ['Price', `${euros(keychainPrice(design.pieceSize, design.shape, design.backCustom))} (${PIECE_SIZES.find((s) => s.id === design.pieceSize)?.label ?? ''} ${design.shape === 'tag' ? 'tag' : 'keychain'}${design.backCustom ? ', personalised back' : ''}, paid when you collect)`]
+      : designPrice(design) !== undefined
+      ? ['Price', `${euros(designPrice(design)!)}${hasPhoto(design) ? ' (includes your photo)' : ''}, paid when you collect`]
       : ['Estimated price', (product ? productPriceLabel(product, category) : undefined) ? `${productPriceLabel(product!, category)} (catalogue range; Woodimension confirms the final price)` : 'Confirmed by Woodimension'],
     ...customisationRows(design),
   ]

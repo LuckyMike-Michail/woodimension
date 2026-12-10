@@ -8,7 +8,7 @@ import { clearBasket, MAX_QUANTITY, removeFromBasket, setBasketQuantity, useBask
 import { hasBackPhoto, hasPhoto } from '../data/design'
 import { keepForOrder, photoExists, type OrderPhoto } from '../data/photos'
 import { MAX_INSTRUCTIONS, requestProblems } from '../data/request'
-import { nextStep, percentOff, readyLabel } from '../data/pricing'
+import { designPrice, discounted, euros, nextStep, percentOff, readyLabel } from '../data/pricing'
 import { pieceFor, useDesignData } from '../designkit/data'
 import { backPhotoBox, photoBox } from '../designkit/photoBox'
 
@@ -47,6 +47,9 @@ export function Basket({ data, navigate }: { data: AppData; navigate: Navigate }
     )
   }
   const count = items.reduce((n, i) => n + i.quantity, 0)
+  // The total, if every piece has a price (coasters and bookmarks don't yet: Woodimension prices those).
+  const prices = items.map(({ design, quantity }) => { const p = designPrice(design); return p === undefined ? undefined : p * quantity })
+  const total = prices.every((p) => p !== undefined) ? (prices as number[]).reduce((a, b) => a + b, 0) : undefined
   const problems = [
     ...items.flatMap(({ design }) => requestProblems(design).map((p) => `${design.name}: ${p}`)),
     ...(photosMissing ? ['A photo isn’t in this browser any more. Add it again in Creative Studio.'] : []),
@@ -87,7 +90,7 @@ export function Basket({ data, navigate }: { data: AppData; navigate: Navigate }
             <div className="basket-preview"><ProductPreview design={design} caption={false} /></div>
             <div className="basket-info">
               <strong>{design.name}</strong>
-              <small>{categoryById(design.category)?.shortName ?? design.category}</small>
+              <small>{categoryById(design.category)?.shortName ?? design.category}{designPrice(design) !== undefined && <> · {euros(designPrice(design)!)} each</>}</small>
               <div className="basket-qty" role="group" aria-label={`How many of ${design.name}`}>
                 <button className="button ghost" onClick={() => setBasketQuantity(design.id, quantity - 1)} disabled={quantity <= 1} aria-label="One fewer">−</button>
                 <span aria-live="polite">{quantity}</span>
@@ -100,6 +103,9 @@ export function Basket({ data, navigate }: { data: AppData; navigate: Navigate }
       </ul>
       <section className="card fact-card" aria-label="Discount and ready time">
         <p><strong>{count} {count === 1 ? 'piece' : 'pieces'}</strong>{percentOff(count) > 0 && <> · <strong className="discount">{percentOff(count)}% off the whole request</strong></>}</p>
+        {total !== undefined && (percentOff(count) > 0
+          ? <p>{euros(total)} before the discount · <strong className="discount">{euros(discounted(total, count))} in all</strong>, paid when you collect</p>
+          : <p><strong>{euros(total)} in all</strong>, paid when you collect</p>)}
         {nextStep(count) && <small>Add {nextStep(count)!.fromPieces - count} more {nextStep(count)!.fromPieces - count === 1 ? 'piece' : 'pieces'} for {nextStep(count)!.percentOff}% off the whole request.</small>}
         {readyLabel(count) && <small>{readyLabel(count)}. Woodimension confirms the price and the date.</small>}
       </section>

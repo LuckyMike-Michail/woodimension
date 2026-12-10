@@ -1,20 +1,68 @@
 {
   "note": "Woodimension's prices, in euro. Change a number here and the app, Woodimension Studio and the website all use it (after the next release / deploy). In-person sales, collection only, no delivery.",
   "keychain": {
-    "sizes": { "small": 5, "medium": 7, "large": 10 },
-    "shapeExtra": { "shield": 1, "heart": 1, "flower": 1 },
+    "sizes": {
+      "small": 5,
+      "medium": 7,
+      "large": 10
+    },
+    "shapeExtra": {
+      "shield": 1,
+      "heart": 1,
+      "flower": 1
+    },
     "bothSidesExtra": 2
   },
+  "productsNote": "Every other product's price by shape (DesignShape ids), and the extra for engraving the customer's own photo on the front (photos take the laser much longer).",
+  "products": {
+    "plaque": 10,
+    "arch_plaque": 11,
+    "controller": 10,
+    "pixel_heart": 9,
+    "mountains": 20,
+    "skyline": 22,
+    "bauble": 5,
+    "star": 5,
+    "tree": 5,
+    "phone_panel": 8,
+    "hanging_sign": 6,
+    "standing_sign": 8,
+    "frame_landscape": 14,
+    "frame_portrait": 14,
+    "organiser": 15
+  },
+  "photoExtra": 2,
   "multiPieceNote": "A discount for several pieces in one request (every piece counts, quantities included). The highest step reached applies.",
   "multiPiece": [
-    { "fromPieces": 3, "percentOff": 10 },
-    { "fromPieces": 5, "percentOff": 15 },
-    { "fromPieces": 10, "percentOff": 20 }
+    {
+      "fromPieces": 3,
+      "percentOff": 10
+    },
+    {
+      "fromPieces": 5,
+      "percentOff": 15
+    },
+    {
+      "fromPieces": 10,
+      "percentOff": 20
+    }
   ],
   "readyNote": "How long a request usually takes to make, by how many pieces it has (up to and including upToPieces). Shown as 'usually'; Woodimension confirms the date.",
   "readyDays": [
-    { "upToPieces": 3, "from": 1, "to": 2 },
-    { "upToPieces": 6, "from": 2, "to": 4 },
-    { "upToPieces": 200, "from": 5, "to": 7 }
+    {
+      "upToPieces": 3,
+      "from": 1,
+      "to": 2
+    },
+    {
+      "upToPieces": 6,
+      "from": 2,
+      "to": 4
+    },
+    {
+      "upToPieces": 200,
+      "from": 5,
+      "to": 7
+    }
   ]
 }

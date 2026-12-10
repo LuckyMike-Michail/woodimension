@@ -30,3 +30,20 @@ export function readyLabel(pieces: number): string | undefined {
   if (!r) return undefined
   return r.from === r.to ? `Usually ready in ${r.from} ${r.from === 1 ? 'day' : 'days'}` : `Usually ready in ${r.from}–${r.to} days`
 }
+
+const products = ((pricing as { products?: Record<string, number> }).products ?? {})
+const photoExtra = (pricing as { photoExtra?: number }).photoExtra ?? 0
+
+/**
+ * A design's real price in euro (keychains by size; every other product by shape, plus the photo extra when the
+ * customer's photo is engraved on the front), or undefined if this shape has no price (coasters, bookmarks).
+ */
+export function designPrice(d: { category: string; shape: string; pieceSize: PieceSizeId; backCustom: boolean; photo: string }): number | undefined {
+  if (d.category === 'keychain') return keychainPrice(d.pieceSize, d.shape, d.backCustom)
+  const base = products[d.shape]
+  if (base === undefined) return undefined
+  return base + (d.photo ? photoExtra : 0)
+}
+
+/** [total] less the multi-piece discount for [pieces] pieces, rounded to 10 cents (as the app). */
+export const discounted = (total: number, pieces: number) => Math.round(total * (100 - percentOff(pieces)) / 10) / 10

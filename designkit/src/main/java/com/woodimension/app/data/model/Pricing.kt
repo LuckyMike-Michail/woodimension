@@ -23,6 +23,26 @@ object Pricing {
         return base + shapeExtra + sides
     }
 
+    /**
+     * Any other product's real price in cents (pricing.json products), plus the photo extra when the customer's own
+     * photo is engraved on the front. Null if this shape has no price set (the app then estimates).
+     */
+    fun productCents(design: Design): Int? {
+        val products = json.optJSONObject("products") ?: return null
+        if (!products.has(design.shape.id)) return null
+        val photo = if (design.hasPhoto) euros(json.optDouble("photoExtra", 0.0)) else 0
+        return euros(products.optDouble(design.shape.id, 0.0)) + photo
+    }
+
+    /** The cheapest and dearest [category] piece, photo extra included, for "€10 – €13" ranges. Null if none is priced. */
+    fun productRangeCents(category: ProductCategory): Pair<Int, Int>? {
+        val products = json.optJSONObject("products") ?: return null
+        val prices = DesignShape.forCategory(category).filter { products.has(it.id) }.map { euros(products.optDouble(it.id, 0.0)) }
+        if (prices.isEmpty()) return null
+        val photo = if (category.takesPhoto) euros(json.optDouble("photoExtra", 0.0)) else 0
+        return prices.min() to prices.max() + photo
+    }
+
     /** The cheapest and dearest keychain, for "€5 – €13" ranges. */
     fun keychainRangeCents(): Pair<Int, Int> {
         val all = KeychainSize.entries.flatMap { size ->
