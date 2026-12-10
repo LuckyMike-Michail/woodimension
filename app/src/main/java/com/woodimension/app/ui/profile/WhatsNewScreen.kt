@@ -128,6 +128,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("1.6.0", Changes160),
         Release("1.5.0", Changes150),
         Release("1.4.1", Changes141),
         Release("1.3.0", Changes130),
@@ -169,6 +170,31 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes160 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.Lightbulb, IconTone.Peach, "Ideas",
+                "22 ready-made designs for every product: Christmas ornaments, teacher gifts, gamer decor, family signs and more, this season's first. Type a name, watch it update, then open it in Creative Studio."),
+            Change(Icons.Rounded.Category, IconTone.Teal, "Basket",
+                "On Review & request, add a design to your basket, choose how many, and send several designs as one request, with one price and one collection."),
+            Change(Icons.Rounded.Lock, IconTone.Green, "Save on more pieces",
+                "10% off for 3 or more pieces in one request, 15% for 5 or more, 20% for 10 or more. The basket shows the total and how many more pieces get the next discount."),
+            Change(Icons.Rounded.Crop, IconTone.Lavender, "Real prices and ready times",
+                "Every new product shows its real price (engraving your own photo adds €2), and you can see how long a request usually takes. Wall art and desk organisers take a little longer and can be ready separately."),
+        ),
+    ),
+    ChangeSection(
+        "Fixed",
+        listOf(
+            Change(Icons.Rounded.BugReport, IconTone.Blue, "Photo-only designs",
+                "A design with just your photo and no text can now be sent."),
+            Change(Icons.Rounded.BugReport, IconTone.Blue, "Drafts keep everything",
+                "An unsaved keychain now keeps its size and personalised back when you come back to it."),
+        ),
+    ),
+)
 
 private val Changes150 = listOf(
     ChangeSection(

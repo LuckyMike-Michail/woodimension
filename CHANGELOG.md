@@ -3,6 +3,33 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 1.6.0
+
+With Woodimension Studio 0.10.0 (the watch stays on 0.5.0).
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Ideas: 22 ready-made designs, just add a name
+• Basket: send several designs as one request
+• Save 10% on 3 pieces, 15% on 5, 20% on 10
+• Real prices for every new product
+• See how long your request usually takes
+• Photo-only designs can now be sent
+```
+
+### Added
+
+- **Ideas** (`designkit/.../DesignIdeas.kt`, `ui/studio/IdeasScreen.kt`): 22 ready-made designs for all 11 products, filtered by occasion, this season's first. Type a name, see it live, Make it opens it in Creative Studio. On Home (Ideas widget), each Shop product page and in Studio.
+- **Basket** (`ui/orders/BasketScreen.kt`, `designkit/.../RequestPieces.kt`): up to 10 designs, 1–20 of each, sent as one request through `submitOrder` (stored as the order's `items`). Order pages list every piece. Room v10 (`orders.items_json`).
+- **Multi-piece discount and ready times** (`pricing.json` multiPiece, readyDays, slow): 3+ pieces 10% off, 5+ 15%, 10+ 20%; usually 1–2 days for up to 3 pieces, 2–4 for up to 6, 5–7 beyond. Wall art and desk organisers usually take 3–5 days and can be ready separately.
+- **Real prices** (`pricing.json` products): name stand €10/€11, gaming decor €9/€10, wall art €22/€25, ornaments €5, phone stand €8, mini sign €6/€8, photo frame €14, desk organiser €16; engraving your own photo +€2.
+
+### Fixed
+
+- A design with only a photo (no text) could not be sent.
+- An unsaved draft forgot a keychain's size and personalised back.
+
 ## 1.5.0
 
 With Woodimension for Wear OS 0.5.0 and Woodimension Studio 0.9.0.

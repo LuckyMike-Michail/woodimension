@@ -14,6 +14,27 @@ interface Release { version: string; summary: string; sections: { title: 'Added'
 
 const RELEASES: Release[] = [
   {
+    version: '0.7.0',
+    summary: 'Ideas, a basket for several designs, discounts for more pieces, and real prices.',
+    sections: [
+      {
+        title: 'Added',
+        changes: [
+          { icon: 'sparkle', tone: 'forest', title: 'Ideas', detail: '22 ready-made designs for every product, this season’s first. Type a name, watch it update, then open it in Creative Studio.' },
+          { icon: 'orders', tone: 'terra', title: 'Basket', detail: 'Add several designs, choose how many of each, and send them as one request with one price and one collection.' },
+          { icon: 'receipt', tone: 'beige', title: 'Save on more pieces', detail: '10% off for 3 or more pieces, 15% for 5 or more, 20% for 10 or more. Real prices for every new product, and how long a request usually takes.' },
+          { icon: 'studio', tone: 'forest', title: 'Every product', detail: 'All 11 products in Creative Studio: name stands, ornaments, wall art (with its layers), phone stands, signs, frames and desk organisers.' },
+        ],
+      },
+      {
+        title: 'Fixed',
+        changes: [
+          { icon: 'check', tone: 'beige', title: 'Photo-only designs', detail: 'A design with just your photo and no text can now be sent.' },
+        ],
+      },
+    ],
+  },
+  {
     version: '0.6.0',
     summary: 'Your own photo in Creative Studio, checked in your browser and never uploaded.',
     sections: [

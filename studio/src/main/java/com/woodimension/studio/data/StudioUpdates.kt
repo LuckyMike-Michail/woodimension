@@ -120,6 +120,14 @@ data class StudioReleaseNotes(val version: String, val date: String, val summary
 
 val StudioReleaseHistory = listOf(
     StudioReleaseNotes(
+        "0.10.0", "2026-12-10", "Baskets with several pieces, the multi-piece discount and ready times.",
+        listOf(
+            StudioChange("Baskets", "A request can have several pieces (up to 10 designs, 1–20 of each). Each piece is listed with its own engraving files, numbered, and its own photo check."),
+            StudioChange("Discount reminder", "When you approve a request with 3 or more pieces, Studio shows the discount the customer was shown (10%, 15% or 20%), so you can take it off the price."),
+            StudioChange("Ready times", "Studio shows how long the customer was told it would usually take. Wall art and desk organisers usually take 3–5 days and can be ready separately: say which pieces are ready in your message."),
+        ),
+    ),
+    StudioReleaseNotes(
         "0.9.0", "2026-12-10", "8 more products in the laser files, and customers' own photos.",
         listOf(
             StudioChange("8 more products", "Name stands, gaming decor, layered wall art, ornaments, phone stands, mini signs, photo frames and desk organisers. Their SVG has every piece to cut on one sheet: bases with slots, the phone stand's kickstand, wall art layers, a frame's back and easel, the organiser's box panels."),

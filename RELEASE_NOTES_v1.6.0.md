@@ -1,0 +1,12 @@
+# Woodimension 1.6.0
+
+- **Ideas:** 22 ready-made designs for every product: Christmas ornaments, teacher gifts, gamer decor, family signs and more. Type a name, watch it update, and open it in Creative Studio.
+- **Basket:** add several designs (and several of each) and send them as one request, with one price and one collection.
+- **Save on more pieces:** 10% off for 3 or more pieces, 15% for 5 or more, 20% for 10 or more.
+- **Real prices** for name stands, gaming decor, wall art, ornaments, phone stands, mini signs, photo frames and desk organisers.
+- **Ready times:** see how long a request usually takes. Wall art and desk organisers take a little longer and can be ready separately.
+- **Fixed:** a design with just a photo and no text can now be sent, and an unsaved keychain keeps its size and back.
+
+## Installing
+
+Download `Woodimension-1.6.0.apk` (or the demo) and open it over the installed app, or use Profile › Check for updates. Your designs, collection and settings are kept. The watch app stays on 0.5.0 (`Woodimension-Watch-0.5.0.apk`).
