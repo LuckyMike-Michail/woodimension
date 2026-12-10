@@ -223,9 +223,7 @@ fun BasketScreen(onBack: () -> Unit, onSent: (orderId: Long) -> Unit, onOpenStud
                 )
             }
             items(list, key = { it.design.id }) { item -> BasketRow(item, onQuantity = { haptics.tick(); viewModel.setQuantity(item, it) }, onRemove = { haptics.tick(); viewModel.remove(item) }) }
-            item {
-                Text("$pieceCount ${if (pieceCount == 1) "piece" else "pieces"} · about ${PriceEstimate.euros(total)} in all (Woodimension confirms)", style = MaterialTheme.typography.titleMedium)
-            }
+            item { BasketTotals(pieceCount, total) }
             item {
                 OutlinedTextField(
                     value = form.instructions, onValueChange = viewModel::setInstructions,
@@ -292,6 +290,33 @@ private fun BasketRow(item: BasketItem, onQuantity: (Int) -> Unit, onRemove: () 
                 }
             }
             IconButton(onClick = onRemove) { Icon(Icons.Rounded.Delete, contentDescription = "Remove ${item.design.name} from the basket") }
+        }
+    }
+}
+
+
+/** The basket's total, its multi-piece discount (pricing.json), the next discount step, and how long it usually takes. */
+@Composable
+private fun BasketTotals(pieces: Int, totalCents: Int) {
+    val off = com.woodimension.app.data.model.MultiPiece.percentOff(pieces)
+    val after = com.woodimension.app.data.model.MultiPiece.discounted(totalCents, pieces)
+    val next = com.woodimension.app.data.model.MultiPiece.nextStep(pieces)
+    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("$pieces ${if (pieces == 1) "piece" else "pieces"}", style = MaterialTheme.typography.titleMedium)
+            if (off > 0) {
+                Text("About ${PriceEstimate.euros(totalCents)} before the discount", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("$off% off for $pieces pieces: about ${PriceEstimate.euros(after)} in all", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            } else {
+                Text("About ${PriceEstimate.euros(totalCents)} in all", style = MaterialTheme.typography.titleMedium)
+            }
+            next?.let { (need, pct) ->
+                val more = need - pieces
+                Text("Add $more more ${if (more == 1) "piece" else "pieces"} for $pct% off the whole request.", style = MaterialTheme.typography.bodySmall)
+            }
+            com.woodimension.app.data.model.MultiPiece.readyLabel(pieces)?.let {
+                Text("$it. Woodimension confirms the price and the date.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }

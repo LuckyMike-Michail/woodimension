@@ -333,6 +333,16 @@ private fun ReviewContent(state: DesignReviewUiState, design: Design, viewModel:
                 Text("Edit the design")
             }
 
+            // How long one piece usually takes, and the multi-piece discount a basket would get.
+            val firstStep = com.woodimension.app.data.model.MultiPiece.nextStep(1)
+            Text(
+                listOfNotNull(
+                    com.woodimension.app.data.model.MultiPiece.readyLabel(1)?.let { "$it (Woodimension confirms the date)." },
+                    firstStep?.let { (n, pct) -> "Ordering more? Put $n or more pieces in a basket for $pct% off." },
+                ).joinToString(" "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             OutlinedTextField(
                 value = state.instructions,
                 onValueChange = viewModel::setInstructions,

@@ -31,3 +31,54 @@ object Pricing {
         return (all.minOrNull() ?: 0) to (all.maxOrNull() ?: 0)
     }
 }
+
+/**
+ * Discounts and ready times for requests with several pieces (pricing.json: multiPiece, readyDays). Every piece
+ * counts, quantities included.
+ */
+object MultiPiece {
+    private val json: JSONObject by lazy {
+        val text = MultiPiece::class.java.getResourceAsStream("/pricing.json")?.bufferedReader()?.use { it.readText() }
+        JSONObject(text ?: "{}")
+    }
+
+    /** The percentage off for [pieces] pieces (0 if none): the highest step reached. */
+    fun percentOff(pieces: Int): Int {
+        val steps = json.optJSONArray("multiPiece") ?: return 0
+        return (0 until steps.length()).mapNotNull { steps.optJSONObject(it) }
+            .filter { pieces >= it.optInt("fromPieces", Int.MAX_VALUE) }
+            .maxOfOrNull { it.optInt("percentOff", 0) }?.coerceIn(0, 90) ?: 0
+    }
+
+    /** The next step up, as (pieces needed, percent off), or null at the top. */
+    fun nextStep(pieces: Int): Pair<Int, Int>? {
+        val steps = json.optJSONArray("multiPiece") ?: return null
+        return (0 until steps.length()).mapNotNull { steps.optJSONObject(it) }
+            .map { it.optInt("fromPieces") to it.optInt("percentOff") }
+            .filter { (from, _) -> from > pieces }
+            .minByOrNull { it.first }
+    }
+
+    /** [cents] with the multi-piece discount for [pieces] pieces, rounded to 10 cents. */
+    fun discounted(cents: Int, pieces: Int): Int {
+        val off = percentOff(pieces)
+        if (off == 0) return cents
+        return ((cents * (100 - off) / 100.0) / 10.0).roundToLongSafe().toInt() * 10
+    }
+
+    /** How many days [pieces] pieces usually take, as (from, to), or null if not set. */
+    fun readyDays(pieces: Int): Pair<Int, Int>? {
+        val steps = json.optJSONArray("readyDays") ?: return null
+        return (0 until steps.length()).mapNotNull { steps.optJSONObject(it) }
+            .sortedBy { it.optInt("upToPieces") }
+            .firstOrNull { pieces <= it.optInt("upToPieces") }
+            ?.let { it.optInt("from") to it.optInt("to") }
+    }
+
+    /** "Usually ready in 1–2 days", or null. */
+    fun readyLabel(pieces: Int): String? = readyDays(pieces)?.let { (a, b) ->
+        if (a == b) "Usually ready in $a ${if (a == 1) "day" else "days"}" else "Usually ready in $a–$b days"
+    }
+
+    private fun Double.roundToLongSafe(): Long = Math.round(this)
+}

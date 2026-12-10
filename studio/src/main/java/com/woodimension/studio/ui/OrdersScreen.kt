@@ -295,6 +295,12 @@ private fun StatusDialog(order: StudioOrder, to: OrderStatus, working: Boolean, 
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (RequiredInput.Price in required) {
+                    // The multi-piece discount the customer was told about (pricing.json): take it off the price.
+                    val pieces = order.pieces.sumOf { it.quantity }
+                    val off = com.woodimension.app.data.model.MultiPiece.percentOff(pieces)
+                    if (off > 0) {
+                        Text("$pieces pieces: the customer was shown $off% off the whole request. Take it off the price you enter.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                    }
                     OutlinedTextField(price, { price = it }, label = { Text("Price in euros (required)") }, singleLine = true, enabled = !working,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
                 }

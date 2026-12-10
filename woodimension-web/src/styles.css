@@ -1121,3 +1121,4 @@ main { view-transition-name: page; }
 .ideas-grid { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .idea-card { display: grid; gap: 6px; width: 100%; height: 100%; text-align: left; padding: 12px; cursor: pointer; }
 .idea-product { color: var(--green); font-weight: 600; }
+.discount { color: var(--green); }

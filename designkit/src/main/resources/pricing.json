@@ -4,5 +4,17 @@
     "sizes": { "small": 5, "medium": 7, "large": 10 },
     "shapeExtra": { "shield": 1, "heart": 1, "flower": 1 },
     "bothSidesExtra": 2
-  }
+  },
+  "multiPieceNote": "A discount for several pieces in one request (every piece counts, quantities included). The highest step reached applies.",
+  "multiPiece": [
+    { "fromPieces": 3, "percentOff": 10 },
+    { "fromPieces": 5, "percentOff": 15 },
+    { "fromPieces": 10, "percentOff": 20 }
+  ],
+  "readyNote": "How long a request usually takes to make, by how many pieces it has (up to and including upToPieces). Shown as 'usually'; Woodimension confirms the date.",
+  "readyDays": [
+    { "upToPieces": 3, "from": 1, "to": 2 },
+    { "upToPieces": 6, "from": 2, "to": 4 },
+    { "upToPieces": 200, "from": 5, "to": 7 }
+  ]
 }
