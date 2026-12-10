@@ -30,7 +30,16 @@ data class StudioOrder(
     val handoverMethod: String? = null,
     /** The customer's design, read exactly as the customer app wrote it (null if the order has none). */
     val design: com.woodimension.app.data.model.Design? = null,
+    /** A basket's pieces (several designs in one request); empty for one design. */
+    val items: List<com.woodimension.app.data.model.RequestPiece> = emptyList(),
 ) {
+    /** Every piece to make: the basket's, or the order's one design. */
+    val pieces: List<com.woodimension.app.data.model.RequestPiece>
+        get() = items.ifEmpty { listOfNotNull(design?.let { com.woodimension.app.data.model.RequestPiece(it, it.category.id, productName, 1) }) }
+
+    /** Any piece has the customer's own photo (front or back). */
+    val hasPhotos: Boolean get() = pieces.any { it.design.hasPhoto || it.design.hasBackPhoto }
+
     val displayTitle: String get() = if (designName.isBlank() || productName.contains(designName)) productName else "$productName: $designName"
 
     /** The last four characters of the anonymous customer id, enough to tell customers apart without identifying anyone. */
@@ -77,6 +86,7 @@ data class StudioOrder(
                 design = if (design.isEmpty()) null else runCatching {
                     com.woodimension.app.data.model.DesignWire.fromJson(org.json.JSONObject(design))
                 }.getOrNull(),
+                items = com.woodimension.app.data.model.RequestPieces.fromRaw(data["items"]),
             )
         }
     }

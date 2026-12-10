@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useBasket } from '../data/basket'
 import type { AppData, Navigate } from '../App'
 import { OrderProgress } from '../components/OrderProgress'
 import { ProductPreview } from '../components/ProductPreview'
@@ -23,9 +24,15 @@ export function Orders({ sent, data, navigate }: { sent?: string; data: AppData;
   const [picked, setPicked] = useState<OrderCategory | null>(null)
   const category = picked ?? CATEGORIES.find((c) => counts[c] > 0) ?? 'Awaiting approval'
   const list = all.filter((o) => categoryOf(o) === category)
+  const basketCount = useBasket().reduce((n, l) => n + l.quantity, 0)
   return (
     <div className="page">
       <PageHeader kicker="My Orders" title="From idea to made object" copy="Requests become orders only once Woodimension approves the design, how it’s made and the final price. Only Woodimension moves an order on." />
+      {basketCount > 0 && (
+        <button className="card basket-link" onClick={() => navigate('basket')}>
+          <strong>Your basket</strong><small>{basketCount} {basketCount === 1 ? 'piece' : 'pieces'} ready to send together</small>
+        </button>
+      )}
       {online && sent && data.cloud.orders.some((o) => o.reference === sent) && (
         <div className="toast sent-toast" role="status">✓ Request {sent} sent to Woodimension. It’s waiting for approval.</div>
       )}

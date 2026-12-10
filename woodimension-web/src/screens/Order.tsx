@@ -82,7 +82,13 @@ export function Order({ reference, data, navigate }: { reference?: string; data:
             <OrderProgress order={order} animateFrom={animateFrom} />
             <small className="muted-note">Stage {order.stage + 1} of {STAGES.length} · Last updated {formatDateTime(order.updatedAt)}</small>
           </section>
-          <OrderPhotoCard reference={order.reference} design={order.design} />
+          <OrderPhotoCard reference={order.reference} design={order.design} items={order.items} />
+          {order.items && order.items.length > 0 && (
+            <section className="card fact-card" aria-labelledby="order-pieces">
+              <h2 id="order-pieces">{order.items.reduce((n, i) => n + i.quantity, 0)} pieces in this request</h2>
+              <dl className="facts">{order.items.map((i, n) => <div key={n}><dt>{i.design.name}</dt><dd>× {i.quantity}</dd></div>)}</dl>
+            </section>
+          )}
           {order.pickupCode && <PickupCard code={order.pickupCode} reference={order.reference} />}
           {order.message && (
             <section className="card message-card" aria-label="Message from Woodimension">

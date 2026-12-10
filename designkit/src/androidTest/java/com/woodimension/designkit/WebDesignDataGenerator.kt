@@ -1,5 +1,6 @@
 package com.woodimension.designkit
 
+import com.woodimension.app.ui.studio.outline
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -92,7 +93,10 @@ class WebDesignDataGenerator {
                         .put("size", pieceSize?.id ?: JSONObject.NULL)
                         .put("widthMm", art.widthMm.toDouble()).put("heightMm", art.heightMm.toDouble())
                         .put("thicknessMm", base.pieceSize().thicknessMm.toDouble())
-                        .put("outline", EngravingFiles.pathData(art.cut[0]))
+                        // The piece as the app's preview draws it (without a standing piece's tabs, which only the laser file has).
+                        .put("outline", EngravingFiles.pathData(android.graphics.Path(base.outline(layout.bounds).asAndroidPath()).apply { transform(toMm) }))
+                        // Layered wall art's front layers, back to front.
+                        .put("layers", JSONArray(com.woodimension.app.ui.studio.ProductPieces.wallArtLayers(shape, layout.bounds, base.outline(layout.bounds)).map { EngravingFiles.pathData(android.graphics.Path(it.asAndroidPath()).apply { transform(toMm) }) }))
                         .put("holes", JSONArray(art.cut.drop(1).map { EngravingFiles.pathData(it) }))
                         .put(
                             "text",
@@ -144,6 +148,14 @@ class WebDesignDataGenerator {
             .put("logo", JSONObject().put("path", com.woodimension.app.data.model.WoodimensionLogo.PATH).put("aspect", com.woodimension.app.data.model.WoodimensionLogo.ASPECT.toDouble()))
             .put("pictures", JSONArray(com.woodimension.app.data.model.BackPictures.all.map { JSONObject().put("id", it.id).put("label", it.label).put("d", it.pathData) }))
             .put("pieces", pieces).put("fonts", fonts).put("samples", samples)
+            // Ready-made designs (DesignIdeas): the same list as the app. Each design in the wire format, with {name} and {year} in its text.
+            .put("ideas", JSONArray(com.woodimension.app.data.model.DesignIdeas.all.map { idea ->
+                JSONObject().put("id", idea.id).put("title", idea.title).put("summary", idea.summary)
+                    .put("occasions", JSONArray(idea.occasions.map { it.id })).put("nameLabel", idea.nameLabel ?: org.json.JSONObject.NULL)
+                    .put("sampleName", idea.sampleName).put("photoHint", idea.photoHint)
+                    .put("design", com.woodimension.app.data.model.DesignWire.toJson(idea.design))
+            }))
+            .put("occasions", JSONArray(com.woodimension.app.data.model.Occasion.entries.map { JSONObject().put("id", it.id).put("label", it.label).put("months", JSONArray(it.months.toList())) }))
         File(InstrumentationRegistry.getInstrumentation().context.filesDir, "designData.json").writeText(out.toString())
     }
 

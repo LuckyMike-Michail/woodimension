@@ -225,6 +225,23 @@ describe("submitOrder", () => {
     await alice.close();
   });
 
+  it("takes a basket: several pieces in one request, each checked like a design", async () => {
+    const alice = await clientFor("alice");
+    const piece = (text: string, quantity = 1) => ({ productId: "keychain", productName: `Keychain: ${text}`, design: design(text), quantity });
+    const res = (await alice.call("submitOrder", request({ items: [piece("ANN"), piece("TOM", 4), { ...piece(""), design: { name: "Cat", engraving: { text: "", photo: "m" } } }] }))).data as { reference: string };
+    const order = (await db.collection("orders").doc(res.reference).get()).data()!;
+    expect(order.items).toHaveLength(3);
+    expect(order.items[1]).toMatchObject({ productId: "keychain", quantity: 4 });
+    expect(order.design).toMatchObject({ engraving: { text: "MIKE" } }); // the first piece, kept for older apps
+    await failsWith(alice.call("submitOrder", request({ items: [] })), "invalid-argument");
+    await failsWith(alice.call("submitOrder", request({ items: Array.from({ length: 11 }, () => piece("A")) })), "invalid-argument");
+    await failsWith(alice.call("submitOrder", request({ items: [piece("A", 0)] })), "invalid-argument");
+    await failsWith(alice.call("submitOrder", request({ items: [piece("A", 21)] })), "invalid-argument");
+    await failsWith(alice.call("submitOrder", request({ items: [{ ...piece("A"), photoData: "x" }] })), "invalid-argument");
+    await failsWith(alice.call("submitOrder", request({ items: [piece("   ")] })), "invalid-argument");
+    await alice.close();
+  });
+
   it("limits how many a customer can send in an hour, per customer", async () => {
     const alice = await clientFor("alice");
     const bob = await clientFor("bob");

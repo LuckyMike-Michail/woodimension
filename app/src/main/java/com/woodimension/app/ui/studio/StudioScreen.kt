@@ -785,13 +785,13 @@ private fun StudioControls(
                 text = "Finish & share spec",
                 onClick = viewModel::finishAndExport,
                 icon = Icons.Rounded.Share,
-                enabled = !state.isSaving && design.text.isNotBlank(),
+                enabled = !state.isSaving && (design.text.isNotBlank() || design.hasPhoto || design.hasBackPhoto),
                 modifier = Modifier.weight(1.4f),
             )
         }
-        if (design.text.isBlank()) {
+        if (design.text.isBlank() && !design.hasPhoto && !design.hasBackPhoto) {
             Text(
-                "Add personalised text to finish your design.",
+                "Add personalised text or a photo to finish your design.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp),

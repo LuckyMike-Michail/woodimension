@@ -6,7 +6,7 @@ export const LOGO_SIDES = [
 export type LogoSideId = (typeof LOGO_SIDES)[number]['id']
 /** A plain back: just the small logo badge. */
 const PLAIN_BACK = { backCustom: false, backLogoSide: 'left', backContent: 'text', backText: '', backFont: 'rounded', backTextSize: 'm', backPicture: 'heart', backPhoto: '' } as const
-import { isStudioCategory, type StudioCategory } from './catalogue'
+import { categoryById, isStudioCategory, type StudioCategory } from './catalogue'
 
 /** Option lists mirror app/src/main/java/com/woodimension/app/data/model/Design.kt. */
 export const SHAPES = [
@@ -19,6 +19,21 @@ export const SHAPES = [
   { id: 'square', label: 'Soft square', categories: ['coaster'] },
   { id: 'bookmark', label: 'Classic', categories: ['bookmark'] },
   { id: 'arch_bookmark', label: 'Arched', categories: ['bookmark'] },
+  { id: 'controller', label: 'Controller', categories: ['gaming_decor'] },
+  { id: 'pixel_heart', label: 'Pixel heart', categories: ['gaming_decor'] },
+  { id: 'mountains', label: 'Mountains', categories: ['wall_art'] },
+  { id: 'skyline', label: 'City skyline', categories: ['wall_art'] },
+  { id: 'plaque', label: 'Classic', categories: ['name_stand'] },
+  { id: 'arch_plaque', label: 'Arched top', categories: ['name_stand'] },
+  { id: 'bauble', label: 'Bauble', categories: ['christmas_ornament'] },
+  { id: 'star', label: 'Star', categories: ['christmas_ornament'] },
+  { id: 'tree', label: 'Tree', categories: ['christmas_ornament'] },
+  { id: 'phone_panel', label: 'Classic', categories: ['phone_stand'] },
+  { id: 'hanging_sign', label: 'Hanging', categories: ['mini_sign'] },
+  { id: 'standing_sign', label: 'Standing', categories: ['mini_sign'] },
+  { id: 'frame_landscape', label: 'Landscape', categories: ['photo_frame'] },
+  { id: 'frame_portrait', label: 'Portrait', categories: ['photo_frame'] },
+  { id: 'organiser', label: 'Classic', categories: ['desk_organiser'] },
 ] as const
 export type ShapeId = (typeof SHAPES)[number]['id']
 
@@ -110,7 +125,7 @@ export const shapesFor = (category: StudioCategory) => SHAPES.filter((s) => (s.c
 export const defaultShape = (category: StudioCategory): ShapeId => shapesFor(category)[0].id
 
 export function newDesign(category: StudioCategory = 'keychain'): Design {
-  const label = { keychain: 'keychain', bookmark: 'bookmark', coaster: 'coaster' }[category]
+  const label = (categoryById(category)?.shortName ?? category).toLowerCase()
   return { id: '', reference: '', name: `My ${label}`, category, wood: 'birch', shape: defaultShape(category), text: '', font: 'rounded', pattern: 'none', size: 'm', pieceSize: 'medium', depth: 'medium', updated: '', photo: '', photoSize: 'm', photoCrop: CENTRED, backPhotoCrop: CENTRED, ...PLAIN_BACK }
 }
 

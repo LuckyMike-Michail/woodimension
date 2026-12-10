@@ -185,7 +185,17 @@ private fun OrderDetail(vm: OrdersViewModel, order: StudioOrder) {
 
         // Only once approved: before that the request may still change, and engraving the wrong one would waste a piece.
         if (order.design != null && order.status?.let { it.ordinal >= OrderStatus.Approved.ordinal && it != OrderStatus.Declined && it != OrderStatus.Cancelled } == true) {
-            Section("Engraving files") { EngravingFilesSection(order, order.design) }
+            if (order.pieces.size > 1) {
+                order.pieces.forEachIndexed { i, p ->
+                    Section("Engraving files: piece ${i + 1} of ${order.pieces.size}") {
+                        Text("${p.design.name} (${p.design.category.shortName}), make ${p.quantity}", style = MaterialTheme.typography.titleSmall)
+                        EngravingFilesSection(order, p.design, piece = i)
+                    }
+                }
+            } else {
+                Section("Engraving files") { EngravingFilesSection(order, order.design) }
+                if (order.pieces.firstOrNull()?.quantity?.let { it > 1 } == true) Text("Make ${order.pieces.first().quantity} of this piece.", style = MaterialTheme.typography.titleSmall)
+            }
         }
 
         Section("Quote and schedule") {
@@ -194,10 +204,17 @@ private fun OrderDetail(vm: OrdersViewModel, order: StudioOrder) {
             order.trackingReference?.let { Fact("Tracking reference", it) }
         }
 
-        if (order.design?.let { it.hasPhoto || it.hasBackPhoto } == true) {
+        if (order.items.isNotEmpty()) {
+            Section("Pieces in this request") {
+                order.items.forEachIndexed { i, p ->
+                    Fact("Piece ${i + 1}: ${p.design.category.shortName}", "${p.design.name}: \"${p.design.text.ifBlank { "no text" }}\" × ${p.quantity}" + if (p.design.hasPhoto || p.design.hasBackPhoto) " (customer's photo)" else "")
+                }
+            }
+        }
+        if (order.hasPhotos) {
             Section("Customer's photo") {
                 Text(
-                    "This design has the customer's own photo" + (if (order.design?.hasBackPhoto == true) " (on the back)" else "") + ". " +
+                    (if (order.pieces.size > 1) "Some of these designs have the customer's own photo (photo files are numbered by piece). " else "This design has the customer's own photo" + (if (order.design?.hasBackPhoto == true) " (on the back)" else "") + ". ") +
                         "It isn't stored by Woodimension: the customer emails it to the orders mailbox with reference ${order.reference}. " +
                         "Check it before approving: the phone only blocks nudity automatically. The photo they send is already cropped to the shape of the green box in the engraving file: scale it to fill the box.",
                     style = MaterialTheme.typography.bodyMedium,
@@ -270,7 +287,7 @@ private fun StatusDialog(order: StudioOrder, to: OrderStatus, working: Boolean, 
     var note by remember { mutableStateOf("") }
     // The customer's photo never comes through the app: the customer emails it, and a person checks it before it can
     // be approved (the phone's automatic check catches nudity, but not violence, hate symbols or hateful words).
-    val photoToCheck = to == OrderStatus.Approved && order.design?.let { it.hasPhoto || it.hasBackPhoto } == true
+    val photoToCheck = to == OrderStatus.Approved && order.hasPhotos
     var photoChecked by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = { if (!working) onDismiss() },

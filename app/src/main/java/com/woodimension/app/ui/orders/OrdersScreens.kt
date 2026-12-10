@@ -1,5 +1,7 @@
 package com.woodimension.app.ui.orders
 
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.ShoppingBasket
 import com.woodimension.app.ui.rememberScreenFade
 import com.woodimension.app.ui.fadingContent
 import com.woodimension.app.ui.fadingTopBar
@@ -84,6 +86,7 @@ fun OrdersScreen(
     onOpenOrder: (Long) -> Unit,
     onOpenDraft: (Long) -> Unit,
     onOpenStudio: () -> Unit,
+    onOpenBasket: () -> Unit = {},
     viewModel: OrdersViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -122,6 +125,7 @@ fun OrdersScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item(key = "status") { ServiceStatusBanner(state.availability, state.sync) }
+            item(key = "basket") { BasketCard(onOpenBasket) }
             item(key = "explainer") {
                 Text(
                     "Requests become orders only once Woodimension approves the design, how it's made and the final price.",
@@ -308,6 +312,7 @@ private fun OrderDetailContent(
                 DemoNotice("${order.sentVia.label}. Tracking won't update by itself: only Woodimension's online service could move it on, and that isn't set up yet.")
             }
             OrderPhotoCard(order)
+            if (order.items.isNotEmpty()) OrderPiecesCard(order)
             if (state.sync is OrderSyncState.Cached || order.isStale(now)) {
                 Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -439,4 +444,50 @@ private fun issueExplanation(issue: com.woodimension.app.data.model.OrderIssue):
     com.woodimension.app.data.model.OrderIssue.Delayed -> "Production is taking longer than planned. It will carry on from this stage."
     com.woodimension.app.data.model.OrderIssue.Declined -> "Woodimension couldn't make this design. See their message for why."
     com.woodimension.app.data.model.OrderIssue.Cancelled -> "This order was cancelled."
+}
+
+
+/** My orders' link to the basket, while it has designs in it. */
+@Composable
+private fun BasketCard(onOpen: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val basket = (context.applicationContext as com.woodimension.app.WoodimensionApplication).container.basket
+    val lines by basket.lines.collectAsStateWithLifecycle()
+    if (lines.isEmpty()) return
+    val count = lines.sumOf { it.quantity }
+    Surface(onClick = onOpen, shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+        Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.ShoppingBasket, contentDescription = null)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Your basket", style = MaterialTheme.typography.titleMedium)
+                Text("$count ${if (count == 1) "piece" else "pieces"} ready to send together", style = MaterialTheme.typography.bodySmall)
+            }
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
+        }
+    }
+}
+
+
+/** A basket request's pieces: each design and how many of it. */
+@Composable
+private fun OrderPiecesCard(order: com.woodimension.app.data.model.Order) {
+    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("${order.pieceCount} pieces in this request", style = MaterialTheme.typography.titleMedium)
+            order.items.forEach { piece ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                        com.woodimension.app.ui.studio.DesignPreview(piece.design, Modifier.size(56.dp), holeColor = MaterialTheme.colorScheme.surfaceContainer)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(piece.design.name, style = MaterialTheme.typography.titleSmall)
+                        Text(piece.design.category.shortName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text("× ${piece.quantity}", style = MaterialTheme.typography.titleMedium)
+                }
+            }
+        }
+    }
 }

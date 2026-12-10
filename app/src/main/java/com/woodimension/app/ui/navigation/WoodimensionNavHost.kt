@@ -1,5 +1,6 @@
 package com.woodimension.app.ui.navigation
 
+import com.woodimension.app.ui.orders.BasketScreen
 import com.woodimension.app.ui.discover.WoodCareScreen
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
@@ -585,6 +586,15 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
                 onOpenOrder = { navController.navigate(Routes.order(it)) },
                 onOpenDraft = { navController.navigate(Routes.review(it)) },
                 onOpenStudio = { navController.navigateToTopLevel(TopLevelDestination.Studio) },
+                onOpenBasket = { navController.navigate(Routes.BASKET) { launchSingleTop = true } },
+            )
+        }
+        composable(Routes.BASKET) {
+            BasketScreen(
+                onBack = back,
+                onOpenStudio = { navController.navigateToTopLevel(TopLevelDestination.Studio) },
+                // The basket is replaced by the new request's tracking page.
+                onSent = { orderId -> navController.navigate(Routes.order(orderId)) { popUpTo(Routes.BASKET) { inclusive = true } } },
             )
         }
         composable(
@@ -619,6 +629,9 @@ private fun WoodimensionNavGraph(navController: NavHostController, modifier: Mod
                     navController.navigate(Routes.order(orderId)) {
                         popUpTo(Routes.REVIEW_PATTERN) { inclusive = true }
                     }
+                },
+                onOpenBasket = {
+                    navController.navigate(Routes.BASKET) { popUpTo(Routes.REVIEW_PATTERN) { inclusive = true } }
                 },
             )
         }

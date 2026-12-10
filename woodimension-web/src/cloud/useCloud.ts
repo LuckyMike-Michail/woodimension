@@ -3,7 +3,7 @@ import { categories, setOnlineProducts, type Product } from '../data/catalogue'
 import type { Design } from '../data/design'
 import type { OrderView } from '../data/orders'
 import { readPref, writePref } from '../storage'
-import { cancelOrder, myOrders, ONLINE, publishedProducts, submitRequest, type ProductRow, type Result } from './client'
+import { cancelOrder, myOrders, ONLINE, publishedProducts, submitBasket, submitRequest, type ProductRow, type Result } from './client'
 import { productFromWire } from './mapping'
 
 /** The last published catalogue, kept in this browser so it's there offline and at the next visit. */
@@ -21,6 +21,8 @@ export interface Cloud {
   error?: string
   refresh: () => Promise<void>
   send: (design: Design, instructions: string) => Promise<Result<string>>
+  /** A basket: several designs as one request. */
+  sendBasket: (pieces: { design: Design; quantity: number }[], instructions: string) => Promise<Result<string>>
   cancel: (reference: string) => Promise<Result<true>>
   /** Bumped when the published catalogue changed, so screens read it again. */
   catalogueVersion: number
@@ -75,5 +77,11 @@ export function useCloud(): Cloud {
     return r
   }, [refresh])
 
-  return { online: ONLINE, orders, status, error, refresh, send, cancel, catalogueVersion }
+  const sendBasket = useCallback(async (pieces: { design: Design; quantity: number }[], instructions: string) => {
+    const r = await submitBasket(pieces, instructions)
+    if (r.ok) await refresh()
+    return r
+  }, [refresh])
+
+  return { online: ONLINE, orders, status, error, refresh, send, sendBasket, cancel, catalogueVersion }
 }

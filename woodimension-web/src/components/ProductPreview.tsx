@@ -35,7 +35,8 @@ function flowerPath(lobes: number, radius: number, bulge: number) {
   return `M${points[0]} ${points.map((_, i) => `A${bulge} ${bulge} 0 0 1 ${points[(i + 1) % lobes]}`).join(' ')}Z`
 }
 
-const GEOMETRY: Record<ShapeId, ShapeGeometry> = {
+/** Hand-drawn fallbacks for the first products, used only until the design data has loaded. */
+const GEOMETRY: Partial<Record<ShapeId, ShapeGeometry>> = {
   tag: { d: 'M104 60H236a34 34 0 0 1 34 34V156a34 34 0 0 1-34 34H104a34 34 0 0 1-34-34V94a34 34 0 0 1 34-34Z', hole: [98, 125], text: { x: 184, y: 125, maxWidth: 136, base: 26 } },
   circle: { d: 'M80 125a90 90 0 1 0 180 0a90 90 0 1 0-180 0Z', hole: [170, 55], text: { x: 170, y: 132, maxWidth: 150, base: 26 } },
   hexagon: { d: 'M170 33L250 79V171L170 217L90 171V79Z', hole: [170, 60], text: { x: 170, y: 132, maxWidth: 140, base: 24 } },
@@ -75,6 +76,8 @@ function Illustration({ category, grain }: { category: string; grain: string }) 
 const FALLBACK_SHAPE: Record<string, ShapeId> = { keychain: 'tag', bookmark: 'bookmark', coaster: 'circle' }
 
 const ENGRAVE = '#5c402d'
+/** Products whose text shrinks so the longest word fits on one line (the app's ProductPieces text spots). */
+const WORD_FIT = new Set(['name_stand', 'gaming_decor', 'wall_art', 'christmas_ornament', 'phone_stand', 'mini_sign', 'photo_frame', 'desk_organiser'])
 
 /**
  * A Creative Studio design drawn from the app's own geometry (designkit), in the engraving fonts: exactly what Studio's
@@ -99,7 +102,10 @@ function DesignArt({ piece, data, design, grain, clip }: { piece: PieceData; dat
   const box = design.photo ? photoBox(piece, design.photoSize ?? 'm') : null
   // As the customer cropped it (drawn inside the box only; zoomed out, plain wood around it).
   const placed = box && userPhoto ? placePhoto(design.photoCrop ?? CENTRED, userPhoto.w, userPhoto.h, box) : null
-  const fontMm = piece.text.fontMm * (data.textSizes[design.size ?? 'm'] ?? 1)
+  // The newer products shrink a long word to stay on one line, as the app does (DesignGeometry's text spot).
+  const longest = Math.max(4, ...text.split(/s+/).map((w) => w.length))
+  const fitWord = WORD_FIT.has(design.category ?? '') ? (piece.text.maxWidthMm / (0.64 * longest)) : Infinity
+  const fontMm = Math.min(piece.text.fontMm, fitWord) * (data.textSizes[design.size ?? 'm'] ?? 1)
   const measure100 = measurerFor(font, 100)
   const layout = layoutText(text, piece.text.maxWidthMm, fontMm, data.fonts[font], (t) => (measure100(t) * fontMm) / 100)
   const top = piece.text.y - layout.height / 2
@@ -116,6 +122,14 @@ function DesignArt({ piece, data, design, grain, clip }: { piece: PieceData; dat
         <image href={photo} x={0} y={0} width={piece.widthMm} height={piece.heightMm} preserveAspectRatio="none" clipPath={`url(#${clip})`} />
         <path d={piece.outline} fill="none" stroke="#7e593d" strokeWidth={1.6 / fit} strokeLinejoin="round" />
       </>}
+      {/* Layered wall art: each layer glued on top, with a shadow, a little darker the further back it is. */}
+      {piece.layers?.map((d, i) => (
+        <g key={`layer${i}`}>
+          <path d={d} fill="#000" opacity={0.25} transform={`translate(${0.6 / fit * 2} ${1.2 / fit * 2})`} />
+          <path d={d} fill={`url(#${grain})`} stroke="#7e593d" strokeWidth={1.2 / fit} strokeLinejoin="round" />
+          <path d={d} fill="#000" opacity={0.12 - i * 0.05} />
+        </g>
+      ))}
       {box && (userPhoto && placed ? (
         <g clipPath={`url(#${clip})`}>
           <defs><BurnFilter id={`${clip}-burn`} strength={depth.alpha} /></defs>

@@ -61,7 +61,7 @@ import java.util.Locale
  * shapes, real size in mm) and a PDF job sheet. Made from the same geometry as the customer's preview.
  */
 @Composable
-fun EngravingFilesSection(order: StudioOrder, design: Design) {
+fun EngravingFilesSection(order: StudioOrder, design: Design, piece: Int = 0) {
     val context = LocalContext.current
     val measurer = rememberTextMeasurer()
     val resolver = LocalFontFamilyResolver.current
@@ -75,7 +75,8 @@ fun EngravingFilesSection(order: StudioOrder, design: Design) {
         }.getOrNull()
     }
     var problem by remember { mutableStateOf<String?>(null) }
-    val base = order.reference
+    // A basket's later pieces get their number in the file names, so they don't overwrite each other.
+    val base = if (piece == 0) order.reference else "${order.reference} piece ${piece + 1}"
     val saveSvg = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/svg+xml")) { uri ->
         if (uri != null && art != null) problem = write(context, uri) { svgBytes(art, order, design).let(it::write) }
     }

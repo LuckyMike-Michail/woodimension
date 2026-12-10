@@ -90,6 +90,7 @@ object CloudOrderMapper {
             updatedAt = toInstant(data["updatedAt"]) ?: submittedAt,
             lastSyncedAt = now,
             pickupSecret = (data["pickupSecret"] as? String)?.takeIf(com.woodimension.shared.PickupCode::isSecret),
+            items = com.woodimension.app.data.model.RequestPieces.fromRaw(data["items"]),
         )
     }
 

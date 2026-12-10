@@ -1,5 +1,7 @@
 package com.woodimension.app.ui.studio
 
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.ShoppingBasket
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
@@ -210,6 +212,7 @@ fun DesignReviewScreen(
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onSent: (orderId: Long) -> Unit,
+    onOpenBasket: () -> Unit = {},
     viewModel: DesignReviewViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -264,13 +267,13 @@ fun DesignReviewScreen(
                 message = "Save the design in Creative Studio first.", actionLabel = "Go back", onAction = onBack,
                 modifier = Modifier.padding(padding).padding(top = 48.dp),
             )
-            else -> ReviewContent(state, design, viewModel, onEdit, Modifier.fadingContent(fade).paddingExceptTop(padding), topInset = padding.calculateTopPadding())
+            else -> ReviewContent(state, design, viewModel, onEdit, onOpenBasket, Modifier.fadingContent(fade).paddingExceptTop(padding), topInset = padding.calculateTopPadding())
         }
     }
 }
 
 @Composable
-private fun ReviewContent(state: DesignReviewUiState, design: Design, viewModel: DesignReviewViewModel, onEdit: () -> Unit, modifier: Modifier, topInset: Dp = 0.dp) {
+private fun ReviewContent(state: DesignReviewUiState, design: Design, viewModel: DesignReviewViewModel, onEdit: () -> Unit, onOpenBasket: () -> Unit, modifier: Modifier, topInset: Dp = 0.dp) {
     val product = state.product
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -424,6 +427,20 @@ private fun ReviewContent(state: DesignReviewUiState, design: Design, viewModel:
                     icon = Icons.AutoMirrored.Rounded.Send,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                // Or send it together with other designs: one request, one price, one collection.
+                val basket = (context.applicationContext as com.woodimension.app.WoodimensionApplication).container.basket
+                var basketFull by remember { mutableStateOf(false) }
+                ExpressiveButton(
+                    text = "Add to basket",
+                    onClick = { if (basket.add(design.id)) onOpenBasket() else basketFull = true },
+                    enabled = state.problems.isEmpty() && !state.sending && design.isSaved,
+                    style = ExpressiveButtonStyle.Tonal,
+                    icon = Icons.Rounded.ShoppingBasket,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (basketFull) {
+                    Text("The basket holds up to ${com.woodimension.app.data.model.RequestPieces.MAX_PIECES} different designs. Send it first, then start another.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
             }
             Spacer(Modifier.height(24.dp))
         }

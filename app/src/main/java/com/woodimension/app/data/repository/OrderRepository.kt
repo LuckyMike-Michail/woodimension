@@ -201,6 +201,7 @@ class OrderRepository(
             lastSeenStage = null,
             sentVia = order.sentVia.id,
             pickupSecret = order.pickupSecret,
+            itemsJson = if (order.items.isEmpty()) "" else com.woodimension.app.data.model.RequestPieces.toJson(order.items).toString(),
         ),
         order.events.map { e ->
             ProductionEventEntity(orderId = 0, stage = e.stage?.id, issue = e.issue?.id, at = e.at.toEpochMilli(), message = e.message)
@@ -229,4 +230,5 @@ internal fun OrderEntity.toDomain(events: List<ProductionEventEntity>) = Order(
     lastSeenStage = OrderStage.fromId(lastSeenStage),
     sentVia = RequestChannel.fromId(sentVia),
     pickupSecret = pickupSecret,
+    items = if (itemsJson.isBlank()) emptyList() else com.woodimension.app.data.model.RequestPieces.fromJson(runCatching { org.json.JSONArray(itemsJson) }.getOrNull()),
 )

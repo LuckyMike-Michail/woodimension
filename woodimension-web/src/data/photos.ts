@@ -93,14 +93,15 @@ export async function cleanUpPhotos(inUse: Set<string>, recent: Set<string>) {
 }
 
 /** One photo to keep with a request: which side, the photo, its crop and the shape (width / height) of its space. */
-export interface OrderPhoto { side: 'front' | 'back'; id: string; crop: PhotoCrop; aspect: number }
+export interface OrderPhoto { side: 'front' | 'back'; id: string; crop: PhotoCrop; aspect: number; piece?: number }
 
 /**
  * Keeps the design's photos with request [reference], as cropped: exactly the shape of their space on the piece (the
  * green box in Studio's engraving file), white where zoomed out. Changing the design later doesn't change them.
  */
 export async function keepForOrder(reference: string, photos: OrderPhoto[]) {
-  for (const { side, id, crop, aspect } of photos) {
+  for (const { side, id, crop, aspect, piece = 0 } of photos) {
+    const key = piece ? `${ORDER_PREFIX}${reference}:p${piece}:${side}` : `${ORDER_PREFIX}${reference}:${side}`
     if (!id || !isPhotoId(id)) continue
     const blob = await loadLocal<Blob | null>(PREFIX + id, null)
     if (!(blob instanceof Blob)) continue
@@ -116,10 +117,10 @@ export async function keepForOrder(reference: string, photos: OrderPhoto[]) {
       ctx.drawImage(bitmap, p.x, p.y, p.w, p.h)
       bitmap.close()
       const out = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92))
-      if (out) await saveLocal(`${ORDER_PREFIX}${reference}:${side}`, out)
+      if (out) await saveLocal(key, out)
     } catch {
       // Kept as it is if it can't be cropped here.
-      await saveLocal(`${ORDER_PREFIX}${reference}:${side}`, blob)
+      await saveLocal(key, blob)
     }
   }
 }
@@ -127,9 +128,11 @@ export async function keepForOrder(reference: string, photos: OrderPhoto[]) {
 /** The photos kept with request [reference], as files to send. */
 export async function orderPhotos(reference: string): Promise<File[]> {
   const files: File[] = []
-  for (const side of ['front', 'back'] as const) {
-    const blob = await loadLocal<Blob | null>(`${ORDER_PREFIX}${reference}:${side}`, null)
-    if (blob instanceof Blob) files.push(new File([blob], `Woodimension photo ${reference} ${side}.jpg`, { type: 'image/jpeg' }))
+  for (const key of (await localKeys(`${ORDER_PREFIX}${reference}:`)).sort()) {
+    const blob = await loadLocal<Blob | null>(key, null)
+    const [, , piece, side] = key.match(/:(p(\d+):)?(front|back)$/) ?? []
+    const label = `${piece ? ` piece ${Number(piece) + 1}` : ''} ${side ?? 'front'}`
+    if (blob instanceof Blob) files.push(new File([blob], `Woodimension photo ${reference}${label}.jpg`, { type: 'image/jpeg' }))
   }
   return files
 }

@@ -12,6 +12,8 @@ import { normalizePassport, type Passport } from './data/passport'
 import { normalizeRequest, type SampleRequest } from './data/request'
 import { useCloud, type Cloud } from './cloud/useCloud'
 import { Request } from './screens/Request'
+import { Basket } from './screens/Basket'
+import { Ideas } from './screens/Ideas'
 import { Order } from './screens/Order'
 import { Piece } from './screens/Piece'
 import { Badge } from './screens/Badge'
@@ -32,8 +34,8 @@ import { WhatsNew } from './screens/WhatsNew'
 import { Animations } from './screens/Animations'
 import { Settings, type Performance, type Theme } from './screens/Settings'
 
-export type Route = 'home' | 'catalogue' | 'product' | 'studio' | 'collection' | 'piece' | 'badge' | 'request' | 'orders' | 'order' | 'discover' | 'labs' | 'settings' | 'whats-new' | 'support' | 'animations'
-const ROUTES: Route[] = ['home', 'catalogue', 'product', 'studio', 'collection', 'piece', 'badge', 'request', 'orders', 'order', 'discover', 'labs', 'settings', 'whats-new', 'support', 'animations']
+export type Route = 'home' | 'catalogue' | 'product' | 'studio' | 'collection' | 'piece' | 'badge' | 'request' | 'orders' | 'order' | 'discover' | 'labs' | 'settings' | 'whats-new' | 'support' | 'animations' | 'basket' | 'ideas'
+const ROUTES: Route[] = ['basket', 'ideas', 'home', 'catalogue', 'product', 'studio', 'collection', 'piece', 'badge', 'request', 'orders', 'order', 'discover', 'labs', 'settings', 'whats-new', 'support', 'animations']
 
 /** Hash routes: #/studio/new/bookmark, #/studio/edit/<id>, #/collection/passports … */
 function parseHash(): { route: Route; params: string[]; visit: number } {
@@ -279,14 +281,14 @@ export function App() {
   // Settings and What's new are deeper screens: their round back button returns to the last tab.
   const lastTab = useRef<Route>('home')
   // My orders and Labs are deeper screens now (My orders from the top of Home, Labs from Discover), like the app.
-  const DEEP: Route[] = ['settings', 'whats-new', 'support', 'animations', 'product', 'request', 'order', 'orders', 'labs', 'piece', 'badge']
+  const DEEP: Route[] = ['basket', 'ideas', 'settings', 'whats-new', 'support', 'animations', 'product', 'request', 'order', 'orders', 'labs', 'piece', 'badge']
   if (!DEEP.includes(route)) lastTab.current = route
   // Deeper screens get the round back button and their title in the phone header.
   const deep = DEEP.includes(route)
-  const deepTitle = route === 'whats-new' ? 'What’s new' : route === 'animations' ? 'Animations' : route === 'support' ? 'Help & support' : route === 'product' ? (productById(params[0] ?? '')?.name ?? 'Product') : route === 'request' ? 'Review & request' : route === 'order' ? 'Order tracking' : route === 'orders' ? 'My orders' : route === 'labs' ? 'Woodimension Labs' : route === 'piece' ? 'Passport' : route === 'badge' ? 'Badge' : 'Settings'
-  const deepBack = route === 'whats-new' || route === 'support' || route === 'animations' ? 'settings' : route === 'product' ? 'catalogue' : route === 'order' ? 'orders' : route === 'labs' ? 'discover' : route === 'piece' ? 'collection/passports' : route === 'badge' ? 'collection/badges' : lastTab.current
+  const deepTitle = route === 'whats-new' ? 'What’s new' : route === 'animations' ? 'Animations' : route === 'support' ? 'Help & support' : route === 'product' ? (productById(params[0] ?? '')?.name ?? 'Product') : route === 'request' ? 'Review & request' : route === 'order' ? 'Order tracking' : route === 'orders' ? 'My orders' : route === 'basket' ? 'Basket' : route === 'ideas' ? 'Ideas' : route === 'labs' ? 'Woodimension Labs' : route === 'piece' ? 'Passport' : route === 'badge' ? 'Badge' : 'Settings'
+  const deepBack = route === 'whats-new' || route === 'support' || route === 'animations' ? 'settings' : route === 'product' ? 'catalogue' : route === 'order' || route === 'basket' ? 'orders' : route === 'labs' ? 'discover' : route === 'piece' ? 'collection/passports' : route === 'badge' ? 'collection/badges' : lastTab.current
   // A product page belongs to the catalogue tab; Review & request to the tab it was opened from.
-  const navRoute: Route = route === 'product' ? 'catalogue' : route === 'order' || route === 'orders' ? lastTab.current : route === 'labs' ? 'discover' : route === 'piece' || route === 'badge' ? 'collection' : route === 'request' ? lastTab.current : route
+  const navRoute: Route = route === 'product' ? 'catalogue' : route === 'order' || route === 'orders' || route === 'basket' || route === 'ideas' ? lastTab.current : route === 'labs' ? 'discover' : route === 'piece' || route === 'badge' ? 'collection' : route === 'request' ? lastTab.current : route
 
   const navigate: Navigate = useCallback((path) => { location.hash = `/${path}` }, [])
 
@@ -339,6 +341,8 @@ export function App() {
       {r === 'studio' && <Studio key={visit} params={ps} data={data} navigate={navigate} storageReady={storageReady} />}
       {r === 'collection' && <Collection tab={ps[0]} data={data} navigate={navigate} />}
       {r === 'request' && <Request key={ps[0]} designId={ps[0]} data={data} navigate={navigate} />}
+      {r === 'basket' && <Basket data={data} navigate={navigate} />}
+      {r === 'ideas' && <Ideas key={ps[0] ?? 'all'} category={ps[0]} data={data} navigate={navigate} />}
       {r === 'piece' && <Piece key={ps[0]} id={ps[0]} data={data} navigate={navigate} />}
       {r === 'badge' && <Badge key={ps[0]} id={ps[0]} data={data} navigate={navigate} />}
       {r === 'order' && <Order key={ps[0]} reference={ps[0]} data={data} navigate={navigate} />}

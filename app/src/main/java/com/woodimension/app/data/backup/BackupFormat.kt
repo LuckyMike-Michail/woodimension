@@ -133,7 +133,7 @@ object BackupFormat {
         put("confirmedPriceCents", o.confirmedPriceCents ?: JSONObject.NULL); put("currency", o.currency)
         put("instructions", o.customerInstructions); put("message", o.message); put("updatedAt", o.updatedAt)
         put("lastSyncedAt", o.lastSyncedAt ?: JSONObject.NULL); put("sample", o.isSample); put("lastSeenStage", o.lastSeenStage ?: JSONObject.NULL)
-        put("sentVia", o.sentVia)
+        put("sentVia", o.sentVia); put("items", o.itemsJson)
     }
 
     private fun eventJson(e: ProductionEventEntity) = JSONObject().apply {
@@ -231,7 +231,7 @@ object BackupFormat {
         estimatedCollectionEpochDay = o.optLongOrNull("estimatedCollectionEpochDay"), confirmedPriceCents = o.optLongOrNull("confirmedPriceCents"),
         currency = o.getString("currency"), customerInstructions = o.getString("instructions"), message = o.getString("message"),
         updatedAt = o.getLong("updatedAt"), lastSyncedAt = o.optLongOrNull("lastSyncedAt"), isSample = o.getBoolean("sample"),
-        lastSeenStage = o.optStringOrNull("lastSeenStage"), sentVia = o.optString("sentVia", "service"),
+        lastSeenStage = o.optStringOrNull("lastSeenStage"), sentVia = o.optString("sentVia", "service"), itemsJson = o.optString("items"),
     )
 
     private fun readEvent(o: JSONObject) = ProductionEventEntity(

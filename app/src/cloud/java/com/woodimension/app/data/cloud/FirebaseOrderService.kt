@@ -35,7 +35,8 @@ class FirebaseOrderService(private val identity: FirebaseGuestIdentity) : OrderS
 
     override suspend fun submit(request: ManufacturingRequest): RemoteResult<Order> = guarded {
         val design = request.design
-        if (design.text.isBlank()) return@guarded RemoteResult.Rejected("Add your personalised text before sending the design.")
+        // Text, or the customer's own photo (which isn't sent: only that there is one).
+        if (design.text.isBlank() && !design.hasPhoto && !design.hasBackPhoto) return@guarded RemoteResult.Rejected("Add your personalised text or a photo before sending the design.")
         if (!design.isSaved) return@guarded RemoteResult.Rejected("Save the design before sending it.")
         val uid = (identity.ensureGuest() as? GuestState.Guest)?.uid ?: return@guarded RemoteResult.Forbidden
 
@@ -45,7 +46,43 @@ class FirebaseOrderService(private val identity: FirebaseGuestIdentity) : OrderS
         val orderRef = db.collection(Collections.ORDERS).document(reference)
         val designMap = CloudOrderMapper.jsonToMap(WireFormat.designToJson(design))
         val productId = request.productId ?: design.category.id
-        val productName = "${design.category.shortName}: ${design.name}"
+        // A basket: every piece goes in the order's items (the first is also its design, for older apps and Studio).
+        val pieces = request.pieces
+        if (pieces.size > com.woodimension.app.data.model.RequestPieces.MAX_PIECES) return@guarded RemoteResult.Rejected("A request can have up to ${com.woodimension.app.data.model.RequestPieces.MAX_PIECES} different designs.")
+        if (pieces.any { p -> p.design.text.isBlank() && !p.design.hasPhoto && !p.design.hasBackPhoto }) return@guarded RemoteResult.Rejected("Every design needs personalised text or a photo.")
+        val productName = com.woodimension.app.data.model.RequestPieces.orderName(pieces)
+        if (request.isBasket) {
+            // A basket goes through the server (submitOrder), which checks every piece; the database rules alone
+            // can't check ten designs in one write.
+            val items = pieces.map { p ->
+                mapOf("productId" to p.productId, "productName" to p.productName.take(120), "design" to CloudOrderMapper.jsonToMap(WireFormat.designToJson(p.design)), "quantity" to p.quantity)
+            }
+            val result = try {
+                com.google.firebase.functions.FirebaseFunctions.getInstance(identity.app, com.woodimension.shared.CloudFunctions.FUNCTIONS_REGION)
+                    .getHttpsCallable(com.woodimension.shared.CloudFunctions.SUBMIT_ORDER)
+                    .call(
+                        mapOf(
+                            "clientRequestId" to UUID.randomUUID().toString(), "productId" to productId, "productName" to productName,
+                            "design" to designMap, "instructions" to request.customerInstructions, "items" to items,
+                        ),
+                    ).awaitTask()
+            } catch (e: com.google.firebase.functions.FirebaseFunctionsException) {
+                return@guarded when (e.code) {
+                    com.google.firebase.functions.FirebaseFunctionsException.Code.INVALID_ARGUMENT,
+                    com.google.firebase.functions.FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED -> RemoteResult.Rejected(e.message.orEmpty())
+                    com.google.firebase.functions.FirebaseFunctionsException.Code.UNAVAILABLE,
+                    com.google.firebase.functions.FirebaseFunctionsException.Code.DEADLINE_EXCEEDED -> RemoteResult.Offline
+                    else -> RemoteResult.ServerError(e.code.name)
+                }
+            }
+            @Suppress("UNCHECKED_CAST")
+            val sent = (result.data as? Map<String, Any?>)?.get("reference") as? String
+                ?: return@guarded RemoteResult.ServerError("No reference came back.")
+            val doc = db.collection(Collections.ORDERS).document(sent).get(Source.SERVER).await()
+            val order = mapOrder(doc, events = eventsFor(uid)[sent].orEmpty())
+                ?: return@guarded RemoteResult.ServerError("The order couldn't be read back.")
+            return@guarded RemoteResult.Success(order.copy(designId = design.id))
+        }
         // One transaction, so it needs a connection: if the phone is offline it fails instead of queueing a request
         // that would be sent later without the customer knowing. It also stamps the customer's "last request"
         // time (the security rules allow one request a minute) and writes the first timeline entry.

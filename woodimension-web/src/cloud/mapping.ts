@@ -125,9 +125,17 @@ export function orderFromWire(
   const message = [latest, data.status === 'shipped' ? 'Your piece is on its way.' : '', tracking].filter(Boolean).join(' ')
   const estimated = typeof data.estimatedCollection === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.estimatedCollection)
     ? new Date(`${data.estimatedCollection}T12:00:00`) : undefined
+  const items = Array.isArray(data.items)
+    ? data.items.flatMap((raw, i) => {
+      if (!isMap(raw)) return []
+      const d = normalize(designFromWireRaw(raw.design, `online-${id}-${i}`))
+      return d ? [{ design: d, quantity: typeof raw.quantity === 'number' ? Math.max(1, Math.round(raw.quantity)) : 1 }] : []
+    })
+    : undefined
   return {
     reference: typeof data.reference === 'string' ? data.reference : id,
     design,
+    ...(items && items.length ? { items } : {}),
     productName: typeof data.productName === 'string' && data.productName.trim() ? data.productName : design.name,
     stage,
     issue: s.issue,

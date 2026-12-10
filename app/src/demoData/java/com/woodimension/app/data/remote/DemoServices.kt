@@ -65,14 +65,15 @@ internal class DemoOrderService(private val dir: File) : OrderService {
 
     override suspend fun submit(request: ManufacturingRequest): RemoteResult<Order> = io {
         val design = request.design
-        if (design.text.isBlank()) return@io RemoteResult.Rejected("Add your personalised text before sending the design.")
+        if (design.text.isBlank() && !design.hasPhoto && !design.hasBackPhoto) return@io RemoteResult.Rejected("Add your personalised text or a photo before sending the design.")
         if (!design.isSaved) return@io RemoteResult.Rejected("Save the design before sending it.")
         val now = Instant.now()
         val order = Order(
             reference = newReference("WDO"),
             designId = design.id,
             design = design,
-            productName = "${design.category.shortName}: ${design.name}",
+            productName = com.woodimension.app.data.model.RequestPieces.orderName(request.pieces),
+            items = if (request.isBasket) request.pieces else emptyList(),
             stage = OrderStage.Submitted,
             submittedAt = now,
             customerInstructions = request.customerInstructions,

@@ -176,4 +176,23 @@ class MigrationTest {
             assertEquals("", it.getString(2))
         }
     }
+
+    @Test
+    fun version9To10KeepsOrdersAsSingleDesigns() {
+        helper.createDatabase(dbName, 9).apply {
+            execSQL(
+                "INSERT INTO orders (id, reference, design_id, design_json, product_name, stage, issue, submitted_at, " +
+                    "estimated_collection_epoch_day, confirmed_price_cents, currency, customer_instructions, message, updated_at, " +
+                    "last_synced_at, is_sample, last_seen_stage, sent_via, pickup_secret) VALUES " +
+                    "(1, 'WDO-AAAA-BBBB', NULL, '{}', 'Keychain: Mum', 'submitted', NULL, 1000, NULL, NULL, 'EUR', '', '', 2000, NULL, 0, NULL, 'service', NULL)",
+            )
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(dbName, 10, true, WoodimensionMigrations.MIGRATION_9_10)
+        db.query("SELECT reference, items_json FROM orders").use {
+            assertTrue(it.moveToFirst())
+            assertEquals("WDO-AAAA-BBBB", it.getString(0))
+            assertEquals("", it.getString(1))
+        }
+    }
 }

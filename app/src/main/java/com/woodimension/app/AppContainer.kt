@@ -156,6 +156,8 @@ class AppContainer(context: Context, foreground: ForegroundTracker) {
 
     /** Autosaved, unsaved Creative Studio work. */
     val studioDrafts: StudioDraftStore by lazy { StudioDraftStore(appContext) }
+    /** The basket: designs to send together as one request (on this phone only). */
+    val basket: com.woodimension.app.data.preferences.BasketStore by lazy { com.woodimension.app.data.preferences.BasketStore(appContext) }
 
     /** The installed version, e.g. "0.2.9" (written into exports and request PDFs). */
     val appVersion: String by lazy {

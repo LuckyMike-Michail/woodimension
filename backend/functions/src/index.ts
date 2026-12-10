@@ -101,6 +101,20 @@ const MAX_REQUESTS_PER_HOUR = 5;
  *  - makes a retried send harmless: the same `clientRequestId` returns the order already made
  *    instead of a duplicate.
  */
+const MAX_PIECES = 10;
+const MAX_QUANTITY = 20;
+
+/** A design needs personalised text, or the customer's own photo (front, or opposite the logo on a keychain's back). */
+function checkDesignContent(design: Record<string, unknown>) {
+  const engraving = design.engraving as Record<string, unknown> | undefined;
+  const back = design.back as Record<string, unknown> | undefined;
+  const hasText = !!engraving && typeof engraving.text === "string" && engraving.text.trim().length > 0;
+  const hasPhoto = (!!engraving && typeof engraving.photo === "string") || back?.content === "photo";
+  if (!engraving || (!hasText && !hasPhoto)) {
+    throw new HttpsError("invalid-argument", "Add your personalised text or a photo before sending the design.");
+  }
+}
+
 export const submitOrder = onCall(customerCallable, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
   const uid = request.auth.uid;
@@ -120,14 +134,36 @@ export const submitOrder = onCall(customerCallable, async (request) => {
   }
   const designName = asString((design as Record<string, unknown>).name);
   if (!designName || designName.length > 60) throw new HttpsError("invalid-argument", "The design needs a name of up to 60 characters.");
-  const engraving = (design as Record<string, unknown>).engraving as Record<string, unknown> | undefined;
-  // Text, or the customer's own photo (on the front, or opposite the logo on a keychain's back): the photo itself is
-  // never sent, only that there is one.
-  const back = (design as Record<string, unknown>).back as Record<string, unknown> | undefined;
-  const hasText = !!engraving && typeof engraving.text === "string" && engraving.text.trim().length > 0;
-  const hasPhoto = (!!engraving && typeof engraving.photo === "string") || back?.content === "photo";
-  if (!engraving || (!hasText && !hasPhoto)) {
-    throw new HttpsError("invalid-argument", "Add your personalised text or a photo before sending the design.");
+  checkDesignContent(design as Record<string, unknown>);
+
+  // A basket: several pieces in one request (one price, one collection). The first is also the order's design, so
+  // older apps and Studio versions still see it.
+  let items: Record<string, unknown>[] | undefined;
+  if (data.items !== undefined) {
+    if (!Array.isArray(data.items) || data.items.length < 1 || data.items.length > MAX_PIECES) {
+      throw new HttpsError("invalid-argument", `A request can have 1 to ${MAX_PIECES} designs.`);
+    }
+    items = data.items.map((raw) => {
+      if (typeof raw !== "object" || raw === null || Array.isArray(raw)) throw new HttpsError("invalid-argument", "A piece is malformed.");
+      const p = raw as Record<string, unknown>;
+      const extra = Object.keys(p).filter((k) => !["productId", "productName", "design", "quantity"].includes(k));
+      if (extra.length) throw new HttpsError("invalid-argument", "A piece has unknown fields.");
+      const pid = asString(p.productId);
+      if (!pid || pid.length > 64) throw new HttpsError("invalid-argument", "Each piece needs a product.");
+      const pname = asString(p.productName);
+      if (pname !== undefined && pname.length > 120) throw new HttpsError("invalid-argument", "A product name is too long.");
+      if (!Number.isInteger(p.quantity) || (p.quantity as number) < 1 || (p.quantity as number) > MAX_QUANTITY) {
+        throw new HttpsError("invalid-argument", `Each piece can be ordered 1 to ${MAX_QUANTITY} times.`);
+      }
+      const d = p.design;
+      if (typeof d !== "object" || d === null || Array.isArray(d) || JSON.stringify(d).length > 4000) {
+        throw new HttpsError("invalid-argument", "A design is missing or too large.");
+      }
+      const dName = asString((d as Record<string, unknown>).name);
+      if (!dName || dName.length > 60) throw new HttpsError("invalid-argument", "Each design needs a name of up to 60 characters.");
+      checkDesignContent(d as Record<string, unknown>);
+      return { productId: pid, productName: pname ?? null, design: d, quantity: p.quantity };
+    });
   }
 
   const orders = db.collection("orders");
@@ -151,6 +187,7 @@ export const submitOrder = onCall(customerCallable, async (request) => {
         tx.create(ref, {
           schemaVersion: 1, reference, ownerUid: uid, clientRequestId, status: "submitted",
           productId, productName: productName ?? null, design, instructions,
+          ...(items ? { items } : {}),
           createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
         });
         tx.create(db.collection("orderEvents").doc(), {

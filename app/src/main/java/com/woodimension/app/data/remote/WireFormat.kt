@@ -47,6 +47,7 @@ object WireFormat {
         put("message", order.message)
         put("updatedAt", order.updatedAt.toString())
         put("sample", order.isSample)
+        if (order.items.isNotEmpty()) put("items", com.woodimension.app.data.model.RequestPieces.toJson(order.items))
         put(
             "events",
             JSONArray().apply {
@@ -95,6 +96,7 @@ object WireFormat {
             events = events,
             updatedAt = o.optString("updatedAt").toInstantOr(submittedAt),
             isSample = o.optBoolean("sample"),
+            items = com.woodimension.app.data.model.RequestPieces.fromJson(o.optJSONArray("items")),
         )
     }
 

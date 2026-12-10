@@ -95,6 +95,8 @@ object Routes {
     fun achievement(key: String) = "achievement/$key"
 
     /** Ready-made designs (DesignIdeas), all or one product's. */
+    /** Several designs sent together as one request. */
+    const val BASKET = "basket"
     const val IDEAS = "ideas"
     const val IDEAS_PATTERN = "$IDEAS?$ARG_CATEGORY={$ARG_CATEGORY}"
     fun ideas(category: String? = null) = if (category == null) IDEAS else "$IDEAS?$ARG_CATEGORY=$category"

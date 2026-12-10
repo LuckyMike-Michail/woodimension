@@ -184,6 +184,7 @@ export function Studio({ params, data, navigate, storageReady }: { params: strin
           <TextField label="Design name" value={design.name} maxLength={40} onChange={(e) => update('name', e.target.value)} />
           <ChoiceGroup label="Product" value={design.category} onChange={changeCategory}
             options={STUDIO_CATEGORIES.map((id) => ({ id, label: categoryById(id)?.shortName ?? id }))} />
+          <button className="text-link" onClick={() => navigate(`ideas/${design.category}`)}>💡 Ideas for {(categoryById(design.category)?.shortName ?? '').toLowerCase()}s</button>
           <ChoiceGroup label="Wood" value={design.wood} onChange={() => update('wood', 'birch')}
             options={WOODS.map((w) => ({ id: w.id, label: w.label, disabled: !w.available, note: w.available ? undefined : 'coming soon' }))} />
           <ChoiceGroup label="Shape" variant="chips" value={design.shape} onChange={(v) => update('shape', v)} options={shapes} />

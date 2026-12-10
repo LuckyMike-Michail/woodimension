@@ -1107,3 +1107,17 @@ main { view-transition-name: page; }
 .crop-space img { position: absolute; max-width: none; user-select: none; pointer-events: none; }
 .crop-dialog input[type=range] { width: 100%; }
 .crop-actions { justify-content: flex-end; }
+
+/* Basket */
+.basket-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.basket-row { display: flex; align-items: center; gap: 12px; padding: 12px; }
+.basket-preview { width: 110px; flex: none; }
+.basket-info { flex: 1; display: grid; gap: 2px; }
+.basket-qty { display: flex; align-items: center; gap: 8px; }
+.basket-link { display: grid; gap: 2px; width: 100%; text-align: left; padding: 16px; margin-bottom: 12px; cursor: pointer; }
+
+/* Ideas */
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.ideas-grid { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.idea-card { display: grid; gap: 6px; width: 100%; height: 100%; text-align: left; padding: 12px; cursor: pointer; }
+.idea-product { color: var(--green); font-weight: 600; }

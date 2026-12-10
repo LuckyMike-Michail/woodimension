@@ -116,7 +116,18 @@ data class Order(
     val sentVia: RequestChannel = RequestChannel.Service,
     /** The one-time pickup secret Woodimension gives an order that's ready to collect (in its QR code only). */
     val pickupSecret: String? = null,
+    /** A basket's pieces (one request, several designs). Empty for a single design: see [pieces]. */
+    val items: List<RequestPiece> = emptyList(),
 ) {
+    /** Every piece in this order: the basket's, or just its one design. */
+    val pieces: List<RequestPiece> get() = items.ifEmpty { listOf(RequestPiece(design, design.category.id, productName, 1)) }
+
+    /** How many pieces in all (quantities included). */
+    val pieceCount: Int get() = pieces.sumOf { it.quantity }
+
+    /** Any piece has the customer's own photo (front or back). */
+    val hasPhotos: Boolean get() = pieces.any { it.design.hasPhoto || it.design.hasBackPhoto }
+
     val category: OrderCategory
         get() = when {
             issue?.ends == true -> OrderCategory.Closed
@@ -162,7 +173,16 @@ data class ManufacturingRequest(
     val design: Design,
     val productId: String?,
     val customerInstructions: String,
+    /** A basket: every piece, the first being [design]. Empty for one design on its own. */
+    val basket: List<RequestPiece> = emptyList(),
 ) {
+    /** Every piece in the request. */
+    val pieces: List<RequestPiece>
+        get() = basket.ifEmpty { listOf(RequestPiece(design, productId ?: design.category.id, RequestPieces.productNameFor(design), 1)) }
+
+    /** More than one design, or more than one of it: sent with its list of pieces. */
+    val isBasket: Boolean get() = pieces.size > 1 || pieces.any { it.quantity > 1 }
+
     companion object {
         const val MAX_INSTRUCTIONS = 300
     }

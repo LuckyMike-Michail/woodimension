@@ -11,6 +11,8 @@ export interface PatternParts {
   lines: { d: string; width: number; round: boolean; dash: number[] | null }[]
 }
 export interface PieceData {
+  /** Layered wall art: its front layers, back to front (mm). */
+  layers?: string[]
   category: string
   shape: string
   /** Keychains: small, medium or large; null for products with one size. */
@@ -40,6 +42,9 @@ export interface DesignData {
   /** The Woodimension W (box [aspect] wide, 1 high) and the built-in back pictures (24 x 24). */
   logo: { path: string; aspect: number }
   pictures: { id: string; label: string; d: string }[]
+  /** Ready-made designs (the app's DesignIdeas): text holds {name} and {year}. */
+  ideas: { id: string; title: string; summary: string; occasions: string[]; nameLabel: string | null; sampleName: string; photoHint: boolean; design: Record<string, unknown> }[]
+  occasions: { id: string; label: string; months: number[] }[]
 }
 
 let cached: DesignData | null = null

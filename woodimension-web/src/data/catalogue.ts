@@ -22,7 +22,8 @@ export const categoryByPrefix = (prefix: string) => categories.find((c) => c.cod
 export const priceLabel = (c: Category) => `€${c.minPrice} – €${c.maxPrice}${c.priceSuffix ?? ''}`
 
 /** Products Creative Studio can design, matching the Android studio. */
-export const STUDIO_CATEGORIES = ['keychain', 'bookmark', 'coaster'] as const
+/** Products Creative Studio can design (the app's Design.studioCategories; Model kit isn't one yet). */
+export const STUDIO_CATEGORIES = ['keychain', 'bookmark', 'coaster', 'name_stand', 'gaming_decor', 'wall_art', 'christmas_ornament', 'phone_stand', 'mini_sign', 'photo_frame', 'desk_organiser'] as const
 export type StudioCategory = (typeof STUDIO_CATEGORIES)[number]
 export const isStudioCategory = (id: string): id is StudioCategory => (STUDIO_CATEGORIES as readonly string[]).includes(id)
 

@@ -67,7 +67,8 @@ function describe(e: unknown): string {
 }
 
 export async function submitRequest(design: Design, instructions: string): Promise<Result<string>> {
-  if (!design.text.trim()) return fail('Add personalised text before sending the design.')
+  // Text, or the customer's own photo (never sent: only that there is one).
+  if (!design.text.trim() && !design.photo && !(design.backCustom && design.backContent === 'photo' && design.backPhoto)) return fail('Add personalised text or a photo before sending the design.')
   try {
     const { fs, db, uid } = await withTimeout(guestContext())
     if (!uid) return fail(OFFLINE)
@@ -94,6 +95,24 @@ export async function submitRequest(design: Design, instructions: string): Promi
   } catch (e) {
     return fail(describe(e))
   }
+}
+
+/**
+ * Sends a basket (several designs, each with a quantity) as one request, through Woodimension's submitOrder function,
+ * which checks every piece. The first piece is also the order's design, for older apps and Studio.
+ */
+export async function submitBasket(pieces: { design: Design; quantity: number }[], instructions: string): Promise<Result<string>> {
+  if (!pieces.length) return fail('The basket is empty.')
+  const name = (d: Design) => `${categoryById(d.category)?.shortName ?? 'Design'}: ${d.name}`
+  const count = pieces.reduce((n, p) => n + p.quantity, 0)
+  const kinds = [...new Set(pieces.map((p) => categoryById(p.design.category)?.shortName ?? 'Design'))].join(', ')
+  const first = pieces[0].design
+  const r = await callFunction<{ reference: string }>('submitOrder', {
+    clientRequestId: crypto.randomUUID(), productId: first.category, productName: `${count} pieces: ${kinds}`.slice(0, 120),
+    design: designToWire(first), instructions,
+    items: pieces.map((p) => ({ productId: p.design.category, productName: name(p.design).slice(0, 120), design: designToWire(p.design), quantity: p.quantity })),
+  })
+  return r.ok ? { ok: true, value: r.value.reference } : r
 }
 
 /** This guest's own orders, straight from the server (offline is an error, never a stale answer dressed up as fresh). */

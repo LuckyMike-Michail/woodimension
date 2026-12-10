@@ -7,6 +7,7 @@ import { Empty } from '../components/ui'
 import { categoryById, DIMENSIONS_LABEL, productPriceLabel } from '../data/catalogue'
 import { hasBackPhoto, hasPhoto, newId, newOrderReference } from '../data/design'
 import { keepForOrder, photoExists, type OrderPhoto } from '../data/photos'
+import { addToBasket } from '../data/basket'
 import { pieceFor, useDesignData } from '../designkit/data'
 import { backPhotoBox, photoBox } from '../designkit/photoBox'
 import { customisationRows, MAX_INSTRUCTIONS, productFor, requestProblems } from '../data/request'
@@ -118,6 +119,7 @@ export function Request({ designId, data, navigate }: { designId?: string; data:
           {withPhoto && <p className="muted-note">Your photo isn’t sent with the request: Woodimension doesn’t collect photos. After sending, send it to Woodimension yourself from the request’s page in My orders. Woodimension checks every photo before engraving and deletes it once your request ends.</p>}
           {problems.length > 0 && <ul className="problems" role="alert">{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
           {problem && <p className="problems" role="alert">{problem}</p>}
+          {online && <button className="button tonal" onClick={() => { if (addToBasket(design.id)) navigate('basket'); else setProblem('The basket holds up to 10 different designs. Send it first, then start another.') }} disabled={problems.length > 0 || sending}>Add to basket</button>}
           <button className="button primary request-send" onClick={send} disabled={!canSend}><Icon name="forward" />{sending ? 'Sending request…' : 'Request manufacturing'}</button>
         </div>
       </div>

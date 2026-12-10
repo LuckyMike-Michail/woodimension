@@ -7,10 +7,10 @@ import { orderPhotos, sendOrderPhotos } from '../data/photos'
  * A request whose design has the customer's photo: the photo was never uploaded, so the customer sends it to
  * Woodimension themselves from here (the share sheet, or their own email app). Like the app's OrderPhotoCard.
  */
-export function OrderPhotoCard({ reference, design }: { reference: string; design: Design }) {
+export function OrderPhotoCard({ reference, design, items }: { reference: string; design: Design; items?: { design: Design }[] }) {
   const [files, setFiles] = useState<File[] | null>(null)
   const [note, setNote] = useState('')
-  const withPhoto = hasPhoto(design) || hasBackPhoto(design)
+  const withPhoto = (items?.length ? items.map((i) => i.design) : [design]).some((d) => hasPhoto(d) || hasBackPhoto(d))
   useEffect(() => {
     if (!withPhoto) return
     let live = true

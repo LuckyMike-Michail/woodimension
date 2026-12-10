@@ -147,9 +147,14 @@ describe("orders: a customer sends a request", () => {
     await assertFails(sendRequest(db, "alice", { design: { ...DESIGN, engraving: { ...DESIGN.engraving, offsetX: "0" } } }));
     await assertSucceeds(sendRequest(db, "alice", { design: { name: "Minimal" } }));
   });
+  it("won't take a basket written straight from the app: baskets go through submitOrder", async () => {
+    const piece = { productId: "keychain", productName: "Keychain: Mum", design: DESIGN, quantity: 2 };
+    await assertFails(sendRequest(anon("alice"), "alice", { items: [piece] }));
+  });
   it("lets a design say it has the customer's photo, but never carry one", async () => {
     // Only the photo's size ("s", "m" or "l"): the photo itself stays on the customer's phone.
     await assertSucceeds(sendRequest(anon("alice"), "alice", { design: { ...DESIGN, engraving: { ...DESIGN.engraving, photo: "m" } } }));
+    await env.clearFirestore();
     const db = anon("bob");
     await assertFails(sendRequest(db, "bob", { design: { ...DESIGN, engraving: { ...DESIGN.engraving, photo: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ" } } }));
     await assertFails(sendRequest(db, "bob", { design: { ...DESIGN, engraving: { ...DESIGN.engraving, photo: true } } }));

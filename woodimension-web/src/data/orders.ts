@@ -42,6 +42,8 @@ export interface OrderEvent { stage?: number; issue?: IssueId; at: Date; message
 export interface OrderView {
   reference: string
   design: Design
+  /** A basket's pieces (several designs in one request); absent for one design. */
+  items?: { design: Design; quantity: number }[]
   productName: string
   /** Index into STAGES. */
   stage: number

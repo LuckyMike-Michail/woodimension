@@ -138,7 +138,9 @@ object DesignPhotos {
     // ---------------------------------------------------------------------------------------------------------------
     // Photos kept with a request, for the customer to send themselves
 
-    private fun orderFile(context: Context, orderId: Long, side: String) = File(orderDir(context), "order-$orderId-$side.jpg")
+    /** A request's photo file: its first piece as order-<id>-front.jpg, later basket pieces as order-<id>-p<n>-front.jpg. */
+    private fun orderFile(context: Context, orderId: Long, side: String, piece: Int = 0) =
+        File(orderDir(context), if (piece == 0) "order-$orderId-$side.jpg" else "order-$orderId-p$piece-$side.jpg")
 
     /**
      * The photo as the customer cropped it, exactly the shape of its space on the piece (the green box in Studio's
@@ -171,8 +173,8 @@ object DesignPhotos {
     }
 
     /** Keeps the design's photos, as cropped, with request [orderId], so editing the design later doesn't change them. */
-    suspend fun keepForOrder(context: Context, design: Design, orderId: Long) = withContext(Dispatchers.IO) {
-        runCatching { writeCropped(context, design) { side -> orderFile(context, orderId, side) } }
+    suspend fun keepForOrder(context: Context, design: Design, orderId: Long, piece: Int = 0) = withContext(Dispatchers.IO) {
+        runCatching { writeCropped(context, design) { side -> orderFile(context, orderId, side, piece) } }
             .onFailure { AppErrorLog.record("Photo", it) }
     }
 
@@ -186,7 +188,9 @@ object DesignPhotos {
 
     /** The photos kept with request [orderId] (front first), on this phone. */
     fun orderPhotos(context: Context, orderId: Long): List<File> =
-        listOf("front", "back").map { orderFile(context, orderId, it) }.filter { it.exists() }
+        (0 until RequestPiecesMax).flatMap { piece -> listOf("front", "back").map { orderFile(context, orderId, it, piece) } }.filter { it.exists() }
+
+    private const val RequestPiecesMax = com.woodimension.app.data.model.RequestPieces.MAX_PIECES
 
     /**
      * Opens the customer's email app with the request's photos attached, addressed to Woodimension's orders mailbox.
@@ -199,7 +203,9 @@ object DesignPhotos {
                 val out = File(context.cacheDir, "exports").apply { mkdirs() }
                 val copies = photos.map { f ->
                     val side = if (f.name.endsWith("-back.jpg")) "back" else "front"
-                    f.copyTo(File(out, "Woodimension photo $reference $side.jpg"), overwrite = true)
+                    // A basket's later pieces are numbered, so staff know which design each photo is for.
+                    val piece = Regex("-p(\\d+)-").find(f.name)?.groupValues?.get(1)?.toIntOrNull()?.let { " piece ${it + 1}" } ?: ""
+                    f.copyTo(File(out, "Woodimension photo $reference$piece $side.jpg"), overwrite = true)
                 }
                 (extra + copies).map { FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", it) }
             }.onFailure { AppErrorLog.record("Photo", it) }.getOrNull()

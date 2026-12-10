@@ -37,7 +37,7 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun OrderPhotoCard(order: Order) {
-    if (!order.design.hasPhoto && !order.design.hasBackPhoto) return
+    if (!order.hasPhotos) return
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val photos = remember(order.localId) { DesignPhotos.orderPhotos(context, order.localId) }

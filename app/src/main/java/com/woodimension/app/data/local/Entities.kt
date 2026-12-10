@@ -70,6 +70,8 @@ data class OrderEntity(
     @ColumnInfo(name = "sent_via", defaultValue = "'service'") val sentVia: String = "service",
     /** The one-time pickup secret for the QR code (version 5); null until the order is ready to collect. */
     @ColumnInfo(name = "pickup_secret") val pickupSecret: String? = null,
+    /** A basket's pieces as JSON (version 10, RequestPieces); empty for one design. */
+    @ColumnInfo(name = "items_json", defaultValue = "") val itemsJson: String = "",
 )
 
 /** One step in an order's history, as reported by the server. */
