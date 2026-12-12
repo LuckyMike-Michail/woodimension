@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.0",
-    "@fontsource-variable/fraunces": "5.3.0",
+    "@fontsource-variable/fraunces": "5.3.1",
     "@tensorflow/tfjs-backend-cpu": "4.22.0",
     "@tensorflow/tfjs-backend-webgl": "4.22.0",
     "@tensorflow/tfjs-converter": "4.22.0",
