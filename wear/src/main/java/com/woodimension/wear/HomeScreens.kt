@@ -125,8 +125,8 @@ fun HomeScreen(state: WatchState, settings: WatchSettings, settingsStore: WatchS
     val shop: (Set<String>) -> Unit = { categories -> ShopFilterState.showOnly(categories); onRing(RingDestination.Shop) }
     ListScreen(RingDestination.Home, onRing) { spec ->
         item { HomeTitle(spec, "Woodimension") { onOpen("customise") } }
-        if (snapshot?.demo == true) item { Text("Demo", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec)) }
-        item { SyncBadge(state.receivedAt, modifier = Modifier.transformedHeight(this, spec)) }
+        if (snapshot?.demo == true) item { Text("Demo", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().edgeTransform(this, spec)) }
+        item { SyncBadge(state.receivedAt, modifier = Modifier.edgeTransform(this, spec)) }
         if (state.phoneNewer) item {
             // The phone app is newer than this watch app: its copies can't be read until the watch app is updated.
             Card(border = LocalWatchBorder.current, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec),
@@ -253,7 +253,7 @@ private fun TransformingLazyColumnScope.homeWidget(
         }
         HomeWidget.HowItWorks -> {
             item { Header(spec, "How it works") }
-            item { HowItWorksRow(Modifier.transformedHeight(this, spec)) }
+            item { HowItWorksRow(Modifier.edgeTransform(this, spec)) }
         }
         HomeWidget.News -> if (snapshot.news.isNotEmpty()) {
             item { Header(spec, "News from the workshop") }
@@ -277,7 +277,7 @@ private fun TransformingLazyColumnScope.homeWidget(
 @Composable
 private fun TransformingLazyColumnItemScope.HomeTitle(spec: TransformationSpec, title: String, onCustomise: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().transformedHeight(this, spec).padding(top = 4.dp),
+        Modifier.fillMaxWidth().edgeTransform(this, spec).padding(top = 4.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
@@ -363,7 +363,7 @@ private fun TransformingLazyColumnItemScope.SeasonalBannerCard(
     val flakes = remember { festiveFlakes(30) }
     val shape = RoundedCornerShape(26.dp)
     Box(
-        Modifier.fillMaxWidth().transformedHeight(this, spec).height(150.dp).clip(shape).clickable { onAction(banner.action) }
+        Modifier.fillMaxWidth().edgeTransform(this, spec).height(150.dp).clip(shape).clickable { onAction(banner.action) }
             .semantics { contentDescription = "${banner.eyebrow}. ${banner.title}. ${banner.watchButton()}" },
     ) {
         // The phone's scene, laid out larger and shrunk to fit, so the cottage and snowman suit the small screen.
@@ -440,9 +440,9 @@ fun DesignScreen(d: WatchDesign) {
     // Resume on phone: opens this design in Creative Studio on the phone (older phones don't send its number).
     val phone = rememberOpenOnPhone()
     ListScreen(edgeButton = if (d.id > 0) ({ WatchEdgeButton("Resume", icon = Icons.Rounded.PhoneAndroid) { phone.open(com.woodimension.shared.watch.WatchLink.designLink(d.id)) } }) else null) { spec ->
-        item { Text(categoryName(d.category), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.transformedHeight(this, spec)) }
-        item { Text(d.name, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.transformedHeight(this, spec)) }
-        d.design?.let { json -> item { DesignPreview(json, Modifier.transformedHeight(this, spec)) } }
+        item { Text(categoryName(d.category), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.edgeTransform(this, spec)) }
+        item { Text(d.name, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.edgeTransform(this, spec)) }
+        d.design?.let { json -> item { DesignPreview(json, Modifier.edgeTransform(this, spec)) } }
         item { Fact(spec, "Status", if (d.complete) "Ready to send" else "Draft") }
         if (d.updatedAt > 0) item { Fact(spec, "Edited", DateUtils.formatDateTime(context, d.updatedAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME)) }
         item { Paragraph(spec, if (d.id > 0) "Tap Resume to carry on in Creative Studio on your phone." else "To carry on, tap Resume on Home in Woodimension on your phone.") }
@@ -464,7 +464,7 @@ private val Shortcuts = listOf(
 /** Keychains, coasters, bookmarks and desk decor: two by two, each opening the Shop filtered to it. */
 @Composable
 private fun TransformingLazyColumnItemScope.CategoryGrid(spec: TransformationSpec, onShop: (Set<String>) -> Unit) {
-    Column(Modifier.fillMaxWidth().transformedHeight(this, spec), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.fillMaxWidth().edgeTransform(this, spec), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Shortcuts.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 pair.forEach { c ->

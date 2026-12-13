@@ -115,7 +115,7 @@ fun PairScreen(state: WatchState) {
             // The turning arc only exists without Reduce motion, so nothing runs when it isn't drawn.
             val sweep = if (reduce) null else rememberInfiniteTransition(label = "pairWait").animateFloat(0f, 360f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "pairSweep")
             val primary = MaterialTheme.colorScheme.primary
-            Box(Modifier.size(56.dp).transformedHeight(this, spec), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(56.dp).edgeTransform(this, spec), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize()) {
                     drawArc(primary.copy(alpha = 0.25f), 0f, 360f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
                     if (sweep != null) drawArc(primary, sweep.value - 90f, 70f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
@@ -127,7 +127,7 @@ fun PairScreen(state: WatchState) {
         item {
             // The digits drop in one by one whenever a new code appears.
             Row(
-                Modifier.transformedHeight(this, spec).semantics { contentDescription = "Pairing code " + code.toList().joinToString(" ") },
+                Modifier.edgeTransform(this, spec).semantics { contentDescription = "Pairing code " + code.toList().joinToString(" ") },
                 horizontalArrangement = Arrangement.Center,
             ) {
                 WatchLink.spaced(code).forEachIndexed { i, ch -> CodeDigit(ch, i, code) }
@@ -176,7 +176,7 @@ internal fun androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemSco
     }
     // One column in one list slot: the card, then its "Got it".
     androidx.compose.foundation.layout.Column(
-        Modifier.fillMaxWidth().transformedHeight(this, spec).graphicsLayer { scaleX = pop.value; scaleY = pop.value },
+        Modifier.fillMaxWidth().edgeTransform(this, spec).graphicsLayer { scaleX = pop.value; scaleY = pop.value },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Card(border = LocalWatchBorder.current, 
@@ -249,7 +249,7 @@ fun OrdersScreen(orders: List<WatchOrder>, onOpen: (String) -> Unit) {
         groups.forEach { g ->
             val inGroup = orders.filter { it.group == g }.sortedByDescending { it.updatedAt }
             if (inGroup.isNotEmpty()) {
-                item { Text(g.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.transformedHeight(this, spec)) }
+                item { Text(g.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.edgeTransform(this, spec)) }
                 inGroup.forEach { o ->
                     // Keyed by the order, so its button keeps its place when a new copy reorders the list.
                     item(key = if (unique) "order:" + o.key else null) {
@@ -271,10 +271,10 @@ fun OrderScreen(order: WatchOrder, onShowCode: () -> Unit) {
     // Ready to collect: the pickup code is the main action. It sits under the progress (the history below can be
     // long), and again on the edge button at the end of the screen.
     ListScreen(edgeButton = order.pickupCode?.let { { WatchEdgeButton("Pickup code", onClick = onShowCode) } }) { spec ->
-        item { Text(order.group.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.transformedHeight(this, spec)) }
-        item { Text(order.name, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.transformedHeight(this, spec).semantics { heading() }) }
-        order.design?.let { json -> item { DesignPreview(json, Modifier.transformedHeight(this, spec)) } }
-        item { StepBar(order.step, order.steps, stopped = order.group == WatchOrderGroup.Closed, modifier = Modifier.transformedHeight(this, spec).padding(horizontal = 14.dp)) }
+        item { Text(order.group.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.edgeTransform(this, spec)) }
+        item { Text(order.name, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.edgeTransform(this, spec).semantics { heading() }) }
+        order.design?.let { json -> item { DesignPreview(json, Modifier.edgeTransform(this, spec)) } }
+        item { StepBar(order.step, order.steps, stopped = order.group == WatchOrderGroup.Closed, modifier = Modifier.edgeTransform(this, spec).padding(horizontal = 14.dp)) }
         item { Paragraph(spec, "${order.status}\nStep ${order.step} of ${order.steps}", MaterialTheme.colorScheme.onSurface) }
         if (order.pickupCode != null) item {
             WatchButton(spec, "Show pickup code", "Scan it at the counter", Icons.Rounded.QrCode2, ButtonDefaults.buttonColors()) { onShowCode() }
@@ -286,7 +286,7 @@ fun OrderScreen(order: WatchOrder, onShowCode: () -> Unit) {
             }
         }
         if (order.timeline.isNotEmpty()) {
-            item { Text("History", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.transformedHeight(this, spec)) }
+            item { Text("History", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.edgeTransform(this, spec)) }
             order.timeline.asReversed().forEach { event ->
                 item {
                     // A Material 3 Expressive title card: what happened, any message, then when.
@@ -398,7 +398,7 @@ fun PieceScreen(piece: WatchPiece) {
     val context = LocalContext.current
     ListScreen { spec ->
         item {
-            Box(Modifier.transformedHeight(this, spec), contentAlignment = Alignment.Center) {
+            Box(Modifier.edgeTransform(this, spec), contentAlignment = Alignment.Center) {
                 val reduce = LocalWatchReduceMotion.current
                 val motion = LocalWatchMotion.current
                 val s = remember { Animatable(if (reduce) 1f else 0.3f) }
@@ -406,8 +406,8 @@ fun PieceScreen(piece: WatchPiece) {
                 Box(Modifier.graphicsLayer { scaleX = s.value; scaleY = s.value }) { WoodSwatch(piece.wood, size = 40) }
             }
         }
-        item { Text("Woodimension Passport", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.transformedHeight(this, spec)) }
-        item { Text(piece.name, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.transformedHeight(this, spec).semantics { heading() }) }
+        item { Text("Woodimension Passport", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.edgeTransform(this, spec)) }
+        item { Text(piece.name, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.edgeTransform(this, spec).semantics { heading() }) }
         if (piece.sample) item { Paragraph(spec, "Sample piece") }
         item { Fact(spec, "Product", piece.kind) }
         item { Fact(spec, "Wood", piece.wood) }

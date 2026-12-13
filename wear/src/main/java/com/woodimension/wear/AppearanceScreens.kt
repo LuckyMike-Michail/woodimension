@@ -114,7 +114,7 @@ fun PerformanceScreen(settings: WatchSettings, store: WatchSettingsStore) {
 /** A labelled slider with whole-number steps. */
 @Composable
 fun TransformingLazyColumnItemScope.StepSlider(spec: TransformationSpec, label: String, detail: String, value: Int, range: IntRange, onChange: (Int) -> Unit) {
-    Column(Modifier.fillMaxWidth().transformedHeight(this, spec).padding(vertical = 2.dp)) {
+    Column(Modifier.fillMaxWidth().edgeTransform(this, spec).padding(vertical = 2.dp)) {
         Text(label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 12.dp))
         Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 12.dp))
         // TalkBack reads the slider by its label (it has no text of its own).

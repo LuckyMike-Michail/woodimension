@@ -10,7 +10,7 @@ plugins {
 }
 
 /** Watch app version, used in the APK file name (Woodimension-Watch-<version>.apk). */
-val watchVersionName = "0.5.3"
+val watchVersionName = "0.5.4"
 
 // Same release key as the phone app (root keystore.properties or the WOODIMENSION_* variables).
 val keystoreProperties = Properties().apply {
@@ -54,7 +54,7 @@ android {
         // Wear OS 3 and later.
         minSdk = 30
         targetSdk = 36
-        versionCode = 12
+        versionCode = 13
         versionName = watchVersionName
     }
 

@@ -11,13 +11,18 @@ import androidx.compose.ui.graphics.TransformOrigin
  * How a page looks part-way through a tab change, for each [WatchTransition] (the phone's page transitions, made for
  * a small round screen). [e] runs from -1 (about to come in) through 0 (showing) to 1 (gone); [direction] is 1 when
  * the new tab is to the right of the old one, -1 when it's to the left. [origin] is where Expand grows from.
+ * [entering] says which page this is: it can't be told from the sign of [e], since a spring that overshoots 0 would
+ * make the new page briefly look like the old one leaving (with Card swipe: a jolt sideways and a tilt at the end).
  */
-fun GraphicsLayerScope.pageLook(style: WatchTransition, e: Float, direction: Int, origin: TransformOrigin = TransformOrigin.Center) {
+fun GraphicsLayerScope.pageLook(
+    style: WatchTransition, e: Float, direction: Int, origin: TransformOrigin = TransformOrigin.Center, entering: Boolean = e < 0f,
+) {
     val w = size.width
     val h = size.height
-    val entering = e < 0f
-    val p = -e // entering: 1 → 0 (can dip below 0 on a bouncy spring)
-    val q = e // leaving: 0 → 1
+    // Only Living is meant to bounce (its page drops in past its place and back); the others stop at their place.
+    val bouncy = style == WatchTransition.Living
+    val p = if (bouncy) -e else (-e).coerceIn(0f, 1f) // entering: 1 → 0
+    val q = e.coerceIn(0f, 1f) // leaving: 0 → 1
     fun fade(x: Float) = x.coerceIn(0f, 1f)
     when (style) {
         WatchTransition.Slide -> if (entering) { translationX = direction * w / 3f * p; alpha = fade(1f - p * 1.2f) }
@@ -56,7 +61,8 @@ fun WatchTransition.newPageBelow(): Boolean = this == WatchTransition.CardSwipe
 fun pageSpec(style: WatchTransition, motion: WatchMotion, entering: Boolean): FiniteAnimationSpec<Float> = when (style) {
     WatchTransition.Fade -> tween(if (entering) 260 else 200)
     WatchTransition.Living -> if (entering) motion.spring(0.42f, 300f) else tween(200)
-    WatchTransition.CardSwipe -> if (entering) motion.spring(0.85f, 260f) else motion.spring(0.9f, 220f)
+    // Settles without overshooting, whatever the strength: a bouncing card looks like it hit something.
+    WatchTransition.CardSwipe -> if (entering) spring(1f, 300f * motion.speed) else spring(1f, 260f * motion.speed)
     WatchTransition.Expand -> motion.spring(0.82f, 300f)
     else -> motion.spring(0.85f, 320f)
 }

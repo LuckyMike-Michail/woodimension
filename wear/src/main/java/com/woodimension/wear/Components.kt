@@ -106,6 +106,20 @@ fun ListScreen(
     }
 }
 
+/**
+ * For list items that aren't cards or buttons (text, the festive banner, pictures, rows): the same shrink, slide and
+ * fade at the top and bottom of the screen that cards get from SurfaceTransformation. Without it, the list squeezes
+ * the item's space while it keeps drawing at full size, so it slides over its neighbours and then vanishes at once.
+ */
+fun Modifier.edgeTransform(scope: TransformingLazyColumnItemScope, spec: TransformationSpec): Modifier =
+    transformedHeight(scope, spec).graphicsLayer {
+        val progress = with(scope) { scrollProgress }
+        with(spec) {
+            applyContainerTransformation(progress) // slides and shrinks
+            applyContentTransformation(progress) // fades, as the text in a card does
+        }
+    }
+
 @Composable
 fun TransformingLazyColumnItemScope.Header(spec: TransformationSpec, text: String) {
     ListHeader(modifier = Modifier.fillMaxWidth().transformedHeight(this, spec).semantics { heading() }, transformation = SurfaceTransformation(spec)) {
@@ -146,14 +160,14 @@ fun TransformingLazyColumnItemScope.WatchButton(
 fun TransformingLazyColumnItemScope.Paragraph(spec: TransformationSpec, text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
     Text(
         text, style = MaterialTheme.typography.bodySmall, color = color, textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().transformedHeight(this, spec).padding(horizontal = 8.dp),
+        modifier = Modifier.fillMaxWidth().edgeTransform(this, spec).padding(horizontal = 8.dp),
     )
 }
 
 /** A label and its value, centred. */
 @Composable
 fun TransformingLazyColumnItemScope.Fact(spec: TransformationSpec, label: String, value: String) {
-    Column(Modifier.fillMaxWidth().transformedHeight(this, spec).padding(horizontal = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().edgeTransform(this, spec).padding(horizontal = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
     }

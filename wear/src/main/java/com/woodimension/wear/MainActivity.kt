@@ -220,7 +220,10 @@ private fun MainTabs(content: @Composable (RingDestination, (RingDestination) ->
                         }
                         androidx.compose.foundation.layout.Box(
                             androidx.compose.ui.Modifier.fillMaxSize().graphicsLayer {
-                                pageLook(if (simple) WatchTransition.Fade else style, e, directionOf(previous, tab), originOf(tab))
+                                pageLook(
+                                    if (simple) WatchTransition.Fade else style, e, directionOf(previous, tab), originOf(tab),
+                                    entering = transition.targetState == androidx.compose.animation.EnterExitState.Visible,
+                                )
                             },
                         ) {
                             // Not during the app tour: its card sits where the name would show.
@@ -298,8 +301,8 @@ private fun SwipeTabs(content: @Composable (RingDestination, (RingDestination) -
                             if (kotlin.math.abs(d) >= 1f) { alpha = 0f; return@graphicsLayer }
                             val sign = if (d >= 0f) 1 else -1
                             // Card swipe: the old card goes with the finger (with the ring it goes towards the new tab).
-                            if (leaving) pageLook(if (simple) WatchTransition.Fade else style, kotlin.math.abs(d), if (style == WatchTransition.CardSwipe) -sign else sign)
-                            else pageLook(if (simple) WatchTransition.Fade else style, -kotlin.math.abs(d), -sign)
+                            if (leaving) pageLook(if (simple) WatchTransition.Fade else style, kotlin.math.abs(d), if (style == WatchTransition.CardSwipe) -sign else sign, entering = false)
+                            else pageLook(if (simple) WatchTransition.Fade else style, -kotlin.math.abs(d), -sign, entering = true)
                             // The pager has moved the page aside by d pages; the look decides where it really is.
                             translationX += d * size.width
                         },

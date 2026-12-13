@@ -3,6 +3,15 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## Woodimension for Wear OS 0.5.4
+
+Attached to the 1.6.1 release in place of 0.5.3 (the phone app is unchanged).
+
+### Fixed
+
+- Scrolling: the Christmas banner, headings, paragraphs, "How it works", step bars and design previews no longer slide over their neighbours and vanish at the screen's edge; they shrink and fade like the cards (`edgeTransform` in `Components.kt`, the list's own container and content transformations for items that aren't surfaces).
+- Card swipe no longer bounces at the end of a tab change: it eases to a stop at any animation strength (critically damped springs). A page now knows whether it's coming in or going out instead of guessing from a spring that overshoots, and only Living bounces on purpose.
+
 ## 1.6.1
 
 With Woodimension for Wear OS 0.5.3.

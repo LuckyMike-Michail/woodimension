@@ -1,4 +1,11 @@
-# Woodimension 1.6.1 and Woodimension for Wear OS 0.5.3
+# Woodimension 1.6.1 and Woodimension for Wear OS 0.5.4
+
+## Woodimension for Wear OS 0.5.4 (update)
+
+- **Smoother scrolling:** the Christmas banner and the text on Home, Discover and other screens now shrink and fade at the edge of the screen, instead of sliding over each other and disappearing at once.
+- **Smoother Card swipe:** changing tabs eases to a stop instead of bouncing at the end.
+
+## Woodimension 1.6.1 and Woodimension for Wear OS 0.5.3
 
 > **Woodimension still collects no data from you.** The watch talks only to your phone.
 
@@ -9,4 +16,4 @@
 ## Installing
 
 - **Phone:** `Woodimension-1.6.1.apk` (or `-demo`), opened over the installed app, or Profile › Check for updates. Your designs, collection and settings are kept.
-- **Watch:** `Woodimension-Watch-0.5.3.apk` (or `-demo`), installed with wireless debugging (see the README). It installs over 0.5.x and stays paired. Open on phone needs phone app 1.6.1.
+- **Watch:** `Woodimension-Watch-0.5.4.apk` (or `-demo`), installed with wireless debugging (see the README). It installs over 0.5.x and stays paired. Open on phone needs phone app 1.6.1.

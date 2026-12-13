@@ -101,7 +101,7 @@ fun ShopScreen(snapshot: WatchSnapshot?, onOpen: (String) -> Unit, onRing: (Ring
         if (chips.isNotEmpty()) {
             item {
                 FlowRow(
-                    Modifier.fillMaxWidth().transformedHeight(this, spec).animateContentSize(watchSpring(0.8f)),
+                    Modifier.fillMaxWidth().edgeTransform(this, spec).animateContentSize(watchSpring(0.8f)),
                     horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     chips.forEach { chip ->
@@ -196,7 +196,7 @@ fun ProductScreen(p: WatchProduct) {
     val link = com.woodimension.shared.watch.WatchLink.productLink(p.id).takeIf { com.woodimension.shared.watch.WatchLink.parseOpen(it) != null }
     ListScreen(edgeButton = link?.let { { WatchEdgeButton("Open", icon = androidx.compose.material.icons.Icons.Rounded.PhoneAndroid) { phone.open(it) } } }) { spec ->
         item {
-            Box(Modifier.transformedHeight(this, spec), contentAlignment = Alignment.Center) {
+            Box(Modifier.edgeTransform(this, spec), contentAlignment = Alignment.Center) {
                 val reduce = LocalWatchReduceMotion.current
                 val motion = LocalWatchMotion.current
                 val s = remember { androidx.compose.animation.core.Animatable(if (reduce) 1f else 0.3f) }
@@ -204,8 +204,8 @@ fun ProductScreen(p: WatchProduct) {
                 Box(Modifier.graphicsLayer { scaleX = s.value; scaleY = s.value }) { WoodSwatch(p.woods.firstOrNull() ?: "birch", size = 40) }
             }
         }
-        item { Text(categoryName(p.category) + if (p.featured) " · Featured" else "", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.transformedHeight(this, spec)) }
-        item { Text(p.name, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.transformedHeight(this, spec)) }
+        item { Text(categoryName(p.category) + if (p.featured) " · Featured" else "", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.edgeTransform(this, spec)) }
+        item { Text(p.name, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.edgeTransform(this, spec)) }
         if (p.tagline.isNotBlank()) item { Paragraph(spec, p.tagline) }
         if (p.price.isNotBlank()) item { Fact(spec, "Price", p.price) }
         if (p.availability.isNotBlank()) item { Fact(spec, "Availability", p.availability) }
@@ -242,7 +242,7 @@ fun DiscoverScreen(snapshot: WatchSnapshot?, onOpen: (String) -> Unit, onRing: (
         if (news.isEmpty()) item { Paragraph(spec, "Nothing new from Woodimension.") }
         news.forEach { n -> item { NewsCard(spec, n) } }
         item { Header(spec, "How it works") }
-        item { HowItWorksRow(Modifier.transformedHeight(this, spec)) }
+        item { HowItWorksRow(Modifier.edgeTransform(this, spec)) }
         item { Paragraph(spec, "Design your piece on your phone, send it to Woodimension, then collect it with your pickup code.") }
         item { Header(spec, "Our woods") }
         WoodType.entries.forEach { w ->
@@ -284,14 +284,14 @@ fun CollectionScreen(pieces: List<WatchPiece>, settings: WatchSettings, store: W
             }
             CollectionView.Grid -> sorted.chunked(2).forEach { pair ->
                 item {
-                    Row(Modifier.fillMaxWidth().transformedHeight(this, spec), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth().edgeTransform(this, spec), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         pair.forEach { p -> GridTile(p, Modifier.weight(1f)) { onOpen(p.key) } }
                         if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
             }
             CollectionView.Shelf -> {
-                item { Shelf(sorted, settings.shelfLamp, Modifier.transformedHeight(this, spec), onOpen) }
+                item { Shelf(sorted, settings.shelfLamp, Modifier.edgeTransform(this, spec), onOpen) }
                 item {
                     SwitchButton(
                         checked = settings.shelfLamp, onCheckedChange = { on -> store.update { it.copy(shelfLamp = on) } },
