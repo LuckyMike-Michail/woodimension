@@ -203,11 +203,11 @@ fun HomeScreen(state: WatchState, settings: WatchSettings, settingsStore: WatchS
     }
     val curved = androidx.wear.compose.material3.ConfirmationDialogDefaults.curvedTextStyle
     androidx.wear.compose.material3.SuccessConfirmationDialog(
-        visible = synced == true, onDismissRequest = { synced = null },
+        visible = synced == true, onDismissRequest = { synced = null }, colors = successDialogColors(),
         curvedText = { curvedText("Syncing", style = curved) },
     )
     androidx.wear.compose.material3.FailureConfirmationDialog(
-        visible = synced == false, onDismissRequest = { synced = null },
+        visible = synced == false, onDismissRequest = { synced = null }, colors = failureDialogColors(),
         curvedText = { curvedText("No phone", style = curved) },
     ) { androidx.wear.compose.material3.ConfirmationDialogDefaults.ConnectionFailureIcon() }
 }

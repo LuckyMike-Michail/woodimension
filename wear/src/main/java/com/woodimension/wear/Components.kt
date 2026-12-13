@@ -38,6 +38,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
@@ -368,11 +369,32 @@ class OpenOnPhone(private val context: android.content.Context, private val scop
         )
         val failedStyle = androidx.wear.compose.material3.ConfirmationDialogDefaults.curvedTextStyle
         androidx.wear.compose.material3.FailureConfirmationDialog(
-            visible = failed, onDismissRequest = { failed = false },
+            visible = failed, onDismissRequest = { failed = false }, colors = failureDialogColors(),
             curvedText = { curvedText("No phone", style = failedStyle) },
         ) { androidx.wear.compose.material3.ConfirmationDialogDefaults.ConnectionFailureIcon() }
     }
 }
+
+/** True in Light mode (a light background). */
+@Composable
+fun isLightTheme(): Boolean = MaterialTheme.colorScheme.background.luminance() > 0.5f
+
+/**
+ * A success dialog's colours. The standard white disc is made for black screens and disappears on Light mode's
+ * white: there it's the theme's strong colour with a white tick.
+ */
+@Composable
+fun successDialogColors(): androidx.wear.compose.material3.ConfirmationDialogColors =
+    if (isLightTheme()) androidx.wear.compose.material3.ConfirmationDialogDefaults.successColors(
+        iconColor = MaterialTheme.colorScheme.onPrimary, iconContainerColor = MaterialTheme.colorScheme.primary,
+    ) else androidx.wear.compose.material3.ConfirmationDialogDefaults.successColors()
+
+/** A failure dialog's colours: a soft red disc in Light mode. */
+@Composable
+fun failureDialogColors(): androidx.wear.compose.material3.ConfirmationDialogColors =
+    if (isLightTheme()) androidx.wear.compose.material3.ConfirmationDialogDefaults.failureColors(
+        iconColor = MaterialTheme.colorScheme.onErrorContainer, iconContainerColor = MaterialTheme.colorScheme.errorContainer,
+    ) else androidx.wear.compose.material3.ConfirmationDialogDefaults.failureColors()
 
 @Composable
 fun rememberOpenOnPhone(): OpenOnPhone {

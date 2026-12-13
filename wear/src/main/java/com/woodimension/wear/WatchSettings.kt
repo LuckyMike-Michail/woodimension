@@ -141,6 +141,8 @@ data class WatchSettings(
     val bannerTime: BannerTime = BannerTime.Live,
     /** The guided tour of the new Home has been offered (once, after updating or the welcome tour). */
     val appTourOffered: Boolean = false,
+    /** Watch only (also while matching the phone): light backgrounds with dark text instead of the usual black. */
+    val light: Boolean = false,
 )
 
 /** What's actually shown: the phone's appearance (Match my phone) or the watch's own. */
@@ -163,6 +165,8 @@ data class EffectiveAppearance(
     val borderLevel: Int = 1,
     val highlight: Int = 2,
     val performance: WatchPerformance = WatchPerformance.Default,
+    /** Light mode (the watch's own setting, whichever way the rest is chosen). */
+    val light: Boolean = false,
 ) {
     companion object {
         fun of(settings: WatchSettings, phone: WatchAppearance?): EffectiveAppearance =
@@ -173,7 +177,7 @@ data class EffectiveAppearance(
                     animationStrength = phone.animationStrength, ringStyle = RingStyle.from(phone.motionStyle),
                     transition = WatchTransition.from(phone.pageTransition), font = WatchFont.from(phone.font),
                     borders = phone.borders, borderLevel = phone.borderLevel, highlight = phone.highlight,
-                    performance = WatchPerformance.from(phone.performance),
+                    performance = WatchPerformance.from(phone.performance), light = settings.light,
                 )
             } else {
                 EffectiveAppearance(
@@ -181,7 +185,7 @@ data class EffectiveAppearance(
                     settings.bold, settings.highContrast, settings.reduceMotion, settings.haptics, fromPhone = false,
                     animationStrength = settings.strength, ringStyle = settings.ringStyle, transition = settings.transition,
                     font = settings.font, borders = settings.borders, borderLevel = settings.borderLevel, highlight = settings.highlight,
-                    performance = settings.performance,
+                    performance = settings.performance, light = settings.light,
                 )
             }
     }
@@ -208,6 +212,7 @@ class WatchSettingsStore private constructor(private val context: Context) {
             .putString("home_layout", com.woodimension.app.data.model.HomeWidget.encode(next.homeLayout))
             .putString("collection_view", next.collectionView.name).putBoolean("shelf_lamp", next.shelfLamp)
             .putString("banner_time", next.bannerTime.name).putBoolean("app_tour_offered", next.appTourOffered)
+            .putBoolean("light", next.light)
             .apply()
         // The tile is drawn in the app's colours too: redraw it only when they change (not for, say, the
         // collection view or the banner's time of day).
@@ -244,6 +249,7 @@ class WatchSettingsStore private constructor(private val context: Context) {
         shelfLamp = prefs.getBoolean("shelf_lamp", true),
         bannerTime = BannerTime.from(prefs.getString("banner_time", null)),
         appTourOffered = prefs.getBoolean("app_tour_offered", false),
+        light = prefs.getBoolean("light", false),
     )
 
     companion object {

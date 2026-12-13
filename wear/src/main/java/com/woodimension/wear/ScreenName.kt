@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
+import androidx.wear.compose.material3.timeTextCurvedText
 import kotlinx.coroutines.delay
 
 /** The screen being shown, and a count that goes up each time a screen is (re)entered. */
@@ -82,7 +83,13 @@ fun ClockOrScreenName(enabled: Boolean) {
     )
     val drop = with(LocalDensity.current) { 10.dp.toPx() }
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-        if (!ScreenNames.hideClock) TimeText(modifier = Modifier.graphicsLayer { alpha = (1f - p * 1.4f).coerceIn(0f, 1f) })
+        if (!ScreenNames.hideClock) {
+            // The theme's text colour, so the clock reads in Light mode too (the default is made for black screens).
+            val clockStyle = androidx.wear.compose.material3.TimeTextDefaults.timeTextStyle(color = MaterialTheme.colorScheme.onBackground)
+            TimeText(modifier = Modifier.graphicsLayer { alpha = (1f - p * 1.4f).coerceIn(0f, 1f) }) { time ->
+                timeTextCurvedText(time, clockStyle)
+            }
+        }
         if (p > 0.01f) {
             val colors = MaterialTheme.colorScheme
             Box(

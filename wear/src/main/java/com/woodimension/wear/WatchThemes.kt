@@ -30,6 +30,9 @@ import androidx.wear.compose.material3.dynamicColorScheme
 data class ThemeSeeds(val primary: Color, val secondary: Color, val tertiary: Color)
 
 object WatchPalettes {
+    /** Light mode's background (also the window's, set before the app draws). */
+    const val LIGHT_BACKGROUND: Int = 0xFFFBF7F2.toInt()
+
     fun seeds(theme: WatchTheme, customMain: Int = 0, customAccent: Int = 0): ThemeSeeds = when (theme) {
         WatchTheme.Woodimension, WatchTheme.WatchFace -> ThemeSeeds(Color(0xFFE0BE94), Color(0xFFA9CC9A), Color(0xFFF2B38C))
         WatchTheme.Forest -> ThemeSeeds(Color(0xFFA9CC9A), Color(0xFFCFE3A1), Color(0xFFE0BE94))
@@ -72,6 +75,40 @@ object WatchPalettes {
             outline = if (highContrast) Color(0xFFE8E2DA) else lerp(surfaceTint, black, 0.45f),
             outlineVariant = if (highContrast) Color(0xFFB8B0A6) else lerp(surfaceTint, black, 0.7f),
             background = black, onBackground = if (highContrast) Color.White else text,
+        )
+    }
+
+    /**
+     * The light version of [scheme]: a warm white background, softly tinted cards and dark text. The seeds are made
+     * for black screens (pale), so the strong colours are deepened to read on white.
+     */
+    fun lightScheme(seeds: ThemeSeeds, highContrast: Boolean, highlight: Int = 2): ColorScheme {
+        val tint = (2 - highlight.coerceIn(0, 4)) * 0.025f
+        val white = Color.White
+        val black = Color.Black
+        fun strong(c: Color) = lerp(c, black, if (highContrast) 0.68f else 0.56f)
+        fun container(c: Color) = lerp(c, white, if (highContrast) 0.45f else 0.35f)
+        fun onContainer(c: Color) = lerp(c, black, 0.82f)
+        val text = if (highContrast) black else Color(0xFF221C17)
+        val surfaceTint = seeds.primary
+        fun surface(amount: Float, min: Float, max: Float) = lerp(surfaceTint, white, (amount + tint).coerceIn(min, max))
+        return ColorScheme(
+            primary = strong(seeds.primary), primaryDim = lerp(strong(seeds.primary), white, 0.18f), primaryContainer = container(seeds.primary),
+            onPrimary = white, onPrimaryContainer = onContainer(seeds.primary),
+            secondary = strong(seeds.secondary), secondaryDim = lerp(strong(seeds.secondary), white, 0.18f), secondaryContainer = container(seeds.secondary),
+            onSecondary = white, onSecondaryContainer = onContainer(seeds.secondary),
+            tertiary = strong(seeds.tertiary), tertiaryDim = lerp(strong(seeds.tertiary), white, 0.18f), tertiaryContainer = container(seeds.tertiary),
+            onTertiary = white, onTertiaryContainer = onContainer(seeds.tertiary),
+            surfaceContainerLow = surface(if (highContrast) 0.86f else 0.78f, 0.6f, 0.95f),
+            surfaceContainer = surface(if (highContrast) 0.78f else 0.68f, 0.5f, 0.9f),
+            surfaceContainerHigh = surface(if (highContrast) 0.7f else 0.58f, 0.4f, 0.85f),
+            onSurface = text,
+            onSurfaceVariant = if (highContrast) black else lerp(text, strong(surfaceTint), 0.35f),
+            outline = if (highContrast) Color(0xFF2E2620) else lerp(surfaceTint, black, 0.4f),
+            outlineVariant = if (highContrast) Color(0xFF5A4E44) else lerp(surfaceTint, white, 0.2f),
+            background = Color(LIGHT_BACKGROUND), onBackground = text,
+            error = Color(0xFFB3261E), errorDim = Color(0xFFC6463E), errorContainer = Color(0xFFF9DEDC),
+            onError = white, onErrorContainer = Color(0xFF410E0B),
         )
     }
 
@@ -142,7 +179,14 @@ fun WoodimensionWatchTheme(appearance: EffectiveAppearance, content: @Composable
     }
     val scheme = remember(appearance, faceReads) {
         val watchFace = if (appearance.theme == WatchTheme.WatchFace) dynamicColorScheme(context) else null
-        watchFace ?: WatchPalettes.scheme(WatchPalettes.seeds(appearance.theme, appearance.customMain, appearance.customAccent), appearance.highContrast, appearance.highlight)
+        val seeds = watchFace?.let { ThemeSeeds(it.primary, it.secondary, it.tertiary) }
+            ?: WatchPalettes.seeds(appearance.theme, appearance.customMain, appearance.customAccent)
+        when {
+            // Light mode: the watch face's colours (or the theme's) as seeds for a light scheme.
+            appearance.light -> WatchPalettes.lightScheme(seeds, appearance.highContrast, appearance.highlight)
+            watchFace != null -> watchFace
+            else -> WatchPalettes.scheme(seeds, appearance.highContrast, appearance.highlight)
+        }
     }
     val base = MaterialTheme.typography
     val typography = remember(appearance.bold, appearance.font, base) {

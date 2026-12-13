@@ -32,6 +32,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         openPickup = intent.wantsPickup()
+        // Light mode: the window behind the app is light too, so there's no black flash on opening or swiping back.
+        if (WatchSettingsStore.get(this).settings.value.light) {
+            window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(WatchPalettes.LIGHT_BACKGROUND))
+        }
         setContent { WoodimensionWatch(openPickup) { openPickup = false } }
     }
 

@@ -3,6 +3,19 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## Woodimension for Wear OS 0.5.5
+
+Attached to the 1.6.1 release in place of 0.5.4 (the phone app is unchanged).
+
+### Added
+
+- **Light mode** (Settings › Appearance): light backgrounds with dark text. It's the watch's own choice, so it also works while matching the phone. Every colour theme has a light version (`WatchPalettes.lightScheme`), including Watch face colours (its colours become the seeds); High contrast and Highlight strength still apply. The window behind the app is light too, so it doesn't flash black when it opens.
+
+### Fixed
+
+- The clock uses the theme's text colour (it was faint on a light background).
+- Sync now's confirmation (and the "No phone" dialogs) use colours that show on a light background.
+
 ## Woodimension for Wear OS 0.5.4
 
 Attached to the 1.6.1 release in place of 0.5.3 (the phone app is unchanged).

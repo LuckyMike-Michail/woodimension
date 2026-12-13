@@ -188,7 +188,7 @@ private fun MiniPages(style: WatchTransition) {
         }
     }
     val pages = listOf(colors.primary, colors.tertiary)
-    Box(Modifier.size(width = 34.dp, height = 42.dp).clip(RoundedCornerShape(7.dp)).background(Color.Black)) {
+    Box(Modifier.size(width = 34.dp, height = 42.dp).clip(RoundedCornerShape(7.dp)).background(colors.background)) {
         // The old page leaves (0 → 1) while the new one comes in (-1 → 0); Card swipe draws the old one on top.
         val leaving = @Composable {
             MiniPage(pages[1 - front]) { pageLook(style, t.value, direction) }

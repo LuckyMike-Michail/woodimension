@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FontDownload
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.BorderStyle
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Title
@@ -457,6 +458,8 @@ fun SettingsScreen(
 fun AppearanceSettingsScreen(settings: WatchSettings, appearance: EffectiveAppearance, store: WatchSettingsStore, onOpen: (String) -> Unit) {
     ListScreen { spec ->
         item { Header(spec, "Appearance") }
+        // The watch's own choice, also while matching the phone.
+        item { Toggle(spec, "Light mode", settings.light, Icons.Rounded.LightMode) { v -> store.update { it.copy(light = v) } } }
         if (appearance.fromPhone) {
             item {
                 Paragraph(spec, "Following your phone: ${appearance.theme.label}, ${appearance.font.label}, " +
