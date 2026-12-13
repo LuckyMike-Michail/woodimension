@@ -194,7 +194,8 @@ class WatchSettingsStore private constructor(private val context: Context) {
     val settings: StateFlow<WatchSettings> = _settings.asStateFlow()
 
     fun update(change: (WatchSettings) -> WatchSettings) {
-        val next = change(_settings.value)
+        val before = _settings.value
+        val next = change(before)
         _settings.value = next
         prefs.edit()
             .putBoolean("match_phone", next.matchPhone).putString("theme", next.theme.name).putString("text_size", next.textSize.name)
@@ -208,9 +209,13 @@ class WatchSettingsStore private constructor(private val context: Context) {
             .putString("collection_view", next.collectionView.name).putBoolean("shelf_lamp", next.shelfLamp)
             .putString("banner_time", next.bannerTime.name).putBoolean("app_tour_offered", next.appTourOffered)
             .apply()
-        // The tile is drawn in the app's colours too.
-        refreshTile(context)
+        // The tile is drawn in the app's colours too: redraw it only when they change (not for, say, the
+        // collection view or the banner's time of day).
+        if (tileLook(before) != tileLook(next)) refreshTile(context)
     }
+
+    /** The settings the tile's colours come from. */
+    private fun tileLook(s: WatchSettings) = listOf(s.matchPhone, s.theme, s.highContrast, s.highlight)
 
     /** Forgetting the phone starts fresh: the tour is offered again after the next pairing. */
     fun forgetTour() = update { it.copy(tourSeen = false) }

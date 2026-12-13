@@ -116,7 +116,7 @@ fun launch(context: Context, pickup: Boolean): ActionBuilders.LaunchAction =
 
 /** The app's theme colours for the tile. */
 private fun tileColors(appearance: EffectiveAppearance): ColorScheme {
-    val s = WatchPalettes.scheme(WatchPalettes.seeds(appearance.theme, appearance.customMain, appearance.customAccent), appearance.highContrast)
+    val s = WatchPalettes.scheme(WatchPalettes.seeds(appearance.theme, appearance.customMain, appearance.customAccent), appearance.highContrast, appearance.highlight)
     return ColorScheme(
         primary = s.primary.toArgb().argb, primaryDim = s.primaryDim.toArgb().argb, primaryContainer = s.primaryContainer.toArgb().argb,
         onPrimary = s.onPrimary.toArgb().argb, onPrimaryContainer = s.onPrimaryContainer.toArgb().argb,

@@ -34,6 +34,9 @@ object ScreenNames {
     var shown by mutableIntStateOf(0)
         private set
 
+    /** True while a screen hides the clock (the pickup code: white, and only the code matters there). */
+    var hideClock by mutableStateOf(false)
+
     fun enter(title: String) {
         this.title = title
         shown++
@@ -79,7 +82,7 @@ fun ClockOrScreenName(enabled: Boolean) {
     )
     val drop = with(LocalDensity.current) { 10.dp.toPx() }
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-        TimeText(modifier = Modifier.graphicsLayer { alpha = (1f - p * 1.4f).coerceIn(0f, 1f) })
+        if (!ScreenNames.hideClock) TimeText(modifier = Modifier.graphicsLayer { alpha = (1f - p * 1.4f).coerceIn(0f, 1f) })
         if (p > 0.01f) {
             val colors = MaterialTheme.colorScheme
             Box(

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -281,4 +282,42 @@ fun TwoButtons(first: String, onFirst: () -> Unit, second: String, onSecond: () 
             label = { Text(first, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
         )
     }
+}
+
+/**
+ * The clock for a little moving scene (the Christmas banner's snow, the shelf lamp), in seconds from [start]. On
+ * Quality it runs all the time; on Balanced for [balancedSeconds] after it appears, then rests where it is; with
+ * Reduce motion or Performance it stays still. Read `.value` while drawing, so only the drawing repeats.
+ */
+@Composable
+fun sceneTime(start: Float, enabled: Boolean = true, balancedSeconds: Float = 12f): androidx.compose.runtime.State<Float> {
+    val reduce = LocalWatchReduceMotion.current
+    val performance = LocalWatchPerformance.current
+    val t = remember { androidx.compose.runtime.mutableFloatStateOf(start) }
+    val limit = when {
+        !enabled || reduce || performance == WatchPerformance.Performance -> 0f
+        performance == WatchPerformance.HighQuality -> Float.POSITIVE_INFINITY
+        else -> balancedSeconds
+    }
+    if (limit > 0f) {
+        LaunchedEffect(limit) {
+            val from = t.floatValue
+            val begin = androidx.compose.runtime.withFrameNanos { it }
+            var elapsed = 0f
+            while (elapsed < limit) {
+                elapsed = androidx.compose.runtime.withFrameNanos { (it - begin) / 1_000_000_000f }
+                t.floatValue = from + elapsed
+            }
+        }
+    }
+    return t
+}
+
+/** The sync arrows, turning only while [spinning] (nothing runs while they're still). */
+@Composable
+fun SyncIcon(spinning: Boolean) {
+    if (spinning && !LocalWatchReduceMotion.current) {
+        val turn by rememberInfiniteTransition(label = "sync").animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = androidx.compose.animation.core.LinearEasing)), label = "syncTurn")
+        Icon(androidx.compose.material.icons.Icons.Rounded.Sync, contentDescription = null, modifier = Modifier.graphicsLayer { rotationZ = turn })
+    } else Icon(androidx.compose.material.icons.Icons.Rounded.Sync, contentDescription = null)
 }

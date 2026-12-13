@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -116,7 +117,8 @@ fun TransformingLazyColumnItemScope.StepSlider(spec: TransformationSpec, label: 
     Column(Modifier.fillMaxWidth().transformedHeight(this, spec).padding(vertical = 2.dp)) {
         Text(label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 12.dp))
         Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 12.dp))
-        Slider(value = value, onValueChange = onChange, valueProgression = range, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+        // TalkBack reads the slider by its label (it has no text of its own).
+        Slider(value = value, onValueChange = onChange, valueProgression = range, modifier = Modifier.fillMaxWidth().padding(top = 4.dp).semantics { contentDescription = label })
     }
 }
 

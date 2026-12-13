@@ -51,6 +51,7 @@ import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material.icons.rounded.Workspaces
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -111,13 +112,13 @@ fun PairScreen(state: WatchState) {
         item {
             // A slow ring breathing around the watch icon while the watch waits for the phone.
             val reduce = LocalWatchReduceMotion.current
-            val t = rememberInfiniteTransition(label = "pairWait")
-            val sweep by t.animateFloat(0f, 360f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "pairSweep")
+            // The turning arc only exists without Reduce motion, so nothing runs when it isn't drawn.
+            val sweep = if (reduce) null else rememberInfiniteTransition(label = "pairWait").animateFloat(0f, 360f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "pairSweep")
             val primary = MaterialTheme.colorScheme.primary
             Box(Modifier.size(56.dp).transformedHeight(this, spec), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize()) {
                     drawArc(primary.copy(alpha = 0.25f), 0f, 360f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
-                    if (!reduce) drawArc(primary, sweep - 90f, 70f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                    if (sweep != null) drawArc(primary, sweep.value - 90f, 70f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
                 }
                 Icon(Icons.Rounded.Watch, contentDescription = null, tint = primary)
             }
@@ -217,7 +218,7 @@ internal fun SyncBadge(receivedAt: Long, modifier: Modifier = Modifier) {
 @Composable
 internal fun androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope.HeadlineCard(order: WatchOrder, spec: androidx.wear.compose.material3.lazy.TransformationSpec, onClick: () -> Unit) {
     val reduce = LocalWatchReduceMotion.current
-    val progress = remember { Animatable(if (reduce) order.step / order.steps.coerceAtLeast(1).toFloat() else 0f) }
+    val progress = remember(order.reference) { Animatable(if (reduce) order.step / order.steps.coerceAtLeast(1).toFloat() else 0f) }
     LaunchedEffect(order.step) { progress.animateTo(order.step / order.steps.coerceAtLeast(1).toFloat(), if (reduce) tween(0) else tween(900)) }
     Card(border = LocalWatchBorder.current, onClick = onClick, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -242,13 +243,16 @@ fun OrdersScreen(orders: List<WatchOrder>, onOpen: (String) -> Unit) {
     ListScreen { spec ->
         item { Header(spec, "My orders") }
         if (orders.isEmpty()) item { Paragraph(spec, "No orders yet. Design something in Woodimension on your phone.") }
+        // Lazy-list keys must be unique; a repeated reference would crash the list, so then nothing is keyed.
+        val unique = orders.map { it.key }.toSet().size == orders.size
         val groups = listOf(WatchOrderGroup.Ready, WatchOrderGroup.Active, WatchOrderGroup.Waiting, WatchOrderGroup.Done, WatchOrderGroup.Closed)
         groups.forEach { g ->
             val inGroup = orders.filter { it.group == g }.sortedByDescending { it.updatedAt }
             if (inGroup.isNotEmpty()) {
                 item { Text(g.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.transformedHeight(this, spec)) }
                 inGroup.forEach { o ->
-                    item {
+                    // Keyed by the order, so its button keeps its place when a new copy reorders the list.
+                    item(key = if (unique) "order:" + o.key else null) {
                         val ended = g == WatchOrderGroup.Done || g == WatchOrderGroup.Closed
                         WatchButton(
                             spec, o.name, if (g == WatchOrderGroup.Ready) "Ready to collect" else o.status,
@@ -276,7 +280,7 @@ fun OrderScreen(order: WatchOrder, onShowCode: () -> Unit) {
             WatchButton(spec, "Show pickup code", "Scan it at the counter", Icons.Rounded.QrCode2, ButtonDefaults.buttonColors()) { onShowCode() }
         }
         if (order.message.isNotBlank()) item {
-            Card(border = LocalWatchBorder.current, onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+            Card(border = LocalWatchBorder.current, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
                 Text("From Woodimension", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                 Text(order.message, style = MaterialTheme.typography.bodySmall)
             }
@@ -285,11 +289,12 @@ fun OrderScreen(order: WatchOrder, onShowCode: () -> Unit) {
             item { Text("History", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.transformedHeight(this, spec)) }
             order.timeline.asReversed().forEach { event ->
                 item {
-                    Card(border = LocalWatchBorder.current, onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
-                        Text(event.label, style = MaterialTheme.typography.bodySmall)
-                        Text(historyDate(event.at), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (event.message.isNotBlank()) Text(event.message, style = MaterialTheme.typography.labelSmall)
-                    }
+                    // A Material 3 Expressive title card: what happened, any message, then when.
+                    androidx.wear.compose.material3.TitleCard(
+                        title = { Text(event.label, style = MaterialTheme.typography.titleSmall) },
+                        subtitle = { Text(historyDate(event.at), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                        border = LocalWatchBorder.current, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec),
+                    ) { if (event.message.isNotBlank()) Text(event.message, style = MaterialTheme.typography.bodySmall) }
                 }
             }
         }
@@ -355,6 +360,11 @@ fun DesignPreview(json: String, modifier: Modifier = Modifier) {
 @Composable
 fun PickupCodeScreen(contents: String, reference: String) {
     KeepBrightAndAwake()
+    // No clock over the white code (it was light text on white).
+    DisposableEffect(Unit) {
+        ScreenNames.hideClock = true
+        onDispose { ScreenNames.hideClock = false }
+    }
     val modules = remember(contents) { qrModules(contents) }
     val reduce = LocalWatchReduceMotion.current
     val motion = LocalWatchMotion.current

@@ -24,6 +24,8 @@ data class WatchState(
     val snapshot: WatchSnapshot? = null,
     /** When the last copy arrived. */
     val receivedAt: Long = 0,
+    /** The phone sent a copy in a newer format than this watch app reads: it needs updating. */
+    val phoneNewer: Boolean = false,
 ) {
     val paired: Boolean get() = pairedPhone != null
 }
@@ -91,7 +93,12 @@ class WatchStore private constructor(context: Context) {
     @Synchronized
     fun receive(from: String, bytes: ByteArray, now: Long = System.currentTimeMillis()): Boolean {
         if (from != _state.value.pairedPhone) return false
-        val snapshot = WatchSnapshotCodec.decode(bytes) ?: return false
+        val snapshot = WatchSnapshotCodec.decode(bytes)
+        if (snapshot == null) {
+            // A newer phone app: keep showing the last copy, and say the watch app needs updating.
+            if (WatchSnapshotCodec.isNewer(bytes)) _state.value = _state.value.copy(phoneNewer = true)
+            return false
+        }
         val out = copyFile.startWrite()
         try {
             out.write(bytes)
@@ -101,7 +108,7 @@ class WatchStore private constructor(context: Context) {
             return false
         }
         prefs.edit().putLong(KEY_RECEIVED, now).apply()
-        _state.value = _state.value.copy(snapshot = snapshot, receivedAt = now)
+        _state.value = _state.value.copy(snapshot = snapshot, receivedAt = now, phoneNewer = false)
         return true
     }
 

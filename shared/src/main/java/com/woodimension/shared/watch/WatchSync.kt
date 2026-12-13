@@ -297,6 +297,11 @@ object WatchSnapshotCodec {
         put("badgeTotal", s.badgeTotal)
     }.toString().toByteArray(Charsets.UTF_8)
 
+    /** True when [bytes] is a copy in a newer format than this app understands (the watch app needs updating). */
+    fun isNewer(bytes: ByteArray?): Boolean = runCatching {
+        JSONObject(String(bytes ?: return false, Charsets.UTF_8)).optInt("v", 0) > WatchSnapshot.VERSION
+    }.getOrDefault(false)
+
     fun decode(bytes: ByteArray?): WatchSnapshot? = runCatching {
         val o = JSONObject(String(bytes ?: return null, Charsets.UTF_8))
         if (o.optInt("v", 0) !in 1..WatchSnapshot.VERSION) return null

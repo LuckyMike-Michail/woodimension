@@ -1,6 +1,13 @@
-# Woodimension 1.6.0 and Woodimension for Wear OS 0.5.1
+# Woodimension 1.6.0 and Woodimension for Wear OS 0.5.2
 
-## Woodimension for Wear OS 0.5.1 (update)
+## Woodimension for Wear OS 0.5.2 (update)
+
+- **Easier on the battery:** the Christmas snow and the shelf lamp move for a few seconds and then rest (they keep going on Quality), and nothing animates when it isn't on screen.
+- **Fixed:** the welcome tour is readable with large text (each page scrolls), the ring's buttons are bigger to tap, and there's no clock over the pickup code.
+- **New:** if your phone has a newer Woodimension, Home says so and asks you to update the watch app.
+- **New look (Material 3 Expressive):** a new welcome tour pager, title cards for order history and news, and shimmering placeholders while the watch waits for your phone.
+
+## Woodimension for Wear OS 0.5.1
 
 - **Fixed:** an open order, pickup code or piece no longer switches to a different one when your phone sends an update, so the pickup code always belongs to the order you opened.
 - **Fixed:** the tile's Pickup code button brings back the open app instead of opening a second copy; Sync now no longer gets stuck on its message; Forget this phone can't be set off by a stray tap; pages can't be swiped during the app tour.
@@ -17,4 +24,4 @@
 
 ## Installing
 
-Download `Woodimension-1.6.0.apk` (or the demo) and open it over the installed app, or use Profile › Check for updates. Your designs, collection and settings are kept. Watch: `Woodimension-Watch-0.5.1.apk` (or `-demo`), installed with wireless debugging (see the README). It installs over 0.5.0 and stays paired.
+Download `Woodimension-1.6.0.apk` (or the demo) and open it over the installed app, or use Profile › Check for updates. Your designs, collection and settings are kept. Watch: `Woodimension-Watch-0.5.2.apk` (or `-demo`), installed with wireless debugging (see the README). It installs over 0.5.x and stays paired.

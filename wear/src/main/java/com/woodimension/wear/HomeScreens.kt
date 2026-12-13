@@ -83,6 +83,8 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.curvedText
+import androidx.wear.compose.material3.placeholder
+import androidx.wear.compose.material3.placeholderShimmer
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import com.woodimension.app.data.model.HomeWidget
@@ -124,8 +126,18 @@ fun HomeScreen(state: WatchState, settings: WatchSettings, settingsStore: WatchS
         item { HomeTitle(spec, "Woodimension") { onOpen("customise") } }
         if (snapshot?.demo == true) item { Text("Demo", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec)) }
         item { SyncBadge(state.receivedAt, modifier = Modifier.transformedHeight(this, spec)) }
+        if (state.phoneNewer) item {
+            // The phone app is newer than this watch app: its copies can't be read until the watch app is updated.
+            Card(border = LocalWatchBorder.current, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+                Text("Update the watch app", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onErrorContainer)
+                Text("Your phone has a newer Woodimension. Install the matching watch app to see the latest here.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer)
+            }
+        }
         if (snapshot == null) {
             item { Paragraph(spec, "Waiting for your phone. Open Woodimension on it, or tap Sync now.") }
+            // Where your orders and the rest will appear, shimmering until the first copy arrives.
+            repeat(2) { item { LoadingButton(spec) } }
         } else {
             if (!settings.appTourOffered) {
                 item {
@@ -175,12 +187,9 @@ fun HomeScreen(state: WatchState, settings: WatchSettings, settingsStore: WatchS
             if (settings.homeLayout.isEmpty()) item { Paragraph(spec, "Home is empty. Tap the pen at the top to add things back.") }
         }
         item {
-            val reduce = LocalWatchReduceMotion.current
-            val t = rememberInfiniteTransition(label = "sync")
-            val turn by t.animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "syncTurn")
             WatchButton(
                 spec, if (syncing) "Asking your phone…" else "Sync now", rememberUpdatedText(state.receivedAt), colors = ButtonDefaults.outlinedButtonColors(), enabled = !syncing,
-                iconContent = { Icon(Icons.Rounded.Sync, contentDescription = null, modifier = Modifier.graphicsLayer { rotationZ = if (syncing && !reduce) turn else 0f }) },
+                iconContent = { SyncIcon(spinning = syncing) },
             ) {
                 syncing = true
                 scope.launch {
@@ -348,14 +357,8 @@ private fun TransformingLazyColumnItemScope.SeasonalBannerCard(
     }
     val hour = bannerHour(time)
     val sky = remember(hour) { skyAt(hour) }
-    val reduce = LocalWatchReduceMotion.current || LocalWatchPerformance.current == WatchPerformance.Performance
-    var t by remember { mutableFloatStateOf(2.6f) }
-    if (!reduce) {
-        LaunchedEffect(Unit) {
-            val start = withFrameNanos { it }
-            while (true) withFrameNanos { t = 2.6f + (it - start) / 1_000_000_000f }
-        }
-    }
+    // Snow falls for a while, then rests (all the time on Quality), so the banner doesn't keep the watch busy.
+    val t = sceneTime(2.6f)
     val flakes = remember { festiveFlakes(30) }
     val shape = RoundedCornerShape(26.dp)
     Box(
@@ -374,7 +377,7 @@ private fun TransformingLazyColumnItemScope.SeasonalBannerCard(
                 scaleX = shrink; scaleY = shrink
                 transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
             },
-        ) { drawFestiveScene(sky, t, flakes) }
+        ) { drawFestiveScene(sky, t.value, flakes) }
         Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 52.dp, top = 30.dp, bottom = 12.dp)) {
             Text(banner.eyebrow, style = MaterialTheme.typography.labelSmall, color = sky.eyebrow, fontWeight = FontWeight.Bold)
             Text(banner.title, style = MaterialTheme.typography.titleSmall, color = sky.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -499,13 +502,19 @@ fun HowItWorksRow(modifier: Modifier = Modifier) {
 /** A news post that opens to its full text when tapped. */
 @Composable
 fun TransformingLazyColumnItemScope.NewsCard(spec: TransformationSpec, n: com.woodimension.shared.watch.WatchNews) {
-    var open by remember { mutableStateOf(false) }
-    Card(border = LocalWatchBorder.current, onClick = { open = !open }, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
-        Column(Modifier.animateContentSize(watchSpring(0.8f)), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            if (n.tag.isNotBlank()) TagChip(n.tag)
-            Text(n.title, style = MaterialTheme.typography.titleSmall)
-            Text(n.summary, style = MaterialTheme.typography.bodySmall, maxLines = if (open) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+    // Closes again if a new copy puts a different post in this place.
+    var open by remember(n.title) { mutableStateOf(false) }
+    // A Material 3 Expressive title card: the headline, the summary (tap for all of it), then its tag.
+    androidx.wear.compose.material3.TitleCard(
+        onClick = { open = !open },
+        title = { Text(n.title, style = MaterialTheme.typography.titleSmall) },
+        subtitle = if (n.tag.isNotBlank()) ({ TagChip(n.tag) }) else null,
+        border = LocalWatchBorder.current, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec),
+    ) {
+        Text(
+            n.summary, style = MaterialTheme.typography.bodySmall, maxLines = if (open) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.animateContentSize(watchSpring(0.8f)),
+        )
     }
 }
 
@@ -543,7 +552,7 @@ fun BadgesScreen(badges: List<WatchBadge>, total: Int) {
         if (badges.isEmpty()) item { Paragraph(spec, "None yet. Badges unlock as you register products, design, learn and explore.") }
         badges.forEach { b ->
             item {
-                Card(onClick = {}, enabled = false, border = LocalWatchBorder.current, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+                Card(border = LocalWatchBorder.current, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         BadgeMark(b, 34)
                         Spacer(Modifier.width(8.dp))
@@ -570,7 +579,7 @@ fun CustomiseHomeScreen(settings: WatchSettings, store: WatchSettingsStore) {
         item { Header(spec, "Customise Home") }
         layout.forEachIndexed { i, w ->
             item {
-                Card(onClick = {}, enabled = false, border = LocalWatchBorder.current, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec),
+                Card(border = LocalWatchBorder.current, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                     Text(w.label, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 2.dp)) {
@@ -614,4 +623,20 @@ fun TransformingLazyColumnItemScope.ProductButton(spec: TransformationSpec, p: W
         iconContent = { WoodSwatch(p.woods.firstOrNull() ?: "birch") },
         colors = if (p.group == com.woodimension.shared.watch.WatchProductGroup.AvailableNow) ButtonDefaults.filledTonalButtonColors() else ButtonDefaults.outlinedButtonColors(),
     ) { onClick() }
+}
+
+/** A button-shaped Material 3 Expressive placeholder that shimmers while Home waits for the phone's first copy. */
+@Composable
+private fun TransformingLazyColumnItemScope.LoadingButton(spec: TransformationSpec) {
+    val placeholder = androidx.wear.compose.material3.rememberPlaceholderState(isVisible = true)
+    androidx.wear.compose.material3.Button(
+        onClick = {}, enabled = false,
+        modifier = Modifier.fillMaxWidth().transformedHeight(this, spec).placeholderShimmer(placeholder)
+            .semantics { contentDescription = "Waiting for your phone" },
+        transformation = SurfaceTransformation(spec),
+        colors = ButtonDefaults.filledTonalButtonColors(),
+        icon = { Box(Modifier.size(24.dp).placeholder(placeholder, CircleShape)) },
+        secondaryLabel = { Text("", Modifier.fillMaxWidth(0.5f).placeholder(placeholder)) },
+        label = { Text("", Modifier.fillMaxWidth(0.8f).placeholder(placeholder)) },
+    )
 }

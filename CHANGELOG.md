@@ -3,6 +3,30 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## Woodimension for Wear OS 0.5.2
+
+Attached to the 1.6.0 release in place of 0.5.1 (the phone app is unchanged).
+
+### Fixed
+
+- Battery: the Sync icon's spin, the pairing ring (with Reduce motion), the Christmas banner's snow and the shelf lamp no longer run all the time. The snow and the lamp move for about 12 seconds and then rest on Balanced (`sceneTime` in `Components.kt`); they keep going on Quality and stay still on Performance.
+- The welcome tour's pages were cut off at large text sizes: each page now scrolls, and nothing runs under the page dots or the ring.
+- The ring's buttons are bigger to tap (42 dp, as far as the ring allows); TalkBack reads each slider by its name.
+- Cards that only show information were disabled buttons (TalkBack said "disabled"); they are plain cards now.
+- Watch face colours: a new watch face shows when you come back to the app, without a restart. The tile follows Highlight strength, and is only redrawn when its colours change.
+- No clock over the white pickup code.
+- Orders, products and pieces keep their place in lists when a new copy arrives (stable list keys).
+
+### Added
+
+- "Update the watch app" on Home when the phone sends a copy in a newer format (`WatchSnapshotCodec.isNewer`).
+
+### Changed (Material 3 Expressive)
+
+- The welcome tour uses the pager scaffold (pages shrink a little as they leave), with Start on an edge button.
+- Order history and news are title cards; Home shows shimmering placeholders until the first copy arrives.
+- Buttons, dialogs and pages move the expressive way, or the standard way with Reduce motion or Performance.
+
 ## Woodimension for Wear OS 0.5.1
 
 Attached to the 1.6.0 release in place of 0.5.0 (the phone app is unchanged).

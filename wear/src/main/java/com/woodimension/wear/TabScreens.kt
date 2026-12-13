@@ -113,7 +113,8 @@ fun ShopScreen(snapshot: WatchSnapshot?, onOpen: (String) -> Unit, onRing: (Ring
         if (shown.isEmpty()) {
             item { WatchButton(spec, "Clear filter", "Show every product", Icons.Rounded.Close, ButtonDefaults.outlinedButtonColors()) { ShopFilterState.filter.value = filter.cleared() } }
         }
-        shown.forEach { p -> item { ProductButton(spec, p) { onOpen("product/${p.id}") } } }
+        val unique = shown.map { it.id }.toSet().size == shown.size
+        shown.forEach { p -> item(key = if (unique) "product:" + p.id else null) { ProductButton(spec, p) { onOpen("product/${p.id}") } } }
         item { Paragraph(spec, "To order, open the Shop in Woodimension on your phone.") }
     }
 }
@@ -226,7 +227,7 @@ fun DiscoverScreen(snapshot: WatchSnapshot?, onOpen: (String) -> Unit, onRing: (
         snapshot?.updates?.forEach { note ->
             item {
                 androidx.wear.compose.material3.Card(
-                    border = LocalWatchBorder.current, onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec),
+                    border = LocalWatchBorder.current, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec),
                     colors = androidx.wear.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
                 ) { Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer) }
             }
@@ -262,6 +263,8 @@ fun DiscoverScreen(snapshot: WatchSnapshot?, onOpen: (String) -> Unit, onRing: (
 /** My collection in a grid, a list or on a shelf (the phone's joined Grid, List and Shelf buttons). */
 @Composable
 fun CollectionScreen(pieces: List<WatchPiece>, settings: WatchSettings, store: WatchSettingsStore, onOpen: (String) -> Unit, onRing: (RingDestination) -> Unit) {
+    // List items are keyed by piece (older pieces without a serial could share a key, then they go unkeyed).
+    val pieceKeysUnique = remember(pieces) { pieces.map { it.key }.toSet().size == pieces.size }
     val sorted = pieces.sortedWith(compareByDescending<WatchPiece> { it.favourite }.thenByDescending { it.registeredAt })
     ListScreen(RingDestination.Collection, onRing) { spec ->
         item { Header(spec, "My collection") }
@@ -272,7 +275,7 @@ fun CollectionScreen(pieces: List<WatchPiece>, settings: WatchSettings, store: W
         item { ViewButtons(settings.collectionView, Modifier.transformedHeight(this, spec), SurfaceTransformation(spec)) { v -> store.update { it.copy(collectionView = v) } } }
         when (settings.collectionView) {
             CollectionView.List -> sorted.forEach { p ->
-                item { WatchButton(spec, (if (p.favourite) "★ " else "") + p.name, "${p.wood} ${p.kind.lowercase()}", iconContent = { WoodSwatch(p.wood) }) { onOpen(p.key) } }
+                item(key = if (pieceKeysUnique) "piece:" + p.key else null) { WatchButton(spec, (if (p.favourite) "★ " else "") + p.name, "${p.wood} ${p.kind.lowercase()}", iconContent = { WoodSwatch(p.wood) }) { onOpen(p.key) } }
             }
             CollectionView.Grid -> sorted.chunked(2).forEach { pair ->
                 item {
@@ -344,21 +347,14 @@ private fun GridTile(p: WatchPiece, modifier: Modifier = Modifier, onClick: () -
  */
 @Composable
 private fun Shelf(pieces: List<WatchPiece>, lamp: Boolean, modifier: Modifier = Modifier, onOpen: (String) -> Unit) {
-    val still = LocalWatchReduceMotion.current || LocalWatchPerformance.current == WatchPerformance.Performance
-    var t by remember { mutableFloatStateOf(0f) }
-    if (lamp && !still) {
-        LaunchedEffect(Unit) {
-            val from = t
-            val start = withFrameNanos { it }
-            while (true) withFrameNanos { t = from + (it - start) / 1_000_000_000f }
-        }
-    }
+    // The lamp sways for a while, then rests (all the time on Quality).
+    val t = sceneTime(0f, enabled = lamp)
     val dust = remember { ShelfDust.make() }
     val plank = Color(0xFFEBD3AE)
     val grain = Color(0xFFC9A57A)
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .drawWithContent { drawContent(); if (lamp) drawShelfLamp(t, dust) }
+            .drawWithContent { drawContent(); if (lamp) drawShelfLamp(t.value, dust) }
             .padding(start = 12.dp, end = 12.dp, top = if (lamp) 60.dp else 14.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {

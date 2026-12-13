@@ -7,6 +7,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WatchSyncTest {
+    @Test
+    fun `a copy in a newer format is recognised, not read`() {
+        val newer = """{"v":${WatchSnapshot.VERSION + 1},"sentAt":1}""".toByteArray()
+        assertNull(WatchSnapshotCodec.decode(newer))
+        assertTrue(WatchSnapshotCodec.isNewer(newer))
+        assertFalse(WatchSnapshotCodec.isNewer(WatchSnapshotCodec.encode(snapshot)))
+        assertFalse(WatchSnapshotCodec.isNewer("not json".toByteArray()))
+        assertFalse(WatchSnapshotCodec.isNewer(null))
+    }
+
     private val snapshot = WatchSnapshot(
         sentAt = 1_000,
         orders = listOf(

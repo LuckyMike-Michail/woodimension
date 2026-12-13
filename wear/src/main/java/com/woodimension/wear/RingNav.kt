@@ -166,7 +166,8 @@ fun RingNav(selected: RingDestination, visible: Boolean, onSelect: (RingDestinat
                 // The bubble behind the selected button.
                 drawRingBubble(bubble, style, c, centreRadius, band * 0.92f, colors.primary, painters[index], iconPx, colors.onPrimary)
             }
-            val buttonSize = 36.dp
+            // As big as the ring allows: neighbouring stops are about 42 dp apart, so the buttons touch but don't overlap.
+            val buttonSize = 42.dp
             val half = with(density) { (buttonSize / 2).toPx() }
             RingDestination.entries.forEachIndexed { i, d ->
                 val p = at(RingGeometry.angleOf(i))

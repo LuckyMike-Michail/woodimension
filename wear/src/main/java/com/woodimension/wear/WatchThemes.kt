@@ -4,7 +4,9 @@ import android.content.Context
 import android.provider.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
@@ -133,7 +135,12 @@ fun WoodimensionWatchTheme(appearance: EffectiveAppearance, content: @Composable
     val context = LocalContext.current
     val systemReduced = remember(context) { animationsOff(context) }
     val reduce = appearance.reduceMotion || systemReduced
-    val scheme = remember(appearance) {
+    // Watch face colours: read again each time the app comes back, so a new watch face shows without a restart.
+    var faceReads by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    if (appearance.theme == WatchTheme.WatchFace) {
+        androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { faceReads++; onPauseOrDispose { } }
+    }
+    val scheme = remember(appearance, faceReads) {
         val watchFace = if (appearance.theme == WatchTheme.WatchFace) dynamicColorScheme(context) else null
         watchFace ?: WatchPalettes.scheme(WatchPalettes.seeds(appearance.theme, appearance.customMain, appearance.customAccent), appearance.highContrast, appearance.highlight)
     }
@@ -155,7 +162,11 @@ fun WoodimensionWatchTheme(appearance: EffectiveAppearance, content: @Composable
         )
     } else null
     val density = LocalDensity.current
-    MaterialTheme(colorScheme = scheme, typography = typography) {
+    // The built-in components (buttons, dialogs, pages) move the expressive way, or the calmer standard way with
+    // Reduce motion or Performance.
+    val motionScheme = if (reduce || appearance.performance == WatchPerformance.Performance) androidx.wear.compose.material3.MotionScheme.standard()
+    else androidx.wear.compose.material3.MotionScheme.expressive()
+    MaterialTheme(colorScheme = scheme, typography = typography, motionScheme = motionScheme) {
         CompositionLocalProvider(
             LocalDensity provides Density(density.density, density.fontScale * appearance.textSize),
             LocalReduceMotion provides reduce,

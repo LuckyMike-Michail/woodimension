@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.wear.compose.foundation.pager.HorizontalPager
@@ -73,60 +75,83 @@ private val TourPages = listOf(
 )
 
 /**
- * The welcome tour, offered once after the first pairing (and any time from Settings). Swipe between pages; the last
- * one offers the hands-on navigation guide.
+ * The welcome tour, offered once after the first pairing (and any time from Settings). Swipe between pages (the
+ * Material 3 Expressive pager: pages shrink a little as they leave); each page scrolls if the text is large, and the
+ * last one offers the hands-on navigation guide, with Start on the edge button.
  */
 @Composable
 fun TourScreen(onDone: (startGuide: Boolean) -> Unit) {
     val pages = TourPages.size + 1
     val pager = rememberPagerState { pages }
     val scope = rememberCoroutineScope()
-    Box(Modifier.fillMaxSize()) {
+    // The page dots step aside on the ring page and the last page, where the ring or the edge button has the bottom edge.
+    val ringPage = TourPages.indexOfFirst { it.showsRing }
+    val dots by androidx.compose.animation.core.animateFloatAsState(if (pager.currentPage == ringPage || pager.currentPage == pages - 1) 0f else 1f, label = "tourDots")
+    androidx.wear.compose.material3.HorizontalPagerScaffold(
+        pagerState = pager,
+        pageIndicator = { HorizontalPageIndicator(pagerState = pager, modifier = Modifier.graphicsLayer { alpha = dots }) },
+    ) {
         HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
-            val p = TourPages.getOrNull(page)
-            Box(Modifier.fillMaxSize()) {
-                Column(
-                    // On the ring page the text sits above the ring, which is shown full size along the bottom edge.
-                    Modifier.fillMaxSize().padding(start = 22.dp, end = 22.dp, top = 26.dp, bottom = if (p?.showsRing == true) 72.dp else 26.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    if (p != null) {
-                        if (!p.showsRing) {
-                            HeroIcon(p.icon, key = pager.currentPage == page)
-                            Spacer(Modifier.height(8.dp))
-                        }
-                        Text(p.title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
-                        Spacer(Modifier.height(4.dp))
-                        Text(p.text, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (page < TourPages.size - 1) {
+            androidx.wear.compose.material3.AnimatedPage(pageIndex = page, pagerState = pager) {
+                val p = TourPages.getOrNull(page)
+                Box(Modifier.fillMaxSize()) {
+                    TourPageColumn(bottom = when { p?.showsRing == true -> 76.dp; p == null -> 64.dp; else -> 30.dp }) {
+                        if (p != null) {
+                            if (!p.showsRing) {
+                                HeroIcon(p.icon, key = pager.currentPage == page)
+                                Spacer(Modifier.height(8.dp))
+                            }
+                            Text(p.title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
+                            Spacer(Modifier.height(4.dp))
+                            Text(p.text, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (page < TourPages.size - 1) {
+                                Spacer(Modifier.height(6.dp))
+                                CompactButton(onClick = { scope.launch { pager.animateScrollToPage(page + 1) } }, label = { Text("Next") })
+                            }
+                        } else {
+                            HeroIcon(Icons.Rounded.CheckCircle, key = pager.currentPage == page)
                             Spacer(Modifier.height(6.dp))
-                            CompactButton(onClick = { scope.launch { pager.animateScrollToPage(page + 1) } }, label = { Text("Next") })
+                            Text("You're all set", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                            Spacer(Modifier.height(6.dp))
+                            Button(onClick = { onDone(true) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.filledTonalButtonColors(), icon = { Icon(Icons.Rounded.Explore, contentDescription = null) }, label = { Text("Try the gestures") })
                         }
-                    } else {
-                        HeroIcon(Icons.Rounded.CheckCircle, key = pager.currentPage == page)
-                        Spacer(Modifier.height(6.dp))
-                        Text("You're all set", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-                        Spacer(Modifier.height(6.dp))
-                        Button(onClick = { onDone(true) }, modifier = Modifier.fillMaxWidth(), icon = { Icon(Icons.Rounded.Explore, contentDescription = null) }, label = { Text("Try the gestures") })
-                        Spacer(Modifier.height(4.dp))
-                        Button(onClick = { onDone(false) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.filledTonalButtonColors(), label = { Text("Start") })
                     }
-                }
-                if (p?.showsRing == true) {
-                    // The real ring, full size where it lives, walking through its stops by itself.
-                    var demo by remember { mutableIntStateOf(0) }
-                    LaunchedEffect(pager.currentPage == page) {
-                        while (pager.currentPage == page) { kotlinx.coroutines.delay(900); demo = (demo + 1) % RingDestination.entries.size }
+                    if (p == null) {
+                        // The main way on: Start, curved along the bottom edge.
+                        Box(Modifier.align(Alignment.BottomCenter)) { WatchEdgeButton("Start") { onDone(false) } }
                     }
-                    RingNav(RingDestination.entries[demo], visible = true, onSelect = { demo = it.ordinal })
+                    if (p?.showsRing == true) {
+                        // The real ring, full size where it lives, walking through its stops by itself.
+                        var demo by remember { mutableIntStateOf(0) }
+                        LaunchedEffect(pager.currentPage == page) {
+                            while (pager.currentPage == page) { kotlinx.coroutines.delay(900); demo = (demo + 1) % RingDestination.entries.size }
+                        }
+                        RingNav(RingDestination.entries[demo], visible = true, onSelect = { demo = it.ordinal })
+                    }
                 }
             }
         }
-        // The page dots step aside on the ring page, where the ring has the bottom edge.
-        val ringPage = TourPages.indexOfFirst { it.showsRing }
-        val dots by androidx.compose.animation.core.animateFloatAsState(if (pager.currentPage == ringPage) 0f else 1f, label = "tourDots")
-        HorizontalPageIndicator(pagerState = pager, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp).graphicsLayer { alpha = dots })
+    }
+}
+
+/**
+ * One tour page's text, centred when it fits and scrolling (with the scroll indicator) when the text is large.
+ * The scrolling area stops [bottom] above the edge of the screen, so nothing runs under the page dots, the ring or
+ * the edge button.
+ */
+@Composable
+private fun TourPageColumn(bottom: androidx.compose.ui.unit.Dp, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    val scroll = androidx.compose.foundation.rememberScrollState()
+    androidx.wear.compose.material3.ScreenScaffold(scrollState = scroll) { _ ->
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().padding(bottom = bottom)) {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(scroll).heightIn(min = maxHeight)
+                    .padding(start = 22.dp, end = 22.dp, top = 26.dp, bottom = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                content = content,
+            )
+        }
     }
 }
 
