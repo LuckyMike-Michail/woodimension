@@ -71,22 +71,28 @@ import kotlinx.coroutines.delay
 fun ListScreen(
     ring: RingDestination? = null,
     onRing: (RingDestination) -> Unit = {},
+    /** The screen's main action, curved along the bottom edge (Material 3 Expressive). Not on ring screens: the ring is there. */
+    edgeButton: (@Composable androidx.compose.foundation.layout.BoxScope.() -> Unit)? = null,
     content: TransformingLazyColumnScope.(TransformationSpec) -> Unit,
 ) {
     val state = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()
     val haptics = LocalWatchHaptics.current
     Box(Modifier.fillMaxSize()) {
-        ScreenScaffold(
-            scrollState = state,
-            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = if (ring != null && !LocalSwipeTabs.current) 78.dp else 40.dp),
-        ) { padding ->
+        val list: @Composable (PaddingValues) -> Unit = { padding ->
             TransformingLazyColumn(
                 state = state,
                 contentPadding = padding,
                 rotaryScrollableBehavior = RotaryScrollableDefaults.behavior(state, hapticFeedbackEnabled = haptics),
             ) { content(spec) }
         }
+        if (edgeButton != null) {
+            // The scaffold works out the bottom padding itself, so the last item ends just above the button.
+            ScreenScaffold(scrollState = state, edgeButton = edgeButton, contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp)) { padding -> list(padding) }
+        } else ScreenScaffold(
+            scrollState = state,
+            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = if (ring != null && !LocalSwipeTabs.current) 78.dp else 40.dp),
+        ) { padding -> list(padding) }
         if (ring != null && !LocalSwipeTabs.current) {
             val visible = rememberRingVisible(state)
             val host = LocalRingHost.current
@@ -245,4 +251,34 @@ fun HeroIcon(icon: ImageVector, key: Any = Unit) {
             .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
         contentAlignment = Alignment.Center,
     ) { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(28.dp)) }
+}
+
+/** A screen's main action as a Material 3 Expressive edge button (pass it to [ListScreen]'s edgeButton). */
+@Composable
+fun WatchEdgeButton(label: String, colors: ButtonColors = ButtonDefaults.buttonColors(), onClick: () -> Unit) {
+    androidx.wear.compose.material3.EdgeButton(
+        onClick = onClick, buttonSize = androidx.wear.compose.material3.EdgeButtonSize.Medium,
+        colors = colors, border = LocalWatchBorder.current,
+    ) { Text(label, maxLines = 1, textAlign = TextAlign.Center) }
+}
+
+/**
+ * Two small buttons side by side as a Material 3 Expressive button group: the main one ([first]) filled, the other
+ * outlined. The pressed one grows a little wider while the other gives way.
+ */
+@Composable
+fun TwoButtons(first: String, onFirst: () -> Unit, second: String, onSecond: () -> Unit, modifier: Modifier = Modifier) {
+    androidx.wear.compose.material3.ButtonGroup(modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
+        val a = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+        val b = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+        // The quieter choice first (left), the main one on the right, as in the phone's dialogs.
+        androidx.wear.compose.material3.CompactButton(
+            onClick = onSecond, modifier = Modifier.animateWidth(b), interactionSource = b, border = LocalWatchBorder.current,
+            colors = ButtonDefaults.outlinedButtonColors(), label = { Text(second, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
+        )
+        androidx.wear.compose.material3.CompactButton(
+            onClick = onFirst, modifier = Modifier.animateWidth(a), interactionSource = a, border = LocalWatchBorder.current,
+            label = { Text(first, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
+        )
+    }
 }

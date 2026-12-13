@@ -127,13 +127,10 @@ fun WatchAppTourCard(current: RingDestination, onTab: (RingDestination) -> Unit)
                     Text("${i + 1} of ${WatchAppTour.steps.size} · ${s.title}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
                     Text(s.text, style = MaterialTheme.typography.bodyExtraSmall, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.height(4.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        CompactButton(onClick = { WatchAppTour.close() }, colors = ButtonDefaults.outlinedButtonColors(), label = { Text("Skip") })
-                        CompactButton(
-                            onClick = { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); WatchAppTour.next() },
-                            label = { Text(if (i == WatchAppTour.steps.size - 1) "Done" else "Next") },
-                        )
-                    }
+                    TwoButtons(
+                        if (i == WatchAppTour.steps.size - 1) "Done" else "Next", { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); WatchAppTour.next() },
+                        "Skip", { WatchAppTour.close() },
+                    )
                 }
             }
         }

@@ -3,6 +3,25 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## Woodimension for Wear OS 0.5.1
+
+Attached to the 1.6.0 release in place of 0.5.0 (the phone app is unchanged).
+
+### Fixed
+
+- An order, pickup code, piece or design that was open could switch to a different one (or go blank) when a new copy came from the phone and the list changed order. They now open by their own reference or serial (`WatchStore.kt` keys, `route()`), so the pickup code always belongs to the order you opened.
+- With Swipe between screens, the pages could still be swiped while the app tour was running.
+- Sync now kept saying "Asked your phone for the latest" until you left Home, and could be tapped again while it was asking.
+- Forget this phone stayed on "Tap again to forget" after the first tap, so a stray tap later could unpair the watch.
+- The tile's Pickup code button opened a second copy of the app on top of an open one (`launchMode="singleTask"`), and with no copy from the phone yet it could jump to a code later on.
+- Forgetting the phone now also clears, straight away, which ready orders have been seen.
+
+### Changed (Material 3 Expressive)
+
+- Edge buttons for the main action: Pickup code at the end of a ready order (the button under the progress stays), Show on the Shop's Filter, Forget on Watch and phone.
+- Forget this phone asks in a dialog; Sync now answers with a success or "No phone" confirmation.
+- Button groups: Grid, List and Shelf in My collection (the pressed one widens and changes shape), and the two buttons on the app tour card and the tour offer on Home.
+
 ## 1.6.0
 
 With Woodimension Studio 0.10.0 (the watch stays on 0.5.0).

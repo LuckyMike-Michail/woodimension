@@ -82,6 +82,7 @@ import androidx.wear.compose.material3.IconButton
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.curvedText
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import com.woodimension.app.data.model.HomeWidget
@@ -116,7 +117,8 @@ fun HomeScreen(state: WatchState, settings: WatchSettings, settingsStore: WatchS
     val scope = rememberCoroutineScope()
     val snapshot = state.snapshot
     var syncing by remember { mutableStateOf(false) }
-    var syncNote by remember { mutableStateOf<String?>(null) }
+    // The answer to Sync now, shown as a confirmation: true = the phone got the request, false = it couldn't be reached.
+    var synced by remember { mutableStateOf<Boolean?>(null) }
     val shop: (Set<String>) -> Unit = { categories -> ShopFilterState.showOnly(categories); onRing(RingDestination.Shop) }
     ListScreen(RingDestination.Home, onRing) { spec ->
         item { HomeTitle(spec, "Woodimension") { onOpen("customise") } }
@@ -132,19 +134,19 @@ fun HomeScreen(state: WatchState, settings: WatchSettings, settingsStore: WatchS
                 }
             }
             // Newly ready: a card that pops in with a buzz, once per order.
-            snapshot.orders.withIndex().firstOrNull { it.value.group == WatchOrderGroup.Ready && it.value.pickupCode != null && it.value.reference !in readySeen }?.let { (i, o) ->
+            snapshot.orders.firstOrNull { it.group == WatchOrderGroup.Ready && it.pickupCode != null && it.reference !in readySeen }?.let { o ->
                 item {
-                    ReadyCard(o, spec, onShowCode = { store.markReadySeen(o.reference); onOpen("qr/$i") }, onDismiss = { store.markReadySeen(o.reference) })
+                    ReadyCard(o, spec, onShowCode = { store.markReadySeen(o.reference); onOpen(route("qr", o.key)) }, onDismiss = { store.markReadySeen(o.reference) })
                 }
             }
             // Something ready to collect: the pickup code is one tap away, and gently pulses.
-            snapshot.orders.withIndex().firstOrNull { it.value.group == WatchOrderGroup.Ready && it.value.pickupCode != null && it.value.reference in readySeen }?.let { (i, o) ->
+            snapshot.orders.firstOrNull { it.group == WatchOrderGroup.Ready && it.pickupCode != null && it.reference in readySeen }?.let { o ->
                 item {
                     val pulse = pulseScale()
                     WatchButton(
                         spec, "Pickup code", o.name, Icons.Rounded.QrCode2, ButtonDefaults.buttonColors(),
                         modifier = Modifier.graphicsLayer { scaleX = pulse; scaleY = pulse },
-                    ) { onOpen("qr/$i") }
+                    ) { onOpen(route("qr", o.key)) }
                 }
             }
             // My orders: on the phone it's the arrow beside Resume; here it leads Home.
@@ -157,7 +159,7 @@ fun HomeScreen(state: WatchState, settings: WatchSettings, settingsStore: WatchS
                 ) { onOpen("orders") }
             }
             snapshot.headline?.let { order ->
-                item { HeadlineCard(order, spec) { onOpen("order/${snapshot.orders.indexOf(order)}") } }
+                item { HeadlineCard(order, spec) { onOpen(route("order", order.key)) } }
             }
             snapshot.updates.forEach { note ->
                 item {
@@ -177,20 +179,27 @@ fun HomeScreen(state: WatchState, settings: WatchSettings, settingsStore: WatchS
             val t = rememberInfiniteTransition(label = "sync")
             val turn by t.animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "syncTurn")
             WatchButton(
-                spec, "Sync now", syncNote ?: rememberUpdatedText(state.receivedAt), colors = ButtonDefaults.outlinedButtonColors(),
+                spec, if (syncing) "Asking your phone…" else "Sync now", rememberUpdatedText(state.receivedAt), colors = ButtonDefaults.outlinedButtonColors(), enabled = !syncing,
                 iconContent = { Icon(Icons.Rounded.Sync, contentDescription = null, modifier = Modifier.graphicsLayer { rotationZ = if (syncing && !reduce) turn else 0f }) },
             ) {
                 syncing = true
-                syncNote = "Asking your phone…"
                 scope.launch {
                     val ok = PhoneLink.requestSync(context)
-                    syncNote = if (ok) "Asked your phone for the latest" else "Can't reach your phone right now"
-                    delay(1500)
                     syncing = false
+                    synced = ok
                 }
             }
         }
     }
+    val curved = androidx.wear.compose.material3.ConfirmationDialogDefaults.curvedTextStyle
+    androidx.wear.compose.material3.SuccessConfirmationDialog(
+        visible = synced == true, onDismissRequest = { synced = null },
+        curvedText = { curvedText("Syncing", style = curved) },
+    )
+    androidx.wear.compose.material3.FailureConfirmationDialog(
+        visible = synced == false, onDismissRequest = { synced = null },
+        curvedText = { curvedText("No phone", style = curved) },
+    ) { androidx.wear.compose.material3.ConfirmationDialogDefaults.ConnectionFailureIcon() }
 }
 
 /** One part of Home. */
@@ -217,7 +226,7 @@ private fun TransformingLazyColumnScope.homeWidget(
             if (snapshot.designs.isEmpty()) {
                 item { Paragraph(spec, "Design a keychain, bookmark or coaster in Creative Studio on your phone, and it shows up here.") }
             } else {
-                snapshot.designs.take(3).forEachIndexed { i, d -> item { DesignCard(spec, d) { onOpen("design/$i") } } }
+                snapshot.designs.take(3).forEach { d -> item { DesignCard(spec, d) { onOpen(route("design", d.key)) } } }
                 if (snapshot.designs.size > 3) item { WatchButton(spec, "All designs", "${snapshot.designs.size} designs", Icons.Rounded.Palette, ButtonDefaults.outlinedButtonColors()) { onOpen("designs") } }
             }
         }
@@ -243,8 +252,8 @@ private fun TransformingLazyColumnScope.homeWidget(
         }
         HomeWidget.Pieces -> if (snapshot.pieces.isNotEmpty()) {
             item { Header(spec, "Your pieces") }
-            snapshot.pieces.withIndex().sortedByDescending { it.value.registeredAt }.take(3).forEach { (i, p) ->
-                item { WatchButton(spec, p.name, "${p.wood} ${p.kind.lowercase()}", iconContent = { WoodSwatch(p.wood) }) { onOpen("piece/$i") } }
+            snapshot.pieces.sortedByDescending { it.registeredAt }.take(3).forEach { p ->
+                item { WatchButton(spec, p.name, "${p.wood} ${p.kind.lowercase()}", iconContent = { WoodSwatch(p.wood) }) { onOpen(route("piece", p.key)) } }
             }
         }
         HomeWidget.Badges -> if (snapshot.badgeTotal > 0) {
@@ -278,10 +287,7 @@ private fun TransformingLazyColumnItemScope.TourOffer(spec: TransformationSpec, 
     ) {
         Text("New: a quick look around", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
         Text("Home, Collection, Discover and the Shop, like the phone app. Tap for a short tour.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
-            CompactButton(onClick = onStart, label = { Text("Show me") })
-            CompactButton(onClick = onLater, colors = ButtonDefaults.outlinedButtonColors(), label = { Text("Not now") })
-        }
+        TwoButtons("Show me", onStart, "Not now", onLater, Modifier.padding(top = 4.dp))
     }
 }
 
@@ -415,10 +421,10 @@ private fun TransformingLazyColumnItemScope.DesignCard(spec: TransformationSpec,
 }
 
 @Composable
-fun DesignsScreen(designs: List<WatchDesign>, onOpen: (Int) -> Unit) {
+fun DesignsScreen(designs: List<WatchDesign>, onOpen: (String) -> Unit) {
     ListScreen { spec ->
         item { Header(spec, "Your designs") }
-        designs.forEachIndexed { i, d -> item { DesignCard(spec, d) { onOpen(i) } } }
+        designs.forEach { d -> item { DesignCard(spec, d) { onOpen(d.key) } } }
         item { Paragraph(spec, "Your latest ${designs.size} designs from your phone.") }
     }
 }

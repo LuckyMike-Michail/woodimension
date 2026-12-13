@@ -143,12 +143,10 @@ fun FilterScreen(products: List<WatchProduct>, onDone: () -> Unit) {
     fun set(next: WatchShopFilter) { ShopFilterState.filter.value = next }
     val categories = remember(products) { products.map { it.category }.distinct() }
     val woods = remember(products) { products.flatMap { it.woods }.distinct() }
-    ListScreen { spec ->
+    val count = filter.apply(products).size
+    ListScreen(edgeButton = { WatchEdgeButton("Show $count", onClick = onDone) }) { spec ->
         item { Header(spec, "Filter") }
-        item {
-            val count = filter.apply(products).size
-            WatchButton(spec, "Show $count ${if (count == 1) "product" else "products"}", null, colors = ButtonDefaults.buttonColors()) { onDone() }
-        }
+        item { Paragraph(spec, if (count == 1) "1 product matches" else "$count products match") }
         if (filter.activeCount > 0) item { WatchButton(spec, "Clear all", null, Icons.Rounded.Close, ButtonDefaults.outlinedButtonColors()) { set(filter.cleared()) } }
         item { Header(spec, "Type") }
         categories.forEach { c ->
@@ -263,23 +261,23 @@ fun DiscoverScreen(snapshot: WatchSnapshot?, onOpen: (String) -> Unit, onRing: (
 
 /** My collection in a grid, a list or on a shelf (the phone's joined Grid, List and Shelf buttons). */
 @Composable
-fun CollectionScreen(pieces: List<WatchPiece>, settings: WatchSettings, store: WatchSettingsStore, onOpen: (Int) -> Unit, onRing: (RingDestination) -> Unit) {
-    val sorted = pieces.withIndex().sortedWith(compareByDescending<IndexedValue<WatchPiece>> { it.value.favourite }.thenByDescending { it.value.registeredAt })
+fun CollectionScreen(pieces: List<WatchPiece>, settings: WatchSettings, store: WatchSettingsStore, onOpen: (String) -> Unit, onRing: (RingDestination) -> Unit) {
+    val sorted = pieces.sortedWith(compareByDescending<WatchPiece> { it.favourite }.thenByDescending { it.registeredAt })
     ListScreen(RingDestination.Collection, onRing) { spec ->
         item { Header(spec, "My collection") }
         if (pieces.isEmpty()) {
             item { Paragraph(spec, "No pieces yet. Register one with its certificate code in Woodimension on your phone.") }
             return@ListScreen
         }
-        item { ViewButtons(settings.collectionView, Modifier.transformedHeight(this, spec)) { v -> store.update { it.copy(collectionView = v) } } }
+        item { ViewButtons(settings.collectionView, Modifier.transformedHeight(this, spec), SurfaceTransformation(spec)) { v -> store.update { it.copy(collectionView = v) } } }
         when (settings.collectionView) {
-            CollectionView.List -> sorted.forEach { (i, p) ->
-                item { WatchButton(spec, (if (p.favourite) "★ " else "") + p.name, "${p.wood} ${p.kind.lowercase()}", iconContent = { WoodSwatch(p.wood) }) { onOpen(i) } }
+            CollectionView.List -> sorted.forEach { p ->
+                item { WatchButton(spec, (if (p.favourite) "★ " else "") + p.name, "${p.wood} ${p.kind.lowercase()}", iconContent = { WoodSwatch(p.wood) }) { onOpen(p.key) } }
             }
             CollectionView.Grid -> sorted.chunked(2).forEach { pair ->
                 item {
                     Row(Modifier.fillMaxWidth().transformedHeight(this, spec), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        pair.forEach { (i, p) -> GridTile(p, Modifier.weight(1f)) { onOpen(i) } }
+                        pair.forEach { p -> GridTile(p, Modifier.weight(1f)) { onOpen(p.key) } }
                         if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
@@ -300,44 +298,26 @@ fun CollectionScreen(pieces: List<WatchPiece>, settings: WatchSettings, store: W
 }
 
 /**
- * Grid, List and Shelf as one row of joined buttons. The chosen one turns fully round and takes the theme colour;
- * each squashes a little while pressed, and its corners spring as it's chosen.
+ * Grid, List and Shelf as a Material 3 Expressive button group: the pressed button grows a little wider while its
+ * neighbours give way, and the chosen one changes shape.
  */
 @Composable
-private fun ViewButtons(selected: CollectionView, modifier: Modifier = Modifier, onSelect: (CollectionView) -> Unit) {
+private fun ViewButtons(selected: CollectionView, modifier: Modifier = Modifier, transformation: androidx.wear.compose.material3.SurfaceTransformation? = null, onSelect: (CollectionView) -> Unit) {
     val icons: Map<CollectionView, ImageVector> = mapOf(CollectionView.Grid to Icons.Rounded.GridView, CollectionView.List to Icons.AutoMirrored.Rounded.ViewList, CollectionView.Shelf to Icons.Rounded.ViewModule)
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
-    Row(modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        CollectionView.entries.forEachIndexed { i, v ->
-            val on = v == selected
-            val interaction = remember { MutableInteractionSource() }
-            val pressed by interaction.collectIsPressedAsState()
-            val reduce = LocalWatchReduceMotion.current
-            val outer = 20.dp
-            val inner by animateDpAsState(if (on || pressed) 20.dp else 5.dp, watchSpring(0.5f, 500f), label = "joinedCorner")
-            val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed && !reduce) 0.9f else 1f, watchSpring(0.45f, 700f), label = "joinedPress")
-            val weight by androidx.compose.animation.core.animateFloatAsState(if (on) 1.25f else 1f, watchSpring(0.6f, 500f), label = "joinedWidth")
-            val shape = RoundedCornerShape(
-                topStart = if (i == 0) outer else inner, bottomStart = if (i == 0) outer else inner,
-                topEnd = if (i == CollectionView.entries.size - 1) outer else inner, bottomEnd = if (i == CollectionView.entries.size - 1) outer else inner,
-            )
-            Row(
-                Modifier.weight(weight).height(38.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(shape)
-                    .background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .clickable(interactionSource = interaction, indication = androidx.compose.foundation.LocalIndication.current) {
-                        if (!on) { haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick); onSelect(v) }
-                    }
-                    .semantics { role = Role.Tab; this.selected = on; contentDescription = v.label },
-                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val pop = remember { androidx.compose.animation.core.Animatable(1f) }
-                val motion = LocalWatchMotion.current
-                LaunchedEffect(on) { if (on && !reduce) { pop.snapTo(0.6f); pop.animateTo(1f, motion.spring(0.4f, 500f)) } }
-                Icon(
-                    icons.getValue(v), contentDescription = null, tint = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value; rotationZ = (1f - pop.value) * -30f },
-                )
-            }
+    val border = LocalWatchBorder.current
+    androidx.wear.compose.material3.ButtonGroup(modifier.fillMaxWidth(), transformation = transformation) {
+        CollectionView.entries.forEach { v ->
+            val interaction = remember(v) { MutableInteractionSource() }
+            androidx.wear.compose.material3.IconToggleButton(
+                checked = v == selected,
+                // Tapping the chosen one keeps it chosen: one view is always on.
+                onCheckedChange = { on -> if (on) { haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick); onSelect(v) } },
+                modifier = Modifier.animateWidth(interaction).semantics { role = Role.Tab; this.selected = v == selected },
+                interactionSource = interaction,
+                shapes = androidx.wear.compose.material3.IconToggleButtonDefaults.animatedShapes(),
+                border = border,
+            ) { Icon(icons.getValue(v), contentDescription = v.label) }
         }
     }
 }
@@ -363,7 +343,7 @@ private fun GridTile(p: WatchPiece, modifier: Modifier = Modifier, onClick: () -
  * (shared drawing), swaying a little with dust floating in its light; still with Reduce motion or Performance.
  */
 @Composable
-private fun Shelf(pieces: List<IndexedValue<WatchPiece>>, lamp: Boolean, modifier: Modifier = Modifier, onOpen: (Int) -> Unit) {
+private fun Shelf(pieces: List<WatchPiece>, lamp: Boolean, modifier: Modifier = Modifier, onOpen: (String) -> Unit) {
     val still = LocalWatchReduceMotion.current || LocalWatchPerformance.current == WatchPerformance.Performance
     var t by remember { mutableFloatStateOf(0f) }
     if (lamp && !still) {
@@ -385,13 +365,13 @@ private fun Shelf(pieces: List<IndexedValue<WatchPiece>>, lamp: Boolean, modifie
         pieces.chunked(3).forEach { row ->
             Column {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
-                    row.forEach { (i, p) ->
+                    row.forEach { p ->
                         PressScale(Modifier.weight(1f)) { interaction ->
                             Box(
                                 Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 3.dp, bottomEnd = 3.dp))
                                     .background(Brush.verticalGradient(listOf(woodColor(p.wood), woodColor(p.wood).copy(alpha = 0.85f))))
                                     .border(1.dp, grain, RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 3.dp, bottomEnd = 3.dp))
-                                    .clickable(interactionSource = interaction, indication = androidx.compose.foundation.LocalIndication.current) { onOpen(i) }
+                                    .clickable(interactionSource = interaction, indication = androidx.compose.foundation.LocalIndication.current) { onOpen(p.key) }
                                     .semantics { contentDescription = p.name },
                                 contentAlignment = Alignment.Center,
                             ) {

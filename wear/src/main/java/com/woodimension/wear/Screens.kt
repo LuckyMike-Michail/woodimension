@@ -238,23 +238,23 @@ internal fun androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemSco
 // ─────────────────────────────── orders ───────────────────────────────
 
 @Composable
-fun OrdersScreen(orders: List<WatchOrder>, onOpen: (Int) -> Unit) {
+fun OrdersScreen(orders: List<WatchOrder>, onOpen: (String) -> Unit) {
     ListScreen { spec ->
         item { Header(spec, "My orders") }
         if (orders.isEmpty()) item { Paragraph(spec, "No orders yet. Design something in Woodimension on your phone.") }
         val groups = listOf(WatchOrderGroup.Ready, WatchOrderGroup.Active, WatchOrderGroup.Waiting, WatchOrderGroup.Done, WatchOrderGroup.Closed)
         groups.forEach { g ->
-            val inGroup = orders.withIndex().filter { it.value.group == g }.sortedByDescending { it.value.updatedAt }
+            val inGroup = orders.filter { it.group == g }.sortedByDescending { it.updatedAt }
             if (inGroup.isNotEmpty()) {
                 item { Text(g.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.transformedHeight(this, spec)) }
-                inGroup.forEach { (i, o) ->
+                inGroup.forEach { o ->
                     item {
                         val ended = g == WatchOrderGroup.Done || g == WatchOrderGroup.Closed
                         WatchButton(
                             spec, o.name, if (g == WatchOrderGroup.Ready) "Ready to collect" else o.status,
                             icon = if (o.pickupCode != null) Icons.Rounded.QrCode2 else null,
                             colors = if (ended) ButtonDefaults.outlinedButtonColors() else ButtonDefaults.filledTonalButtonColors(),
-                        ) { onOpen(i) }
+                        ) { onOpen(o.key) }
                     }
                 }
             }
@@ -264,16 +264,16 @@ fun OrdersScreen(orders: List<WatchOrder>, onOpen: (Int) -> Unit) {
 
 @Composable
 fun OrderScreen(order: WatchOrder, onShowCode: () -> Unit) {
-    ListScreen { spec ->
+    // Ready to collect: the pickup code is the main action. It sits under the progress (the history below can be
+    // long), and again on the edge button at the end of the screen.
+    ListScreen(edgeButton = order.pickupCode?.let { { WatchEdgeButton("Pickup code", onClick = onShowCode) } }) { spec ->
         item { Text(order.group.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.transformedHeight(this, spec)) }
         item { Text(order.name, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.transformedHeight(this, spec).semantics { heading() }) }
         order.design?.let { json -> item { DesignPreview(json, Modifier.transformedHeight(this, spec)) } }
         item { StepBar(order.step, order.steps, stopped = order.group == WatchOrderGroup.Closed, modifier = Modifier.transformedHeight(this, spec).padding(horizontal = 14.dp)) }
         item { Paragraph(spec, "${order.status}\nStep ${order.step} of ${order.steps}", MaterialTheme.colorScheme.onSurface) }
         if (order.pickupCode != null) item {
-            val pulse = pulseScale()
-            WatchButton(spec, "Show pickup code", "Scan it at the counter", Icons.Rounded.QrCode2, ButtonDefaults.buttonColors(),
-                modifier = Modifier.graphicsLayer { scaleX = pulse; scaleY = pulse }) { onShowCode() }
+            WatchButton(spec, "Show pickup code", "Scan it at the counter", Icons.Rounded.QrCode2, ButtonDefaults.buttonColors()) { onShowCode() }
         }
         if (order.message.isNotBlank()) item {
             Card(border = LocalWatchBorder.current, onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
@@ -583,25 +583,31 @@ fun PhoneScreen(state: WatchState, onForgotten: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var confirm by remember { mutableStateOf(false) }
-    ListScreen { spec ->
+    ListScreen(edgeButton = { WatchEdgeButton("Forget", ButtonDefaults.filledTonalButtonColors()) { confirm = true } }) { spec ->
         item { Header(spec, "Watch and phone") }
         item { Fact(spec, "Paired with", state.phoneName.ifBlank { "Your phone" }) }
         item { Fact(spec, "Last copy", rememberUpdatedText(state.receivedAt)) }
         item { Paragraph(spec, "This watch keeps a read-only copy from your phone. Nothing is sent to Woodimension.") }
-        item {
-            WatchButton(
-                spec, if (confirm) "Tap again to forget" else "Forget this phone", "Wipes the copy on this watch", Icons.Rounded.LinkOff,
-                colors = if (confirm) ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer)
-                else ButtonDefaults.outlinedButtonColors(),
-            ) {
-                if (!confirm) confirm = true else scope.launch {
+    }
+    // Asked once, in a dialog: Cancel or swipe it away to keep the phone.
+    androidx.wear.compose.material3.AlertDialog(
+        visible = confirm,
+        onDismissRequest = { confirm = false },
+        icon = { Icon(Icons.Rounded.LinkOff, contentDescription = null) },
+        title = { Text("Forget this phone?", textAlign = TextAlign.Center) },
+        text = { Text("This wipes the copy on this watch. To use it again, pair with a new code.", textAlign = TextAlign.Center) },
+        confirmButton = {
+            androidx.wear.compose.material3.AlertDialogDefaults.ConfirmButton(onClick = {
+                confirm = false
+                scope.launch {
                     PhoneLink.forget(context)
                     WatchSettingsStore.get(context).forgetTour()
                     onForgotten()
                 }
-            }
-        }
-    }
+            })
+        },
+        dismissButton = { androidx.wear.compose.material3.AlertDialogDefaults.DismissButton(onClick = { confirm = false }) },
+    )
 }
 
 fun versionName(context: android.content.Context): String =

@@ -37,6 +37,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         if (intent.wantsPickup()) openPickup = true
     }
 
@@ -72,11 +73,12 @@ fun WoodimensionWatch(openPickup: Boolean, onPickupOpened: () -> Unit) {
                 }
                 val nav = rememberSwipeDismissableNavController()
                 // The tile's Pickup code button: straight to the code of the order that's ready.
-                LaunchedEffect(openPickup, state.snapshot) {
+                // The copy is read from the watch at start, so with no copy (or nothing ready) this just opens the
+                // app, rather than jumping to a code later on.
+                LaunchedEffect(openPickup) {
                     if (!openPickup) return@LaunchedEffect
-                    val orders = state.snapshot?.orders ?: return@LaunchedEffect
-                    val i = orders.indexOfFirst { it.group == WatchOrderGroup.Ready && it.pickupCode != null }
-                    if (i >= 0) nav.navigate("qr/$i")
+                    val ready = state.snapshot?.orders?.firstOrNull { it.group == WatchOrderGroup.Ready && it.pickupCode != null }
+                    if (ready != null) nav.navigate(route("qr", ready.key)) { launchSingleTop = true }
                     onPickupOpened()
                 }
                 WatchNavHost(nav, state, settings, settingsStore, appearance)
@@ -88,7 +90,7 @@ fun WoodimensionWatch(openPickup: Boolean, onPickupOpened: () -> Unit) {
 @Composable
 private fun WatchNavHost(nav: NavHostController, state: WatchState, settings: WatchSettings, settingsStore: WatchSettingsStore, appearance: EffectiveAppearance) {
     val snapshot = state.snapshot
-    fun index(arg: String?) = arg?.toIntOrNull() ?: -1
+    fun key(e: androidx.navigation.NavBackStackEntry): String? = e.arguments?.getString("k")
     // Pages opened on top keep their first copy of anything passed in, so each reads the settings and the phone's
     // copy live (a choice made on the page shows straight away).
     val store = WatchStore.get(androidx.compose.ui.platform.LocalContext.current)
@@ -108,7 +110,7 @@ private fun WatchNavHost(nav: NavHostController, state: WatchState, settings: Wa
             val tabs: @Composable (RingDestination, (RingDestination) -> Unit) -> Unit = { tab, onRing ->
                 when (tab) {
                     RingDestination.Home -> HomeScreen(state, settings, settingsStore, onOpen = { nav.navigate(it) }, onRing = onRing)
-                    RingDestination.Collection -> CollectionScreen(snapshot?.pieces.orEmpty(), settings, settingsStore, onOpen = { nav.navigate("piece/$it") }, onRing = onRing)
+                    RingDestination.Collection -> CollectionScreen(snapshot?.pieces.orEmpty(), settings, settingsStore, onOpen = { nav.navigate(route("piece", it)) }, onRing = onRing)
                     RingDestination.Discover -> DiscoverScreen(snapshot, onOpen = { nav.navigate(it) }, onRing = onRing)
                     RingDestination.Shop -> ShopScreen(snapshot, onOpen = { nav.navigate(it) }, onRing = onRing)
                     RingDestination.Settings -> SettingsScreen(state, settings, appearance, settingsStore, onOpen = { nav.navigate(it) }, onRing = onRing)
@@ -116,9 +118,9 @@ private fun WatchNavHost(nav: NavHostController, state: WatchState, settings: Wa
             }
             if (settings.navStyle == WatchNavStyle.Swipe) SwipeTabs(tabs) else MainTabs(tabs)
         }
-        composable("orders") { ScreenName("My orders"); OrdersScreen(liveState().snapshot?.orders.orEmpty(), onOpen = { nav.navigate("order/$it") }) }
-        composable("designs") { ScreenName("Your designs"); DesignsScreen(liveState().snapshot?.designs.orEmpty()) { nav.navigate("design/$it") } }
-        composable("design/{i}") { e -> ScreenName("Design"); liveState().snapshot?.designs?.getOrNull(index(e.arguments?.getString("i")))?.let { DesignScreen(it) } }
+        composable("orders") { ScreenName("My orders"); OrdersScreen(liveState().snapshot?.orders.orEmpty(), onOpen = { nav.navigate(route("order", it)) }) }
+        composable("designs") { ScreenName("Your designs"); DesignsScreen(liveState().snapshot?.designs.orEmpty()) { nav.navigate(route("design", it)) } }
+        composable("design/{k}") { e -> ScreenName("Design"); liveState().snapshot?.designs?.firstOrNull { it.key == key(e) }?.let { DesignScreen(it) } }
         composable("badges") { ScreenName("Badges"); liveState().snapshot?.let { BadgesScreen(it.badges, it.badgeTotal) } }
         composable("customise") { ScreenName("Customise Home"); CustomiseHomeScreen(liveSettings(), settingsStore) }
         composable("filter") { ScreenName("Filter"); FilterScreen(liveState().snapshot?.products.orEmpty()) { nav.popBackStack() } }
@@ -127,13 +129,12 @@ private fun WatchNavHost(nav: NavHostController, state: WatchState, settings: Wa
             val id = e.arguments?.getString("id")
             liveState().snapshot?.products?.firstOrNull { it.id == id }?.let { ProductScreen(it) }
         }
-        composable("order/{i}") { e ->
+        composable("order/{k}") { e ->
             ScreenName("Order")
-            val i = index(e.arguments?.getString("i"))
-            liveState().snapshot?.orders?.getOrNull(i)?.let { OrderScreen(it) { nav.navigate("qr/$i") } }
+            liveState().snapshot?.orders?.firstOrNull { it.key == key(e) }?.let { o -> OrderScreen(o) { nav.navigate(route("qr", o.key)) } }
         }
-        composable("qr/{i}") { e -> ScreenName("Pickup code"); liveState().snapshot?.orders?.getOrNull(index(e.arguments?.getString("i")))?.let { o -> o.pickupCode?.let { PickupCodeScreen(it, o.reference) } } }
-        composable("piece/{i}") { e -> ScreenName("Piece"); liveState().snapshot?.pieces?.getOrNull(index(e.arguments?.getString("i")))?.let { PieceScreen(it) } }
+        composable("qr/{k}") { e -> ScreenName("Pickup code"); liveState().snapshot?.orders?.firstOrNull { it.key == key(e) }?.let { o -> o.pickupCode?.let { PickupCodeScreen(it, o.reference) } } }
+        composable("piece/{k}") { e -> ScreenName("Piece"); liveState().snapshot?.pieces?.firstOrNull { it.key == key(e) }?.let { PieceScreen(it) } }
         composable("theme") { ScreenName("Colour theme"); ThemeScreen(liveSettings(), settingsStore) }
         composable("textsize") { ScreenName("Text size"); TextSizeScreen(liveSettings(), settingsStore) }
         composable("phone") { ScreenName("Your phone"); PhoneScreen(liveState()) { nav.popBackStack("home", inclusive = false) } }
@@ -281,7 +282,8 @@ private fun SwipeTabs(content: @Composable (RingDestination, (RingDestination) -
     androidx.compose.runtime.CompositionLocalProvider(LocalSwipeTabs provides true, LocalAnnounceScreen provides false) {
         androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
             androidx.wear.compose.foundation.pager.HorizontalPager(
-                state = pager, modifier = androidx.compose.ui.Modifier.fillMaxSize(), beyondViewportPageCount = 1,
+                // No swiping between pages while the app tour runs: the tour moves the pages itself, step by step.
+                state = pager, modifier = androidx.compose.ui.Modifier.fillMaxSize(), beyondViewportPageCount = 1, userScrollEnabled = !WatchAppTour.running,
             ) { page ->
                 val leaving = page == pager.settledPage
                 // Card swipe pulls the old page off the top; otherwise the new page comes in over it.

@@ -6,6 +6,7 @@ import com.woodimension.shared.watch.PairAnswer
 import com.woodimension.shared.watch.PairingRules
 import com.woodimension.shared.watch.WatchSnapshot
 import com.woodimension.shared.watch.WatchSnapshotCodec
+import com.woodimension.shared.watch.WatchPiece
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -109,6 +110,7 @@ class WatchStore private constructor(context: Context) {
     fun forget(now: Long = System.currentTimeMillis()) {
         copyFile.delete()
         prefs.edit().clear().apply()
+        _readySeen.value = emptySet()
         _state.value = WatchState()
         newCode(now)
     }
@@ -148,3 +150,14 @@ class WatchStore private constructor(context: Context) {
         }
     }
 }
+
+/**
+ * Stable keys for opening one item from a list. A new copy from the phone can reorder or shorten the lists, so a
+ * screen that's open must not point at "the third order" but at that order itself.
+ */
+val com.woodimension.shared.watch.WatchOrder.key: String get() = reference
+val WatchPiece.key: String get() = serial.ifBlank { "$name|$registeredAt" }
+val com.woodimension.shared.watch.WatchDesign.key: String get() = "$category|$name"
+
+/** A route to one item, e.g. route("order", key): the key is encoded, since names can hold "/" or spaces. */
+fun route(base: String, key: String): String = "$base/${android.net.Uri.encode(key)}"
