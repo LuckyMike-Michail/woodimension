@@ -128,6 +128,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("1.6.3", Changes163),
         Release("1.6.2", Changes162),
         Release("1.6.1", Changes161),
         Release("1.6.0", Changes160),
@@ -172,6 +173,23 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes163 = listOf(
+    ChangeSection(
+        "Changed",
+        listOf(
+            Change(Icons.Rounded.Waves, IconTone.Cyan, "A ripple for the theme shockwave",
+                "Switching between light and dark (with the experimental theme shockwave on) now spreads like a drop landing in a pond: soft rings with fading streaks of light, and the old look melting away behind them, with no hard edge."),
+        ),
+    ),
+    ChangeSection(
+        "Fixed",
+        listOf(
+            Change(Icons.Rounded.Science, IconTone.Peach, "No flash when the theme changes",
+                "The new theme no longer flashes across the whole screen for a moment before the ripple starts."),
+        ),
+    ),
+)
 
 private val Changes162 = listOf(
     ChangeSection(

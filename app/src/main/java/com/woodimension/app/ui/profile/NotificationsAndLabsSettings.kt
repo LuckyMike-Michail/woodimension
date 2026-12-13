@@ -258,7 +258,7 @@ fun ExperimentalFeaturesScreen(
                     tile {
                         SettingSwitch(
                             icon = Icons.Rounded.Science, tone = IconTone.Peach, title = "Theme shockwave (experimental)",
-                            subtitle = "Switching between light and dark: the content slowly zooms out and blurs, then a thick glowing wave crosses the screen over three seconds and changes everything. To light it rises from the bottom; to dark it falls from the top. Not used with Reduce motion.",
+                            subtitle = "Switching between light and dark: the content slowly zooms out and blurs, then the new theme ripples across the screen like a drop landing in a pond: soft rings with fading streaks of light, and the old look melting away behind them. To light it rises from the bottom; to dark it falls from the top. Not used with Reduce motion.",
                             checked = experimental.themeShockwave, onCheckedChange = viewModel::setExperimentalThemeShockwave,
                             enabled = experimental.enabled,
                         )

@@ -3,6 +3,25 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 1.6.3
+
+With Woodimension for Wear OS 0.5.6 (unchanged).
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Theme shockwave: a soft ripple, like a drop in a pond
+• Fixed: no flash when the theme changes
+```
+
+### Changed
+
+- **Theme shockwave** (experimental): rebuilt as a ripple in one AGSL shader (`ThemeShockwave.kt`, Android 13 or newer). The old screen's picture is an input to the shader and melts into the new theme across a wide band behind the front, so there's no hard edge (it used to be cut away with a clip path, which left a sharp line under the glow). A train of rings follows the front, faint at the front, swelling and then dying away; they bend the content, and their crests catch light broken into streaks spaced along each ring (so they never bunch into spokes), with a faint shade behind each crest. The rings settle as they spread, and the middle stays calm. The wave runs a little longer (4 s) so the rings finish crossing the screen. Older phones get a soft fading edge and a few fading rings.
+
+### Fixed
+
+- The new theme flashed across the whole screen for about 100 ms when the wave began: the picture of the old screen only showed once the wave had started moving, while the theme underneath had already changed. It now shows from the moment it's taken.
+
 ## 1.6.2
 
 With Woodimension for Wear OS 0.5.6.
