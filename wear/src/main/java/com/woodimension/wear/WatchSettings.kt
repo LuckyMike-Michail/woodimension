@@ -165,8 +165,10 @@ data class EffectiveAppearance(
     val borderLevel: Int = 1,
     val highlight: Int = 2,
     val performance: WatchPerformance = WatchPerformance.Default,
-    /** Light mode (the watch's own setting, whichever way the rest is chosen). */
+    /** Light mode: the phone's dark mode while matching a phone that sends it, otherwise the watch's own setting. */
     val light: Boolean = false,
+    /** [light] comes from the phone (Match my phone, phone app 1.6.2 or newer). */
+    val lightFromPhone: Boolean = false,
 ) {
     companion object {
         fun of(settings: WatchSettings, phone: WatchAppearance?): EffectiveAppearance =
@@ -177,7 +179,8 @@ data class EffectiveAppearance(
                     animationStrength = phone.animationStrength, ringStyle = RingStyle.from(phone.motionStyle),
                     transition = WatchTransition.from(phone.pageTransition), font = WatchFont.from(phone.font),
                     borders = phone.borders, borderLevel = phone.borderLevel, highlight = phone.highlight,
-                    performance = WatchPerformance.from(phone.performance), light = settings.light,
+                    performance = WatchPerformance.from(phone.performance),
+                    light = phone.dark?.let { !it } ?: settings.light, lightFromPhone = phone.dark != null,
                 )
             } else {
                 EffectiveAppearance(

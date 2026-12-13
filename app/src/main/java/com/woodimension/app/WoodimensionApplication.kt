@@ -18,4 +18,10 @@ class WoodimensionApplication : Application() {
         container = AppContainer(this, foreground)
         container.start()
     }
+
+    /** The system turned dark mode on or off: a watch matching the phone follows. */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (::container.isInitialized) container.systemDark.value = AppContainer.isNight(newConfig)
+    }
 }

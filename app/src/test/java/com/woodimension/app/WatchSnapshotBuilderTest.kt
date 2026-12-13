@@ -78,10 +78,21 @@ class WatchSnapshotBuilderTest {
             colorTheme = com.woodimension.app.data.model.ColorTheme.Wallpaper, textScale = com.woodimension.app.data.model.TextScale.Large,
             boldText = true, reducedMotion = true, hapticsEnabled = false,
         )
-        val a = WatchSnapshotBuilder.appearance(prefs)
+        val a = WatchSnapshotBuilder.appearance(prefs, systemDark = true)
         assertEquals("WatchFace", a.theme)
         assertEquals(1.15f, a.textScale)
         assertTrue(a.bold && a.reduceMotion && !a.haptics)
-        assertEquals("Ocean", WatchSnapshotBuilder.appearance(prefs.copy(colorTheme = com.woodimension.app.data.model.ColorTheme.Ocean)).theme)
+        assertEquals("Ocean", WatchSnapshotBuilder.appearance(prefs.copy(colorTheme = com.woodimension.app.data.model.ColorTheme.Ocean), false).theme)
+    }
+
+    @Test
+    fun theWatchGetsThePhonesDarkMode() {
+        val system = com.woodimension.app.data.model.UserPreferences(themeMode = com.woodimension.app.data.model.ThemeMode.System)
+        assertEquals(true, WatchSnapshotBuilder.appearance(system, systemDark = true).dark)
+        assertEquals(false, WatchSnapshotBuilder.appearance(system, systemDark = false).dark)
+        val light = system.copy(themeMode = com.woodimension.app.data.model.ThemeMode.Light)
+        assertEquals(false, WatchSnapshotBuilder.appearance(light, systemDark = true).dark)
+        val dark = system.copy(themeMode = com.woodimension.app.data.model.ThemeMode.Dark)
+        assertEquals(true, WatchSnapshotBuilder.appearance(dark, systemDark = false).dark)
     }
 }

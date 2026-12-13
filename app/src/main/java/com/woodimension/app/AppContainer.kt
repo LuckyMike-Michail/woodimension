@@ -195,13 +195,19 @@ class AppContainer(context: Context, foreground: ForegroundTracker) {
         )
     }
 
+    /**
+     * The phone's system dark mode, kept up to date by [WoodimensionApplication.onConfigurationChanged], so a watch
+     * matching the phone turns light or dark with it (when the app follows the system).
+     */
+    val systemDark = kotlinx.coroutines.flow.MutableStateFlow(isNight(context.resources.configuration))
+
     /** Woodimension for Wear OS: the paired watch and the read-only copy it's sent (straight to the watch, never online). */
     val watch: com.woodimension.app.data.watch.WatchConnection by lazy {
         com.woodimension.app.data.watch.WatchConnection(appContext) {
             com.woodimension.app.data.watch.WatchSnapshotBuilder.build(
                 orders.orders.first(), collection.products.first(), catalog.announcementFlow.first(),
                 remoteSettings.notices.first(), com.woodimension.app.data.content.isDemoBuild, java.time.Instant.now(),
-                com.woodimension.app.data.watch.WatchSnapshotBuilder.appearance(preferences.preferences.first()),
+                com.woodimension.app.data.watch.WatchSnapshotBuilder.appearance(preferences.preferences.first(), systemDark.value),
                 products = runCatching { catalog.products() }.getOrDefault(emptyList()),
                 designs = designs.designs.first(),
                 achievements = achievements.achievements.first(),
@@ -239,7 +245,8 @@ class AppContainer(context: Context, foreground: ForegroundTracker) {
             kotlinx.coroutines.flow.combine(
                 watch.state.map { it.watchId }.distinctUntilChanged(), orders.orders, collection.products, catalog.announcementFlow,
                 kotlinx.coroutines.flow.combine(
-                    remoteSettings.notices, preferences.preferences.map { com.woodimension.app.data.watch.WatchSnapshotBuilder.appearance(it) },
+                    remoteSettings.notices,
+                    kotlinx.coroutines.flow.combine(preferences.preferences, systemDark) { p, d -> com.woodimension.app.data.watch.WatchSnapshotBuilder.appearance(p, d) },
                     designs.designs, achievements.achievements.map { list -> list.count { it.isUnlocked } },
                 ) { u, a, d, b -> listOf(u, a, d, b) },
             ) { id, o, p, n, u -> listOf(id, o, p, n, u) }
@@ -264,6 +271,11 @@ class AppContainer(context: Context, foreground: ForegroundTracker) {
                 notify(NotificationCategory.Achievements, "Badge unlocked: ${definition.title}", definition.description)
             }
         }
+    }
+
+    companion object {
+        fun isNight(config: android.content.res.Configuration): Boolean =
+            (config.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
     }
 
     private suspend fun notify(category: NotificationCategory, title: String, text: String) {

@@ -34,6 +34,22 @@ class WatchLookTest {
     }
 
     @Test
+    fun matchMyPhoneFollowsThePhonesDarkMode() {
+        val own = WatchSettings(light = true)
+        // The phone says it's dark: the watch is dark, whatever its own setting.
+        val dark = EffectiveAppearance.of(own, WatchAppearance(dark = true))
+        assertFalse(dark.light)
+        assertTrue(dark.lightFromPhone)
+        assertTrue(EffectiveAppearance.of(WatchSettings(light = false), WatchAppearance(dark = false)).light)
+        // An older phone doesn't say: the watch's own setting stays.
+        val older = EffectiveAppearance.of(own, WatchAppearance(dark = null))
+        assertTrue(older.light)
+        assertFalse(older.lightFromPhone)
+        // Not matching the phone: always the watch's own.
+        assertTrue(EffectiveAppearance.of(own.copy(matchPhone = false), WatchAppearance(dark = true)).light)
+    }
+
+    @Test
     fun theRingRunsLeftToRightAlongTheBottom() {
         val angles = RingDestination.entries.indices.map { RingGeometry.angleOf(it) }
         assertTrue("left to right means falling angles", angles.zipWithNext().all { (a, b) -> a > b })

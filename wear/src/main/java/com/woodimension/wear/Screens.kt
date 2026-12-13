@@ -458,11 +458,14 @@ fun SettingsScreen(
 fun AppearanceSettingsScreen(settings: WatchSettings, appearance: EffectiveAppearance, store: WatchSettingsStore, onOpen: (String) -> Unit) {
     ListScreen { spec ->
         item { Header(spec, "Appearance") }
-        // The watch's own choice, also while matching the phone.
-        item { Toggle(spec, "Light mode", settings.light, Icons.Rounded.LightMode) { v -> store.update { it.copy(light = v) } } }
+        // The watch's own choice, unless it's matching a phone that says whether it's dark (phone app 1.6.2 or newer).
+        if (!appearance.lightFromPhone) {
+            item { Toggle(spec, "Light mode", settings.light, Icons.Rounded.LightMode) { v -> store.update { it.copy(light = v) } } }
+        }
         if (appearance.fromPhone) {
             item {
-                Paragraph(spec, "Following your phone: ${appearance.theme.label}, ${appearance.font.label}, " +
+                Paragraph(spec, "Following your phone: " + (if (appearance.lightFromPhone) (if (appearance.light) "light mode, " else "dark mode, ") else "") +
+                    "${appearance.theme.label}, ${appearance.font.label}, " +
                     "${WatchTextSize.closest(appearance.textSize).label.lowercase()} text" + (if (appearance.bold) ", bold" else "") +
                     (if (appearance.highContrast) ", high contrast" else "") + (if (appearance.borders) ", button borders" else "") +
                     ". Turn off Match my phone in Settings to choose here.")

@@ -140,5 +140,15 @@ class WatchSyncTest {
         assertEquals(false, a.borders)
         assertEquals(2, a.highlight)
         assertEquals("Default", a.performance)
+        // No dark mode from a phone before 1.6.2: the watch keeps its own Light mode setting.
+        assertNull(a.dark)
+    }
+
+    @Test
+    fun thePhonesDarkModeGoesBothWays() {
+        for (dark in listOf(true, false)) {
+            val s = snapshot.copy(appearance = WatchAppearance(dark = dark))
+            assertEquals(dark, WatchSnapshotCodec.decode(WatchSnapshotCodec.encode(s))!!.appearance!!.dark)
+        }
     }
 }

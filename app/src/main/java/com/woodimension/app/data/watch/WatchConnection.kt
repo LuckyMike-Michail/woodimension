@@ -34,8 +34,11 @@ import kotlin.coroutines.resume
 
 /** Works out the watch's copy from what's saved on the phone. No private codes, no contact details. */
 object WatchSnapshotBuilder {
-    /** The phone's appearance, for a watch set to "Match my phone". */
-    fun appearance(p: com.woodimension.app.data.model.UserPreferences): com.woodimension.shared.watch.WatchAppearance =
+    /**
+     * The phone's appearance, for a watch set to "Match my phone". [systemDark] is the phone's system dark mode, used
+     * when the app follows the system.
+     */
+    fun appearance(p: com.woodimension.app.data.model.UserPreferences, systemDark: Boolean): com.woodimension.shared.watch.WatchAppearance =
         com.woodimension.shared.watch.WatchAppearance(
             theme = if (p.colorTheme == com.woodimension.app.data.model.ColorTheme.Wallpaper) "WatchFace" else p.colorTheme.name,
             customMain = p.customMainColor, customAccent = p.customAccentColor, textScale = p.textScale.factor,
@@ -43,6 +46,11 @@ object WatchSnapshotBuilder {
             animationStrength = p.animationStrength, motionStyle = p.pillAnimation.name,
             pageTransition = p.pageTransition.name, font = p.appFont.name, borders = p.buttonBorders, borderLevel = p.buttonBorderLevel,
             highlight = p.highlightLevel, performance = p.performanceMode.name,
+            dark = when (p.themeMode) {
+                com.woodimension.app.data.model.ThemeMode.System -> systemDark
+                com.woodimension.app.data.model.ThemeMode.Light -> false
+                com.woodimension.app.data.model.ThemeMode.Dark -> true
+            },
         )
 
     fun build(

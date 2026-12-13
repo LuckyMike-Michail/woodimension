@@ -3,6 +3,21 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 1.6.2
+
+With Woodimension for Wear OS 0.5.6.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Your watch follows this app's dark mode (Match my phone)
+• Watch: Light mode, smoother scrolling and Card swipe
+```
+
+### Added
+
+- **Match my phone follows dark mode** (phone + Watch 0.5.6): the phone sends whether it's showing dark mode (`WatchAppearance.dark`: its App theme, or the system's when it follows the system; `AppContainer.systemDark` is kept up to date from `WoodimensionApplication.onConfigurationChanged`, so the watch follows a scheduled switch while the app runs). The watch shows light or dark to match, and hides its own Light mode switch while it does. Optional both ways: older phones don't send it (the watch keeps its own setting) and older watches ignore it. Tested.
+
 ## Woodimension for Wear OS 0.5.5
 
 Attached to the 1.6.1 release in place of 0.5.4 (the phone app is unchanged).

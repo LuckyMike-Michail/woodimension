@@ -236,6 +236,11 @@ data class WatchAppearance(
     val highlight: Int = 2,
     /** HighQuality, Default (Balanced) or Performance. */
     val performance: String = "Default",
+    /**
+     * Whether the phone is showing dark mode right now (its own setting, or the system's when it follows the system).
+     * Null when the phone didn't say (phone apps before 1.6.2): the watch then keeps its own Light mode setting.
+     */
+    val dark: Boolean? = null,
 )
 
 /** Everything the watch shows, as the phone saw it at [sentAt]. */
@@ -309,7 +314,8 @@ object WatchSnapshotCodec {
                 .put("reduceMotion", a.reduceMotion).put("haptics", a.haptics)
                 .put("animationStrength", a.animationStrength).put("motionStyle", a.motionStyle)
                 .put("pageTransition", a.pageTransition).put("font", a.font).put("borders", a.borders).put("borderLevel", a.borderLevel)
-                .put("highlight", a.highlight).put("performance", a.performance))
+                .put("highlight", a.highlight).put("performance", a.performance)
+                .apply { a.dark?.let { put("dark", it) } })
         }
         put("products", JSONArray(s.products.take(WatchSnapshot.MAX_PRODUCTS).map { p ->
             JSONObject().put("id", p.id).put("name", short(p.name)).put("category", p.category).put("tagline", short(p.tagline))
@@ -376,6 +382,7 @@ object WatchSnapshotCodec {
                     pageTransition = a.optString("pageTransition", "Slide"), font = a.optString("font", "Rounded"),
                     borders = a.optBoolean("borders"), borderLevel = a.optInt("borderLevel", 1).coerceIn(0, 4),
                     highlight = a.optInt("highlight", 2).coerceIn(0, 4), performance = a.optString("performance", "Default"),
+                    dark = if (a.has("dark")) a.optBoolean("dark", true) else null,
                 )
             },
             products = o.optJSONArray("products").objects().mapNotNull { j ->

@@ -128,6 +128,7 @@ private data class Release(val version: String, val sections: List<ChangeSection
  */
 private val Releases: List<Release> by lazy {
     listOf(
+        Release("1.6.2", Changes162),
         Release("1.6.1", Changes161),
         Release("1.6.0", Changes160),
         Release("1.5.0", Changes150),
@@ -171,6 +172,16 @@ private val Releases: List<Release> by lazy {
         Release("0.1.2", Changes012),
     )
 }
+
+private val Changes162 = listOf(
+    ChangeSection(
+        "Added",
+        listOf(
+            Change(Icons.Rounded.Watch, IconTone.Teal, "Your watch follows dark mode",
+                "With Woodimension for Wear OS 0.5.6 and Match my phone on, your watch turns light or dark with this app. The watch also has its own Light mode, smoother scrolling and smoother Card swipe."),
+        ),
+    ),
+)
 
 private val Changes161 = listOf(
     ChangeSection(
