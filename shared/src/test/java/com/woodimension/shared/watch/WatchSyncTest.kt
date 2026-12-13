@@ -8,6 +8,25 @@ import org.junit.Test
 
 class WatchSyncTest {
     @Test
+    fun `open on phone links go both ways and refuse anything else`() {
+        assertEquals(OpenOnPhone.Product("engraved-bookmark"), WatchLink.parseOpen(WatchLink.productLink("engraved-bookmark")))
+        assertEquals(OpenOnPhone.Product("aB3_x-Y9"), WatchLink.parseOpen(WatchLink.productLink("aB3_x-Y9")))
+        assertEquals(OpenOnPhone.Design(42), WatchLink.parseOpen(WatchLink.designLink(42)))
+        listOf(
+            null, "", "woodimension://open/", "woodimension://open/product/", "woodimension://open/design/0",
+            "woodimension://open/design/-3", "woodimension://open/design/abc", "woodimension://open/product/a/b",
+            "woodimension://open/product/bad id", "woodimension://open/order/7", "woodimension://passport/WDS-2026-BK-00001",
+            "https://open/product/x", "woodimension://open/product/" + "x".repeat(65),
+        ).forEach { assertNull(it, WatchLink.parseOpen(it)) }
+    }
+
+    @Test
+    fun `a design keeps its number on the way to the watch`() {
+        val copy = WatchSnapshot(sentAt = 1, designs = listOf(WatchDesign("Tag", "keychain", 5, true, null, id = 17)))
+        assertEquals(17L, WatchSnapshotCodec.decode(WatchSnapshotCodec.encode(copy))!!.designs.single().id)
+    }
+
+    @Test
     fun `a copy in a newer format is recognised, not read`() {
         val newer = """{"v":${WatchSnapshot.VERSION + 1},"sentAt":1}""".toByteArray()
         assertNull(WatchSnapshotCodec.decode(newer))

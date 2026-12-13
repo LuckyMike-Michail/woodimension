@@ -50,6 +50,12 @@ class MainActivity : ComponentActivity() {
     private fun routeFor(intent: android.content.Intent?): String? {
         intent ?: return null
         intent.getStringExtra(EXTRA_ROUTE)?.let { return it }
+        // The watch's "Open on phone": a Shop product, or a design to carry on with in Creative Studio.
+        when (val open = com.woodimension.shared.watch.WatchLink.parseOpen(intent.dataString)) {
+            is com.woodimension.shared.watch.OpenOnPhone.Product -> return com.woodimension.app.ui.navigation.Routes.product(open.id)
+            is com.woodimension.shared.watch.OpenOnPhone.Design -> return com.woodimension.app.ui.navigation.Routes.studio(designId = open.id)
+            null -> Unit
+        }
         val serial = com.woodimension.shared.PassportTag.serialFrom(intent.dataString) ?: tagUri(intent)?.let(com.woodimension.shared.PassportTag::serialFrom)
         return serial?.let { com.woodimension.app.ui.navigation.Routes.tag(it) }
     }

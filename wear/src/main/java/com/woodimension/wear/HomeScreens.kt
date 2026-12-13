@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.LocalFlorist
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.School
@@ -436,14 +437,17 @@ fun DesignsScreen(designs: List<WatchDesign>, onOpen: (String) -> Unit) {
 @Composable
 fun DesignScreen(d: WatchDesign) {
     val context = LocalContext.current
-    ListScreen { spec ->
+    // Resume on phone: opens this design in Creative Studio on the phone (older phones don't send its number).
+    val phone = rememberOpenOnPhone()
+    ListScreen(edgeButton = if (d.id > 0) ({ WatchEdgeButton("Resume", icon = Icons.Rounded.PhoneAndroid) { phone.open(com.woodimension.shared.watch.WatchLink.designLink(d.id)) } }) else null) { spec ->
         item { Text(categoryName(d.category), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.transformedHeight(this, spec)) }
         item { Text(d.name, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.transformedHeight(this, spec)) }
         d.design?.let { json -> item { DesignPreview(json, Modifier.transformedHeight(this, spec)) } }
         item { Fact(spec, "Status", if (d.complete) "Ready to send" else "Draft") }
         if (d.updatedAt > 0) item { Fact(spec, "Edited", DateUtils.formatDateTime(context, d.updatedAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME)) }
-        item { Paragraph(spec, "To carry on, tap Resume on Home in Woodimension on your phone.") }
+        item { Paragraph(spec, if (d.id > 0) "Tap Resume to carry on in Creative Studio on your phone." else "To carry on, tap Resume on Home in Woodimension on your phone.") }
     }
+    phone.Dialogs()
 }
 
 // ─────────────────────────────── shortcuts, how it works, news ───────────────────────────────

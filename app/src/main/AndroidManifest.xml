@@ -61,6 +61,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="woodimension" android:host="passport" />
             </intent-filter>
+            <!-- "Open on phone" from the Woodimension watch app: woodimension://open/product/<id> or /design/<id>. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="woodimension" android:host="open" />
+            </intent-filter>
         </activity>
 
         <!-- Home-screen widget (Phase 4): reads only what's saved on the phone. -->

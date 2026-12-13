@@ -63,6 +63,8 @@ import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.wear.compose.material3.curvedText
 
 /**
  * A scrolling watch screen: items morph as they reach the round edges, the crown and bezel scroll it (with haptic
@@ -256,11 +258,18 @@ fun HeroIcon(icon: ImageVector, key: Any = Unit) {
 
 /** A screen's main action as a Material 3 Expressive edge button (pass it to [ListScreen]'s edgeButton). */
 @Composable
-fun WatchEdgeButton(label: String, colors: ButtonColors = ButtonDefaults.buttonColors(), onClick: () -> Unit) {
+fun WatchEdgeButton(label: String, colors: ButtonColors = ButtonDefaults.buttonColors(), icon: ImageVector? = null, onClick: () -> Unit) {
     androidx.wear.compose.material3.EdgeButton(
         onClick = onClick, buttonSize = androidx.wear.compose.material3.EdgeButtonSize.Medium,
         colors = colors, border = LocalWatchBorder.current,
-    ) { Text(label, maxLines = 1, textAlign = TextAlign.Center) }
+    ) {
+        // An icon says what the short label is about (a phone for "Open on phone").
+        if (icon != null) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            androidx.compose.foundation.layout.Spacer(Modifier.size(6.dp))
+        }
+        Text(label, maxLines = 1, textAlign = TextAlign.Center)
+    }
 }
 
 /**
@@ -320,4 +329,40 @@ fun SyncIcon(spinning: Boolean) {
         val turn by rememberInfiniteTransition(label = "sync").animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = androidx.compose.animation.core.LinearEasing)), label = "syncTurn")
         Icon(androidx.compose.material.icons.Icons.Rounded.Sync, contentDescription = null, modifier = Modifier.graphicsLayer { rotationZ = turn })
     } else Icon(androidx.compose.material.icons.Icons.Rounded.Sync, contentDescription = null)
+}
+
+/** "Open on phone" for one screen: [open] sends a link to the phone; [Dialogs] shows how it went. */
+class OpenOnPhone(private val context: android.content.Context, private val scope: kotlinx.coroutines.CoroutineScope) {
+    /** The Material 3 Expressive "Continue on phone" dialog, shown straight away while the phone opens it. */
+    var opening by androidx.compose.runtime.mutableStateOf(false)
+    var failed by androidx.compose.runtime.mutableStateOf(false)
+
+    fun open(link: String) {
+        opening = true
+        scope.launch {
+            if (!PhoneLink.openOnPhone(context, link)) { opening = false; failed = true }
+        }
+    }
+
+    @Composable
+    fun Dialogs() {
+        val openingStyle = androidx.wear.compose.material3.OpenOnPhoneDialogDefaults.curvedTextStyle
+        androidx.wear.compose.material3.OpenOnPhoneDialog(
+            visible = opening, onDismissRequest = { opening = false },
+            curvedText = { // The standard "Check your phone" is cut off at larger text sizes; this fits.
+            curvedText("On phone", style = openingStyle) },
+        )
+        val failedStyle = androidx.wear.compose.material3.ConfirmationDialogDefaults.curvedTextStyle
+        androidx.wear.compose.material3.FailureConfirmationDialog(
+            visible = failed, onDismissRequest = { failed = false },
+            curvedText = { curvedText("No phone", style = failedStyle) },
+        ) { androidx.wear.compose.material3.ConfirmationDialogDefaults.ConnectionFailureIcon() }
+    }
+}
+
+@Composable
+fun rememberOpenOnPhone(): OpenOnPhone {
+    val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    return remember { OpenOnPhone(context, scope) }
 }

@@ -34,6 +34,35 @@ object WatchLink {
 
     /** "123456" → "123 456", easier to read on a small screen. */
     fun spaced(code: String): String = if (code.length == CODE_LENGTH) code.take(3) + " " + code.drop(3) else code
+
+    /**
+     * Links the watch opens on the phone ("Open on phone"): woodimension://open/product/<id> and
+     * woodimension://open/design/<id>. The phone app opens that Shop product or design; nothing else is in them.
+     */
+    const val OPEN_SCHEME = "woodimension"
+    const val OPEN_HOST = "open"
+    fun productLink(productId: String): String = "$OPEN_SCHEME://$OPEN_HOST/product/$productId"
+    fun designLink(designId: Long): String = "$OPEN_SCHEME://$OPEN_HOST/design/$designId"
+
+    private val productIdShape = Regex("[A-Za-z0-9_-]{1,64}")
+
+    /** What a link from [productLink] or [designLink] asks for; null for anything else (checked strictly). */
+    fun parseOpen(link: String?): OpenOnPhone? {
+        val rest = link?.removePrefix("$OPEN_SCHEME://$OPEN_HOST/")?.takeIf { it != link } ?: return null
+        val parts = rest.split("/")
+        if (parts.size != 2) return null
+        return when (parts[0]) {
+            "product" -> parts[1].takeIf { productIdShape.matches(it) }?.let { OpenOnPhone.Product(it) }
+            "design" -> parts[1].toLongOrNull()?.takeIf { it > 0 }?.let { OpenOnPhone.Design(it) }
+            else -> null
+        }
+    }
+}
+
+/** Something the watch asked the phone to open. */
+sealed interface OpenOnPhone {
+    data class Product(val id: String) : OpenOnPhone
+    data class Design(val id: Long) : OpenOnPhone
 }
 
 /** The watch's answer to a pairing attempt. */
@@ -167,6 +196,8 @@ data class WatchDesign(
     val complete: Boolean = false,
     /** The design in DesignWire JSON, for the preview (null when too big). */
     val design: String? = null,
+    /** The design's number on the phone (0 from older phones), for "Resume on phone". */
+    val id: Long = 0,
 )
 
 /** A badge the person has earned. [shape] and [tone] are the phone's BadgeShape and BadgeTone names. */
@@ -287,7 +318,7 @@ object WatchSnapshotCodec {
                 .put("featured", p.featured).put("dimensions", short(p.dimensions))
         }))
         put("designs", JSONArray(s.designs.take(WatchSnapshot.MAX_DESIGNS).map { d ->
-            JSONObject().put("name", short(d.name)).put("category", d.category).put("updatedAt", d.updatedAt).put("complete", d.complete)
+            JSONObject().put("name", short(d.name)).put("category", d.category).put("updatedAt", d.updatedAt).put("complete", d.complete).put("id", d.id)
                 .put("design", d.design?.takeIf { it.length <= WatchSnapshot.MAX_DESIGN } ?: JSONObject.NULL)
         }))
         put("badges", JSONArray(s.badges.take(WatchSnapshot.MAX_BADGES).map { b ->
@@ -364,6 +395,7 @@ object WatchSnapshotCodec {
                 WatchDesign(
                     name = name, category = j.optString("category"), updatedAt = j.optLong("updatedAt"), complete = j.optBoolean("complete"),
                     design = if (j.isNull("design")) null else j.optString("design").takeIf { it.isNotBlank() },
+                    id = j.optLong("id"),
                 )
             },
             badges = o.optJSONArray("badges").objects().mapNotNull { j ->

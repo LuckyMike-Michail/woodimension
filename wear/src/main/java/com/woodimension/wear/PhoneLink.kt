@@ -59,8 +59,24 @@ object PhoneLink {
         nodes.firstOrNull { it.id == phone }?.displayName?.let(store::setPhoneName)
     }
 
-    private suspend fun send(context: Context, node: String, path: String): Boolean =
-        Wearable.getMessageClient(context).sendMessage(node, path, ByteArray(0)).awaitOrNull() != null
+    /**
+     * "Open on phone": asks the paired phone to open [link] (a WatchLink product or design link) in this same app
+     * (the release watch app opens the release phone app, the demo the demo). True when the phone took it.
+     */
+    suspend fun openOnPhone(context: Context, link: String): Boolean {
+        val phone = WatchStore.get(context).state.value.pairedPhone ?: return false
+        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(link))
+            .addCategory(android.content.Intent.CATEGORY_BROWSABLE)
+            .setPackage(context.packageName)
+        return runCatching {
+            val future = androidx.wear.remote.interactions.RemoteActivityHelper(context).startRemoteActivity(intent, phone)
+            suspendCancellableCoroutine { cont ->
+                future.addListener({ cont.resume(runCatching { future.get() }.isSuccess) }, Runnable::run)
+            }
+        }.getOrDefault(false)
+    }
+
+    private suspend fun send(context: Context, node: String, path: String): Boolean =        Wearable.getMessageClient(context).sendMessage(node, path, ByteArray(0)).awaitOrNull() != null
 }
 
 /** Redraws the tile and the watch face complication (after a new copy, unpairing or a change of colours). */

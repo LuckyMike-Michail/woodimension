@@ -3,6 +3,22 @@
 The same changes are shown in the app under **Profile › About › What's new**
 (`app/src/main/java/com/woodimension/app/ui/profile/WhatsNewScreen.kt`). Keep the two in step.
 
+## 1.6.1
+
+With Woodimension for Wear OS 0.5.3.
+
+### Short release notes (fits a 500-character store limit)
+
+```
+• Open on phone: open a Shop product from your watch
+• Resume a design from your watch in Creative Studio
+```
+
+### Added
+
+- **Open on phone** (Watch 0.5.3 + phone): a Shop product on the watch has an Open edge button that opens its page on the phone; a design has Resume, which opens it in Creative Studio. The watch uses `RemoteActivityHelper` (`androidx.wear:wear-remote-interactions` 1.2.0) with the M3E `OpenOnPhoneDialog` ("No phone" when it can't reach it), and targets the same app (release or demo).
+- The phone accepts `woodimension://open/product/<id>` and `woodimension://open/design/<id>` (`WatchLink.parseOpen`, strict, tested) and sends each design's number to the watch (`WatchDesign.id`, optional: older watches ignore it, older phones don't send it and Resume stays hidden).
+
 ## Woodimension for Wear OS 0.5.2
 
 Attached to the 1.6.0 release in place of 0.5.1 (the phone app is unchanged).

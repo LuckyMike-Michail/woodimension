@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.ViewModule
 import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.runtime.Composable
@@ -190,7 +191,10 @@ private fun TransformingLazyColumnItemScope.Check(spec: TransformationSpec, labe
 /** One product: what it is, its price, woods, size and whether it can be ordered now. */
 @Composable
 fun ProductScreen(p: WatchProduct) {
-    ListScreen { spec ->
+    // Open on phone: the product's page in the Shop on the phone, ready to order there.
+    val phone = rememberOpenOnPhone()
+    val link = com.woodimension.shared.watch.WatchLink.productLink(p.id).takeIf { com.woodimension.shared.watch.WatchLink.parseOpen(it) != null }
+    ListScreen(edgeButton = link?.let { { WatchEdgeButton("Open", icon = androidx.compose.material.icons.Icons.Rounded.PhoneAndroid) { phone.open(it) } } }) { spec ->
         item {
             Box(Modifier.transformedHeight(this, spec), contentAlignment = Alignment.Center) {
                 val reduce = LocalWatchReduceMotion.current
@@ -210,11 +214,12 @@ fun ProductScreen(p: WatchProduct) {
         item {
             Paragraph(
                 spec,
-                if (p.group == WatchProductGroup.AvailableNow) "To order it, open Shop › ${p.name} in Woodimension on your phone."
+                if (p.group == WatchProductGroup.AvailableNow) (if (link != null) "To order it, tap Open: it opens on your phone." else "To order it, open Shop › ${p.name} in Woodimension on your phone.")
                 else "It can't be ordered yet. Keep an eye on the Shop on your phone.",
             )
         }
     }
+    phone.Dialogs()
 }
 
 // ─────────────────────────────── discover ───────────────────────────────

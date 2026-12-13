@@ -116,6 +116,8 @@ object WatchSnapshotBuilder {
                     name = d.name, category = d.category.id, updatedAt = d.updatedAt.toEpochMilli(), complete = d.isComplete,
                     // Only what a preview needs; the design's own reference stays on the phone.
                     design = com.woodimension.app.data.model.DesignWire.toJson(d.copy(reference = "")).toString(),
+                    // Its number on this phone, so the watch can open it here again ("Resume on phone").
+                    id = d.id,
                 )
             },
             badges = achievements.filter { it.isUnlocked }.sortedByDescending { it.unlockedAt }.take(WatchSnapshot.MAX_BADGES).map { a ->
